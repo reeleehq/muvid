@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-30T14:08:16Z",
+  "built_at": "2026-11-30T14:08:34Z",
   "package": {
     "name": "muvid",
     "version": "0.0.206",
@@ -27,8 +27,8 @@
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "46433285230",
-    "run_url": "https://github.com/reeleehq/muvid/actions/runs/46433285230",
+    "run_id": "46433282796",
+    "run_url": "https://github.com/reeleehq/muvid/actions/runs/46433282796",
     "server_url": "https://github.com"
   },
   "tools": {
