@@ -1,4 +1,4 @@
-> built 2026-11-26 17:29 UTC from 78507fe (main) · muvid 0.0.202. Details: build_info.json
+> built 2026-11-30 13:52 UTC from e0703e5 (main) · muvid 0.0.203. Details: build_info.json
 
 # index.html.md
 
@@ -2596,8 +2596,9 @@ Now three bounded stages, memory O(1) in cut count:
    `round(song_duration*fps)` with or without transitions.
 2. **Concat by stream copy** (concat demuxer) — no re-encode, no filtergraph.
 3. **Mux the clean song** in the same final pass. When the master already IS the delivery
-   contract (aac, 48 kHz stereo), its packets are stream-copied bit-identically; anything
-   else is encoded to the contract (aac 192k, 48 kHz stereo — verify_video’s audio check
+   contract (aac, 48 kHz stereo), it is still re-encoded, always: a copied AAC master
+   plays its priming (22 ms late) under the contract’s “no edit list” rule (muvid#383).
+   The song is encoded to the contract (aac 192k, 48 kHz stereo — verify_video’s audio check
    must be a property of the renderer, not of which song the user brought: muvid#24 B3),
    with the encoder’s priming trimmed so the song stays on its picture (muvid#379).
 
@@ -21729,7 +21730,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-11-26 17:29 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/78507fecd467d5421fce8d23fe462d675f57b3ca"><code>78507fe</code></a> on branch <code>main</code>, for **muvid 0.0.202** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 13:52 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/e0703e56cdf5fa872e3a577bc5afb2fc31193725"><code>e0703e5</code></a> on branch <code>main</code>, for **muvid 0.0.203** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -21738,9 +21739,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/78507fecd467d5421fce8d23fe462d675f57b3ca"><code>78507fecd467d5421fce8d23fe462d675f57b3ca</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/e0703e56cdf5fa872e3a577bc5afb2fc31193725"><code>e0703e56cdf5fa872e3a577bc5afb2fc31193725</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.202</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.203</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -21749,9 +21750,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/45866327235">45866327235</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/46431233512">46431233512</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>9dbaf5c7b7dd01b69a6d14cd10e34aa2655cbaac</code> (in the history of the built commit) |
+| Event commit | <code>454c6692470ee585ac575d65f9cd01ba00e1a367</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -21776,13 +21777,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.202/">0.0.202</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.203/">0.0.203</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 78507fecd467d5421fce8d23fe462d675f57b3ca
+git checkout e0703e56cdf5fa872e3a577bc5afb2fc31193725
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

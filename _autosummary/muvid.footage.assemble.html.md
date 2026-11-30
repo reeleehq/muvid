@@ -32,8 +32,9 @@ Now three bounded stages, memory O(1) in cut count:
    `round(song_duration*fps)` with or without transitions.
 2. **Concat by stream copy** (concat demuxer) — no re-encode, no filtergraph.
 3. **Mux the clean song** in the same final pass. When the master already IS the delivery
-   contract (aac, 48 kHz stereo), its packets are stream-copied bit-identically; anything
-   else is encoded to the contract (aac 192k, 48 kHz stereo — verify_video’s audio check
+   contract (aac, 48 kHz stereo), it is still re-encoded, always: a copied AAC master
+   plays its priming (22 ms late) under the contract’s “no edit list” rule (muvid#383).
+   The song is encoded to the contract (aac 192k, 48 kHz stereo — verify_video’s audio check
    must be a property of the renderer, not of which song the user brought: muvid#24 B3),
    with the encoder’s priming trimmed so the song stays on its picture (muvid#379).
 
