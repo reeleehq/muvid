@@ -1,4 +1,4 @@
-> built 2026-11-30 13:54 UTC from 64864de (main) · muvid 0.0.204. Details: build_info.json
+> built 2026-11-30 14:08 UTC from aaf3cea (main) · muvid 0.0.206. Details: build_info.json
 
 # index.html.md
 
@@ -2464,9 +2464,18 @@ failure is a traceback, never a quietly empty measurement.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`MeasuredSpan`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.MeasuredSpan), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]], [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### muvid.footage.align.vouches_for(, confidence, support, margin=None, window_s=None, song_verdict=None)
+### muvid.footage.align.vouches_for(, confidence, support, margin=None, window_s=None, song_verdict=None, derived=False)
 
 Does the aligner vouch for this offset? The ONE place that verdict is reached.
+
+**A fresh offset nobody could vote on is never vouched for** (muvid#91): when
+`support is None` the clip was too short to hold a vote, the coefficient cannot
+tell a correct offset from noise there (measured: worst correct 0.129, worst noise
+0.139, wrong offsets scoring higher than correct ones), so the answer is False and
+the caller’s escape is `allow_unreliable=True`. A record read back from disk
+that predates the vote fields (`derived=True`, `FootageAlignment.from_dict()`)
+keeps the coefficient fallback, so existing projects are not locked out of their
+own renders (muvid#87).
 
 Lives here, beside the record it judges and the gate that enforces it, rather than
 with the aligner: `FootageAlignment.from_dict()` has to reach it to derive a
@@ -5129,9 +5138,18 @@ Returns the normalized list of [`EdlEntry`](_autosummary/muvid.footage.edl.html.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)]
 
-### muvid.footage.edl.vouches_for(, confidence, support, margin=None, window_s=None, song_verdict=None)
+### muvid.footage.edl.vouches_for(, confidence, support, margin=None, window_s=None, song_verdict=None, derived=False)
 
 Does the aligner vouch for this offset? The ONE place that verdict is reached.
+
+**A fresh offset nobody could vote on is never vouched for** (muvid#91): when
+`support is None` the clip was too short to hold a vote, the coefficient cannot
+tell a correct offset from noise there (measured: worst correct 0.129, worst noise
+0.139, wrong offsets scoring higher than correct ones), so the answer is False and
+the caller’s escape is `allow_unreliable=True`. A record read back from disk
+that predates the vote fields (`derived=True`, `FootageAlignment.from_dict()`)
+keeps the coefficient fallback, so existing projects are not locked out of their
+own renders (muvid#87).
 
 Lives here, beside the record it judges and the gate that enforces it, rather than
 with the aligner: `FootageAlignment.from_dict()` has to reach it to derive a
@@ -21730,7 +21748,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-11-30 13:54 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/64864de16222b63ca7ca3b9d1ab8835fb13cf541"><code>64864de</code></a> on branch <code>main</code>, for **muvid 0.0.204** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 14:08 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/aaf3cea12ec6b43750a632646485c32880b721bf"><code>aaf3cea</code></a> on branch <code>main</code>, for **muvid 0.0.206** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -21739,9 +21757,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/64864de16222b63ca7ca3b9d1ab8835fb13cf541"><code>64864de16222b63ca7ca3b9d1ab8835fb13cf541</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/aaf3cea12ec6b43750a632646485c32880b721bf"><code>aaf3cea12ec6b43750a632646485c32880b721bf</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.204</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.206</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -21750,9 +21768,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/46431231215">46431231215</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/46433285230">46433285230</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>454c6692470ee585ac575d65f9cd01ba00e1a367</code> (in the history of the built commit) |
+| Event commit | <code>484576cf101784cc454976f5842aaf942a7bd82a</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -21777,13 +21795,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.204/">0.0.204</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.206/">0.0.206</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 64864de16222b63ca7ca3b9d1ab8835fb13cf541
+git checkout aaf3cea12ec6b43750a632646485c32880b721bf
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

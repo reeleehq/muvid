@@ -1567,9 +1567,18 @@ Returns the normalized list of [`EdlEntry`](#muvid.footage.edl.EdlEntry).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](#muvid.footage.edl.EdlEntry)]
 
-### muvid.footage.edl.vouches_for(, confidence, support, margin=None, window_s=None, song_verdict=None)
+### muvid.footage.edl.vouches_for(, confidence, support, margin=None, window_s=None, song_verdict=None, derived=False)
 
 Does the aligner vouch for this offset? The ONE place that verdict is reached.
+
+**A fresh offset nobody could vote on is never vouched for** (muvid#91): when
+`support is None` the clip was too short to hold a vote, the coefficient cannot
+tell a correct offset from noise there (measured: worst correct 0.129, worst noise
+0.139, wrong offsets scoring higher than correct ones), so the answer is False and
+the caller’s escape is `allow_unreliable=True`. A record read back from disk
+that predates the vote fields (`derived=True`, `FootageAlignment.from_dict()`)
+keeps the coefficient fallback, so existing projects are not locked out of their
+own renders (muvid#87).
 
 Lives here, beside the record it judges and the gate that enforces it, rather than
 with the aligner: `FootageAlignment.from_dict()` has to reach it to derive a
