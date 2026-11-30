@@ -409,8 +409,18 @@ def vouches_for(
     margin: float | None = None,
     window_s: float | None = None,
     song_verdict: str | None = None,
+    derived: bool = False,
 ) -> bool:
     """Does the aligner vouch for this offset? The ONE place that verdict is reached.
+
+    **A fresh offset nobody could vote on is never vouched for** (muvid#91): when
+    ``support is None`` the clip was too short to hold a vote, the coefficient cannot
+    tell a correct offset from noise there (measured: worst correct 0.129, worst noise
+    0.139, wrong offsets scoring higher than correct ones), so the answer is False and
+    the caller's escape is ``allow_unreliable=True``. A record read back from disk
+    that predates the vote fields (``derived=True``, :meth:`FootageAlignment.from_dict`)
+    keeps the coefficient fallback, so existing projects are not locked out of their
+    own renders (muvid#87).
 
     Lives here, beside the record it judges and the gate that enforces it, rather than
     with the aligner: :meth:`FootageAlignment.from_dict` has to reach it to derive a
@@ -505,7 +515,7 @@ def vouches_for(
     if song_verdict == SONG_ABSENT:
         return False
     if support is None:
-        return confidence >= MIN_CONFIDENCE
+        return derived and confidence >= MIN_CONFIDENCE
     if margin is None:
         return False
     return support > MIN_SUPPORT and margin > MIN_MARGIN
@@ -820,6 +830,7 @@ class FootageAlignment:
                     margin=margin,
                     window_s=window_s,
                     song_verdict=judge_song_match(song_match),
+                    derived=True,
                 )
                 if reliable is None
                 else bool(reliable)

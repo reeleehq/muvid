@@ -91,9 +91,17 @@ class TestTheVerdict:
         assert not vouches_for(confidence=0.99, support=MIN_SUPPORT / 2, margin=0.9)
         assert vouches_for(confidence=0.01, support=1.0, margin=0.9)
 
-    def test_confidence_decides_only_when_support_is_absent(self):
-        assert vouches_for(confidence=MIN_CONFIDENCE, support=None)
-        assert not vouches_for(confidence=MIN_CONFIDENCE / 2, support=None)
+    def test_an_offset_nobody_could_vote_on_is_never_vouched_for(self):
+        # muvid#91: the coefficient cannot tell a correct offset from noise in the
+        # unvoted band, so a fresh verdict refuses whatever it scored...
+        assert not vouches_for(confidence=0.99, support=None)
+        assert not vouches_for(confidence=MIN_CONFIDENCE, support=None)
+
+    def test_a_record_that_predates_the_vote_keeps_the_coefficient_verdict(self):
+        # ...while one read back from disk (derived) is judged as before, so existing
+        # projects are not locked out of their own renders (muvid#87).
+        assert vouches_for(confidence=MIN_CONFIDENCE, support=None, derived=True)
+        assert not vouches_for(confidence=MIN_CONFIDENCE / 2, support=None, derived=True)
 
     def test_the_issues_own_numbers_are_not_vouched_for(self):
         # Two of the three wrong offsets scored under the whole-clip threshold; the
@@ -1039,8 +1047,8 @@ def test_a_clip_too_short_to_vote_reports_no_support(tmp_path):
     # None, not 0.0 — "no vote was held" and "the windows disagreed" are different
     # facts, and collapsing them would make an unvoted clip look like a refused one.
     assert a.support is None
-    # The verdict therefore rests on the coefficient, which is what the exposure IS.
-    assert a.reliable is vouches_for(confidence=a.confidence, support=None)
+    # No vote, so no vouching (muvid#91): the coefficient is not consulted.
+    assert a.reliable is False
 
 
 @needs_pipeline
