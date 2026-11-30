@@ -326,9 +326,9 @@ def test_partial_coverage_renders_the_full_song_with_black_gaps(tmp_path):
 
 
 @needs_ffmpeg
-def test_full_coverage_stream_copies_a_contract_master_bit_identically(tmp_path):
-    """muvid#21 item 5 + acceptance 2: an aac/48k/stereo master's packets are COPIED
-    (bit-identical), and a re-render from the same EDL reproduces the same streams."""
+def test_full_coverage_reencodes_a_contract_master_and_reproduces_the_same_streams(tmp_path):
+    """muvid#383 (reversing muvid#21 item 5): an aac/48k/stereo master is re-encoded, so
+    it stays on its picture, and a re-render from the same EDL reproduces the same streams."""
     from muvid.footage.assemble import assemble_music_video
     from muvid.visualize.ffmpeg import media_duration
 
@@ -362,8 +362,8 @@ def test_full_coverage_stream_copies_a_contract_master_bit_identically(tmp_path)
     out1 = assemble_music_video(cuts, str(song), str(tmp_path / "r1.mp4"))
     out2 = assemble_music_video(cuts, str(song), str(tmp_path / "r2.mp4"))
 
-    assert _stream_md5(out1, "a") == _stream_md5(song, "a"), (
-        "a delivery-contract master must be stream-copied, not re-encoded"
+    assert _stream_md5(out1, "a") != _stream_md5(song, "a"), (
+        "a delivery-contract master is re-encoded, never copied (muvid#383)"
     )
     assert _stream_md5(out1, "v") == _stream_md5(out2, "v")
     assert _stream_md5(out1, "a") == _stream_md5(out2, "a")
@@ -443,20 +443,13 @@ def test_a_reencoded_song_lands_on_its_frame_despite_aac_priming(
     ``test_muxed_sound_lands_on_its_frame_despite_aac_priming`` uses: the click is
     1 ms wide.
     """
-    if codec == "aac" and rate == 48000 and start == 0.0 and not fade:
-        pytest.skip("stream-copy path: see test_a_copied_aac_master_still_lands_late")
     song = _click_master(tmp_path, f"m{rate}{codec}", rate=rate, codec=codec)
     late = _click_lateness_ms(tmp_path, song, start=start, end=end, fade=fade)
     assert abs(late) < 3.0, f"the song plays {late:+.1f} ms off its picture"
 
 
 @needs_ffmpeg
-@pytest.mark.xfail(
-    strict=True,
-    reason="muvid#383: a stream-copied AAC master's edit list is dropped by "
-    "-use_editlist 0, so its priming plays (22 ms). Flips when #383 is decided.",
-)
-def test_a_copied_aac_master_still_lands_late(tmp_path):
+def test_a_contract_aac_master_lands_on_its_frame_too(tmp_path):
     song = _click_master(tmp_path, "contract", rate=48000, codec="aac")
     late = _click_lateness_ms(tmp_path, song, start=0.0, end=4.0)
     assert abs(late) < 3.0, f"the song plays {late:+.1f} ms off its picture"

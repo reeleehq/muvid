@@ -30,8 +30,9 @@ Now three bounded stages, memory O(1) in cut count:
    ``round(song_duration*fps)`` with or without transitions.
 2. **Concat by stream copy** (concat demuxer) — no re-encode, no filtergraph.
 3. **Mux the clean song** in the same final pass. When the master already IS the delivery
-   contract (aac, 48 kHz stereo), its packets are stream-copied bit-identically; anything
-   else is encoded to the contract (aac 192k, 48 kHz stereo — verify_video's audio check
+   contract (aac, 48 kHz stereo), it is still re-encoded, always: a copied AAC master
+   plays its priming (22 ms late) under the contract's "no edit list" rule (muvid#383).
+   The song is encoded to the contract (aac 192k, 48 kHz stereo — verify_video's audio check
    must be a property of the renderer, not of which song the user brought: muvid#24 B3),
    with the encoder's priming trimmed so the song stays on its picture (muvid#379).
 
@@ -848,22 +849,22 @@ def _audio_args(
     total_s: float = 0.0,
     song_start: float = 0.0,
 ) -> list[str]:
-    """Stream-copy the master when it already is the delivery contract; else encode to it.
+    """Encode the master to the delivery contract, always (aac 192k, 48 kHz, stereo).
 
-    Bit-identical audio (muvid#21 item 5) and the fixed 2ch@48kHz delivery contract
-    (muvid#24 B3) are only simultaneously satisfiable when the master is already
-    aac/48000/2ch — so that is exactly the copy condition, decided by probe, not hope.
-    A tail fade (``fade_out_s`` over the last seconds of a ``total_s`` render) is a
-    filter, so it always encodes. So does a render that starts after the song does
-    (``song_start``): a stream copy cannot begin between AAC packets, and the picture,
-    cut exactly, would run that fraction of a frame out of sync with the music.
+    The master is never stream-copied, even when it already is aac/48000/2ch (muvid#383):
+    an AAC master carries its own 1024 priming samples and an edit list that skips them,
+    and a copy into a file muxed with ``-use_editlist 0`` (the delivery contract,
+    muvid#24 B3) drops that edit list, so the song plays 22 ms late. Sync is what a viewer
+    notices; the bit-identical master (muvid#21 item 5) is not visible, and costs one
+    generation of AAC loss. A tail fade (``fade_out_s`` over the last seconds of a
+    ``total_s`` render) and a render that starts after the song does (``song_start``)
+    are filters on the same path.
 
     **Every encode is put back on the picture** (muvid#379). The AAC encoder primes
     1024 samples and the delivery contract writes no edit list, so a player plays
-    them and the song landed 21.3 ms late — measured 22.3 ms on a click, for a wav
-    master, a trimmed span and a fade alike.
-    :func:`~muvid.footage.sound.aac_priming_filter` trims them off the input, LAST,
-    so the fade's ``st`` is still read on the delivered timeline.
+    them and the song landed 21.3 ms late. :func:`~muvid.footage.sound.aac_priming_filter`
+    trims them off the input, LAST, so the fade's ``st`` is still read on the delivered
+    timeline.
 
     **The head is cut by ``atrim`` on decoded samples, never by an input ``-ss``**: on
     an AAC master ffmpeg 9.0.1's input seek is off by its own priming — measured
@@ -877,8 +878,6 @@ def _audio_args(
     encode = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
     trimmed = song_start >= _HEAD_TRIM_MIN_S
     fading = fade_out_s > 0 and total_s > 0
-    if not (trimmed or fading) and _is_delivery_audio(song_path):
-        return ["-c:a", "copy"]
     links = []
     if trimmed:
         links.append(f"atrim=start={song_start:.6f},asetpts=PTS-STARTPTS")
@@ -887,26 +886,6 @@ def _audio_args(
         links.append(f"afade=t=out:st={max(0.0, total_s - fade):.6f}:d={fade:.6f}")
     links.append(aac_priming_filter())
     return ["-af", ",".join(links), *encode]
-
-
-def _is_delivery_audio(song_path: str) -> bool:
-    """Whether the master's first audio stream already is aac / 48 kHz / stereo."""
-    from muvid.visualize.ffmpeg import probe
-
-    try:
-        astreams = [
-            s
-            for s in probe(song_path).get("streams", [])
-            if s.get("codec_type") == "audio"
-        ]
-        a = astreams[0] if astreams else {}
-    except Exception:  # noqa: BLE001 — un-probeable song: encode, never crash the render
-        a = {}
-    return (
-        a.get("codec_name") == "aac"
-        and str(a.get("sample_rate")) == "48000"
-        and a.get("channels") == 2
-    )
 
 
 def _has_video_frames(part: Path) -> bool:
@@ -1058,7 +1037,7 @@ def assemble_music_video(
         # The song is cut to the covered span by `_audio_args`' atrim, on decoded
         # samples (an input -ss on an AAC master is off by its priming, muvid#379).
         # For a fill_gaps EDL the span IS the whole song and -t admits every packet,
-        # which is what keeps the stream-copy path bit-identical to the master.
+        # which admits every packet of the encoded song.
         song_input = ["-i", str(song_path)]
         run_ffmpeg(
             [
