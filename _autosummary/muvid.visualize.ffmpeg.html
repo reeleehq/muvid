@@ -156,13 +156,16 @@ substrate under <a class="reference internal" href="muvid.visualize.canvas.html#
 <tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.FFMPEG_TIMEOUT_ENV_VAR" title="muvid.visualize.ffmpeg.FFMPEG_TIMEOUT_ENV_VAR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FFMPEG_TIMEOUT_ENV_VAR</span></code></a></p></td>
 <td><p>Env var bounding a single ffmpeg invocation's wall-clock (seconds).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.DEFAULT_LOUDNESS_I" title="muvid.visualize.ffmpeg.DEFAULT_LOUDNESS_I"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_LOUDNESS_I</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.FFMPEG_ENV_VAR" title="muvid.visualize.ffmpeg.FFMPEG_ENV_VAR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FFMPEG_ENV_VAR</span></code></a></p></td>
+<td><p>Env vars naming the binaries (muvid#380).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.DEFAULT_LOUDNESS_I" title="muvid.visualize.ffmpeg.DEFAULT_LOUDNESS_I"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_LOUDNESS_I</span></code></a></p></td>
 <td><p>Loudness targets, in the units EBU R128 / ffmpeg <code class="docutils literal notranslate"><span class="pre">loudnorm</span></code> uses.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT" title="muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PCM_SAMPLE_FORMAT</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT" title="muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PCM_SAMPLE_FORMAT</span></code></a></p></td>
 <td><p>little-endian 32-bit float, which is exactly <code class="docutils literal notranslate"><span class="pre">numpy.float32</span></code>'s memory layout, so an analysis pass can read the bytes straight into an array with no conversion step.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.PCM_STREAM_CHUNK_S" title="muvid.visualize.ffmpeg.PCM_STREAM_CHUNK_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PCM_STREAM_CHUNK_S</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.PCM_STREAM_CHUNK_S" title="muvid.visualize.ffmpeg.PCM_STREAM_CHUNK_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PCM_STREAM_CHUNK_S</span></code></a></p></td>
 <td><p>Seconds of raw PCM each chunk of <a class="reference internal" href="#muvid.visualize.ffmpeg.stream_pcm" title="muvid.visualize.ffmpeg.stream_pcm"><code class="xref py py-func docutils literal notranslate"><span class="pre">stream_pcm()</span></code></a> holds.</p></td>
 </tr>
 </tbody>
@@ -173,34 +176,43 @@ substrate under <a class="reference internal" href="muvid.visualize.canvas.html#
 <tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.apply_loudness" title="muvid.visualize.ffmpeg.apply_loudness"><code class="xref py py-obj docutils literal notranslate"><span class="pre">apply_loudness</span></code></a>(audio, loudness, out)</p></td>
 <td><p>Write <code class="docutils literal notranslate"><span class="pre">audio</span></code> brought to <code class="docutils literal notranslate"><span class="pre">loudness</span></code> (loudnorm pass 2) as a wav at <code class="docutils literal notranslate"><span class="pre">out</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.decode_pcm" title="muvid.visualize.ffmpeg.decode_pcm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">decode_pcm</span></code></a>(audio, *, sample_rate[, channels])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.binary" title="muvid.visualize.ffmpeg.binary"><code class="xref py py-obj docutils literal notranslate"><span class="pre">binary</span></code></a>([tool])</p></td>
+<td><p>The command that runs <code class="docutils literal notranslate"><span class="pre">tool</span></code> (<code class="docutils literal notranslate"><span class="pre">"ffmpeg"</span></code> or <code class="docutils literal notranslate"><span class="pre">"ffprobe"</span></code>): its env override (<a class="reference internal" href="#muvid.visualize.ffmpeg.FFMPEG_ENV_VAR" title="muvid.visualize.ffmpeg.FFMPEG_ENV_VAR"><code class="xref py py-data docutils literal notranslate"><span class="pre">FFMPEG_ENV_VAR</span></code></a>, <code class="xref py py-data docutils literal notranslate"><span class="pre">FFPROBE_ENV_VAR</span></code>), else the bare name on PATH.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.decode_pcm" title="muvid.visualize.ffmpeg.decode_pcm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">decode_pcm</span></code></a>(audio, *, sample_rate[, channels])</p></td>
 <td><p>Decode <code class="docutils literal notranslate"><span class="pre">audio</span></code> to raw <a class="reference internal" href="#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT" title="muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT"><code class="xref py py-data docutils literal notranslate"><span class="pre">PCM_SAMPLE_FORMAT</span></code></a> samples on stdout.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.has_filter" title="muvid.visualize.ffmpeg.has_filter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">has_filter</span></code></a>(name)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.filters_of" title="muvid.visualize.ffmpeg.filters_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">filters_of</span></code></a>(ffmpeg)</p></td>
+<td><p>The filter names the <code class="docutils literal notranslate"><span class="pre">ffmpeg</span></code> binary has (cached per binary, so an env override is read for what it is and never answered with another build's filters).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.find_ffmpeg_with" title="muvid.visualize.ffmpeg.find_ffmpeg_with"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_ffmpeg_with</span></code></a>(*filters)</p></td>
+<td><p>An ffmpeg on this machine that has every one of <code class="docutils literal notranslate"><span class="pre">filters</span></code>, else <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.has_filter" title="muvid.visualize.ffmpeg.has_filter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">has_filter</span></code></a>(name)</p></td>
 <td><p>Whether this ffmpeg build has the <code class="docutils literal notranslate"><span class="pre">name</span></code> filter compiled in.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.measure_loudness" title="muvid.visualize.ffmpeg.measure_loudness"><code class="xref py py-obj docutils literal notranslate"><span class="pre">measure_loudness</span></code></a>(audio[, target])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.measure_loudness" title="muvid.visualize.ffmpeg.measure_loudness"><code class="xref py py-obj docutils literal notranslate"><span class="pre">measure_loudness</span></code></a>(audio[, target])</p></td>
 <td><p>Analyse <code class="docutils literal notranslate"><span class="pre">audio</span></code> (loudnorm pass 1) and return <code class="docutils literal notranslate"><span class="pre">target</span></code> with the result.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.media_duration" title="muvid.visualize.ffmpeg.media_duration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">media_duration</span></code></a>(media)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.media_duration" title="muvid.visualize.ffmpeg.media_duration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">media_duration</span></code></a>(media)</p></td>
 <td><p>Duration of <code class="docutils literal notranslate"><span class="pre">media</span></code> in seconds.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.picture_duration" title="muvid.visualize.ffmpeg.picture_duration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">picture_duration</span></code></a>(media)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.picture_duration" title="muvid.visualize.ffmpeg.picture_duration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">picture_duration</span></code></a>(media)</p></td>
 <td><p>Duration of <code class="docutils literal notranslate"><span class="pre">media</span></code>'s first VIDEO stream in seconds, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when none can be told.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.probe" title="muvid.visualize.ffmpeg.probe"><code class="xref py py-obj docutils literal notranslate"><span class="pre">probe</span></code></a>(media)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.probe" title="muvid.visualize.ffmpeg.probe"><code class="xref py py-obj docutils literal notranslate"><span class="pre">probe</span></code></a>(media)</p></td>
 <td><p>Return <code class="docutils literal notranslate"><span class="pre">ffprobe</span></code>'s <code class="docutils literal notranslate"><span class="pre">format</span></code> + <code class="docutils literal notranslate"><span class="pre">streams</span></code> JSON for <code class="docutils literal notranslate"><span class="pre">media</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.require_ffmpeg" title="muvid.visualize.ffmpeg.require_ffmpeg"><code class="xref py py-obj docutils literal notranslate"><span class="pre">require_ffmpeg</span></code></a>(*tools)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.require_ffmpeg" title="muvid.visualize.ffmpeg.require_ffmpeg"><code class="xref py py-obj docutils literal notranslate"><span class="pre">require_ffmpeg</span></code></a>(*tools)</p></td>
 <td><p>Raise a helpful <a class="reference internal" href="#muvid.visualize.ffmpeg.FfmpegError" title="muvid.visualize.ffmpeg.FfmpegError"><code class="xref py py-class docutils literal notranslate"><span class="pre">FfmpegError</span></code></a> if any of <code class="docutils literal notranslate"><span class="pre">tools</span></code> is not on PATH.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.require_filter" title="muvid.visualize.ffmpeg.require_filter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">require_filter</span></code></a>(name, *, needed_for)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.require_filter" title="muvid.visualize.ffmpeg.require_filter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">require_filter</span></code></a>(name, *, needed_for)</p></td>
 <td><p>Raise unless this ffmpeg build has the <code class="docutils literal notranslate"><span class="pre">name</span></code> filter.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.run_ffmpeg" title="muvid.visualize.ffmpeg.run_ffmpeg"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_ffmpeg</span></code></a>(args, *[, overwrite])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.run_ffmpeg" title="muvid.visualize.ffmpeg.run_ffmpeg"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_ffmpeg</span></code></a>(args, *[, overwrite])</p></td>
 <td><p>Run <code class="docutils literal notranslate"><span class="pre">ffmpeg</span></code> with <code class="docutils literal notranslate"><span class="pre">args</span></code>, raising a readable error on failure.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.stream_pcm" title="muvid.visualize.ffmpeg.stream_pcm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stream_pcm</span></code></a>(audio, *, sample_rate, channels)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.visualize.ffmpeg.stream_pcm" title="muvid.visualize.ffmpeg.stream_pcm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stream_pcm</span></code></a>(audio, *, sample_rate, channels)</p></td>
 <td><p>Decode <code class="docutils literal notranslate"><span class="pre">audio</span></code> to raw <a class="reference internal" href="#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT" title="muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT"><code class="xref py py-data docutils literal notranslate"><span class="pre">PCM_SAMPLE_FORMAT</span></code></a> samples, yielded <code class="docutils literal notranslate"><span class="pre">chunk_s</span></code> at a time — <a class="reference internal" href="#muvid.visualize.ffmpeg.decode_pcm" title="muvid.visualize.ffmpeg.decode_pcm"><code class="xref py py-func docutils literal notranslate"><span class="pre">decode_pcm()</span></code></a>'s streaming twin, for a pass that must not hold a whole track (a loudness meter, muvid#219).</p></td>
 </tr>
 </tbody>
@@ -227,6 +239,14 @@ substrate under <a class="reference internal" href="muvid.visualize.canvas.html#
 <dd><p>Loudness targets, in the units EBU R128 / ffmpeg <code class="docutils literal notranslate"><span class="pre">loudnorm</span></code> uses.
 The defaults match what YouTube normalizes playback to, so a track mastered
 here is neither turned down nor left quiet relative to the rest of a playlist.</p>
+</dd></dl>
+<dl class="py data">
+<dt class="sig sig-object py" id="muvid.visualize.ffmpeg.FFMPEG_ENV_VAR">
+<span class="sig-prename descclassname"><span class="pre">muvid.visualize.ffmpeg.</span></span><span class="sig-name descname"><span class="pre">FFMPEG_ENV_VAR</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'MUVID_FFMPEG'</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.visualize.ffmpeg.FFMPEG_ENV_VAR" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.visualize.ffmpeg.FFMPEG_ENV_VAR'">¶</a></dt>
+<dd><p>Env vars naming the binaries (muvid#380). Unset = the <code class="docutils literal notranslate"><span class="pre">ffmpeg</span></code> / <code class="docutils literal notranslate"><span class="pre">ffprobe</span></code> on PATH,
+so nothing changes. A seam rather than a PATH edit because the HDR-capable ffmpeg a
+machine already holds (imageio-ffmpeg’s bundled one) is often not the one every OTHER
+tool in the process should start using.</p>
 </dd></dl>
 <dl class="py data">
 <dt class="sig sig-object py" id="muvid.visualize.ffmpeg.FFMPEG_TIMEOUT_ENV_VAR">
@@ -301,6 +321,17 @@ encode downmixes to after the loudness pass anyway.</p>
 </dl>
 </dd></dl>
 <dl class="py function">
+<dt class="sig sig-object py" id="muvid.visualize.ffmpeg.binary">
+<span class="sig-prename descclassname"><span class="pre">muvid.visualize.ffmpeg.</span></span><span class="sig-name descname"><span class="pre">binary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ffmpeg'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/visualize/ffmpeg.html#binary"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.visualize.ffmpeg.binary" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.visualize.ffmpeg.binary'">¶</a></dt>
+<dd><p>The command that runs <code class="docutils literal notranslate"><span class="pre">tool</span></code> (<code class="docutils literal notranslate"><span class="pre">"ffmpeg"</span></code> or <code class="docutils literal notranslate"><span class="pre">"ffprobe"</span></code>): its env override
+(<a class="reference internal" href="#muvid.visualize.ffmpeg.FFMPEG_ENV_VAR" title="muvid.visualize.ffmpeg.FFMPEG_ENV_VAR"><code class="xref py py-data docutils literal notranslate"><span class="pre">FFMPEG_ENV_VAR</span></code></a>, <code class="xref py py-data docutils literal notranslate"><span class="pre">FFPROBE_ENV_VAR</span></code>), else the bare name on PATH.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
 <dt class="sig sig-object py" id="muvid.visualize.ffmpeg.decode_pcm">
 <span class="sig-prename descclassname"><span class="pre">muvid.visualize.ffmpeg.</span></span><span class="sig-name descname"><span class="pre">decode_pcm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">audio</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample_rate</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/visualize/ffmpeg.html#decode_pcm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.visualize.ffmpeg.decode_pcm" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.visualize.ffmpeg.decode_pcm'">¶</a></dt>
 <dd><p>Decode <code class="docutils literal notranslate"><span class="pre">audio</span></code> to raw <a class="reference internal" href="#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT" title="muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT"><code class="xref py py-data docutils literal notranslate"><span class="pre">PCM_SAMPLE_FORMAT</span></code></a> samples on stdout.</p>
@@ -323,6 +354,30 @@ and a low rate keeps a long track’s decode cheap.</p></li>
 <dd class="field-odd"><p>The raw PCM bytes — empty when ffmpeg could not decode <code class="docutils literal notranslate"><span class="pre">audio</span></code>.
 Returning empty rather than raising lets a caller treat “no usable
 audio” as “no effect” (see <a class="reference internal" href="muvid.visualize.reactive.html#muvid.visualize.reactive.flash_filter" title="muvid.visualize.reactive.flash_filter"><code class="xref py py-func docutils literal notranslate"><span class="pre">muvid.visualize.reactive.flash_filter()</span></code></a>).</p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="muvid.visualize.ffmpeg.filters_of">
+<span class="sig-prename descclassname"><span class="pre">muvid.visualize.ffmpeg.</span></span><span class="sig-name descname"><span class="pre">filters_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ffmpeg</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/visualize/ffmpeg.html#filters_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.visualize.ffmpeg.filters_of" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.visualize.ffmpeg.filters_of'">¶</a></dt>
+<dd><p>The filter names the <code class="docutils literal notranslate"><span class="pre">ffmpeg</span></code> binary has (cached per binary, so an env override
+is read for what it is and never answered with another build’s filters).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#frozenset" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">frozenset</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="muvid.visualize.ffmpeg.find_ffmpeg_with">
+<span class="sig-prename descclassname"><span class="pre">muvid.visualize.ffmpeg.</span></span><span class="sig-name descname"><span class="pre">find_ffmpeg_with</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">filters</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/visualize/ffmpeg.html#find_ffmpeg_with"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.visualize.ffmpeg.find_ffmpeg_with" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.visualize.ffmpeg.find_ffmpeg_with'">¶</a></dt>
+<dd><p>An ffmpeg on this machine that has every one of <code class="docutils literal notranslate"><span class="pre">filters</span></code>, else <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<p>Looks only where an ffmpeg is already installed for another reason —
+<code class="docutils literal notranslate"><span class="pre">imageio-ffmpeg</span></code>’s bundled binary — and never imports it eagerly (it is in no
+extra of muvid’s). Used to turn “this ffmpeg lacks zscale” into “this one has it”.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -478,6 +533,7 @@ the generator early stops ffmpeg.</p>
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
 <li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.DEFAULT_LOUDNESS_I'" class="reference internal" href="#muvid.visualize.ffmpeg.DEFAULT_LOUDNESS_I"><code class="docutils literal notranslate"><span class="pre">DEFAULT_LOUDNESS_I</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.FFMPEG_ENV_VAR'" class="reference internal" href="#muvid.visualize.ffmpeg.FFMPEG_ENV_VAR"><code class="docutils literal notranslate"><span class="pre">FFMPEG_ENV_VAR</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.FFMPEG_TIMEOUT_ENV_VAR'" class="reference internal" href="#muvid.visualize.ffmpeg.FFMPEG_TIMEOUT_ENV_VAR"><code class="docutils literal notranslate"><span class="pre">FFMPEG_TIMEOUT_ENV_VAR</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.FfmpegError'" class="reference internal" href="#muvid.visualize.ffmpeg.FfmpegError"><code class="docutils literal notranslate"><span class="pre">FfmpegError</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.Loudness'" class="reference internal" href="#muvid.visualize.ffmpeg.Loudness"><code class="docutils literal notranslate"><span class="pre">Loudness</span></code></a><ul>
@@ -487,7 +543,10 @@ the generator early stops ffmpeg.</p>
 <li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT'" class="reference internal" href="#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT"><code class="docutils literal notranslate"><span class="pre">PCM_SAMPLE_FORMAT</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.PCM_STREAM_CHUNK_S'" class="reference internal" href="#muvid.visualize.ffmpeg.PCM_STREAM_CHUNK_S"><code class="docutils literal notranslate"><span class="pre">PCM_STREAM_CHUNK_S</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.apply_loudness'" class="reference internal" href="#muvid.visualize.ffmpeg.apply_loudness"><code class="docutils literal notranslate"><span class="pre">apply_loudness()</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.binary'" class="reference internal" href="#muvid.visualize.ffmpeg.binary"><code class="docutils literal notranslate"><span class="pre">binary()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.decode_pcm'" class="reference internal" href="#muvid.visualize.ffmpeg.decode_pcm"><code class="docutils literal notranslate"><span class="pre">decode_pcm()</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.filters_of'" class="reference internal" href="#muvid.visualize.ffmpeg.filters_of"><code class="docutils literal notranslate"><span class="pre">filters_of()</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.find_ffmpeg_with'" class="reference internal" href="#muvid.visualize.ffmpeg.find_ffmpeg_with"><code class="docutils literal notranslate"><span class="pre">find_ffmpeg_with()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.has_filter'" class="reference internal" href="#muvid.visualize.ffmpeg.has_filter"><code class="docutils literal notranslate"><span class="pre">has_filter()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.measure_loudness'" class="reference internal" href="#muvid.visualize.ffmpeg.measure_loudness"><code class="docutils literal notranslate"><span class="pre">measure_loudness()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.visualize.ffmpeg.media_duration'" class="reference internal" href="#muvid.visualize.ffmpeg.media_duration"><code class="docutils literal notranslate"><span class="pre">media_duration()</span></code></a></li>
@@ -510,7 +569,7 @@ the generator early stops ffmpeg.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=5da37756"></script>
+<script src="../_static/documentation_options.js?v=f9dbf34f"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

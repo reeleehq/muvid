@@ -16,6 +16,7 @@ substrate under [`muvid.visualize.canvas`](muvid.visualize.canvas.html.md#module
 
 | [`FFMPEG_TIMEOUT_ENV_VAR`](#muvid.visualize.ffmpeg.FFMPEG_TIMEOUT_ENV_VAR)   | Env var bounding a single ffmpeg invocation's wall-clock (seconds).                                                                                                  |
 |---------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`FFMPEG_ENV_VAR`](#muvid.visualize.ffmpeg.FFMPEG_ENV_VAR)           | Env vars naming the binaries (muvid#380).                                                                                                                            |
 | [`DEFAULT_LOUDNESS_I`](#muvid.visualize.ffmpeg.DEFAULT_LOUDNESS_I)       | Loudness targets, in the units EBU R128 / ffmpeg `loudnorm` uses.                                                                                                    |
 | [`PCM_SAMPLE_FORMAT`](#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT)        | little-endian 32-bit float, which is exactly `numpy.float32`'s memory layout, so an analysis pass can read the bytes straight into an array with no conversion step. |
 | [`PCM_STREAM_CHUNK_S`](#muvid.visualize.ffmpeg.PCM_STREAM_CHUNK_S)       | Seconds of raw PCM each chunk of [`stream_pcm()`](#muvid.visualize.ffmpeg.stream_pcm) holds.                                                                |
@@ -24,7 +25,10 @@ substrate under [`muvid.visualize.canvas`](muvid.visualize.canvas.html.md#module
 
 | [`apply_loudness`](#muvid.visualize.ffmpeg.apply_loudness)(audio, loudness, out)           | Write `audio` brought to `loudness` (loudnorm pass 2) as a wav at `out`.                                                                                                                                                                                                                   |
 |-------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`binary`](#muvid.visualize.ffmpeg.binary)([tool])                                 | The command that runs `tool` (`"ffmpeg"` or `"ffprobe"`): its env override ([`FFMPEG_ENV_VAR`](#muvid.visualize.ffmpeg.FFMPEG_ENV_VAR), `FFPROBE_ENV_VAR`), else the bare name on PATH.                                                                                               |
 | [`decode_pcm`](#muvid.visualize.ffmpeg.decode_pcm)(audio, \*, sample_rate[, channels]) | Decode `audio` to raw [`PCM_SAMPLE_FORMAT`](#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT) samples on stdout.                                                                                                                                                                                |
+| [`filters_of`](#muvid.visualize.ffmpeg.filters_of)(ffmpeg)                             | The filter names the `ffmpeg` binary has (cached per binary, so an env override is read for what it is and never answered with another build's filters).                                                                                                                                   |
+| [`find_ffmpeg_with`](#muvid.visualize.ffmpeg.find_ffmpeg_with)(\*filters)                    | An ffmpeg on this machine that has every one of `filters`, else `None`.                                                                                                                                                                                                                    |
 | [`has_filter`](#muvid.visualize.ffmpeg.has_filter)(name)                               | Whether this ffmpeg build has the `name` filter compiled in.                                                                                                                                                                                                                               |
 | [`measure_loudness`](#muvid.visualize.ffmpeg.measure_loudness)(audio[, target])              | Analyse `audio` (loudnorm pass 1) and return `target` with the result.                                                                                                                                                                                                                     |
 | [`media_duration`](#muvid.visualize.ffmpeg.media_duration)(media)                          | Duration of `media` in seconds.                                                                                                                                                                                                                                                            |
@@ -50,6 +54,13 @@ substrate under [`muvid.visualize.canvas`](muvid.visualize.canvas.html.md#module
 Loudness targets, in the units EBU R128 / ffmpeg `loudnorm` uses.
 The defaults match what YouTube normalizes playback to, so a track mastered
 here is neither turned down nor left quiet relative to the rest of a playlist.
+
+### muvid.visualize.ffmpeg.FFMPEG_ENV_VAR *= 'MUVID_FFMPEG'*
+
+Env vars naming the binaries (muvid#380). Unset = the `ffmpeg` / `ffprobe` on PATH,
+so nothing changes. A seam rather than a PATH edit because the HDR-capable ffmpeg a
+machine already holds (imageio-ffmpeg’s bundled one) is often not the one every OTHER
+tool in the process should start using.
 
 ### muvid.visualize.ffmpeg.FFMPEG_TIMEOUT_ENV_VAR *= 'MUVID_FFMPEG_TIMEOUT_S'*
 
@@ -112,6 +123,14 @@ encode downmixes to after the loudness pass anyway.
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
+### muvid.visualize.ffmpeg.binary(tool='ffmpeg')
+
+The command that runs `tool` (`"ffmpeg"` or `"ffprobe"`): its env override
+([`FFMPEG_ENV_VAR`](#muvid.visualize.ffmpeg.FFMPEG_ENV_VAR), `FFPROBE_ENV_VAR`), else the bare name on PATH.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### muvid.visualize.ffmpeg.decode_pcm(audio, , sample_rate, channels=1)
 
 Decode `audio` to raw [`PCM_SAMPLE_FORMAT`](#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT) samples on stdout.
@@ -131,6 +150,25 @@ so `$MUVID_FFMPEG_TIMEOUT_S` bounds that decode like every other one.
   The raw PCM bytes — empty when ffmpeg could not decode `audio`.
   Returning empty rather than raising lets a caller treat “no usable
   audio” as “no effect” (see [`muvid.visualize.reactive.flash_filter()`](muvid.visualize.reactive.html.md#muvid.visualize.reactive.flash_filter)).
+
+### muvid.visualize.ffmpeg.filters_of(ffmpeg)
+
+The filter names the `ffmpeg` binary has (cached per binary, so an env override
+is read for what it is and never answered with another build’s filters).
+
+* **Return type:**
+  [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### muvid.visualize.ffmpeg.find_ffmpeg_with(\*filters)
+
+An ffmpeg on this machine that has every one of `filters`, else `None`.
+
+Looks only where an ffmpeg is already installed for another reason —
+`imageio-ffmpeg`’s bundled binary — and never imports it eagerly (it is in no
+extra of muvid’s). Used to turn “this ffmpeg lacks zscale” into “this one has it”.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### muvid.visualize.ffmpeg.has_filter(name)
 

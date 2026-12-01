@@ -9,6 +9,7 @@ muvid.visualize.ffmpeg
    .. autosummary::
    
       FFMPEG_TIMEOUT_ENV_VAR
+      FFMPEG_ENV_VAR
       DEFAULT_LOUDNESS_I
       PCM_SAMPLE_FORMAT
       PCM_STREAM_CHUNK_S
@@ -18,7 +19,10 @@ muvid.visualize.ffmpeg
    .. autosummary::
    
       apply_loudness
+      binary
       decode_pcm
+      filters_of
+      find_ffmpeg_with
       has_filter
       measure_loudness
       media_duration

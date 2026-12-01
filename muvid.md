@@ -1,4 +1,4 @@
-> built 2026-11-30 14:08 UTC from aaf3cea (main) · muvid 0.0.206. Details: build_info.json
+> built 2026-12-01 01:09 UTC from 9b94857 (main) · muvid 0.0.207. Details: build_info.json
 
 # index.html.md
 
@@ -4144,7 +4144,7 @@ the pair is what makes a support fraction reproducible (which windows were
 eligible to agree depends on the hop), and a record that cannot reproduce its own
 measurement is a record you have to take on faith.
 
-### muvid.footage.edl.LOOKS_EFFECTS_NOT_OFFERED *= {'curves': '\`curves\` has \`plot=\`, which WRITES a script to a path the caller names (the \`metadata=file=\` class this allowlist exists to stop), and \`psfile=\`, which reads one. Never allow it by name', 'gate_weave': 'compiles to \`crop=...:exact=1\`, an option the geometry table does not classify, and to \`setsar\`, which is not offered; its \`scale=w=iw+4\` is a size expression the frame bound refuses besides', 'halation': 'compiles to split/blend with pad labels, which the one-linear-chain rule refuses', 'ripple': 'compiles to split/blend with pad labels around a \`geq\` (looks 0.0.38), which the one-linear-chain rule refuses; \`geq\` is a per-pixel expression, not yet costed in the memory budget'}*
+### muvid.footage.edl.LOOKS_EFFECTS_NOT_OFFERED *= {'curves': '\`curves\` has \`plot=\`, which WRITES a script to a path the caller names (the \`metadata=file=\` class this allowlist exists to stop), and \`psfile=\`, which reads one. Never allow it by name', 'gate_weave': 'compiles to \`crop=...:exact=1\`, an option the geometry table does not classify, and to \`setsar\`, which is not offered; its \`scale=w=iw+4\` is a size expression the frame bound refuses besides', 'halation': 'compiles to split/blend with pad labels, which the one-linear-chain rule refuses', 'region': "compiles to split/pixelize/blend with pad labels (looks 0.0.44), which the one-linear-chain rule refuses; the tracked box it needs is not something a cut's look can carry yet", 'ripple': 'compiles to split/blend with pad labels around a \`geq\` (looks 0.0.38), which the one-linear-chain rule refuses; \`geq\` is a per-pixel expression, not yet costed in the memory budget'}*
 
 `looks` effects muvid’s gate does not offer, each with why. A look naming one
 is refused at the gate by filter name; the drift tests read this table so the
@@ -12008,6 +12008,9 @@ Two kinds of manifest (paths absolute, `~`-expanded, or relative to the manifest
                                                      # first_bar_beat)
  "clips": [{"id": "c01", "path": "footage/01.mp4", "name": "Camera A",
             "offset_s": 28.854}],                    # offset_s = a DECLARED offset
+ "clips_from": [{"dir": "mirror/day-out",           # a folder, expanded into clips (optional;
+                 "include": [".mp4", ".heic"],       # keyed by content, not name — see
+                 "id_from": "stem"}],                # muvid.importing._folder)
  "edits": [{"id": "v1", "name": "V1", "edl_path": "work/edl_v1d.json",
             "how_made": "…",                         # or "edl": [...] inline, or
             "span": [0.162, 157.13]}],               # "whole_song": "c01" (one shot);
@@ -19872,6 +19875,7 @@ substrate under [`muvid.visualize.canvas`](_autosummary/muvid.visualize.canvas.h
 
 | [`FFMPEG_TIMEOUT_ENV_VAR`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.FFMPEG_TIMEOUT_ENV_VAR)   | Env var bounding a single ffmpeg invocation's wall-clock (seconds).                                                                                                  |
 |---------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`FFMPEG_ENV_VAR`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.FFMPEG_ENV_VAR)           | Env vars naming the binaries (muvid#380).                                                                                                                            |
 | [`DEFAULT_LOUDNESS_I`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.DEFAULT_LOUDNESS_I)       | Loudness targets, in the units EBU R128 / ffmpeg `loudnorm` uses.                                                                                                    |
 | [`PCM_SAMPLE_FORMAT`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT)        | little-endian 32-bit float, which is exactly `numpy.float32`'s memory layout, so an analysis pass can read the bytes straight into an array with no conversion step. |
 | [`PCM_STREAM_CHUNK_S`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.PCM_STREAM_CHUNK_S)       | Seconds of raw PCM each chunk of [`stream_pcm()`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.stream_pcm) holds.                                                                |
@@ -19880,7 +19884,10 @@ substrate under [`muvid.visualize.canvas`](_autosummary/muvid.visualize.canvas.h
 
 | [`apply_loudness`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.apply_loudness)(audio, loudness, out)           | Write `audio` brought to `loudness` (loudnorm pass 2) as a wav at `out`.                                                                                                                                                                                                                   |
 |-------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`binary`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.binary)([tool])                                 | The command that runs `tool` (`"ffmpeg"` or `"ffprobe"`): its env override ([`FFMPEG_ENV_VAR`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.FFMPEG_ENV_VAR), `FFPROBE_ENV_VAR`), else the bare name on PATH.                                                                                               |
 | [`decode_pcm`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.decode_pcm)(audio, \*, sample_rate[, channels]) | Decode `audio` to raw [`PCM_SAMPLE_FORMAT`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT) samples on stdout.                                                                                                                                                                                |
+| [`filters_of`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.filters_of)(ffmpeg)                             | The filter names the `ffmpeg` binary has (cached per binary, so an env override is read for what it is and never answered with another build's filters).                                                                                                                                   |
+| [`find_ffmpeg_with`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.find_ffmpeg_with)(\*filters)                    | An ffmpeg on this machine that has every one of `filters`, else `None`.                                                                                                                                                                                                                    |
 | [`has_filter`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.has_filter)(name)                               | Whether this ffmpeg build has the `name` filter compiled in.                                                                                                                                                                                                                               |
 | [`measure_loudness`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.measure_loudness)(audio[, target])              | Analyse `audio` (loudnorm pass 1) and return `target` with the result.                                                                                                                                                                                                                     |
 | [`media_duration`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.media_duration)(media)                          | Duration of `media` in seconds.                                                                                                                                                                                                                                                            |
@@ -19906,6 +19913,13 @@ substrate under [`muvid.visualize.canvas`](_autosummary/muvid.visualize.canvas.h
 Loudness targets, in the units EBU R128 / ffmpeg `loudnorm` uses.
 The defaults match what YouTube normalizes playback to, so a track mastered
 here is neither turned down nor left quiet relative to the rest of a playlist.
+
+### muvid.visualize.ffmpeg.FFMPEG_ENV_VAR *= 'MUVID_FFMPEG'*
+
+Env vars naming the binaries (muvid#380). Unset = the `ffmpeg` / `ffprobe` on PATH,
+so nothing changes. A seam rather than a PATH edit because the HDR-capable ffmpeg a
+machine already holds (imageio-ffmpeg’s bundled one) is often not the one every OTHER
+tool in the process should start using.
 
 ### muvid.visualize.ffmpeg.FFMPEG_TIMEOUT_ENV_VAR *= 'MUVID_FFMPEG_TIMEOUT_S'*
 
@@ -19968,6 +19982,14 @@ encode downmixes to after the loudness pass anyway.
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
+### muvid.visualize.ffmpeg.binary(tool='ffmpeg')
+
+The command that runs `tool` (`"ffmpeg"` or `"ffprobe"`): its env override
+([`FFMPEG_ENV_VAR`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.FFMPEG_ENV_VAR), `FFPROBE_ENV_VAR`), else the bare name on PATH.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### muvid.visualize.ffmpeg.decode_pcm(audio, , sample_rate, channels=1)
 
 Decode `audio` to raw [`PCM_SAMPLE_FORMAT`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT) samples on stdout.
@@ -19987,6 +20009,25 @@ so `$MUVID_FFMPEG_TIMEOUT_S` bounds that decode like every other one.
   The raw PCM bytes — empty when ffmpeg could not decode `audio`.
   Returning empty rather than raising lets a caller treat “no usable
   audio” as “no effect” (see [`muvid.visualize.reactive.flash_filter()`](_autosummary/muvid.visualize.reactive.html.md#muvid.visualize.reactive.flash_filter)).
+
+### muvid.visualize.ffmpeg.filters_of(ffmpeg)
+
+The filter names the `ffmpeg` binary has (cached per binary, so an env override
+is read for what it is and never answered with another build’s filters).
+
+* **Return type:**
+  [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### muvid.visualize.ffmpeg.find_ffmpeg_with(\*filters)
+
+An ffmpeg on this machine that has every one of `filters`, else `None`.
+
+Looks only where an ffmpeg is already installed for another reason —
+`imageio-ffmpeg`’s bundled binary — and never imports it eagerly (it is in no
+extra of muvid’s). Used to turn “this ffmpeg lacks zscale” into “this one has it”.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### muvid.visualize.ffmpeg.has_filter(name)
 
@@ -21748,7 +21789,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-11-30 14:08 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/aaf3cea12ec6b43750a632646485c32880b721bf"><code>aaf3cea</code></a> on branch <code>main</code>, for **muvid 0.0.206** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-01 01:09 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/9b94857e764310ab12c920ee0c7c3710f916273a"><code>9b94857</code></a> on branch <code>main</code>, for **muvid 0.0.207** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -21757,9 +21798,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/aaf3cea12ec6b43750a632646485c32880b721bf"><code>aaf3cea12ec6b43750a632646485c32880b721bf</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/9b94857e764310ab12c920ee0c7c3710f916273a"><code>9b94857e764310ab12c920ee0c7c3710f916273a</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.206</code>                                                                                                                                  |
+| Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -21768,9 +21809,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/46433282796">46433282796</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/46549262505">46549262505</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>484576cf101784cc454976f5842aaf942a7bd82a</code> (in the history of the built commit) |
+| Event commit | <code>0fd29d5c618854f265a2c41ebd22d19c340a6950</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -21795,13 +21836,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.206/">0.0.206</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.207/">0.0.207</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout aaf3cea12ec6b43750a632646485c32880b721bf
+git checkout 9b94857e764310ab12c920ee0c7c3710f916273a
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
