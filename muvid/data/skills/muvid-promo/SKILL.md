@@ -41,7 +41,7 @@ A promo is edited the other way round from a music video. In a music video the p
    ```
    Each cut's own sound follows the picture cut for cut (40 ms edge fades), at its `sound_db`. A `soundbite` or `nat` shot is at 0 dB and goes in the **dialogue** stem. Every other shot is at −8 dB and goes in the **nat** stem: the room as a bed, which never ducks anything. The dialogue is raised toward −20 dBFS speech level, and the music is ducked under the dialogue alone, by as much as puts the speech 12 dB over it (8–30 dB; env `MUVID_SOUND_*`). A photo, a gap, a retimed cut, a silent clip and a clip that recorded the song itself are all silence. **To replace the music**, keep `no_music.mp4` (or the `dialogue` + `nat` stems) and lay the new track under it. Re-cutting to the new track's bars is a new `propose_promo` with the same shots.
 
-   **Phone clips are often HDR (HLG).** Without an ffmpeg that has `zscale` + `tonemap`, every one renders washed out, and the render says so in `warnings`. Homebrew's ffmpeg lacks `zscale`; imageio-ffmpeg's bundled binary has both. Until muvid#380 gives a setting, put a directory holding an `ffmpeg` symlink to it (and `ffprobe`) first on `PATH`.
+   **Phone clips are often HDR (HLG).** Without an ffmpeg that has `zscale` + `tonemap`, every one renders washed out, and the render says so in `warnings`. Homebrew's ffmpeg lacks `zscale`; imageio-ffmpeg's bundled binary has both. Set `MUVID_FFMPEG` (and `MUVID_FFPROBE`) to the binary's path; the warning names the imageio-ffmpeg binary when it finds one. Only muvid then uses it, not every other tool on `PATH`.
 
 ## Why it lives here
 
