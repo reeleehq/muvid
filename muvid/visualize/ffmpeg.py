@@ -120,7 +120,9 @@ def require_ffmpeg(*tools: str) -> None:
         FfmpegError: With per-platform install instructions.
     """
     missing = [
-        binary(t) for t in (tools or ("ffmpeg", "ffprobe")) if shutil.which(binary(t)) is None
+        binary(t)
+        for t in (tools or ("ffmpeg", "ffprobe"))
+        if shutil.which(binary(t)) is None
     ]
     if missing:
         raise FfmpegError(

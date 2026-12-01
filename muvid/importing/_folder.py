@@ -113,7 +113,9 @@ def _check_caps(clips: list[dict]) -> None:
     from muvid.footage import service
     from muvid.importing import ImportRefused
 
-    stills = sum(Path(c["path"]).suffix.lower() in service.STILL_SUFFIXES for c in clips)
+    stills = sum(
+        Path(c["path"]).suffix.lower() in service.STILL_SUFFIXES for c in clips
+    )
     videos = len(clips) - stills
     if stills > service.MAX_STILLS or videos > service.MAX_CLIPS:
         raise ImportRefused(
