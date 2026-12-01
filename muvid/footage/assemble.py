@@ -600,6 +600,18 @@ def _source_input(path: str, clip_in: float, seconds: float, *, fps: int) -> lis
     return ["-ss", f"{clip_in:.6f}", "-t", f"{seconds:.6f}", "-i", path]
 
 
+def _tonemap_hint() -> str:
+    """What to do about an ffmpeg that cannot tone-map: the capable one already on this
+    machine, if there is one, and the seam that points muvid at it (muvid#380)."""
+    from muvid.footage.colour import TONEMAP_FILTERS
+    from muvid.visualize.ffmpeg import FFMPEG_ENV_VAR, find_ffmpeg_with
+
+    found = find_ffmpeg_with(*TONEMAP_FILTERS)
+    if found:
+        return f" — an ffmpeg that can is at {found}; set {FFMPEG_ENV_VAR}={found}"
+    return f" — point {FFMPEG_ENV_VAR} at an ffmpeg with {'/'.join(TONEMAP_FILTERS)}"
+
+
 def _with_source_colour(
     cuts: Sequence[AssemblyCut],
     note=None,
@@ -622,7 +634,8 @@ def _with_source_colour(
             _emit(
                 f"clip {seen[path]!r} is HDR ({colour.hdr_transfer}) and this ffmpeg "
                 "has no zscale/tonemap, so it is delivered as SDR "
-                f"{DELIVERY_COLOR_SPACE} without tone mapping and will look washed out",
+                f"{DELIVERY_COLOR_SPACE} without tone mapping and will look washed out"
+                + _tonemap_hint(),
                 note,
             )
 

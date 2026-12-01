@@ -39,6 +39,21 @@ PathLike = str | Path
 FFMPEG_TIMEOUT_ENV_VAR = "MUVID_FFMPEG_TIMEOUT_S"
 
 
+#: Env vars naming the binaries (muvid#380). Unset = the ``ffmpeg`` / ``ffprobe`` on PATH,
+#: so nothing changes. A seam rather than a PATH edit because the HDR-capable ffmpeg a
+#: machine already holds (imageio-ffmpeg's bundled one) is often not the one every OTHER
+#: tool in the process should start using.
+FFMPEG_ENV_VAR = "MUVID_FFMPEG"
+FFPROBE_ENV_VAR = "MUVID_FFPROBE"
+_BINARY_ENV_VARS = {"ffmpeg": FFMPEG_ENV_VAR, "ffprobe": FFPROBE_ENV_VAR}
+
+
+def binary(tool: str = "ffmpeg") -> str:
+    """The command that runs ``tool`` (``"ffmpeg"`` or ``"ffprobe"``): its env override
+    (:data:`FFMPEG_ENV_VAR`, :data:`FFPROBE_ENV_VAR`), else the bare name on PATH."""
+    return os.environ.get(_BINARY_ENV_VARS.get(tool, ""), "").strip() or tool
+
+
 def _ffmpeg_timeout() -> float | None:
     """The per-invocation ffmpeg timeout from ``$MUVID_FFMPEG_TIMEOUT_S`` (or ``None``)."""
     raw = os.environ.get(FFMPEG_TIMEOUT_ENV_VAR)
@@ -104,11 +119,14 @@ def require_ffmpeg(*tools: str) -> None:
     Raises:
         FfmpegError: With per-platform install instructions.
     """
-    missing = [t for t in (tools or ("ffmpeg", "ffprobe")) if shutil.which(t) is None]
+    missing = [
+        binary(t) for t in (tools or ("ffmpeg", "ffprobe")) if shutil.which(binary(t)) is None
+    ]
     if missing:
         raise FfmpegError(
             f"{', '.join(missing)} not found on PATH. muvid's media rendering needs "
-            "ffmpeg (which ships ffprobe). Install it with:\n"
+            "ffmpeg (which ships ffprobe); to use one that is not on PATH set "
+            f"{FFMPEG_ENV_VAR} / {FFPROBE_ENV_VAR}. Install it with:\n"
             "  macOS:          brew install ffmpeg\n"
             "  Debian/Ubuntu:  sudo apt-get install ffmpeg\n"
             "  Windows:        winget install ffmpeg\n"
@@ -159,7 +177,7 @@ def run_ffmpeg(
             debug a filtergraph.
     """
     require_ffmpeg("ffmpeg")
-    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error"]
+    cmd = [binary("ffmpeg"), "-hide_banner", "-loglevel", "error"]
     if overwrite:
         cmd.append("-y")
     cmd += [str(a) for a in args]
@@ -177,7 +195,7 @@ def probe(media: PathLike) -> dict:
     require_ffmpeg("ffprobe")
     proc = _run_bounded(
         [
-            "ffprobe",
+            binary("ffprobe"),
             "-v",
             "error",
             "-show_format",
@@ -279,7 +297,7 @@ def decode_pcm(audio: PathLike, *, sample_rate: int, channels: int = 1) -> bytes
     require_ffmpeg("ffmpeg")
     proc = _run_bounded(
         [
-            "ffmpeg",
+            binary("ffmpeg"),
             "-v",
             "error",
             "-i",
@@ -322,7 +340,7 @@ def stream_pcm(
     """
     require_ffmpeg("ffmpeg")
     cmd = [
-        "ffmpeg", "-v", "error", "-nostdin", "-i", str(audio),
+        binary("ffmpeg"), "-v", "error", "-nostdin", "-i", str(audio),
         "-ac", str(channels), "-ar", str(sample_rate), "-f", PCM_SAMPLE_FORMAT, "-",
     ]  # fmt: skip
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -366,10 +384,11 @@ def stream_pcm(
         )
 
 
-@lru_cache(maxsize=1)
-def _available_filters() -> frozenset[str]:
-    require_ffmpeg("ffmpeg")
-    proc = _run_bounded(["ffmpeg", "-hide_banner", "-filters"])
+@lru_cache(maxsize=8)
+def filters_of(ffmpeg: str) -> frozenset[str]:
+    """The filter names the ``ffmpeg`` binary has (cached per binary, so an env override
+    is read for what it is and never answered with another build's filters)."""
+    proc = _run_bounded([ffmpeg, "-hide_banner", "-filters"])
     names = set()
     for line in proc.stdout.splitlines():
         parts = line.split()
@@ -377,6 +396,28 @@ def _available_filters() -> frozenset[str]:
         if len(parts) >= 2 and not line.startswith("Filters:"):
             names.add(parts[1])
     return frozenset(names)
+
+
+def _available_filters() -> frozenset[str]:
+    require_ffmpeg("ffmpeg")
+    return filters_of(binary("ffmpeg"))
+
+
+def find_ffmpeg_with(*filters: str) -> str | None:
+    """An ffmpeg on this machine that has every one of ``filters``, else ``None``.
+
+    Looks only where an ffmpeg is already installed for another reason —
+    ``imageio-ffmpeg``'s bundled binary — and never imports it eagerly (it is in no
+    extra of muvid's). Used to turn "this ffmpeg lacks zscale" into "this one has it".
+    """
+    try:
+        from imageio_ffmpeg import get_ffmpeg_exe
+
+        exe = get_ffmpeg_exe()
+        have = filters_of(exe)
+    except Exception:  # noqa: BLE001 — a probe: absent or broken means "none found"
+        return None
+    return exe if all(f in have for f in filters) else None
 
 
 def has_filter(name: str) -> bool:
@@ -460,7 +501,7 @@ def measure_loudness(audio: PathLike, target: Loudness | None = None) -> Loudnes
     require_ffmpeg("ffmpeg")
     proc = _run_bounded(
         [
-            "ffmpeg",
+            binary("ffmpeg"),
             "-hide_banner",
             "-i",
             str(audio),
