@@ -1495,4 +1495,5 @@ def test_every_effect_recorded_as_not_offered_is_real_and_really_refused():
 _NOT_OFFERED_PARAMS = {
     "curves": {"all": [(0.0, 0.0), (0.5, 0.6), (1.0, 1.0)]},
     "ripple": {"start_s": 0.5, "duration_s": 1.0},
+    "region": {"regions": [(0, 0.1, 0.1, 0.2, 0.2)]},
 }
