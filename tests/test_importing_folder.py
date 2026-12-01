@@ -27,7 +27,7 @@ def test_folder_becomes_clips_in_name_order(tmp_path):
 
 def test_identical_bytes_are_one_clip_and_colliding_ids_are_disambiguated(tmp_path):
     (tmp_path / "IMG_1.mp4").write_bytes(b"same")
-    (tmp_path / "img_1.MP4").write_bytes(b"same")  # a duplicate by content
+    (tmp_path / "copy_of_img.MP4").write_bytes(b"same")  # a duplicate by content
     (tmp_path / "IMG 1.mov").write_bytes(b"other")  # a different file, same id
     out = expand_clips_from(_manifest(tmp_path), _resolve)
     ids = [c["id"] for c in out["clips"]]
