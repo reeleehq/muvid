@@ -2481,6 +2481,9 @@ LOOKS_EFFECTS_NOT_OFFERED = {
     "ripple": "compiles to split/blend with pad labels around a `geq` (looks "
     "0.0.38), which the one-linear-chain rule refuses; `geq` is a per-pixel "
     "expression, not yet costed in the memory budget",
+    "region": "compiles to split/pixelize/blend with pad labels (looks 0.0.44), "
+    "which the one-linear-chain rule refuses; the tracked box it needs is not "
+    "something a cut's look can carry yet",
     "gate_weave": "compiles to `crop=...:exact=1`, an option the geometry table "
     "does not classify, and to `setsar`, which is not offered; its "
     "`scale=w=iw+4` is a size expression the frame bound refuses besides",
