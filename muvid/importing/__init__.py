@@ -24,6 +24,9 @@ Two kinds of manifest (paths absolute, ``~``-expanded, or relative to the manife
                                                          # first_bar_beat)
      "clips": [{"id": "c01", "path": "footage/01.mp4", "name": "Camera A",
                 "offset_s": 28.854}],                    # offset_s = a DECLARED offset
+     "clips_from": [{"dir": "mirror/day-out",           # a folder, expanded into clips (optional;
+                     "include": [".mp4", ".heic"],       # keyed by content, not name — see
+                     "id_from": "stem"}],                # muvid.importing._folder)
      "edits": [{"id": "v1", "name": "V1", "edl_path": "work/edl_v1d.json",
                 "how_made": "…",                         # or "edl": [...] inline, or
                 "span": [0.162, 157.13]}],               # "whole_song": "c01" (one shot);
@@ -49,6 +52,7 @@ import tempfile
 from pathlib import Path
 from typing import Mapping, Optional
 
+from muvid.importing._folder import expand_clips_from, vanished
 from muvid.importing._edl import clip_in_drift, edl_from_document, is_framing_edl
 
 #: The manifest kinds and the genre each is created as.
@@ -97,8 +101,11 @@ def import_production(
     if not pid:
         raise ImportRefused("the manifest has no 'id'")
     resolve = _resolver(base)
+    manifest = expand_clips_from(manifest, resolve)
     _check_files(manifest, resolve)
     report = {"id": pid, "kind": kind, "dry_run": dry_run}
+    if "folder" in manifest:
+        report["folder"] = manifest["folder"]
     if dry_run:
         if kind == "footage":
             report["edits"] = {
@@ -114,6 +121,10 @@ def import_production(
     report.update(project=str(project.root), created=created)
     if kind == "footage":
         report.update(_import_footage(project.footage, manifest, resolve))
+        if "folder" in manifest:
+            report["missing_from_folder"] = vanished(
+                project.footage.clip_paths(), manifest
+            )
     else:
         report.update(_import_lyric(project.lyric, manifest, resolve))
     return report
