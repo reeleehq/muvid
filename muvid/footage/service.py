@@ -2695,6 +2695,8 @@ EDL_OPTIONAL_FIELDS = (
     ("source_in_by_hand", bool, False),
     ("source_in_by_cutter", bool, False),
     ("sound_db", float, None),
+    ("sound_lead_s", float, 0.0),
+    ("sound_tail_s", float, 0.0),
 )
 
 

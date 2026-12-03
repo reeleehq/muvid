@@ -1294,6 +1294,8 @@ def test_every_optional_edl_field_is_carried_by_the_returned_edl():
         "source_in_by_hand",
         "source_in_by_cutter",
         "sound_db",
+        "sound_lead_s",
+        "sound_tail_s",
     ], (
         f"EdlEntry grew or lost an optional field ({optional}). Decide whether it "
         "belongs in the returned/persisted edit, add it to "
@@ -1322,6 +1324,9 @@ def test_every_optional_edl_field_is_carried_by_the_returned_edl():
         "source_in_by_cutter": True,
         # a cut's own sound level: ABSENT is None (the render's default), so any number
         "sound_db": -8.0,
+        # a J/L overlap's ABSENT value is 0.0, so the value that has to survive is non-zero
+        "sound_lead_s": 0.8,
+        "sound_tail_s": 0.8,
     }
     for field in optional:
         kwargs = {field: values[field]}

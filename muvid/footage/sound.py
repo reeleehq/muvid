@@ -182,6 +182,10 @@ def clip_sound_track(
     labels: list[str] = []
     fmt = f"aformat=sample_rates={sample_rate}:channel_layouts=stereo"
     n_in = 0
+    starts: list[float] = []
+    t0 = float(cuts[0].song_start)
+    total = float(cuts[-1].song_end) - t0
+    overlapped = False
     for i, c in enumerate(cuts):
         dur = float(c.song_end) - float(c.song_start)
         if dur <= 0:
@@ -189,25 +193,62 @@ def clip_sound_track(
         level = getattr(c, "sound_db", None)
         level = default_db if level is None else float(level)
         if _sounding(c, cache) and (keep is None or keep(c, level)):
-            inputs += ["-ss", f"{max(0.0, float(c.clip_in)):.6f}", "-t", f"{dur:.6f}"]
+            # J/L-cut: the sound reaches before the picture (lead) and past it (tail),
+            # clipped to the clip's own start and to the stem's span.
+            clip_in = max(0.0, float(c.clip_in))
+            lead = max(0.0, float(getattr(c, "sound_lead_s", 0.0) or 0.0))
+            lead = min(lead, clip_in, float(c.song_start) - t0)
+            tail = max(0.0, float(getattr(c, "sound_tail_s", 0.0) or 0.0))
+            tail = min(tail, t0 + total - float(c.song_end))
+            span = lead + dur + tail
+            overlapped = overlapped or lead > 0 or tail > 0
+            inputs += ["-ss", f"{clip_in - lead:.6f}", "-t", f"{span:.6f}"]
             inputs += ["-i", str(c.clip_path)]
-            fade = min(edge_fade_s, dur / 4)
+            fade = min(edge_fade_s, span / 4)
             # first_pts=0 + async: an audio stream that starts after the seek point is
             # padded with silence at its head instead of being pulled early.
             chains.append(
                 f"[{n_in}:a:0]{fmt},aresample=async=1:first_pts=0,"
-                f"apad=whole_dur={dur:.6f},atrim=0:{dur:.6f},asetpts=PTS-STARTPTS,"
+                f"apad=whole_dur={span:.6f},atrim=0:{span:.6f},asetpts=PTS-STARTPTS,"
                 f"volume={level:.2f}dB,afade=t=in:d={fade:.4f},"
-                f"afade=t=out:st={dur - fade:.6f}:d={fade:.4f}[s{i}]"
+                f"afade=t=out:st={span - fade:.6f}:d={fade:.4f}[s{i}]"
             )
             n_in += 1
+            starts.append(float(c.song_start) - lead - t0)
         else:
             chains.append(
                 f"anullsrc=r={sample_rate}:cl=stereo,atrim=0:{dur:.6f},"
                 f"asetpts=PTS-STARTPTS[s{i}]"
             )
+            starts.append(float(c.song_start) - t0)
         labels.append(f"[s{i}]")
-    graph = ";".join(chains) + f";{''.join(labels)}concat=n={len(labels)}:v=0:a=1[out]"
+    if overlapped:
+        # Cuts overlap, so each piece sits at its own start (adelay) and they are
+        # summed; the silences are only placeholders for the concat form and are dropped.
+        delayed = []
+        for k, (chain, start) in enumerate(zip(chains, starts)):
+            if chain.startswith("anullsrc"):
+                continue
+            ms = int(round(start * 1000))
+            label = chain[chain.rindex("[") :]
+            delayed.append((chain, label, ms))
+        parts = [c for c, _, _ in delayed]
+        outs = []
+        for j, (_, label, ms) in enumerate(delayed):
+            parts.append(f"{label}adelay={ms}|{ms}[d{j}]")
+            outs.append(f"[d{j}]")
+        parts.append(
+            f"anullsrc=r={sample_rate}:cl=stereo,atrim=0:{total:.6f}[base]"
+        )
+        graph = (
+            ";".join(parts)
+            + f";[base]{''.join(outs)}amix=inputs={len(outs) + 1}:normalize=0:"
+            f"duration=first[out]"
+        )
+    else:
+        graph = (
+            ";".join(chains) + f";{''.join(labels)}concat=n={len(labels)}:v=0:a=1[out]"
+        )
     run_ffmpeg(
         [
             *inputs,
