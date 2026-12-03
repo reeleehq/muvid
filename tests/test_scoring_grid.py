@@ -396,3 +396,55 @@ def test_the_legacy_input_name_is_the_registry_beat_input():
     from muvid.footage.scoring import grid, registry
 
     assert grid._LEGACY_INPUT == registry.BEATS
+
+
+# --- piecewise scoring map over measured spans (muvid#16 slice 3) ---------------------
+
+
+def test_clip_to_song_times_piecewise_and_default_affine():
+    from muvid.footage.scoring.grid import clip_to_song_times
+
+    t = [1.0, 5.0, 9.0]
+    assert clip_to_song_times(t, 10.0).tolist() == [11.0, 15.0, 19.0]  # no spans: affine
+    out = clip_to_song_times(t, 10.0, [(0, 2, 10.0), (4, 6, 30.0)])
+    assert out[:2].tolist() == [11.0, 35.0] and np.isnan(out[2])  # unconfirmed -> NaN
+    assert np.isnan(clip_to_song_times(t, 10.0, ())).all()  # nothing aligns -> all masked
+
+
+def test_piecewise_map_masks_unconfirmed_and_uses_each_spans_offset():
+    from muvid.footage.scoring.grid import clip_to_song_times, resample_to_grid
+
+    clip_t = np.arange(0.0, 10.0, 0.1)
+    song_t = clip_to_song_times(clip_t, 0.0, [(0.0, 3.0, 0.0), (6.0, 9.0, 4.0)])
+    vals, mask = resample_to_grid(song_t, np.ones_like(clip_t), t0=0.0, hop_s=0.1, n=200)
+    assert mask[10] and mask[100]  # clip 1 s -> song 1 s ; clip 6 s -> song 10 s
+    assert not mask[40]  # clip 3.5..5.9 is in no span, and nothing else lands at song 4 s
+
+
+def test_align_fingerprint_hashes_spans_only_when_present():
+    from muvid.footage.edl import FootageAlignment, MeasuredSpan
+    from muvid.footage.scoring.grid import align_fingerprint
+
+    base = FootageAlignment("c", 1.0, 0.9, 10.0, (1.0, 11.0))
+    one = FootageAlignment(
+        "c", 1.0, 0.9, 10.0, (1.0, 11.0), spans=(MeasuredSpan(0, 10, 1.0, 0.8),)
+    )
+    moved = FootageAlignment(
+        "c", 1.0, 0.9, 10.0, (1.0, 11.0), spans=(MeasuredSpan(0, 10, 2.0, 0.8),)
+    )
+    assert align_fingerprint([base]) != align_fingerprint([one])
+    assert align_fingerprint([one]) != align_fingerprint([moved])
+    assert align_fingerprint([one]) == align_fingerprint([one])
+    twin = FootageAlignment("d", 0.0, 0.9, 5.0, (0.0, 5.0))
+    assert align_fingerprint([twin]) == align_fingerprint([twin])  # span-less: stable
+
+
+def test_span_map_is_primitives_or_none():
+    from muvid.footage.edl import FootageAlignment, MeasuredSpan
+    from muvid.footage.scoring.grid import span_map
+
+    assert span_map(FootageAlignment("c", 0.0, 0.9, 1.0, (0.0, 1.0))) is None
+    a = FootageAlignment(
+        "c", 0.0, 0.9, 1.0, (0.0, 1.0), spans=(MeasuredSpan(0, 1, 2.0, 0.8),)
+    )
+    assert span_map(a) == ((0.0, 1.0, 2.0),)

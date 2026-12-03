@@ -29,7 +29,11 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from muvid.footage.scoring.grid import ScoreTrack, resample_to_grid
+from muvid.footage.scoring.grid import (
+    ScoreTrack,
+    clip_to_song_times,
+    resample_to_grid,
+)
 
 if TYPE_CHECKING:
     from muvid.footage.scoring.frames import FramePass
@@ -128,17 +132,21 @@ def motionbeat_tracks(
     t0: float,
     hop_s: float,
     n: int,
+    spans=None,
 ) -> list[ScoreTrack]:
     """The two motion-to-beat tracks for one clip."""
     # A motion sample measured between frames k-1 and k represents the INTERVAL midpoint, so
     # time it there before gridding (else the envelope — and thus the on-beat BAS — reads
     # ~half a sample late). Quality metrics keep clip_times as-is.
-    song_t = interval_midpoints(frame_pass.clip_times) + offset_s
+    song_t = clip_to_song_times(
+        interval_midpoints(frame_pass.clip_times), offset_s, spans
+    )
     # Motion envelope on the song grid (camera-compensated residual; NaN @ frame 0 dropped).
     motion, mmask = resample_to_grid(
         song_t, frame_pass.motion_residual, t0=t0, hop_s=hop_s, n=n
     )
-    cover = (song_t[0] if song_t.size else 0.0, song_t[-1] if song_t.size else 0.0)
+    finite = song_t[np.isfinite(song_t)]
+    cover = (finite.min(), finite.max()) if finite.size else (0.0, 0.0)
 
     bas_vals, bas_mask = _bas_track(
         motion, mmask, np.asarray(beat_times, dtype=float), t0, hop_s, n, cover

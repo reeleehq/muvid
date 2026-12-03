@@ -19,7 +19,11 @@ import os
 import numpy as np
 
 from muvid.footage.scoring.frames import FramePass
-from muvid.footage.scoring.grid import ScoreTrack, resample_to_grid
+from muvid.footage.scoring.grid import (
+    ScoreTrack,
+    clip_to_song_times,
+    resample_to_grid,
+)
 
 #: Env-tunable hard gate floors (default disabled → no hard gate; soft metric only).
 SHARPNESS_FLOOR = float(os.environ.get("MUVID_SCORING_SHARPNESS_FLOOR", "0.0"))
@@ -36,9 +40,10 @@ def quality_tracks(
     t0: float,
     hop_s: float,
     n: int,
+    spans=None,
 ) -> list[ScoreTrack]:
     """Sharpness / exposure / stability_shake / face_framing tracks for one clip."""
-    song_t = frame_pass.clip_times + offset_s
+    song_t = clip_to_song_times(frame_pass.clip_times, offset_s, spans)
     tracks: list[ScoreTrack] = []
 
     def _track(metric, samples, direction):
@@ -65,6 +70,7 @@ def quality_gate_mask(
     t0: float,
     hop_s: float,
     n: int,
+    spans=None,
 ) -> np.ndarray:
     """A ``quality_ok`` grid mask (True = usable), from the env FLOORS (default: all True).
 
@@ -76,7 +82,7 @@ def quality_gate_mask(
     ok = (frame_pass.sharpness >= SHARPNESS_FLOOR) & (
         frame_pass.exposure >= EXPOSURE_FLOOR
     )
-    song_t = frame_pass.clip_times + offset_s
+    song_t = clip_to_song_times(frame_pass.clip_times, offset_s, spans)
     vals, mask = resample_to_grid(song_t, ok.astype(float), t0=t0, hop_s=hop_s, n=n)
     # A frame is gated OUT where it is covered but the (interpolated) ok-signal < 0.5.
     return ~(mask & (np.nan_to_num(vals, nan=1.0) < 0.5))

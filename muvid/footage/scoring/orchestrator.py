@@ -32,7 +32,7 @@ from types import MappingProxyType
 from typing import Any, Callable, Mapping, Sequence
 
 from muvid.footage.scoring import registry
-from muvid.footage.scoring.grid import DEFAULT_HOP_S, grid_len, save_scores
+from muvid.footage.scoring.grid import DEFAULT_HOP_S, grid_len, save_scores, span_map
 
 #: The torch-free CORE metric set (prod-safe) AS REGISTERED AT IMPORT — a snapshot kept
 #: for callers that read the constant. A scorer registered later is picked up by the
@@ -481,11 +481,14 @@ def _score(
             beat=bg,
             inputs=MappingProxyType(input_values),
             grid=grid,
+            spans=span_map(a),
         )
         # Optional hard quality gate → AND into the mask of every GATED scorer's tracks.
         gate = None
         if fp is not None:
-            g = quality_gate_mask(fp, offset_s=a.offset_s, **grid_kw)
+            g = quality_gate_mask(
+                fp, offset_s=a.offset_s, spans=span_map(a), **grid_kw
+            )
             gate = None if g.all() else g
         clip_tracks = []
         for sc in active:

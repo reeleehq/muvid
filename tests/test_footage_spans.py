@@ -92,15 +92,16 @@ def test_a_record_without_spans_is_byte_identical_and_with_them_round_trips():
     assert FootageAlignment.from_dict(empty.to_dict()).spans == ()
 
 
-def test_spans_are_not_a_scoring_input():
-    """Nothing scores by them yet, so they must not stale the most expensive artifact."""
+def test_spans_are_a_scoring_input():
+    """The scoring map is piecewise over them (muvid#16 slice 3), so the fingerprint
+    hashes them honestly: measuring spans recomputes a tensor once, by decision."""
     from muvid.footage.scoring.grid import align_fingerprint
 
     bare = FootageAlignment("c", 1.0, 0.9, 10.0, (1.0, 11.0))
     spans = FootageAlignment(
         "c", 1.0, 0.9, 10.0, (1.0, 11.0), spans=(MeasuredSpan(0.0, 6.0, 1.0, 0.8),)
     )
-    assert align_fingerprint([bare]) == align_fingerprint([spans])
+    assert align_fingerprint([bare]) != align_fingerprint([spans])
 
 
 @pytest.fixture
@@ -140,7 +141,7 @@ def test_measure_spans_records_and_reports_and_align_is_untouched(fp, monkeypatc
     assert out["span_edge_accuracy_s"] == 20.0 and set(out["spans"]) == {"A"}
     after = fp.load_alignments()
     assert after[0].spans == (MeasuredSpan(0.0, 15.0, 0.0, 0.8),)
-    assert align_fingerprint(after) == align_fingerprint(before)  # scores stay current
+    assert align_fingerprint(after) != align_fingerprint(before)  # spans feed scoring (#16)
     service.set_offset(fp, clip_id="A", offset_s=1.0)  # a new placement: a new record
     assert fp.load_alignments()[0].spans is None
 

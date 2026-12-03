@@ -148,6 +148,10 @@ class ClipContext:
     artifacts: Mapping[str, Any] = field(default_factory=dict)
     #: every keyed input's value by name (:data:`INPUTS`; ``beat`` is the beat grid's)
     inputs: Mapping[str, Any] = field(default_factory=dict)
+    #: ``(clip_start_s, clip_end_s, offset_s)`` per measured span (muvid#16), or ``None``
+    #: when spans were not measured. Frame-timed scorers map clip time to song time
+    #: through :func:`muvid.footage.scoring.grid.clip_to_song_times` with it.
+    spans: "tuple[tuple[float, float, float], ...] | None" = None
 
 
 @dataclass(frozen=True)
@@ -335,6 +339,7 @@ def _run_quality(ctx: ClipContext):
         ctx.frames,
         clip_id=ctx.clip_id,
         offset_s=ctx.offset_s,
+        spans=ctx.spans,
         **ctx.grid.as_kwargs(),
     )
 
@@ -346,6 +351,7 @@ def _run_motion_beat(ctx: ClipContext):
         ctx.frames,
         clip_id=ctx.clip_id,
         offset_s=ctx.offset_s,
+        spans=ctx.spans,
         beat_times=ctx.beat.beat_times,
         onset_env=ctx.beat.onset_env,
         onset_hop_s=ctx.beat.onset_hop_s,
