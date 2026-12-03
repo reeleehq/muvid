@@ -52,6 +52,52 @@ def grid_len(song_duration: float, hop_s: float = DEFAULT_HOP_S) -> int:
     return int(np.ceil(max(0.0, song_duration) / hop_s)) + 1
 
 
+def _span_row(s) -> list[float]:
+    return [
+        round(float(s.clip_start_s), 4),
+        round(float(s.clip_end_s), 4),
+        round(float(s.offset_s), 4),
+    ]
+
+
+def span_map(alignment) -> "tuple[tuple[float, float, float], ...] | None":
+    """``(clip_start_s, clip_end_s, offset_s)`` per measured span of ``alignment``, as
+    primitives (what a scorer is handed), or ``None`` when spans were not measured."""
+    spans = getattr(alignment, "spans", None)
+    if spans is None:
+        return None
+    return tuple(
+        (float(s.clip_start_s), float(s.clip_end_s), float(s.offset_s)) for s in spans
+    )
+
+
+def clip_to_song_times(
+    clip_times,
+    offset_s: float,
+    spans: "Sequence[tuple[float, float, float]] | None" = None,
+) -> np.ndarray:
+    """Clip time -> song time: the single affine ``clip + offset_s`` when ``spans`` is
+    ``None`` (the unmeasured default), else PIECEWISE over the measured spans (muvid#16
+    slice 3): each time moves by the offset of the span containing it, and a time in
+    no span becomes NaN, which :func:`resample_to_grid` drops, so footage no span
+    confirms is never scored at an offset that does not fit it. ``spans=()`` therefore
+    masks everything. Where spans overlap, the one starting last wins.
+
+    >>> clip_to_song_times([1.0, 5.0, 9.0], 10.0).tolist()
+    [11.0, 15.0, 19.0]
+    >>> clip_to_song_times([1.0, 5.0, 9.0], 10.0, [(0, 2, 10.0), (4, 6, 30.0)]).tolist()
+    [11.0, 35.0, nan]
+    """
+    t = np.asarray(clip_times, dtype=np.float64)
+    if spans is None:
+        return t + offset_s
+    out = np.full(t.shape, np.nan)
+    for start, end, off in sorted(spans, key=lambda r: r[0]):
+        inside = (t >= start) & (t <= end)
+        out[inside] = t[inside] + off
+    return out
+
+
 def align_fingerprint(alignments) -> str:
     """A stable, ORDER-INDEPENDENT fingerprint of a set of alignments (offsets + durations).
 
@@ -63,12 +109,14 @@ def align_fingerprint(alignments) -> str:
     import hashlib
     import json
 
-    basis = json.dumps(
-        sorted(
-            [str(a.clip_id), round(float(a.offset_s), 4), round(float(a.duration_s), 4)]
-            for a in alignments
-        )
-    )
+    def _row(a):
+        row = [str(a.clip_id), round(float(a.offset_s), 4), round(float(a.duration_s), 4)]
+        spans = getattr(a, "spans", None)
+        if spans is not None:  # the scoring map is piecewise over them (muvid#16)
+            row.append(sorted(_span_row(s) for s in spans))
+        return row
+
+    basis = json.dumps(sorted(_row(a) for a in alignments))
     return hashlib.sha256(basis.encode()).hexdigest()[:16]
 
 
