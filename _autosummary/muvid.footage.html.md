@@ -74,7 +74,7 @@ editorial — on a real 478x850 clip of dancers a whole body does not fit in a
 full-width 16:9 window at all (315-380px of subject into 269px), so “heads or
 feet” is a decision per cut, not a default.
 
-### *class* muvid.footage.EdlEntry(song_start, song_end, clip_id, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, look_spec=None, slip_s=0.0, rate=1.0, source_in=None, source_in_by_hand=False, source_in_by_cutter=False, sound_db=None)
+### *class* muvid.footage.EdlEntry(song_start, song_end, clip_id, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, look_spec=None, slip_s=0.0, rate=1.0, source_in=None, source_in_by_hand=False, source_in_by_cutter=False, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -216,6 +216,18 @@ a quiet room bed under the music, `-60` silent. `None` (the default) is the
 render’s default level. A promo plays a soundbite at full level and the rest of
 its shots as a bed, so the chatter behind a pose does not compete with the
 instructor. Within `SOUND_DB_RANGE`; omit-when-None, like the rest.
+
+#### sound_lead_s *: [float](https://docs.python.org/3/builtins/functions.html#float)* *= 0.0*
+
+this cut’s own sound starts [`sound_lead_s`](#muvid.footage.EdlEntry.sound_lead_s)
+seconds BEFORE its picture (a J-cut: the voice is heard, then seen) and runs
+`sound_tail_s` seconds AFTER it (an L-cut: the picture moves on, the voice
+stays). The extra sound is the clip’s own, from before `clip_in` and past the
+cut’s end, laid over the neighbouring cuts’ sound; only a render that keeps the
+clips’ sound hears it. Within `0..SOUND_OVERLAP_MAX_S`; omit-when-0.
+
+* **Type:**
+  **J-cut / L-cut** (promo rule 21)
 
 #### source_in *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 

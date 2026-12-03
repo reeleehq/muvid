@@ -60,6 +60,7 @@ implicitly, so spans stay one-per-song-span and nothing about reading an EDL cha
 | [`RATE_MAX_DEV`](#muvid.footage.edl.RATE_MAX_DEV)               | 8 %, a nudge that keeps a dancer looking like themselves.                                                                                                                                                                                                       |
 | [`EDGE_S`](#muvid.footage.edl.EDGE_S)                     | phone clips start and stop with the shake of a thumb on the button.                                                                                                                                                                                             |
 | [`SOUND_DB_RANGE`](#muvid.footage.edl.SOUND_DB_RANGE)             | from silent to a modest boost.                                                                                                                                                                                                                                  |
+| [`SOUND_OVERLAP_MAX_S`](#muvid.footage.edl.SOUND_OVERLAP_MAX_S)        | The longest a cut's sound may lead or trail its picture (seconds).                                                                                                                                                                                              |
 | [`NO_VOUCHED_COVERAGE`](#muvid.footage.edl.NO_VOUCHED_COVERAGE)        | nothing the aligner vouches for covers it at all.                                                                                                                                                                                                               |
 | [`UNVOUCHED_SELECTION`](#muvid.footage.edl.UNVOUCHED_SELECTION)        | A vouched clip DOES cover the span and the strategy cut to an unvouched one anyway — so the loss is the SELECTOR's, not the footage's.                                                                                                                          |
 | [`EXCLUSION_REASONS`](#muvid.footage.edl.EXCLUSION_REASONS)          | Every reason [`exclude_unvouched()`](#muvid.footage.edl.exclude_unvouched) can give, for a caller matching on the value.                                                                                                                                 |
@@ -119,7 +120,7 @@ implicitly, so spans stay one-per-song-span and nothing about reading an EDL cha
 | [`UnreliableAlignmentError`](#muvid.footage.edl.UnreliableAlignmentError)(unvouched)   | An edit cuts to a clip whose OFFSET the aligner could not vouch for (muvid#59).   |
 |----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
 
-### *class* muvid.footage.edl.AssemblyCut(song_start, song_end, clip_id, clip_in, clip_path, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, rate=1.0, source_colour=None, source_tonemap=None, sound_db=None)
+### *class* muvid.footage.edl.AssemblyCut(song_start, song_end, clip_id, clip_in, clip_path, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, rate=1.0, source_colour=None, source_tonemap=None, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -163,6 +164,13 @@ that keeps the clips’ sound ([`EdlEntry.sound_db`](#muvid.footage.edl.EdlEntry
 
 * **Type:**
   Carried through from the EDL entry
+
+#### sound_lead_s *: [float](https://docs.python.org/3/builtins/functions.html#float)* *= 0.0*
+
+see [`EdlEntry.sound_lead_s`](#muvid.footage.edl.EdlEntry.sound_lead_s).
+
+* **Type:**
+  Carried through from the EDL entry (J/L-cut)
 
 #### source_colour *: [Any](https://docs.python.org/3/library/typing.html#typing.Any)* *= None*
 
@@ -260,7 +268,7 @@ so the genre can publish all three without importing the cutter (numpy).
 
 Every reason [`exclude_unvouched()`](#muvid.footage.edl.exclude_unvouched) can give, for a caller matching on the value.
 
-### *class* muvid.footage.edl.EdlEntry(song_start, song_end, clip_id, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, look_spec=None, slip_s=0.0, rate=1.0, source_in=None, source_in_by_hand=False, source_in_by_cutter=False, sound_db=None)
+### *class* muvid.footage.edl.EdlEntry(song_start, song_end, clip_id, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, look_spec=None, slip_s=0.0, rate=1.0, source_in=None, source_in_by_hand=False, source_in_by_cutter=False, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -402,6 +410,18 @@ a quiet room bed under the music, `-60` silent. `None` (the default) is the
 render’s default level. A promo plays a soundbite at full level and the rest of
 its shots as a bed, so the chatter behind a pose does not compete with the
 instructor. Within [`SOUND_DB_RANGE`](#muvid.footage.edl.SOUND_DB_RANGE); omit-when-None, like the rest.
+
+#### sound_lead_s *: [float](https://docs.python.org/3/builtins/functions.html#float)* *= 0.0*
+
+this cut’s own sound starts [`sound_lead_s`](#muvid.footage.edl.EdlEntry.sound_lead_s)
+seconds BEFORE its picture (a J-cut: the voice is heard, then seen) and runs
+`sound_tail_s` seconds AFTER it (an L-cut: the picture moves on, the voice
+stays). The extra sound is the clip’s own, from before `clip_in` and past the
+cut’s end, laid over the neighbouring cuts’ sound; only a render that keeps the
+clips’ sound hears it. Within `0..SOUND_OVERLAP_MAX_S`; omit-when-0.
+
+* **Type:**
+  **J-cut / L-cut** (promo rule 21)
 
 #### source_in *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -907,6 +927,11 @@ from silent to a modest boost.
 
 * **Type:**
   The levels a cut’s own sound may be set to (dB)
+
+### muvid.footage.edl.SOUND_OVERLAP_MAX_S *= 3.0*
+
+The longest a cut’s sound may lead or trail its picture (seconds). Research rule 21
+puts a J/L-cut at 0.5-1.5 s; past a few seconds it is a different edit.
 
 ### muvid.footage.edl.SPAN_EDGE_ACCURACY_S *= 20.0*
 

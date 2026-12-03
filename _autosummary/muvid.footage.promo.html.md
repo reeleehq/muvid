@@ -111,7 +111,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The cuts, and how they were placed (one row per shot).
 
-### *class* muvid.footage.promo.Shot(clip_id, source_in=None, hold_s=None, min_s=None, max_s=None, role='', transition='', sound_db=None)
+### *class* muvid.footage.promo.Shot(clip_id, source_in=None, hold_s=None, min_s=None, max_s=None, role='', transition='', sound_db=None, sound_lead_s=None, sound_tail_s=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -137,6 +137,14 @@ is never silently dropped or crashed on.
 
 Whether this shot might come in with a dissolve (so its clip must hold the
 blend’s lead before its in-point): forced, or a calm role.
+
+#### sound_lead_s *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[float](https://docs.python.org/3/builtins/functions.html#float)]* *= None*
+
+this shot’s own sound starts `sound_lead_s`
+before its picture and/or runs `sound_tail_s` past it. `None` = none.
+
+* **Type:**
+  J-cut / L-cut (research rule 21)
 
 #### *property* sound_level *: [float](https://docs.python.org/3/builtins/functions.html#float)*
 
