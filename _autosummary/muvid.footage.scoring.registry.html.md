@@ -92,7 +92,7 @@ is not reading the grid.
 
 The tiers. `core` runs by default; `lipsync` only when the opt-in is enabled.
 
-### *class* muvid.footage.scoring.registry.ClipContext(clip_id, path, offset_s, duration_s, coverage, frames, beat, grid, artifacts=dict(), inputs=dict())
+### *class* muvid.footage.scoring.registry.ClipContext(clip_id, path, offset_s, duration_s, coverage, frames, beat, grid, artifacts=dict(), inputs=dict(), spans=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -111,6 +111,12 @@ documented as unstable: a plugin reading it accepts that its shape may change.
 #### inputs *: [Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)]*
 
 every keyed input’s value by name ([`INPUTS`](#muvid.footage.scoring.registry.INPUTS); `beat` is the beat grid’s)
+
+#### spans *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[float](https://docs.python.org/3/builtins/functions.html#float), [float](https://docs.python.org/3/builtins/functions.html#float), [float](https://docs.python.org/3/builtins/functions.html#float)], ...] | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+`(clip_start_s, clip_end_s, offset_s)` per measured span (muvid#16), or `None`
+when spans were not measured. Frame-timed scorers map clip time to song time
+through [`muvid.footage.scoring.grid.clip_to_song_times()`](muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times) with it.
 
 ### *class* muvid.footage.scoring.registry.Grid(t0, hop_s, n)
 

@@ -88,7 +88,7 @@ the spacing is not uniform (muvid#347).
 * **Return type:**
   `ndarray`
 
-### muvid.footage.scoring.motionbeat.motionbeat_tracks(frame_pass, , clip_id, offset_s, beat_times, onset_env, onset_hop_s, t0, hop_s, n)
+### muvid.footage.scoring.motionbeat.motionbeat_tracks(frame_pass, , clip_id, offset_s, beat_times, onset_env, onset_hop_s, t0, hop_s, n, spans=None)
 
 The two motion-to-beat tracks for one clip.
 

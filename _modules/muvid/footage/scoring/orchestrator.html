@@ -220,7 +220,7 @@
 </span><span id="line-32"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span>
 </span><span id="line-33">
 </span><span id="line-34"><span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.scoring</span><span class="w"> </span><span class="kn">import</span> <span class="n">registry</span>
-</span><span id="line-35"><span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.scoring.grid</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_HOP_S</span><span class="p">,</span> <span class="n">grid_len</span><span class="p">,</span> <span class="n">save_scores</span>
+</span><span id="line-35"><span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.scoring.grid</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_HOP_S</span><span class="p">,</span> <span class="n">grid_len</span><span class="p">,</span> <span class="n">save_scores</span><span class="p">,</span> <span class="n">span_map</span>
 </span><span id="line-36">
 </span><span id="line-37"><span class="c1">#: The torch-free CORE metric set (prod-safe) AS REGISTERED AT IMPORT — a snapshot kept</span>
 </span><span id="line-38"><span class="c1">#: for callers that read the constant. A scorer registered later is picked up by the</span>
@@ -678,159 +678,160 @@
 </span><span id="line-481">            <span class="n">beat</span><span class="o">=</span><span class="n">bg</span><span class="p">,</span>
 </span><span id="line-482">            <span class="n">inputs</span><span class="o">=</span><span class="n">MappingProxyType</span><span class="p">(</span><span class="n">input_values</span><span class="p">),</span>
 </span><span id="line-483">            <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
-</span><span id="line-484">        <span class="p">)</span>
-</span><span id="line-485">        <span class="c1"># Optional hard quality gate → AND into the mask of every GATED scorer's tracks.</span>
-</span><span id="line-486">        <span class="n">gate</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="line-487">        <span class="k">if</span> <span class="n">fp</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-488">            <span class="n">g</span> <span class="o">=</span> <span class="n">quality_gate_mask</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">offset_s</span><span class="o">=</span><span class="n">a</span><span class="o">.</span><span class="n">offset_s</span><span class="p">,</span> <span class="o">**</span><span class="n">grid_kw</span><span class="p">)</span>
-</span><span id="line-489">            <span class="n">gate</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">g</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="k">else</span> <span class="n">g</span>
-</span><span id="line-490">        <span class="n">clip_tracks</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-491">        <span class="k">for</span> <span class="n">sc</span> <span class="ow">in</span> <span class="n">active</span><span class="p">:</span>
-</span><span id="line-492">            <span class="c1"># each scorer sees only the artifacts it declared, so none comes to rely</span>
-</span><span id="line-493">            <span class="c1"># on another's `needs`</span>
-</span><span id="line-494">            <span class="n">own</span> <span class="o">=</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="n">artifacts</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">sc</span><span class="o">.</span><span class="n">needs</span> <span class="k">if</span> <span class="n">artifacts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
-</span><span id="line-495">            <span class="c1"># only what the scorer DECLARED: a track under another scorer's metric</span>
-</span><span id="line-496">            <span class="c1"># name would overwrite it in the tensor</span>
-</span><span id="line-497">            <span class="n">produced_tracks</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="line-498">                <span class="n">tr</span>
-</span><span id="line-499">                <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">sc</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">replace</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">artifacts</span><span class="o">=</span><span class="n">own</span><span class="p">))</span>
-</span><span id="line-500">                <span class="k">if</span> <span class="n">tr</span><span class="o">.</span><span class="n">metric</span> <span class="ow">in</span> <span class="n">sc</span><span class="o">.</span><span class="n">metrics</span>
-</span><span id="line-501">            <span class="p">]</span>
-</span><span id="line-502">            <span class="k">if</span> <span class="n">gate</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">sc</span><span class="o">.</span><span class="n">gated</span><span class="p">:</span>
-</span><span id="line-503">                <span class="n">produced_tracks</span> <span class="o">=</span> <span class="p">[</span><span class="n">_and_mask</span><span class="p">(</span><span class="n">tr</span><span class="p">,</span> <span class="n">gate</span><span class="p">)</span> <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">produced_tracks</span><span class="p">]</span>
-</span><span id="line-504">            <span class="n">clip_tracks</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">produced_tracks</span><span class="p">)</span>
-</span><span id="line-505">
-</span><span id="line-506">        <span class="c1"># Shot boundaries (for the selector's beats+shots mode). A detector failure is</span>
-</span><span id="line-507">        <span class="c1"># recorded, never fatal: the shots are a by-product only `beats+shots` reads, and</span>
-</span><span id="line-508">        <span class="c1"># raising here would throw away every clip's tracks, the most expensive artifact</span>
-</span><span id="line-509">        <span class="c1"># in the pipeline (muvid#220). Recorded in `shots_skipped`, so it is not silent.</span>
-</span><span id="line-510">        <span class="k">try</span><span class="p">:</span>
-</span><span id="line-511">            <span class="n">cuts</span><span class="p">,</span> <span class="n">used</span> <span class="o">=</span> <span class="n">_clip_shots</span><span class="p">(</span>
-</span><span id="line-512">                <span class="n">shot_strategy</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">path</span><span class="p">,</span> <span class="n">frame_pass</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="n">keep</span>
-</span><span id="line-513">            <span class="p">)</span>
-</span><span id="line-514">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - recorded per clip in shots_skipped</span>
-</span><span id="line-515">            <span class="n">shots_skipped</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"shot detection failed: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-516">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-517">            <span class="k">if</span> <span class="n">cuts</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-518">                <span class="n">shots_skipped</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-519">                    <span class="s2">"no frames were decoded this run (no scorer needed them), so the "</span>
-</span><span id="line-520">                    <span class="s2">"frames shot strategy had nothing to read"</span>
-</span><span id="line-521">                <span class="p">)</span>
-</span><span id="line-522">            <span class="k">else</span><span class="p">:</span>
-</span><span id="line-523">                <span class="n">shots_by_clip</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">],</span> <span class="n">shot_strategies</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">cuts</span><span class="p">,</span> <span class="n">used</span>
-</span><span id="line-524">        <span class="k">if</span> <span class="n">fp</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">fp</span><span class="o">.</span><span class="n">truncated</span> <span class="ow">and</span> <span class="n">shot_strategy</span> <span class="o">==</span> <span class="n">FRAMES_STRATEGY</span><span class="p">:</span>
-</span><span id="line-525">            <span class="c1"># the cap stopped the pass: no shot past this is detected (#259)</span>
-</span><span id="line-526">            <span class="n">shots_truncated</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">fp</span><span class="o">.</span><span class="n">clip_times</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]),</span> <span class="mi">3</span><span class="p">)</span>
-</span><span id="line-527">        <span class="k">elif</span> <span class="n">fp</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">keep</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">a</span><span class="o">.</span><span class="n">clip_id</span> <span class="ow">in</span> <span class="n">keep</span><span class="o">.</span><span class="n">shots_truncated</span><span class="p">:</span>
-</span><span id="line-528">            <span class="c1"># kept shots keep their truncation record with them</span>
-</span><span id="line-529">            <span class="n">shots_truncated</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">keep</span><span class="o">.</span><span class="n">shots_truncated</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span>
-</span><span id="line-530">
-</span><span id="line-531">        <span class="c1"># the cap stopped the pass: EVERY frame-read metric ends here, not only the shots</span>
-</span><span id="line-532">        <span class="c1"># (muvid#326); a pass that decoded nothing keeps the record of the last one</span>
-</span><span id="line-533">        <span class="k">if</span> <span class="n">fp</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">fp</span><span class="o">.</span><span class="n">truncated</span><span class="p">:</span>
-</span><span id="line-534">            <span class="n">sampled_to</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">fp</span><span class="o">.</span><span class="n">clip_times</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]),</span> <span class="mi">3</span><span class="p">)</span>
-</span><span id="line-535">        <span class="k">elif</span> <span class="n">fp</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">keep</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">a</span><span class="o">.</span><span class="n">clip_id</span> <span class="ow">in</span> <span class="n">keep</span><span class="o">.</span><span class="n">sampled_to</span><span class="p">:</span>
-</span><span id="line-536">            <span class="n">sampled_to</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">keep</span><span class="o">.</span><span class="n">sampled_to</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span>
-</span><span id="line-537">
-</span><span id="line-538">        <span class="n">tracks_by_clip</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">tr</span> <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">clip_tracks</span> <span class="k">if</span> <span class="n">tr</span><span class="o">.</span><span class="n">metric</span> <span class="ow">in</span> <span class="n">wanted</span><span class="p">]</span>
-</span><span id="line-539">
-</span><span id="line-540">    <span class="c1"># A partial re-score keeps the current metrics it did not recompute (muvid#206) —</span>
-</span><span id="line-541">    <span class="c1"># not the opt-in tier's when that tier is off now.</span>
-</span><span id="line-542">    <span class="n">off</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span> <span class="k">if</span> <span class="n">want_lipsync</span> <span class="k">else</span> <span class="n">registry</span><span class="o">.</span><span class="n">metrics_of_tier</span><span class="p">(</span><span class="n">registry</span><span class="o">.</span><span class="n">LIPSYNC_TIER</span><span class="p">)</span>
-</span><span id="line-543">    <span class="n">kept_tracks</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-544">        <span class="n">cid</span><span class="p">:</span> <span class="p">[</span><span class="n">tr</span> <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">trs</span> <span class="k">if</span> <span class="n">tr</span><span class="o">.</span><span class="n">metric</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">wanted</span> <span class="ow">and</span> <span class="n">tr</span><span class="o">.</span><span class="n">metric</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">off</span><span class="p">]</span>
-</span><span id="line-545">        <span class="k">for</span> <span class="n">cid</span><span class="p">,</span> <span class="n">trs</span> <span class="ow">in</span> <span class="p">(</span><span class="n">keep</span><span class="o">.</span><span class="n">tracks</span> <span class="k">if</span> <span class="n">keep</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-</span><span id="line-546">    <span class="p">}</span>
-</span><span id="line-547">    <span class="k">for</span> <span class="n">cid</span><span class="p">,</span> <span class="n">kept</span> <span class="ow">in</span> <span class="n">kept_tracks</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="line-548">        <span class="k">if</span> <span class="n">cid</span> <span class="ow">in</span> <span class="n">tracks_by_clip</span><span class="p">:</span>
-</span><span id="line-549">            <span class="n">tracks_by_clip</span><span class="p">[</span><span class="n">cid</span><span class="p">]</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">kept</span><span class="p">)</span>
-</span><span id="line-550">    <span class="c1"># a cancel that landed DURING the last clip's decode ends that pass early without</span>
-</span><span id="line-551">    <span class="c1"># marking it truncated — saving it would serve a cut-short tensor as current (#326)</span>
-</span><span id="line-552">    <span class="k">if</span> <span class="n">_cancelled</span><span class="p">(</span><span class="n">should_cancel</span><span class="p">):</span>
-</span><span id="line-553">        <span class="k">return</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"cancelled"</span><span class="p">,</span> <span class="s2">"stage"</span><span class="p">:</span> <span class="s2">"save"</span><span class="p">}</span>
-</span><span id="line-554">    <span class="n">kept_metrics</span> <span class="o">=</span> <span class="p">{</span><span class="n">tr</span><span class="o">.</span><span class="n">metric</span> <span class="k">for</span> <span class="n">trs</span> <span class="ow">in</span> <span class="n">kept_tracks</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">trs</span><span class="p">}</span>
-</span><span id="line-555">    <span class="c1"># Metric axis = the metrics actually produced by ≥1 clip (wanted, or kept).</span>
-</span><span id="line-556">    <span class="n">produced</span> <span class="o">=</span> <span class="p">{</span><span class="n">tr</span><span class="o">.</span><span class="n">metric</span> <span class="k">for</span> <span class="n">trs</span> <span class="ow">in</span> <span class="n">tracks_by_clip</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">trs</span><span class="p">}</span>
-</span><span id="line-557">    <span class="n">metric_axis</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="line-558">        <span class="n">m</span>
-</span><span id="line-559">        <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">registry</span><span class="o">.</span><span class="n">default_metrics</span><span class="p">(</span><span class="n">include_lipsync</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-560">        <span class="k">if</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">produced</span> <span class="ow">and</span> <span class="p">(</span><span class="n">m</span> <span class="ow">in</span> <span class="n">wanted</span> <span class="ow">or</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">kept_metrics</span><span class="p">)</span>
-</span><span id="line-561">    <span class="p">]</span>
-</span><span id="line-562">    <span class="c1"># the metrics on the axis measured on each keyed input, by what their scorers</span>
-</span><span id="line-563">    <span class="c1"># declare — every registered one, so a metric KEPT by a partial re-score keeps</span>
-</span><span id="line-564">    <span class="c1"># its inputs too (the #213 review: built from the running scorers only, a kept</span>
-</span><span id="line-565">    <span class="c1"># metric lost them and was served as current after its input changed)</span>
-</span><span id="line-566">    <span class="n">input_metrics</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-567">        <span class="n">name</span><span class="p">:</span> <span class="p">[</span><span class="n">m</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">metric_axis</span> <span class="k">if</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">registry</span><span class="o">.</span><span class="n">metrics_reading</span><span class="p">(</span><span class="n">name</span><span class="p">)]</span>
-</span><span id="line-568">        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">registry</span><span class="o">.</span><span class="n">INPUTS</span>
-</span><span id="line-569">    <span class="p">}</span>
-</span><span id="line-570">
-</span><span id="line-571">    <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
-</span><span id="line-572">
-</span><span id="line-573">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.scoring.grid</span><span class="w"> </span><span class="kn">import</span> <span class="n">align_fingerprint</span>
-</span><span id="line-574">
-</span><span id="line-575">    <span class="n">tempo</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">bg</span><span class="o">.</span><span class="n">tempo_bpm</span><span class="p">)</span>
-</span><span id="line-576">    <span class="n">save_scores</span><span class="p">(</span>
-</span><span id="line-577">        <span class="n">project</span><span class="o">.</span><span class="n">root</span><span class="p">,</span>
-</span><span id="line-578">        <span class="n">tracks_by_clip</span><span class="p">,</span>
-</span><span id="line-579">        <span class="n">t0</span><span class="o">=</span><span class="n">t0</span><span class="p">,</span>
-</span><span id="line-580">        <span class="n">hop_s</span><span class="o">=</span><span class="n">hop_s</span><span class="p">,</span>
-</span><span id="line-581">        <span class="n">n</span><span class="o">=</span><span class="n">n</span><span class="p">,</span>
-</span><span id="line-582">        <span class="n">metrics</span><span class="o">=</span><span class="n">metric_axis</span><span class="p">,</span>
-</span><span id="line-583">        <span class="n">song_hash</span><span class="o">=</span><span class="n">project</span><span class="o">.</span><span class="n">song_hash</span><span class="p">(),</span>
-</span><span id="line-584">        <span class="n">align_fingerprint</span><span class="o">=</span><span class="n">align_fingerprint</span><span class="p">(</span><span class="n">aligns</span><span class="p">),</span>
-</span><span id="line-585">        <span class="n">beat_times</span><span class="o">=</span><span class="n">bg</span><span class="o">.</span><span class="n">beat_times</span><span class="p">,</span>
-</span><span id="line-586">        <span class="n">downbeat_times</span><span class="o">=</span><span class="n">bg</span><span class="o">.</span><span class="n">downbeat_times</span><span class="p">,</span>
-</span><span id="line-587">        <span class="n">input_fingerprints</span><span class="o">=</span><span class="n">input_fingerprints</span><span class="p">,</span>
-</span><span id="line-588">        <span class="n">input_metrics</span><span class="o">=</span><span class="n">input_metrics</span><span class="p">,</span>
-</span><span id="line-589">        <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
-</span><span id="line-590">            <span class="s2">"shot_boundaries"</span><span class="p">:</span> <span class="n">shots_by_clip</span><span class="p">,</span>
-</span><span id="line-591">            <span class="s2">"shot_strategies"</span><span class="p">:</span> <span class="n">shot_strategies</span><span class="p">,</span>
-</span><span id="line-592">            <span class="s2">"shots_truncated"</span><span class="p">:</span> <span class="n">shots_truncated</span><span class="p">,</span>
-</span><span id="line-593">            <span class="s2">"sampled_to"</span><span class="p">:</span> <span class="n">sampled_to</span><span class="p">,</span>
-</span><span id="line-594">            <span class="s2">"tempo_bpm"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">tempo</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">if</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">tempo</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-595">            <span class="s2">"sample_fps"</span><span class="p">:</span> <span class="n">sample_fps</span> <span class="ow">or</span> <span class="n">F</span><span class="o">.</span><span class="n">DEFAULT_SAMPLE_FPS</span><span class="p">,</span>
-</span><span id="line-596">            <span class="s2">"lipsync_enabled"</span><span class="p">:</span> <span class="n">want_lipsync</span><span class="p">,</span>
-</span><span id="line-597">            <span class="s2">"skipped"</span><span class="p">:</span> <span class="n">skipped</span><span class="p">,</span>
-</span><span id="line-598">            <span class="s2">"shots_skipped"</span><span class="p">:</span> <span class="n">shots_skipped</span><span class="p">,</span>
-</span><span id="line-599">        <span class="p">},</span>
-</span><span id="line-600">    <span class="p">)</span>
-</span><span id="line-601">    <span class="k">return</span> <span class="p">{</span>
-</span><span id="line-602">        <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"ok"</span><span class="p">,</span>
-</span><span id="line-603">        <span class="s2">"metrics"</span><span class="p">:</span> <span class="n">metric_axis</span><span class="p">,</span>
-</span><span id="line-604">        <span class="s2">"clips_scored"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">tracks_by_clip</span><span class="o">.</span><span class="n">keys</span><span class="p">()),</span>
-</span><span id="line-605">        <span class="s2">"skipped"</span><span class="p">:</span> <span class="n">skipped</span><span class="p">,</span>
-</span><span id="line-606">        <span class="s2">"shots_skipped"</span><span class="p">:</span> <span class="n">shots_skipped</span><span class="p">,</span>
-</span><span id="line-607">        <span class="s2">"shots_truncated"</span><span class="p">:</span> <span class="n">shots_truncated</span><span class="p">,</span>
-</span><span id="line-608">        <span class="c1"># {clip_id: seconds}: clips the frame cap cut short — no frame-read metric (nor</span>
-</span><span id="line-609">        <span class="c1"># shot) exists past it; empty when every clip was read to its end (muvid#326)</span>
-</span><span id="line-610">        <span class="s2">"sampled_to"</span><span class="p">:</span> <span class="n">sampled_to</span><span class="p">,</span>
-</span><span id="line-611">        <span class="s2">"n_frames"</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span>
-</span><span id="line-612">        <span class="s2">"hop_s"</span><span class="p">:</span> <span class="n">hop_s</span><span class="p">,</span>
-</span><span id="line-613">        <span class="s2">"beats"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">bg</span><span class="o">.</span><span class="n">beat_times</span><span class="p">)),</span>
-</span><span id="line-614">        <span class="s2">"lipsync_enabled"</span><span class="p">:</span> <span class="n">want_lipsync</span><span class="p">,</span>
-</span><span id="line-615">        <span class="o">**</span><span class="p">({</span><span class="s2">"skipped_scorers"</span><span class="p">:</span> <span class="n">skipped_scorers</span><span class="p">}</span> <span class="k">if</span> <span class="n">skipped_scorers</span> <span class="k">else</span> <span class="p">{}),</span>
-</span><span id="line-616">        <span class="c1"># a partial re-score that kept the current metrics names what it measured again</span>
-</span><span id="line-617">        <span class="o">**</span><span class="p">({</span><span class="s2">"rescored"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">keep</span><span class="o">.</span><span class="n">recompute</span><span class="p">)}</span> <span class="k">if</span> <span class="n">keep</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{}),</span>
-</span><span id="line-618">    <span class="p">}</span>
-</span><span id="line-619">
+</span><span id="line-484">            <span class="n">spans</span><span class="o">=</span><span class="n">span_map</span><span class="p">(</span><span class="n">a</span><span class="p">),</span>
+</span><span id="line-485">        <span class="p">)</span>
+</span><span id="line-486">        <span class="c1"># Optional hard quality gate → AND into the mask of every GATED scorer's tracks.</span>
+</span><span id="line-487">        <span class="n">gate</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="line-488">        <span class="k">if</span> <span class="n">fp</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-489">            <span class="n">g</span> <span class="o">=</span> <span class="n">quality_gate_mask</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">offset_s</span><span class="o">=</span><span class="n">a</span><span class="o">.</span><span class="n">offset_s</span><span class="p">,</span> <span class="n">spans</span><span class="o">=</span><span class="n">span_map</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="o">**</span><span class="n">grid_kw</span><span class="p">)</span>
+</span><span id="line-490">            <span class="n">gate</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">g</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="k">else</span> <span class="n">g</span>
+</span><span id="line-491">        <span class="n">clip_tracks</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-492">        <span class="k">for</span> <span class="n">sc</span> <span class="ow">in</span> <span class="n">active</span><span class="p">:</span>
+</span><span id="line-493">            <span class="c1"># each scorer sees only the artifacts it declared, so none comes to rely</span>
+</span><span id="line-494">            <span class="c1"># on another's `needs`</span>
+</span><span id="line-495">            <span class="n">own</span> <span class="o">=</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="n">artifacts</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">sc</span><span class="o">.</span><span class="n">needs</span> <span class="k">if</span> <span class="n">artifacts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
+</span><span id="line-496">            <span class="c1"># only what the scorer DECLARED: a track under another scorer's metric</span>
+</span><span id="line-497">            <span class="c1"># name would overwrite it in the tensor</span>
+</span><span id="line-498">            <span class="n">produced_tracks</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="line-499">                <span class="n">tr</span>
+</span><span id="line-500">                <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">sc</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">replace</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">artifacts</span><span class="o">=</span><span class="n">own</span><span class="p">))</span>
+</span><span id="line-501">                <span class="k">if</span> <span class="n">tr</span><span class="o">.</span><span class="n">metric</span> <span class="ow">in</span> <span class="n">sc</span><span class="o">.</span><span class="n">metrics</span>
+</span><span id="line-502">            <span class="p">]</span>
+</span><span id="line-503">            <span class="k">if</span> <span class="n">gate</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">sc</span><span class="o">.</span><span class="n">gated</span><span class="p">:</span>
+</span><span id="line-504">                <span class="n">produced_tracks</span> <span class="o">=</span> <span class="p">[</span><span class="n">_and_mask</span><span class="p">(</span><span class="n">tr</span><span class="p">,</span> <span class="n">gate</span><span class="p">)</span> <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">produced_tracks</span><span class="p">]</span>
+</span><span id="line-505">            <span class="n">clip_tracks</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">produced_tracks</span><span class="p">)</span>
+</span><span id="line-506">
+</span><span id="line-507">        <span class="c1"># Shot boundaries (for the selector's beats+shots mode). A detector failure is</span>
+</span><span id="line-508">        <span class="c1"># recorded, never fatal: the shots are a by-product only `beats+shots` reads, and</span>
+</span><span id="line-509">        <span class="c1"># raising here would throw away every clip's tracks, the most expensive artifact</span>
+</span><span id="line-510">        <span class="c1"># in the pipeline (muvid#220). Recorded in `shots_skipped`, so it is not silent.</span>
+</span><span id="line-511">        <span class="k">try</span><span class="p">:</span>
+</span><span id="line-512">            <span class="n">cuts</span><span class="p">,</span> <span class="n">used</span> <span class="o">=</span> <span class="n">_clip_shots</span><span class="p">(</span>
+</span><span id="line-513">                <span class="n">shot_strategy</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">path</span><span class="p">,</span> <span class="n">frame_pass</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="n">keep</span>
+</span><span id="line-514">            <span class="p">)</span>
+</span><span id="line-515">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - recorded per clip in shots_skipped</span>
+</span><span id="line-516">            <span class="n">shots_skipped</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"shot detection failed: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-517">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-518">            <span class="k">if</span> <span class="n">cuts</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-519">                <span class="n">shots_skipped</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-520">                    <span class="s2">"no frames were decoded this run (no scorer needed them), so the "</span>
+</span><span id="line-521">                    <span class="s2">"frames shot strategy had nothing to read"</span>
+</span><span id="line-522">                <span class="p">)</span>
+</span><span id="line-523">            <span class="k">else</span><span class="p">:</span>
+</span><span id="line-524">                <span class="n">shots_by_clip</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">],</span> <span class="n">shot_strategies</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">cuts</span><span class="p">,</span> <span class="n">used</span>
+</span><span id="line-525">        <span class="k">if</span> <span class="n">fp</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">fp</span><span class="o">.</span><span class="n">truncated</span> <span class="ow">and</span> <span class="n">shot_strategy</span> <span class="o">==</span> <span class="n">FRAMES_STRATEGY</span><span class="p">:</span>
+</span><span id="line-526">            <span class="c1"># the cap stopped the pass: no shot past this is detected (#259)</span>
+</span><span id="line-527">            <span class="n">shots_truncated</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">fp</span><span class="o">.</span><span class="n">clip_times</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]),</span> <span class="mi">3</span><span class="p">)</span>
+</span><span id="line-528">        <span class="k">elif</span> <span class="n">fp</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">keep</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">a</span><span class="o">.</span><span class="n">clip_id</span> <span class="ow">in</span> <span class="n">keep</span><span class="o">.</span><span class="n">shots_truncated</span><span class="p">:</span>
+</span><span id="line-529">            <span class="c1"># kept shots keep their truncation record with them</span>
+</span><span id="line-530">            <span class="n">shots_truncated</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">keep</span><span class="o">.</span><span class="n">shots_truncated</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span>
+</span><span id="line-531">
+</span><span id="line-532">        <span class="c1"># the cap stopped the pass: EVERY frame-read metric ends here, not only the shots</span>
+</span><span id="line-533">        <span class="c1"># (muvid#326); a pass that decoded nothing keeps the record of the last one</span>
+</span><span id="line-534">        <span class="k">if</span> <span class="n">fp</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">fp</span><span class="o">.</span><span class="n">truncated</span><span class="p">:</span>
+</span><span id="line-535">            <span class="n">sampled_to</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">fp</span><span class="o">.</span><span class="n">clip_times</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]),</span> <span class="mi">3</span><span class="p">)</span>
+</span><span id="line-536">        <span class="k">elif</span> <span class="n">fp</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">keep</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">a</span><span class="o">.</span><span class="n">clip_id</span> <span class="ow">in</span> <span class="n">keep</span><span class="o">.</span><span class="n">sampled_to</span><span class="p">:</span>
+</span><span id="line-537">            <span class="n">sampled_to</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">keep</span><span class="o">.</span><span class="n">sampled_to</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span>
+</span><span id="line-538">
+</span><span id="line-539">        <span class="n">tracks_by_clip</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">tr</span> <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">clip_tracks</span> <span class="k">if</span> <span class="n">tr</span><span class="o">.</span><span class="n">metric</span> <span class="ow">in</span> <span class="n">wanted</span><span class="p">]</span>
+</span><span id="line-540">
+</span><span id="line-541">    <span class="c1"># A partial re-score keeps the current metrics it did not recompute (muvid#206) —</span>
+</span><span id="line-542">    <span class="c1"># not the opt-in tier's when that tier is off now.</span>
+</span><span id="line-543">    <span class="n">off</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span> <span class="k">if</span> <span class="n">want_lipsync</span> <span class="k">else</span> <span class="n">registry</span><span class="o">.</span><span class="n">metrics_of_tier</span><span class="p">(</span><span class="n">registry</span><span class="o">.</span><span class="n">LIPSYNC_TIER</span><span class="p">)</span>
+</span><span id="line-544">    <span class="n">kept_tracks</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-545">        <span class="n">cid</span><span class="p">:</span> <span class="p">[</span><span class="n">tr</span> <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">trs</span> <span class="k">if</span> <span class="n">tr</span><span class="o">.</span><span class="n">metric</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">wanted</span> <span class="ow">and</span> <span class="n">tr</span><span class="o">.</span><span class="n">metric</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">off</span><span class="p">]</span>
+</span><span id="line-546">        <span class="k">for</span> <span class="n">cid</span><span class="p">,</span> <span class="n">trs</span> <span class="ow">in</span> <span class="p">(</span><span class="n">keep</span><span class="o">.</span><span class="n">tracks</span> <span class="k">if</span> <span class="n">keep</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+</span><span id="line-547">    <span class="p">}</span>
+</span><span id="line-548">    <span class="k">for</span> <span class="n">cid</span><span class="p">,</span> <span class="n">kept</span> <span class="ow">in</span> <span class="n">kept_tracks</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="line-549">        <span class="k">if</span> <span class="n">cid</span> <span class="ow">in</span> <span class="n">tracks_by_clip</span><span class="p">:</span>
+</span><span id="line-550">            <span class="n">tracks_by_clip</span><span class="p">[</span><span class="n">cid</span><span class="p">]</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">kept</span><span class="p">)</span>
+</span><span id="line-551">    <span class="c1"># a cancel that landed DURING the last clip's decode ends that pass early without</span>
+</span><span id="line-552">    <span class="c1"># marking it truncated — saving it would serve a cut-short tensor as current (#326)</span>
+</span><span id="line-553">    <span class="k">if</span> <span class="n">_cancelled</span><span class="p">(</span><span class="n">should_cancel</span><span class="p">):</span>
+</span><span id="line-554">        <span class="k">return</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"cancelled"</span><span class="p">,</span> <span class="s2">"stage"</span><span class="p">:</span> <span class="s2">"save"</span><span class="p">}</span>
+</span><span id="line-555">    <span class="n">kept_metrics</span> <span class="o">=</span> <span class="p">{</span><span class="n">tr</span><span class="o">.</span><span class="n">metric</span> <span class="k">for</span> <span class="n">trs</span> <span class="ow">in</span> <span class="n">kept_tracks</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">trs</span><span class="p">}</span>
+</span><span id="line-556">    <span class="c1"># Metric axis = the metrics actually produced by ≥1 clip (wanted, or kept).</span>
+</span><span id="line-557">    <span class="n">produced</span> <span class="o">=</span> <span class="p">{</span><span class="n">tr</span><span class="o">.</span><span class="n">metric</span> <span class="k">for</span> <span class="n">trs</span> <span class="ow">in</span> <span class="n">tracks_by_clip</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">trs</span><span class="p">}</span>
+</span><span id="line-558">    <span class="n">metric_axis</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="line-559">        <span class="n">m</span>
+</span><span id="line-560">        <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">registry</span><span class="o">.</span><span class="n">default_metrics</span><span class="p">(</span><span class="n">include_lipsync</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-561">        <span class="k">if</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">produced</span> <span class="ow">and</span> <span class="p">(</span><span class="n">m</span> <span class="ow">in</span> <span class="n">wanted</span> <span class="ow">or</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">kept_metrics</span><span class="p">)</span>
+</span><span id="line-562">    <span class="p">]</span>
+</span><span id="line-563">    <span class="c1"># the metrics on the axis measured on each keyed input, by what their scorers</span>
+</span><span id="line-564">    <span class="c1"># declare — every registered one, so a metric KEPT by a partial re-score keeps</span>
+</span><span id="line-565">    <span class="c1"># its inputs too (the #213 review: built from the running scorers only, a kept</span>
+</span><span id="line-566">    <span class="c1"># metric lost them and was served as current after its input changed)</span>
+</span><span id="line-567">    <span class="n">input_metrics</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-568">        <span class="n">name</span><span class="p">:</span> <span class="p">[</span><span class="n">m</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">metric_axis</span> <span class="k">if</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">registry</span><span class="o">.</span><span class="n">metrics_reading</span><span class="p">(</span><span class="n">name</span><span class="p">)]</span>
+</span><span id="line-569">        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">registry</span><span class="o">.</span><span class="n">INPUTS</span>
+</span><span id="line-570">    <span class="p">}</span>
+</span><span id="line-571">
+</span><span id="line-572">    <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+</span><span id="line-573">
+</span><span id="line-574">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.scoring.grid</span><span class="w"> </span><span class="kn">import</span> <span class="n">align_fingerprint</span>
+</span><span id="line-575">
+</span><span id="line-576">    <span class="n">tempo</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">bg</span><span class="o">.</span><span class="n">tempo_bpm</span><span class="p">)</span>
+</span><span id="line-577">    <span class="n">save_scores</span><span class="p">(</span>
+</span><span id="line-578">        <span class="n">project</span><span class="o">.</span><span class="n">root</span><span class="p">,</span>
+</span><span id="line-579">        <span class="n">tracks_by_clip</span><span class="p">,</span>
+</span><span id="line-580">        <span class="n">t0</span><span class="o">=</span><span class="n">t0</span><span class="p">,</span>
+</span><span id="line-581">        <span class="n">hop_s</span><span class="o">=</span><span class="n">hop_s</span><span class="p">,</span>
+</span><span id="line-582">        <span class="n">n</span><span class="o">=</span><span class="n">n</span><span class="p">,</span>
+</span><span id="line-583">        <span class="n">metrics</span><span class="o">=</span><span class="n">metric_axis</span><span class="p">,</span>
+</span><span id="line-584">        <span class="n">song_hash</span><span class="o">=</span><span class="n">project</span><span class="o">.</span><span class="n">song_hash</span><span class="p">(),</span>
+</span><span id="line-585">        <span class="n">align_fingerprint</span><span class="o">=</span><span class="n">align_fingerprint</span><span class="p">(</span><span class="n">aligns</span><span class="p">),</span>
+</span><span id="line-586">        <span class="n">beat_times</span><span class="o">=</span><span class="n">bg</span><span class="o">.</span><span class="n">beat_times</span><span class="p">,</span>
+</span><span id="line-587">        <span class="n">downbeat_times</span><span class="o">=</span><span class="n">bg</span><span class="o">.</span><span class="n">downbeat_times</span><span class="p">,</span>
+</span><span id="line-588">        <span class="n">input_fingerprints</span><span class="o">=</span><span class="n">input_fingerprints</span><span class="p">,</span>
+</span><span id="line-589">        <span class="n">input_metrics</span><span class="o">=</span><span class="n">input_metrics</span><span class="p">,</span>
+</span><span id="line-590">        <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+</span><span id="line-591">            <span class="s2">"shot_boundaries"</span><span class="p">:</span> <span class="n">shots_by_clip</span><span class="p">,</span>
+</span><span id="line-592">            <span class="s2">"shot_strategies"</span><span class="p">:</span> <span class="n">shot_strategies</span><span class="p">,</span>
+</span><span id="line-593">            <span class="s2">"shots_truncated"</span><span class="p">:</span> <span class="n">shots_truncated</span><span class="p">,</span>
+</span><span id="line-594">            <span class="s2">"sampled_to"</span><span class="p">:</span> <span class="n">sampled_to</span><span class="p">,</span>
+</span><span id="line-595">            <span class="s2">"tempo_bpm"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">tempo</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">if</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">tempo</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-596">            <span class="s2">"sample_fps"</span><span class="p">:</span> <span class="n">sample_fps</span> <span class="ow">or</span> <span class="n">F</span><span class="o">.</span><span class="n">DEFAULT_SAMPLE_FPS</span><span class="p">,</span>
+</span><span id="line-597">            <span class="s2">"lipsync_enabled"</span><span class="p">:</span> <span class="n">want_lipsync</span><span class="p">,</span>
+</span><span id="line-598">            <span class="s2">"skipped"</span><span class="p">:</span> <span class="n">skipped</span><span class="p">,</span>
+</span><span id="line-599">            <span class="s2">"shots_skipped"</span><span class="p">:</span> <span class="n">shots_skipped</span><span class="p">,</span>
+</span><span id="line-600">        <span class="p">},</span>
+</span><span id="line-601">    <span class="p">)</span>
+</span><span id="line-602">    <span class="k">return</span> <span class="p">{</span>
+</span><span id="line-603">        <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"ok"</span><span class="p">,</span>
+</span><span id="line-604">        <span class="s2">"metrics"</span><span class="p">:</span> <span class="n">metric_axis</span><span class="p">,</span>
+</span><span id="line-605">        <span class="s2">"clips_scored"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">tracks_by_clip</span><span class="o">.</span><span class="n">keys</span><span class="p">()),</span>
+</span><span id="line-606">        <span class="s2">"skipped"</span><span class="p">:</span> <span class="n">skipped</span><span class="p">,</span>
+</span><span id="line-607">        <span class="s2">"shots_skipped"</span><span class="p">:</span> <span class="n">shots_skipped</span><span class="p">,</span>
+</span><span id="line-608">        <span class="s2">"shots_truncated"</span><span class="p">:</span> <span class="n">shots_truncated</span><span class="p">,</span>
+</span><span id="line-609">        <span class="c1"># {clip_id: seconds}: clips the frame cap cut short — no frame-read metric (nor</span>
+</span><span id="line-610">        <span class="c1"># shot) exists past it; empty when every clip was read to its end (muvid#326)</span>
+</span><span id="line-611">        <span class="s2">"sampled_to"</span><span class="p">:</span> <span class="n">sampled_to</span><span class="p">,</span>
+</span><span id="line-612">        <span class="s2">"n_frames"</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span>
+</span><span id="line-613">        <span class="s2">"hop_s"</span><span class="p">:</span> <span class="n">hop_s</span><span class="p">,</span>
+</span><span id="line-614">        <span class="s2">"beats"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">bg</span><span class="o">.</span><span class="n">beat_times</span><span class="p">)),</span>
+</span><span id="line-615">        <span class="s2">"lipsync_enabled"</span><span class="p">:</span> <span class="n">want_lipsync</span><span class="p">,</span>
+</span><span id="line-616">        <span class="o">**</span><span class="p">({</span><span class="s2">"skipped_scorers"</span><span class="p">:</span> <span class="n">skipped_scorers</span><span class="p">}</span> <span class="k">if</span> <span class="n">skipped_scorers</span> <span class="k">else</span> <span class="p">{}),</span>
+</span><span id="line-617">        <span class="c1"># a partial re-score that kept the current metrics names what it measured again</span>
+</span><span id="line-618">        <span class="o">**</span><span class="p">({</span><span class="s2">"rescored"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">keep</span><span class="o">.</span><span class="n">recompute</span><span class="p">)}</span> <span class="k">if</span> <span class="n">keep</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{}),</span>
+</span><span id="line-619">    <span class="p">}</span>
 </span><span id="line-620">
-</span><span id="line-621"><span class="k">def</span><span class="w"> </span><span class="nf">_and_mask</span><span class="p">(</span><span class="n">track</span><span class="p">,</span> <span class="n">gate</span><span class="p">):</span>
-</span><span id="line-622">    <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-</span><span id="line-623">
-</span><span id="line-624">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.scoring.grid</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScoreTrack</span>
-</span><span id="line-625">
-</span><span id="line-626">    <span class="n">new_mask</span> <span class="o">=</span> <span class="n">track</span><span class="o">.</span><span class="n">mask</span> <span class="o">&amp;</span> <span class="n">gate</span>
-</span><span id="line-627">    <span class="n">new_vals</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">new_mask</span><span class="p">,</span> <span class="n">track</span><span class="o">.</span><span class="n">raw_values</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float32"</span><span class="p">)</span>
-</span><span id="line-628">    <span class="k">return</span> <span class="n">ScoreTrack</span><span class="p">(</span>
-</span><span id="line-629">        <span class="n">track</span><span class="o">.</span><span class="n">clip_id</span><span class="p">,</span>
-</span><span id="line-630">        <span class="n">track</span><span class="o">.</span><span class="n">metric</span><span class="p">,</span>
-</span><span id="line-631">        <span class="n">track</span><span class="o">.</span><span class="n">t0</span><span class="p">,</span>
-</span><span id="line-632">        <span class="n">track</span><span class="o">.</span><span class="n">hop_s</span><span class="p">,</span>
-</span><span id="line-633">        <span class="n">new_vals</span><span class="p">,</span>
-</span><span id="line-634">        <span class="n">new_mask</span><span class="p">,</span>
-</span><span id="line-635">        <span class="n">track</span><span class="o">.</span><span class="n">direction</span><span class="p">,</span>
-</span><span id="line-636">    <span class="p">)</span>
+</span><span id="line-621">
+</span><span id="line-622"><span class="k">def</span><span class="w"> </span><span class="nf">_and_mask</span><span class="p">(</span><span class="n">track</span><span class="p">,</span> <span class="n">gate</span><span class="p">):</span>
+</span><span id="line-623">    <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span id="line-624">
+</span><span id="line-625">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.scoring.grid</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScoreTrack</span>
+</span><span id="line-626">
+</span><span id="line-627">    <span class="n">new_mask</span> <span class="o">=</span> <span class="n">track</span><span class="o">.</span><span class="n">mask</span> <span class="o">&amp;</span> <span class="n">gate</span>
+</span><span id="line-628">    <span class="n">new_vals</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">new_mask</span><span class="p">,</span> <span class="n">track</span><span class="o">.</span><span class="n">raw_values</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float32"</span><span class="p">)</span>
+</span><span id="line-629">    <span class="k">return</span> <span class="n">ScoreTrack</span><span class="p">(</span>
+</span><span id="line-630">        <span class="n">track</span><span class="o">.</span><span class="n">clip_id</span><span class="p">,</span>
+</span><span id="line-631">        <span class="n">track</span><span class="o">.</span><span class="n">metric</span><span class="p">,</span>
+</span><span id="line-632">        <span class="n">track</span><span class="o">.</span><span class="n">t0</span><span class="p">,</span>
+</span><span id="line-633">        <span class="n">track</span><span class="o">.</span><span class="n">hop_s</span><span class="p">,</span>
+</span><span id="line-634">        <span class="n">new_vals</span><span class="p">,</span>
+</span><span id="line-635">        <span class="n">new_mask</span><span class="p">,</span>
+</span><span id="line-636">        <span class="n">track</span><span class="o">.</span><span class="n">direction</span><span class="p">,</span>
+</span><span id="line-637">    <span class="p">)</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -844,7 +845,7 @@
 </footer>
     </div>
     
-    <script src="../../../../_static/documentation_options.js?v=b5b9d494"></script>
+    <script src="../../../../_static/documentation_options.js?v=569db3c6"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>

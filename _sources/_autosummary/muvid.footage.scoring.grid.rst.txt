@@ -18,6 +18,7 @@ muvid.footage.scoring.grid
       align_fingerprint
       apply_norm
       build_tensor
+      clip_to_song_times
       compute_norm
       grid_len
       load_manifest
@@ -29,6 +30,7 @@ muvid.footage.scoring.grid
       save_scores
       scores_dir
       scores_present
+      span_map
       stale_metrics
       tracks_of
    

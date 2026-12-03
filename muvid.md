@@ -1,4 +1,4 @@
-> built 2026-12-01 01:21 UTC from eae140e (main) · muvid 0.0.209. Details: build_info.json
+> built 2026-12-03 10:55 UTC from 712e293 (main) · muvid 0.0.210. Details: build_info.json
 
 # index.html.md
 
@@ -4109,8 +4109,10 @@ field were all written by the aligner, so it defaults to measured.
 The clip’s stretches measured window by window, at whatever offset each aligns
 ([`MeasuredSpan`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.MeasuredSpan), muvid#16 slice 1) — `None` when not measured (the
 default: it costs a correlation per window), `()` when nothing in the clip
-aligns. A REPORT for now: nothing cuts on, scores by, or refuses on it, which is
-why [`align_fingerprint()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.align_fingerprint) does not hash it.
+aligns. Selection refuses on it (slice 2) and frame-timed scoring maps clip time to
+song time piecewise over it (slice 3, [`clip_to_song_times()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times)),
+so [`align_fingerprint()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.align_fingerprint) hashes it when present;
+shot boundaries and lip-sync still use the single `offset_s`.
 Omitted from `to_dict()` when `None`, so records without it stay
 byte-identical.
 
@@ -6069,8 +6071,10 @@ field were all written by the aligner, so it defaults to measured.
 The clip’s stretches measured window by window, at whatever offset each aligns
 (`MeasuredSpan`, muvid#16 slice 1) — `None` when not measured (the
 default: it costs a correlation per window), `()` when nothing in the clip
-aligns. A REPORT for now: nothing cuts on, scores by, or refuses on it, which is
-why [`align_fingerprint()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.align_fingerprint) does not hash it.
+aligns. Selection refuses on it (slice 2) and frame-timed scoring maps clip time to
+song time piecewise over it (slice 3, [`clip_to_song_times()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times)),
+so [`align_fingerprint()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.align_fingerprint) hashes it when present;
+shot boundaries and lip-sync still use the single `offset_s`.
 Omitted from `to_dict()` when `None`, so records without it stay
 byte-identical.
 
@@ -8086,23 +8090,25 @@ Pure numpy — no cv2/torch/ffmpeg here. Imported only under the `muvid[scoring]
 
 ### Functions
 
-| [`align_fingerprint`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.align_fingerprint)(alignments)                     | A stable, ORDER-INDEPENDENT fingerprint of a set of alignments (offsets + durations).                                                                                                                                                                                                                                                           |
-|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`apply_norm`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.apply_norm)(raw, norm, \*, direction)              | Map raw values to a robust [0,1] score (higher = better), preserving NaN.                                                                                                                                                                                                                                                                       |
-| [`build_tensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.build_tensor)(tracks, \*, t0, hop_s, n[, ...])     | Assemble per-clip [`ScoreTrack`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTrack) lists into a normalized [`ScoreTensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTensor).                                                                                                                                                                             |
-| [`compute_norm`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.compute_norm)(raw_tracks, masks, \*, direction)    | Per-metric-GLOBAL robust norm params from every clip's raw track for one metric.                                                                                                                                                                                                                                                                |
-| [`grid_len`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.grid_len)(song_duration[, hop_s])                  | Number of grid frames spanning `[0, song_duration]` at `hop_s`.                                                                                                                                                                                                                                                                                 |
-| `load_manifest`(project_root)                                                                      |                                                                                                                                                                                                                                                                                                                                                 |
-| [`load_tensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.load_tensor)(project_root)                         | Reconstruct the [`ScoreTensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTensor) from persisted arrays + manifest, or `None`.                                                                                                                                                                                                                       |
-| [`manifest_is_current`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.manifest_is_current)(manifest, \*, song_hash, ...) | Whether EVERY persisted metric matches the current song, alignments and keyed inputs ([`stale_metrics()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.stale_metrics) says which do not) — the same answer the readers act on: an input change no metric read leaves the scores current, and one the manifest does not say which metrics read leaves it stale. |
-| [`mask_metrics`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.mask_metrics)(tensor, metrics)                     | `tensor` with `metrics` read as not measured (masked, `NaN`) — how a stale metric is served beside current ones: absent, never a low score (muvid#206).                                                                                                                                                                                         |
-| [`recorded_fingerprint`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.recorded_fingerprint)(manifest, input_name)        | The fingerprint of `input_name` the manifest's metrics were measured on (`""`: the input's default), read from the record of muvid#213 or, for a manifest written before it, the beat grid's legacy key.                                                                                                                                        |
-| [`resample_to_grid`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.resample_to_grid)(sample_times, ...[, max_gap_s])  | Resample irregular `(song_time, value)` samples onto the fixed grid.                                                                                                                                                                                                                                                                            |
-| [`save_scores`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.save_scores)(project_root, tracks, \*, t0, ...)    | Persist per-clip raw arrays + a manifest, crash-consistently.                                                                                                                                                                                                                                                                                   |
-| `scores_dir`(project_root)                                                                         |                                                                                                                                                                                                                                                                                                                                                 |
-| `scores_present`(project_root)                                                                     |                                                                                                                                                                                                                                                                                                                                                 |
-| [`stale_metrics`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.stale_metrics)(manifest, \*, song_hash, ...)       | Which of the persisted metrics no longer match the CURRENT song, alignments and keyed inputs: `[]` when all are current, every metric when the song or an alignment changed (every track is placed through them), and only the metrics that read a changed input otherwise (muvid#206, #213).                                                   |
-| [`tracks_of`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.tracks_of)(tensor, metrics, directions)            | The persisted `metrics` of `tensor` as tracks again, per clip — what a partial re-score keeps beside the metrics it recomputes.                                                                                                                                                                                                                 |
+| [`align_fingerprint`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.align_fingerprint)(alignments)                     | A stable, ORDER-INDEPENDENT fingerprint of a set of alignments (offsets + durations).                                                                                                                                                                                                                                                                                                                                               |
+|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`apply_norm`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.apply_norm)(raw, norm, \*, direction)              | Map raw values to a robust [0,1] score (higher = better), preserving NaN.                                                                                                                                                                                                                                                                                                                                                           |
+| [`build_tensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.build_tensor)(tracks, \*, t0, hop_s, n[, ...])     | Assemble per-clip [`ScoreTrack`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTrack) lists into a normalized [`ScoreTensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTensor).                                                                                                                                                                                                                                                                 |
+| [`clip_to_song_times`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times)(clip_times, offset_s[, spans]) | Clip time -> song time: the single affine `clip + offset_s` when `spans` is `None` (the unmeasured default), else PIECEWISE over the measured spans (muvid#16 slice 3): each time moves by the offset of the span containing it, and a time in no span becomes NaN, which [`resample_to_grid()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.resample_to_grid) drops, so footage no span confirms is never scored at an offset that does not fit it. |
+| [`compute_norm`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.compute_norm)(raw_tracks, masks, \*, direction)    | Per-metric-GLOBAL robust norm params from every clip's raw track for one metric.                                                                                                                                                                                                                                                                                                                                                    |
+| [`grid_len`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.grid_len)(song_duration[, hop_s])                  | Number of grid frames spanning `[0, song_duration]` at `hop_s`.                                                                                                                                                                                                                                                                                                                                                                     |
+| `load_manifest`(project_root)                                                                      |                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| [`load_tensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.load_tensor)(project_root)                         | Reconstruct the [`ScoreTensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTensor) from persisted arrays + manifest, or `None`.                                                                                                                                                                                                                                                                                                           |
+| [`manifest_is_current`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.manifest_is_current)(manifest, \*, song_hash, ...) | Whether EVERY persisted metric matches the current song, alignments and keyed inputs ([`stale_metrics()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.stale_metrics) says which do not) — the same answer the readers act on: an input change no metric read leaves the scores current, and one the manifest does not say which metrics read leaves it stale.                                                                                     |
+| [`mask_metrics`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.mask_metrics)(tensor, metrics)                     | `tensor` with `metrics` read as not measured (masked, `NaN`) — how a stale metric is served beside current ones: absent, never a low score (muvid#206).                                                                                                                                                                                                                                                                             |
+| [`recorded_fingerprint`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.recorded_fingerprint)(manifest, input_name)        | The fingerprint of `input_name` the manifest's metrics were measured on (`""`: the input's default), read from the record of muvid#213 or, for a manifest written before it, the beat grid's legacy key.                                                                                                                                                                                                                            |
+| [`resample_to_grid`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.resample_to_grid)(sample_times, ...[, max_gap_s])  | Resample irregular `(song_time, value)` samples onto the fixed grid.                                                                                                                                                                                                                                                                                                                                                                |
+| [`save_scores`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.save_scores)(project_root, tracks, \*, t0, ...)    | Persist per-clip raw arrays + a manifest, crash-consistently.                                                                                                                                                                                                                                                                                                                                                                       |
+| `scores_dir`(project_root)                                                                         |                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `scores_present`(project_root)                                                                     |                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| [`span_map`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.span_map)(alignment)                               | `(clip_start_s, clip_end_s, offset_s)` per measured span of `alignment`, as primitives (what a scorer is handed), or `None` when spans were not measured.                                                                                                                                                                                                                                                                           |
+| [`stale_metrics`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.stale_metrics)(manifest, \*, song_hash, ...)       | Which of the persisted metrics no longer match the CURRENT song, alignments and keyed inputs: `[]` when all are current, every metric when the song or an alignment changed (every track is placed through them), and only the metrics that read a changed input otherwise (muvid#206, #213).                                                                                                                                       |
+| [`tracks_of`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.tracks_of)(tensor, metrics, directions)            | The persisted `metrics` of `tensor` as tracks again, per clip — what a partial re-score keeps beside the metrics it recomputes.                                                                                                                                                                                                                                                                                                     |
 
 ### Classes
 
@@ -8196,6 +8202,25 @@ Every track’s geometry must match `(t0, hop_s, n)` — a mismatch raises (the 
 * **Return type:**
   [`ScoreTensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTensor)
 
+### muvid.footage.scoring.grid.clip_to_song_times(clip_times, offset_s, spans=None)
+
+Clip time -> song time: the single affine `clip + offset_s` when `spans` is
+`None` (the unmeasured default), else PIECEWISE over the measured spans (muvid#16
+slice 3): each time moves by the offset of the span containing it, and a time in
+no span becomes NaN, which [`resample_to_grid()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.resample_to_grid) drops, so footage no span
+confirms is never scored at an offset that does not fit it. `spans=()` therefore
+masks everything. Where spans overlap, the one starting last wins.
+
+```pycon
+>>> clip_to_song_times([1.0, 5.0, 9.0], 10.0).tolist()
+[11.0, 15.0, 19.0]
+>>> clip_to_song_times([1.0, 5.0, 9.0], 10.0, [(0, 2, 10.0), (4, 6, 30.0)]).tolist()
+[11.0, 35.0, nan]
+```
+
+* **Return type:**
+  `ndarray`
+
 ### muvid.footage.scoring.grid.compute_norm(raw_tracks, masks, , direction)
 
 Per-metric-GLOBAL robust norm params from every clip’s raw track for one metric.
@@ -8288,6 +8313,14 @@ one input stales only its metrics (muvid#206), for any input (muvid#213).
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### muvid.footage.scoring.grid.span_map(alignment)
+
+`(clip_start_s, clip_end_s, offset_s)` per measured span of `alignment`, as
+primitives (what a scorer is handed), or `None` when spans were not measured.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)], [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### muvid.footage.scoring.grid.stale_metrics(manifest, , song_hash, align_fingerprint, input_fingerprints)
 
@@ -8522,7 +8555,7 @@ the spacing is not uniform (muvid#347).
 * **Return type:**
   `ndarray`
 
-### muvid.footage.scoring.motionbeat.motionbeat_tracks(frame_pass, , clip_id, offset_s, beat_times, onset_env, onset_hop_s, t0, hop_s, n)
+### muvid.footage.scoring.motionbeat.motionbeat_tracks(frame_pass, , clip_id, offset_s, beat_times, onset_env, onset_hop_s, t0, hop_s, n, spans=None)
 
 The two motion-to-beat tracks for one clip.
 
@@ -8690,7 +8723,7 @@ a floor. See `misc/docs/footage_scoring_design.md` §3a.
 
 Env-tunable hard gate floors (default disabled → no hard gate; soft metric only).
 
-### muvid.footage.scoring.quality.quality_gate_mask(frame_pass, , offset_s, t0, hop_s, n)
+### muvid.footage.scoring.quality.quality_gate_mask(frame_pass, , offset_s, t0, hop_s, n, spans=None)
 
 A `quality_ok` grid mask (True = usable), from the env FLOORS (default: all True).
 
@@ -8700,7 +8733,7 @@ frozen) frame is excluded from selection. Disabled by default to avoid over-mask
 * **Return type:**
   `ndarray`
 
-### muvid.footage.scoring.quality.quality_tracks(frame_pass, , clip_id, offset_s, t0, hop_s, n)
+### muvid.footage.scoring.quality.quality_tracks(frame_pass, , clip_id, offset_s, t0, hop_s, n, spans=None)
 
 Sharpness / exposure / stability_shake / face_framing tracks for one clip.
 
@@ -8804,7 +8837,7 @@ is not reading the grid.
 
 The tiers. `core` runs by default; `lipsync` only when the opt-in is enabled.
 
-### *class* muvid.footage.scoring.registry.ClipContext(clip_id, path, offset_s, duration_s, coverage, frames, beat, grid, artifacts=dict(), inputs=dict())
+### *class* muvid.footage.scoring.registry.ClipContext(clip_id, path, offset_s, duration_s, coverage, frames, beat, grid, artifacts=dict(), inputs=dict(), spans=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -8823,6 +8856,12 @@ documented as unstable: a plugin reading it accepts that its shape may change.
 #### inputs *: [Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)]*
 
 every keyed input’s value by name ([`INPUTS`](_autosummary/muvid.footage.scoring.registry.html.md#muvid.footage.scoring.registry.INPUTS); `beat` is the beat grid’s)
+
+#### spans *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[float](https://docs.python.org/3/builtins/functions.html#float), [float](https://docs.python.org/3/builtins/functions.html#float), [float](https://docs.python.org/3/builtins/functions.html#float)], ...] | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+`(clip_start_s, clip_end_s, offset_s)` per measured span (muvid#16), or `None`
+when spans were not measured. Frame-timed scorers map clip time to song time
+through [`muvid.footage.scoring.grid.clip_to_song_times()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times) with it.
 
 ### *class* muvid.footage.scoring.registry.Grid(t0, hop_s, n)
 
@@ -21789,7 +21828,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-01 01:21 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/eae140ee9b549a1ac6691083622166459c6f96fa"><code>eae140e</code></a> on branch <code>main</code>, for **muvid 0.0.209** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-03 10:55 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/712e293b8a4174f21bbb59b938cf20899f3e6dd1"><code>712e293</code></a> on branch <code>main</code>, for **muvid 0.0.210** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -21798,9 +21837,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/eae140ee9b549a1ac6691083622166459c6f96fa"><code>eae140ee9b549a1ac6691083622166459c6f96fa</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/712e293b8a4174f21bbb59b938cf20899f3e6dd1"><code>712e293b8a4174f21bbb59b938cf20899f3e6dd1</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.209</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.210</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -21809,9 +21848,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/46550979385">46550979385</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47088846759">47088846759</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>7536a090c88257b6fcacc3e25fbb7976e9d0ab96</code> (in the history of the built commit) |
+| Event commit | <code>3d5afb6499f1548b6968e353bec36fad2df987e2</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -21836,13 +21875,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.209/">0.0.209</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.210/">0.0.210</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout eae140ee9b549a1ac6691083622166459c6f96fa
+git checkout 712e293b8a4174f21bbb59b938cf20899f3e6dd1
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

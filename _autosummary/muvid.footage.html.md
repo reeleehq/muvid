@@ -352,8 +352,10 @@ field were all written by the aligner, so it defaults to measured.
 The clip’s stretches measured window by window, at whatever offset each aligns
 (`MeasuredSpan`, muvid#16 slice 1) — `None` when not measured (the
 default: it costs a correlation per window), `()` when nothing in the clip
-aligns. A REPORT for now: nothing cuts on, scores by, or refuses on it, which is
-why [`align_fingerprint()`](muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.align_fingerprint) does not hash it.
+aligns. Selection refuses on it (slice 2) and frame-timed scoring maps clip time to
+song time piecewise over it (slice 3, [`clip_to_song_times()`](muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times)),
+so [`align_fingerprint()`](muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.align_fingerprint) hashes it when present;
+shot boundaries and lip-sync still use the single `offset_s`.
 Omitted from `to_dict()` when `None`, so records without it stay
 byte-identical.
 
