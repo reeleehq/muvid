@@ -237,9 +237,7 @@ def clip_sound_track(
         for j, (_, label, ms) in enumerate(delayed):
             parts.append(f"{label}adelay={ms}|{ms}[d{j}]")
             outs.append(f"[d{j}]")
-        parts.append(
-            f"anullsrc=r={sample_rate}:cl=stereo,atrim=0:{total:.6f}[base]"
-        )
+        parts.append(f"anullsrc=r={sample_rate}:cl=stereo,atrim=0:{total:.6f}[base]")
         graph = (
             ";".join(parts)
             + f";[base]{''.join(outs)}amix=inputs={len(outs) + 1}:normalize=0:"

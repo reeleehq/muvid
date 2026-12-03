@@ -132,7 +132,14 @@ class Shot:
                 raise ValueError(f"shot {d['clip_id']!r}: {name} must be a string")
         if d.get("transition", "") not in ("", "cut", "dissolve"):
             raise ValueError("transition must be '', 'cut' or 'dissolve'")
-        for name in ("source_in", "hold_s", "min_s", "max_s", "sound_lead_s", "sound_tail_s"):
+        for name in (
+            "source_in",
+            "hold_s",
+            "min_s",
+            "max_s",
+            "sound_lead_s",
+            "sound_tail_s",
+        ):
             v = d.get(name)
             if v is not None and v < 0:
                 raise ValueError(f"shot {d['clip_id']!r}: {name} must not be negative")
