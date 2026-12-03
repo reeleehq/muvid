@@ -217,6 +217,10 @@ def _edl_body(e) -> dict:
     # Omit-when-None: a cut at the render's default sound level writes no key.
     if getattr(e, "sound_db", None) is not None:
         body["sound_db"] = float(e.sound_db)
+    # Omit-when-0: J/L-cut overlaps (the sound leads / trails the picture).
+    for name in ("sound_lead_s", "sound_tail_s"):
+        if getattr(e, name, 0.0):
+            body[name] = float(getattr(e, name))
     return body
 
 
@@ -374,6 +378,16 @@ def edl_from_annotations(
             and SOUND_DB_RANGE[0] <= raw <= SOUND_DB_RANGE[1]
         ):
             entry["sound_db"] = float(raw)
+        from muvid.footage.edl import SOUND_OVERLAP_MAX_S
+
+        for name in ("sound_lead_s", "sound_tail_s"):
+            raw = a.body.get(name)
+            if (
+                isinstance(raw, (int, float))
+                and not isinstance(raw, bool)
+                and 0.0 < raw <= SOUND_OVERLAP_MAX_S
+            ):
+                entry[name] = float(raw)
         out.append(entry)
     return sorted(out, key=lambda e: e["song_start"])
 

@@ -435,3 +435,81 @@ def test_speech_is_raised_and_the_music_ducked_under_it_but_not_under_the_room(t
     assert abs(db(0.5, 1.5) - music_alone) < 1.0            # no duck under the room alone
     assert p["dialogue_gain_db"] > 10 and p["duck_db"] <= -8  # speech raised, music down
     assert p["speech_dbfs"] + p["dialogue_gain_db"] - (p["music_under_speech_dbfs"] + p["duck_db"]) >= 11.5
+
+
+# --- J-cut / L-cut (muvid#381) ---------------------------------------------------------
+
+
+def test_a_j_l_overlap_round_trips_is_bounded_and_omitted_when_absent():
+    pytest.importorskip("nw")
+    from muvid.footage.edl import _as_entry
+    from muvid.footage.service import edl_json
+
+    e = _as_entry({"song_start": 0.0, "song_end": 2.0, "clip_id": "a",
+                   "sound_lead_s": 1, "sound_tail_s": 0.5})
+    assert (e.sound_lead_s, e.sound_tail_s) == (1.0, 0.5)
+    out = edl_json(e)
+    assert out["sound_lead_s"] == 1.0 and out["sound_tail_s"] == 0.5
+    bare = edl_json(_as_entry({"song_start": 0, "song_end": 1, "clip_id": "a"}))
+    assert "sound_lead_s" not in bare and "sound_tail_s" not in bare
+    for bad in (-1, 9, "x", True):
+        with pytest.raises(ValueError, match="sound_lead_s"):
+            _as_entry({"song_start": 0.0, "song_end": 2.0, "clip_id": "a", "sound_lead_s": bad})
+
+
+def test_the_lacing_bridge_carries_a_j_l_overlap():
+    pytest.importorskip("lacing")
+    from muvid.footage import lacing_bridge as lb
+    from muvid.footage.edl import _as_entry
+
+    e = _as_entry({"song_start": 0.0, "song_end": 2.0, "clip_id": "a", "source_in": 1.0,
+                   "sound_lead_s": 0.8})
+    anns = lb.edl_annotations([e], song_asset_id="s", attributed_to="t")
+    assert any(getattr(a, "body", {}).get("sound_lead_s") == 0.8 for a in anns)
+    assert lb.edl_from_annotations(anns)[0]["sound_lead_s"] == 0.8
+
+
+def test_a_shot_carries_its_j_l_overlap_into_the_planned_cut():
+    p = plan_promo(_song(), [Shot("a"), Shot("b", sound_lead_s=1.0, sound_tail_s=0.5),
+                             Shot("c")],
+                   clip_durations=dict.fromkeys("abc", 60.0), span=(0.0, 12.0))
+    assert [(e.sound_lead_s, e.sound_tail_s) for e in p.entries] == [(0, 0), (1.0, 0.5), (0, 0)]
+    with pytest.raises(ValueError, match="sound_lead_s"):
+        Shot.from_dict({"clip_id": "a", "sound_lead_s": -1})
+
+
+@needs_ffmpeg
+def test_a_j_cut_lets_the_next_cuts_sound_start_before_its_picture(tmp_path):
+    import numpy as np
+    from muvid.footage.edl import AssemblyCut
+    from muvid.footage.sound import clip_sound_track, read_wav
+
+    quiet = _clip(tmp_path / "q.mp4", seconds=6, freq=220, audio=False)
+    voice = _clip(tmp_path / "v.mp4", seconds=6, freq=440)
+    cuts = [AssemblyCut(0.0, 2.0, "q", 0.0, str(quiet)),
+            AssemblyCut(2.0, 4.0, "v", 2.0, str(voice), sound_lead_s=1.0)]
+    x, sr = read_wav(str(clip_sound_track(cuts, tmp_path / "j.wav")))
+    x = np.abs(x).mean(axis=1)
+    assert len(x) / sr == pytest.approx(4.0, abs=0.05)
+    assert x[int(0.2 * sr):int(0.8 * sr)].mean() < 1e-3  # still silent before the lead
+    assert x[int(1.2 * sr):int(1.9 * sr)].mean() > 1e-2  # the voice is heard, picture not yet
+    # without the lead the same stretch is silent
+    plain = [cuts[0], AssemblyCut(2.0, 4.0, "v", 2.0, str(voice))]
+    y, _ = read_wav(str(clip_sound_track(plain, tmp_path / "p.wav")))
+    assert np.abs(y).mean(axis=1)[int(1.2 * sr):int(1.9 * sr)].mean() < 1e-3
+
+
+@needs_ffmpeg
+def test_an_l_cut_keeps_the_outgoing_sound_past_its_picture(tmp_path):
+    import numpy as np
+    from muvid.footage.edl import AssemblyCut
+    from muvid.footage.sound import clip_sound_track, read_wav
+
+    voice = _clip(tmp_path / "v.mp4", seconds=6, freq=440)
+    quiet = _clip(tmp_path / "q.mp4", seconds=6, freq=220, audio=False)
+    cuts = [AssemblyCut(0.0, 2.0, "v", 0.0, str(voice), sound_tail_s=1.0),
+            AssemblyCut(2.0, 4.0, "q", 2.0, str(quiet))]
+    x, sr = read_wav(str(clip_sound_track(cuts, tmp_path / "l.wav")))
+    x = np.abs(x).mean(axis=1)
+    assert x[int(2.2 * sr):int(2.8 * sr)].mean() > 1e-2
+    assert x[int(3.2 * sr):int(3.8 * sr)].mean() < 1e-3

@@ -77,6 +77,10 @@ class Shot:
     role: str = ""
     transition: str = ""
     sound_db: Optional[float] = None
+    #: J-cut / L-cut (research rule 21): this shot's own sound starts ``sound_lead_s``
+    #: before its picture and/or runs ``sound_tail_s`` past it. ``None`` = none.
+    sound_lead_s: Optional[float] = None
+    sound_tail_s: Optional[float] = None
 
     @property
     def sound_level(self) -> float:
@@ -107,7 +111,15 @@ class Shot:
             )
         if not isinstance(d.get("clip_id"), str) or not d.get("clip_id"):
             raise ValueError("every shot needs a clip_id (a string)")
-        for name in ("source_in", "hold_s", "min_s", "max_s", "sound_db"):
+        for name in (
+            "source_in",
+            "hold_s",
+            "min_s",
+            "max_s",
+            "sound_db",
+            "sound_lead_s",
+            "sound_tail_s",
+        ):
             v = d.get(name)
             if v is not None and (
                 isinstance(v, bool) or not isinstance(v, (int, float))
@@ -120,7 +132,7 @@ class Shot:
                 raise ValueError(f"shot {d['clip_id']!r}: {name} must be a string")
         if d.get("transition", "") not in ("", "cut", "dissolve"):
             raise ValueError("transition must be '', 'cut' or 'dissolve'")
-        for name in ("source_in", "hold_s", "min_s", "max_s"):
+        for name in ("source_in", "hold_s", "min_s", "max_s", "sound_lead_s", "sound_tail_s"):
             v = d.get(name)
             if v is not None and v < 0:
                 raise ValueError(f"shot {d['clip_id']!r}: {name} must not be negative")
@@ -374,6 +386,8 @@ def plan_promo(
             source_in=round(s_in, 4),
             crop=crop_of(s.clip_id) if crop_of else None,
             sound_db=s.sound_level,
+            sound_lead_s=float(s.sound_lead_s or 0.0),
+            sound_tail_s=float(s.sound_tail_s or 0.0),
         )
         entries.append(entry)
         rows.append(

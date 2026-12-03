@@ -1348,6 +1348,14 @@ class EdlEntry:
     #: its shots as a bed, so the chatter behind a pose does not compete with the
     #: instructor. Within :data:`SOUND_DB_RANGE`; omit-when-None, like the rest.
     sound_db: "float | None" = None
+    #: **J-cut / L-cut** (promo rule 21): this cut's own sound starts :attr:`sound_lead_s`
+    #: seconds BEFORE its picture (a J-cut: the voice is heard, then seen) and runs
+    #: :attr:`sound_tail_s` seconds AFTER it (an L-cut: the picture moves on, the voice
+    #: stays). The extra sound is the clip's own, from before ``clip_in`` and past the
+    #: cut's end, laid over the neighbouring cuts' sound; only a render that keeps the
+    #: clips' sound hears it. Within ``0..SOUND_OVERLAP_MAX_S``; omit-when-0.
+    sound_lead_s: float = 0.0
+    sound_tail_s: float = 0.0
 
     @property
     def is_gap(self) -> bool:
@@ -1405,6 +1413,9 @@ class AssemblyCut:
     #: Carried through from the EDL entry: this cut's own sound level in a render
     #: that keeps the clips' sound (:attr:`EdlEntry.sound_db`); ``None`` = default.
     sound_db: "float | None" = None
+    #: Carried through from the EDL entry (J/L-cut): see :attr:`EdlEntry.sound_lead_s`.
+    sound_lead_s: float = 0.0
+    sound_tail_s: float = 0.0
 
     @property
     def duration(self) -> float:
@@ -1713,11 +1724,39 @@ def _as_entry(e) -> EdlEntry:
             e.get("source_in_by_cutter"), "source_in_by_cutter"
         ),
         sound_db=_as_sound_db(e.get("sound_db")),
+        sound_lead_s=_as_sound_overlap(e.get("sound_lead_s"), "sound_lead_s"),
+        sound_tail_s=_as_sound_overlap(e.get("sound_tail_s"), "sound_tail_s"),
     )
 
 
 #: The levels a cut's own sound may be set to (dB): from silent to a modest boost.
 SOUND_DB_RANGE = (-60.0, 12.0)
+
+
+#: The longest a cut's sound may lead or trail its picture (seconds). Research rule 21
+#: puts a J/L-cut at 0.5-1.5 s; past a few seconds it is a different edit.
+SOUND_OVERLAP_MAX_S = 3.0
+
+
+def _as_sound_overlap(raw, name: str) -> float:
+    """A J/L-cut overlap: absent/None is 0 (the sound follows the picture); else seconds
+    within ``0..SOUND_OVERLAP_MAX_S``. Raises on anything else.
+
+    >>> _as_sound_overlap(None, "sound_lead_s"), _as_sound_overlap(1, "sound_lead_s")
+    (0.0, 1.0)
+    """
+    if raw is None:
+        return 0.0
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        raise ValueError(
+            f"EDL entry {name} is malformed ({raw!r}): it must be a number of seconds."
+        )
+    v = float(raw)
+    if not 0.0 <= v <= SOUND_OVERLAP_MAX_S:
+        raise ValueError(
+            f"EDL entry {name}={v:g} is outside 0..{SOUND_OVERLAP_MAX_S:g} s."
+        )
+    return v
 
 
 def _as_sound_db(raw) -> "float | None":
@@ -3541,6 +3580,8 @@ def derive_cuts(
                 look_time_varying=e.look_time_varying,
                 rate=e.rate,
                 sound_db=e.sound_db,
+                sound_lead_s=e.sound_lead_s,
+                sound_tail_s=e.sound_tail_s,
             )
         )
     return cuts

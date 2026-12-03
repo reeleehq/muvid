@@ -52,4 +52,5 @@ Weighed against the fleet: `braidio` weaves narration-led productions (speech is
 - Choosing and ordering selects is done by reading contact strips and transcripts: no content scorer tags shot size, subject or "smiling" yet (muvid#132's visual channels).
 - The duck is sized on RMS levels, not LUFS, and lives in muvid until `mixing`'s ducker can target a loudness difference itself (mixing#224).
 - No end card or title: that needs the studio's name, offer and schedule (`tituli`).
-- No match-on-action pairing, J/L-cuts or speed ramps yet (research rules 12, 15, 21). The follow-ups are in muvid#381.
+- **J- and L-cuts** (rule 21): a shot's `sound_lead_s` starts its own sound that many seconds (0-3) before its picture, `sound_tail_s` keeps it that long after; the extra sound is the clip's own, laid over the neighbouring cuts' sound (only `render(sound="song_and_clips")` hears it, and the music ducks from the earlier start). Give a soundbite about 0.5-1.5 s. Nothing sets them by default.
+- No match-on-action pairing or speed ramps yet (research rules 12, 15). The follow-ups are in muvid#381.
