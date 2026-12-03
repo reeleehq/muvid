@@ -283,7 +283,8 @@ def test_reading_an_alignment_written_before_lacing_v2_still_works(tmp_path):
     _seed_alignment(tmp_path / "p")
     annot = tmp_path / "p" / "lyrics" / "alignment.annot"
 
-    if _annot_schema_version(annot) < 2:
+    current = _annot_schema_version(annot)
+    if current < 2:
         pytest.skip("installed lacing predates the v2 store schema")
 
     _downgrade_annot_to_v1(annot)
@@ -292,6 +293,7 @@ def test_reading_an_alignment_written_before_lacing_v2_still_works(tmp_path):
     p = MusicVideoProject(tmp_path / "p")
     out = word_timings_for_window(p, 12.0, 16.0)
     assert [w[0] for w in out] == ["hello", "world", "bye", "now"]
-    # The read upgraded the file in place, so the next open is a plain v2 open.
-    assert _annot_schema_version(annot) == 2
+    # The read upgraded the file in place, to whatever schema the installed lacing writes,
+    # so the next open is a plain current-version open.
+    assert _annot_schema_version(annot) == current
     assert word_timings_for_window(p, 12.0, 16.0) == out  # idempotent
