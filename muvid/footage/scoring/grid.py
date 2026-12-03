@@ -110,7 +110,11 @@ def align_fingerprint(alignments) -> str:
     import json
 
     def _row(a):
-        row = [str(a.clip_id), round(float(a.offset_s), 4), round(float(a.duration_s), 4)]
+        row = [
+            str(a.clip_id),
+            round(float(a.offset_s), 4),
+            round(float(a.duration_s), 4),
+        ]
         spans = getattr(a, "spans", None)
         if spans is not None:  # the scoring map is piecewise over them (muvid#16)
             row.append(sorted(_span_row(s) for s in spans))

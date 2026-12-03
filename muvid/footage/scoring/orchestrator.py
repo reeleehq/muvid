@@ -486,9 +486,7 @@ def _score(
         # Optional hard quality gate → AND into the mask of every GATED scorer's tracks.
         gate = None
         if fp is not None:
-            g = quality_gate_mask(
-                fp, offset_s=a.offset_s, spans=span_map(a), **grid_kw
-            )
+            g = quality_gate_mask(fp, offset_s=a.offset_s, spans=span_map(a), **grid_kw)
             gate = None if g.all() else g
         clip_tracks = []
         for sc in active:
