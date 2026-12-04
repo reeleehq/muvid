@@ -18,8 +18,10 @@ window, is what keeps one mis-sung line from dragging every later one.
 
 Romanisation is a strategy slot (`romanize=`): [`romanize_kana()`](#muvid.lyricvid.glyph_align.romanize_kana) covers
 katakana and hiragana, including `ー` (lengthens the previous vowel), `ッ`
-(doubles the next consonant) and the small `ャュョァィゥェォ` combinations.
-Another script needs another romaniser, nothing else.
+(doubles the next consonant) and the small `ャュョァィゥェォ` combinations;
+[`romanize_hanzi()`](#muvid.lyricvid.glyph_align.romanize_hanzi) covers Mandarin (one toneless pinyin syllable per
+character). Another script needs another romaniser, nothing else; name it in
+[`ROMANIZERS`](#muvid.lyricvid.glyph_align.ROMANIZERS) to make it choosable from a spec or the CLI.
 
 Verification lives here too, because a timing nobody checked is a guess:
 [`onset_report()`](#muvid.lyricvid.glyph_align.onset_report) measures how close glyph starts sit to acoustic onsets in
@@ -44,6 +46,7 @@ connector, and it never downloads weights unless the caller says
 | [`ONSET_TOL_S`](#muvid.lyricvid.glyph_align.ONSET_TOL_S)            | Onset tolerance for [`onset_report()`](#muvid.lyricvid.glyph_align.onset_report).                                                                                                                                                                                                     |
 | [`DISAGREE_S`](#muvid.lyricvid.glyph_align.DISAGREE_S)             | Two timings of a word disagree when their starts differ by more than this.                                                                                                                                                                                                               |
 | [`MIN_GLYPH_S`](#muvid.lyricvid.glyph_align.MIN_GLYPH_S)            | Two sounded glyphs whose STARTS are closer than this were squeezed together by the aligner, not sung (a mora takes ~0.1 s or more).                                                                                                                                                      |
+| [`ROMANIZERS`](#muvid.lyricvid.glyph_align.ROMANIZERS)             | Romanizers by name, so a spec or a CLI flag can choose one (`"kana"`, `"hanzi"`).                                                                                                                                                                                                        |
 | [`UNSUNG_QUIET_DB`](#muvid.lyricvid.glyph_align.UNSUNG_QUIET_DB)        | a frame is quiet below this many dB under the stem's own loud level...                                                                                                                                                                                                                   |
 | [`UNSUNG_QUIET_SHARE`](#muvid.lyricvid.glyph_align.UNSUNG_QUIET_SHARE)     | ...and a line is unsung when at least this share of its window is quiet...                                                                                                                                                                                                               |
 | [`UNSUNG_MIN_QUIET_S`](#muvid.lyricvid.glyph_align.UNSUNG_MIN_QUIET_S)     | ...in one unbroken stretch at least this long.                                                                                                                                                                                                                                           |
@@ -79,8 +82,10 @@ connector, and it never downloads weights unless the caller says
 | [`reconcile`](#muvid.lyricvid.glyph_align.reconcile)(fine, coarse, \*[, disagree_s, ...])     | Distrust the fine timing where a detector says so; remedy it; say where.                                            |
 | [`refine_glyphs`](#muvid.lyricvid.glyph_align.refine_glyphs)(timed_text, vocals, \*[, ...])       | Return `timed_text` with measured `Word.glyphs` on every word.                                                      |
 | [`repair_spills`](#muvid.lyricvid.glyph_align.repair_spills)(tt, onsets, \*[, gap_s, ...])        | Pull a line's glyphs back off the NEXT line, where they aligned (muvid#155).                                        |
+| [`romanize_hanzi`](#muvid.lyricvid.glyph_align.romanize_hanzi)(word)                               | `(glyph, pinyin)` per glyph for Mandarin: one syllable per character, toneless.                                     |
 | [`romanize_hepburn`](#muvid.lyricvid.glyph_align.romanize_hepburn)(text)                             | Display romanisation (modified Hepburn) of kana text: what a learner reads.                                         |
 | [`romanize_kana`](#muvid.lyricvid.glyph_align.romanize_kana)(word)                                | `(glyph, romaji)` per glyph, the romaji chunks concatenating to the word.                                           |
+| [`romanizer`](#muvid.lyricvid.glyph_align.romanizer)(choice)                                  | A romanizer from its name in [`ROMANIZERS`](#muvid.lyricvid.glyph_align.ROMANIZERS), or the callable itself.   |
 | [`silent_glyph`](#muvid.lyricvid.glyph_align.silent_glyph)(vocals, \*[, peak_db, ...])           | Words with a sounded glyph whose own window is silent in the stem (muvid#156).                                      |
 | [`squeezed`](#muvid.lyricvid.glyph_align.squeezed)(\*[, min_glyph_s])                        | Words with two sounded glyphs starting less than `min_glyph_s` apart.                                               |
 | [`stem_detectors`](#muvid.lyricvid.glyph_align.stem_detectors)(vocals, \*[, disagree_s, ...])      | What to reconcile with when you have the vocal stem (muvid#150).                                                    |
@@ -148,6 +153,10 @@ span length: CTC spans are spiky, so a perfectly sung `ン` can be 20 ms.
 ### muvid.lyricvid.glyph_align.ONSET_TOL_S *= 0.08*
 
 Onset tolerance for [`onset_report()`](#muvid.lyricvid.glyph_align.onset_report).
+
+### muvid.lyricvid.glyph_align.ROMANIZERS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)[[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]]]]* *= {'hanzi': <function romanize_hanzi>, 'kana': <function romanize_kana>}*
+
+Romanizers by name, so a spec or a CLI flag can choose one (`"kana"`, `"hanzi"`).
 
 ### muvid.lyricvid.glyph_align.SILENT_GLYPH_FRAME_S *= 0.01*
 
@@ -464,6 +473,32 @@ passed in when nothing spilled — and one record per moved glyph: `text`,
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`TimedText`](muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]]
 
+### muvid.lyricvid.glyph_align.romanize_hanzi(word)
+
+`(glyph, pinyin)` per glyph for Mandarin: one syllable per character, toneless.
+
+For ALIGNING, like [`romanize_kana()`](#muvid.lyricvid.glyph_align.romanize_kana): the chunks are the letters the
+acoustic model hears (`ü` is written `u`, which is how the model’s
+romanised vocabulary spells it), not pinyin for reading. A character’s
+reading in context (多音字) comes from `pypinyin` on the whole word, so
+`行` in `银行` is `hang`.
+
+```pycon
+>>> romanize_hanzi("踢足球")
+[('踢', 'ti'), ('足', 'zu'), ('球', 'qiu')]
+>>> romanize_hanzi("绿色")
+[('绿', 'lu'), ('色', 'se')]
+>>> romanize_hanzi("你好！")
+[('你', 'ni'), ('好', 'hao'), ('！', '')]
+```
+
+A glyph with an empty chunk (punctuation) has no onset of its own; the
+aligner places it between its neighbours and marks it unmeasured. Needs
+`pypinyin` (the `lyricvid-glyphs` extra).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
 ### muvid.lyricvid.glyph_align.romanize_hepburn(text)
 
 Display romanisation (modified Hepburn) of kana text: what a learner reads.
@@ -524,6 +559,18 @@ the aligner places it between its neighbours and marks it unmeasured.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### muvid.lyricvid.glyph_align.romanizer(choice)
+
+A romanizer from its name in [`ROMANIZERS`](#muvid.lyricvid.glyph_align.ROMANIZERS), or the callable itself.
+
+```pycon
+>>> romanizer("hanzi") is romanize_hanzi
+True
+```
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]]
 
 ### muvid.lyricvid.glyph_align.silent_glyph(vocals, , peak_db=-25.0, median_db=-28.0, window_s=(0.06, 0.4), frame_s=0.01, remedy='drop')
 

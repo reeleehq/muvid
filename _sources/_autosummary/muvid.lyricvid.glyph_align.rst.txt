@@ -12,6 +12,7 @@ muvid.lyricvid.glyph\_align
       ONSET_TOL_S
       DISAGREE_S
       MIN_GLYPH_S
+      ROMANIZERS
       UNSUNG_QUIET_DB
       UNSUNG_QUIET_SHARE
       UNSUNG_MIN_QUIET_S
@@ -48,8 +49,10 @@ muvid.lyricvid.glyph\_align
       reconcile
       refine_glyphs
       repair_spills
+      romanize_hanzi
       romanize_hepburn
       romanize_kana
+      romanizer
       silent_glyph
       squeezed
       stem_detectors

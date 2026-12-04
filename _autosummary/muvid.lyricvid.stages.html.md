@@ -130,9 +130,12 @@ load is skipped rather than taking the catalogue down.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Stage`](#muvid.lyricvid.stages.Stage)]
 
-### muvid.lyricvid.stages.run_glyphs(audio, timing, output, , vocals='', workdir='', allow_download=False, no_reconcile=False, keep_unsung=False, silent_glyph='', overrides=None, repair_spills=False, spans=False)
+### muvid.lyricvid.stages.run_glyphs(audio, timing, output, , vocals='', workdir='', allow_download=False, no_reconcile=False, keep_unsung=False, silent_glyph='', overrides=None, repair_spills=False, spans=False, romanize='kana')
 
 Refine word TIMING (TimedText JSON) to per-glyph times; write OUTPUT JSON.
+
+`romanize` names the script’s alignment romanizer (`"kana"`, `"hanzi"`:
+[`muvid.lyricvid.glyph_align.ROMANIZERS`](muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.ROMANIZERS)).
 
 Returns the report (onsets, agreement, reconciled, and the opt-in `repaired` and
 `spans`). `overrides` (`None`: not asked for) is the already-parsed `{"<line index>": "fine"}`
