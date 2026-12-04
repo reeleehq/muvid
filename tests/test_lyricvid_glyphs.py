@@ -2004,3 +2004,43 @@ def test_an_unsung_glyph_with_a_stray_time_does_not_move_a_page_turn():
     )
     turns = lambda s: sorted({round(c.t_out, 3) for c in s.cues if c.layer == 1})
     assert turns(sc) == turns(base)
+
+
+# -- Mandarin: hanzi romanizer and gloss rows (pinyin, translation) ------------------
+
+
+def test_romanize_hanzi_gives_one_toneless_syllable_per_character():
+    pytest.importorskip("pypinyin")
+    assert ga.romanize_hanzi("打羽毛球") == [("打", "da"), ("羽", "yu"), ("毛", "mao"), ("球", "qiu")]
+    assert ga.romanize_hanzi("银行")[1] == ("行", "hang")  # reading in context
+    assert ga.romanizer("hanzi") is ga.romanize_hanzi
+    with pytest.raises(ValueError, match="hanzi"):
+        ga.romanizer("cyrillic")
+
+
+def test_glyph_pages_gloss_rows_sit_under_their_line_for_the_page():
+    tt = _with_glyphs(_tt())
+    glosses = {"バス ドア": {"romaji": "basu doa", "en": "bus door"}, "パン": ["pan", "bread"]}
+    sc = compile_scene(
+        S.coerce(_treatment(glosses=glosses, gloss_rows=["romaji", "en"]))[0],
+        tt,
+        canvas=Canvas(width=1920, height=1080),
+    )
+    gl = [c for c in sc.cues if "gloss" in c.extra]
+    assert sorted(c.text for c in gl) == ["basu doa", "bread", "bus door", "pan"]
+    glyph_y = {c.text: c.y for c in sc.cues if "gloss" not in c.extra}
+    rows = {c.text: c for c in gl}
+    assert glyph_y["バ"] < rows["basu doa"].y < rows["bus door"].y  # under the line, in order
+    assert rows["basu doa"].size < [c.size for c in sc.cues if c.text == "バ"][0]
+    page0 = [c for c in sc.cues if c.extra["page"] == 0 and "gloss" not in c.extra]
+    assert rows["basu doa"].t_in == min(c.t_in for c in page0)  # shown with the page
+    assert rows["basu doa"].t_out == max(c.t_out for c in page0)
+    # メロン has no gloss: no rows for it
+    assert not any(c.extra["page"] == 0 and c.text == "" for c in gl)
+
+
+def test_glyph_pages_without_glosses_keeps_the_layout():
+    tt = _with_glyphs(_tt())
+    a = compile_scene(S.coerce(_treatment())[0], tt, canvas=Canvas(width=1920, height=1080))
+    b = compile_scene(S.coerce(_treatment(glosses={}))[0], tt, canvas=Canvas(width=1920, height=1080))
+    assert [(c.text, c.x, c.y, c.size) for c in a.cues] == [(c.text, c.x, c.y, c.size) for c in b.cues]
