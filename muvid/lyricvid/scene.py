@@ -480,7 +480,10 @@ def _glyph_pages(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
 
     gloss_of = _gloss_lookup(p)
     gloss_size = float(p.get("gloss_size", 0.3))
-    gloss_colours = list(p.get("gloss_colours") or [_mix(pal.fg, pal.bg, 0.2), _mix(pal.fg, pal.bg, 0.45)])
+    gloss_colours = list(
+        p.get("gloss_colours")
+        or [_mix(pal.fg, pal.bg, 0.2), _mix(pal.fg, pal.bg, 0.45)]
+    )
 
     min_lit = float(p.get("min_lit_s", 0.25))
     min_preview = float(p.get("min_preview_s", 0.25))
@@ -540,7 +543,10 @@ def _glyph_pages(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
         # each line is a block: its glyph row, then its gloss rows; blocks are
         # stacked and the stack centred (with no glosses: the old 1.7-size pitch)
         gl_sizes = [
-            [_fit_size(t, max_frac=0.92, canvas=canvas, base=gloss_size * size) for t in gs]
+            [
+                _fit_size(t, max_frac=0.92, canvas=canvas, base=gloss_size * size)
+                for t in gs
+            ]
             for gs in glosses
         ]
         heights = [size * 1.7 + sum(g * 1.45 for g in gz) for gz in gl_sizes]
@@ -624,7 +630,9 @@ def _gloss_lookup(params: Mapping[str, Any]) -> Callable[[Any], list[str]]:
     >>> look(L())
     ['faire du sport']
     """
-    table = {"".join(str(k).split()): v for k, v in (params.get("glosses") or {}).items()}
+    table = {
+        "".join(str(k).split()): v for k, v in (params.get("glosses") or {}).items()
+    }
     order = params.get("gloss_rows")
 
     def rows(line) -> list[str]:
