@@ -230,6 +230,7 @@ lyricvid-glyphs = [
     "soundfile",
     "demucs",
     "librosa",
+    "pypinyin",  # romanize_hanzi: Mandarin lyrics
 ]
 # The LYRIC VIDEO subgenre's default renderer (muvid.lyricvid.render_ass): the computed
 # scene is emitted as an ASS subtitle document and burnt in with ffmpeg's `subtitles`

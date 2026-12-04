@@ -16,8 +16,10 @@ window, is what keeps one mis-sung line from dragging every later one.
 
 Romanisation is a strategy slot (``romanize=``): :func:`romanize_kana` covers
 katakana and hiragana, including ``ー`` (lengthens the previous vowel), ``ッ``
-(doubles the next consonant) and the small ``ャュョァィゥェォ`` combinations.
-Another script needs another romaniser, nothing else.
+(doubles the next consonant) and the small ``ャュョァィゥェォ`` combinations;
+:func:`romanize_hanzi` covers Mandarin (one toneless pinyin syllable per
+character). Another script needs another romaniser, nothing else; name it in
+:data:`ROMANIZERS` to make it choosable from a spec or the CLI.
 
 Verification lives here too, because a timing nobody checked is a guess:
 :func:`onset_report` measures how close glyph starts sit to acoustic onsets in
@@ -187,6 +189,74 @@ def romanize_kana(word: str) -> list[tuple[str, str]]:
         else:
             out.append((g, ""))
     return out
+
+
+def _is_hanzi(ch: str) -> bool:
+    o = ord(ch)
+    return 0x3400 <= o <= 0x9FFF or 0xF900 <= o <= 0xFAFF or 0x20000 <= o <= 0x2FA1F
+
+
+def romanize_hanzi(word: str) -> list[tuple[str, str]]:
+    """``(glyph, pinyin)`` per glyph for Mandarin: one syllable per character, toneless.
+
+    For ALIGNING, like :func:`romanize_kana`: the chunks are the letters the
+    acoustic model hears (``ü`` is written ``u``, which is how the model's
+    romanised vocabulary spells it), not pinyin for reading. A character's
+    reading in context (多音字) comes from ``pypinyin`` on the whole word, so
+    ``行`` in ``银行`` is ``hang``.
+
+    >>> romanize_hanzi("踢足球")
+    [('踢', 'ti'), ('足', 'zu'), ('球', 'qiu')]
+    >>> romanize_hanzi("绿色")
+    [('绿', 'lu'), ('色', 'se')]
+    >>> romanize_hanzi("你好！")
+    [('你', 'ni'), ('好', 'hao'), ('！', '')]
+
+    A glyph with an empty chunk (punctuation) has no onset of its own; the
+    aligner places it between its neighbours and marks it unmeasured. Needs
+    ``pypinyin`` (the ``lyricvid-glyphs`` extra).
+    """
+    try:
+        from pypinyin import Style, lazy_pinyin
+    except ImportError as e:  # pragma: no cover - the extra names it
+        raise ImportError(
+            "romanize_hanzi needs pypinyin: pip install 'muvid[lyricvid-glyphs]'"
+        ) from e
+
+    han = [c for c in word if _is_hanzi(c)]
+    readings = iter(
+        lazy_pinyin("".join(han), style=Style.NORMAL, v_to_u=True) if han else []
+    )
+    out: list[tuple[str, str]] = []
+    for c in word:
+        if _is_hanzi(c):
+            r = next(readings, "")
+            out.append((c, "".join(ch for ch in r.replace("ü", "u") if ch.isalpha())))
+        elif c.isascii() and c.isalpha():
+            out.append((c, c.lower()))
+        else:
+            out.append((c, ""))
+    return out
+
+
+#: Romanizers by name, so a spec or a CLI flag can choose one (``"kana"``, ``"hanzi"``).
+ROMANIZERS: dict[str, Romanizer] = {"kana": romanize_kana, "hanzi": romanize_hanzi}
+
+
+def romanizer(choice: "str | Romanizer") -> Romanizer:
+    """A romanizer from its name in :data:`ROMANIZERS`, or the callable itself.
+
+    >>> romanizer("hanzi") is romanize_hanzi
+    True
+    """
+    if callable(choice):
+        return choice
+    try:
+        return ROMANIZERS[choice]
+    except KeyError:
+        raise ValueError(
+            f"unknown romanizer {choice!r}; named ones are {sorted(ROMANIZERS)}"
+        ) from None
 
 
 _MACRON = dict(zip("aiueo", "āīūēō"))
@@ -536,7 +606,7 @@ def refine_glyphs(
     timed_text: TimedText,
     vocals: Path | str,
     *,
-    romanize: Romanizer = romanize_kana,
+    romanize: "str | Romanizer" = romanize_kana,
     margin_s: float = MARGIN_S,
     allow_download: bool = False,
 ) -> TimedText:
@@ -548,6 +618,7 @@ def refine_glyphs(
     replace nothing else. A line with nothing romanisable keeps evenly spread,
     ``measured=False`` glyphs rather than invented precision.
     """
+    romanize = romanizer(romanize)
     bundle, model, dic = _load_mms(allow_download=allow_download)
     sr = bundle.sample_rate
     wav = _read_mono(vocals, sr)

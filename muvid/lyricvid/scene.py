@@ -20,7 +20,7 @@ from __future__ import annotations
 import math
 import unicodedata
 from dataclasses import dataclass, field
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from muvid.lyricvid import spec as spec_mod
 from muvid.lyricvid.timed_text import Glyph, Line, TimedText, Word
@@ -452,6 +452,14 @@ def _glyph_pages(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
     With no ``emphasis`` every glyph is a target. A glyph with ``sung=False``
     lights with the glyph before it in its word (see :func:`_lit_starts`), and
     never moves a page turn (muvid#177).
+
+    Gloss rows (a transliteration, a translation) go under each line when
+    ``params.glosses`` maps a line's text to a list of strings (or to a mapping,
+    whose rows ``params.gloss_rows`` picks and orders). Keys are compared with
+    whitespace removed, so ``"做运动 做运动"`` finds ``"做运动做运动"``. Rows are
+    shown for the page's whole life at ``params.gloss_size`` (0.3) of the glyph
+    size, shrunk to fit the width, in ``params.gloss_colours`` (the first is
+    near the foreground, later ones dimmer). A line with no gloss gets none.
     """
     p = sc.params
     pal = direction.palette
@@ -469,6 +477,10 @@ def _glyph_pages(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
     )
     word_gap = float(p.get("word_gap", 0.45))  # em between words
     lead = sc.timing.lead_s
+
+    gloss_of = _gloss_lookup(p)
+    gloss_size = float(p.get("gloss_size", 0.3))
+    gloss_colours = list(p.get("gloss_colours") or [_mix(pal.fg, pal.bg, 0.2), _mix(pal.fg, pal.bg, 0.45)])
 
     min_lit = float(p.get("min_lit_s", 0.25))
     min_preview = float(p.get("min_preview_s", 0.25))
@@ -524,9 +536,41 @@ def _glyph_pages(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
             rows.append((items, x))
         widest = max((wd for _, wd in rows), default=1.0) or 1.0
         size = min(base_size, 0.9 * canvas.aspect / widest)
-        gap = size * 1.7
+        glosses = [gloss_of(line) for line in page]
+        # each line is a block: its glyph row, then its gloss rows; blocks are
+        # stacked and the stack centred (with no glosses: the old 1.7-size pitch)
+        gl_sizes = [
+            [_fit_size(t, max_frac=0.92, canvas=canvas, base=gloss_size * size) for t in gs]
+            for gs in glosses
+        ]
+        heights = [size * 1.7 + sum(g * 1.45 for g in gz) for gz in gl_sizes]
+        top = 0.5 - sum(heights) / 2
+        ys = []
+        for h in heights:
+            ys.append(top + size * 0.85)
+            top += h
         for r, (items, width) in enumerate(rows):
-            y = 0.5 + (r - (len(rows) - 1) / 2) * gap
+            y = ys[r]
+            gy = y + size * 0.62
+            for k, (text, gsz) in enumerate(zip(glosses[r], gl_sizes[r])):
+                gy += gsz * 0.72
+                cues.append(
+                    Cue(
+                        text=text,
+                        x=0.5,
+                        y=gy,
+                        size=gsz,
+                        t_in=shown,
+                        t_full=shown + _PAGE_FADE_S,
+                        t_out=turn,
+                        t_gone=turn + _PAGE_FADE_S,
+                        colour=gloss_colours[min(k, len(gloss_colours) - 1)],
+                        motion="fade",
+                        layer=0,
+                        extra={"page": n, "gloss": k},
+                    )
+                )
+                gy += gsz * 0.73
             x0 = 0.5 - (width * size / canvas.aspect) / 2
             for g, lit_at, off, cw in items:
                 if not g.text.strip():
@@ -569,6 +613,30 @@ def _glyph_pages(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
                     )
                 )
     return cues
+
+
+def _gloss_lookup(params: Mapping[str, Any]) -> Callable[[Any], list[str]]:
+    """``line -> [gloss row, ...]`` from ``params.glosses`` (see :func:`_glyph_pages`).
+
+    >>> look = _gloss_lookup({"glosses": {"做运动 做运动": {"py": "zuò yùndòng", "fr": "faire du sport"}},
+    ...                       "gloss_rows": ["fr"]})
+    >>> class L: text = "做运动做运动"
+    >>> look(L())
+    ['faire du sport']
+    """
+    table = {"".join(str(k).split()): v for k, v in (params.get("glosses") or {}).items()}
+    order = params.get("gloss_rows")
+
+    def rows(line) -> list[str]:
+        v = table.get("".join(str(line.text).split()))
+        if v is None:
+            return []
+        if isinstance(v, Mapping):
+            keys = order or list(v)
+            return [str(v[k]) for k in keys if v.get(k)]
+        return [str(x) for x in v if x]
+
+    return rows
 
 
 @register_archetype("concrete_page")

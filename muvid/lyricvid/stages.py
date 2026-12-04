@@ -157,8 +157,12 @@ def run_glyphs(
     overrides: Optional[Mapping[str, Any]] = None,
     repair_spills: bool = False,
     spans: bool = False,
+    romanize: str = "kana",
 ) -> dict[str, Any]:
     """Refine word TIMING (TimedText JSON) to per-glyph times; write OUTPUT JSON.
+
+    ``romanize`` names the script's alignment romanizer (``"kana"``, ``"hanzi"``:
+    :data:`muvid.lyricvid.glyph_align.ROMANIZERS`).
 
     Returns the report (onsets, agreement, reconciled, and the opt-in ``repaired`` and
     ``spans``). ``overrides`` (``None``: not asked for) is the already-parsed ``{"<line index>": "fine"}``
@@ -181,7 +185,9 @@ def run_glyphs(
             allow_download=allow_download,
         )
     )
-    fine = ga.refine_glyphs(coarse, stem, allow_download=allow_download)
+    fine = ga.refine_glyphs(
+        coarse, stem, romanize=romanize, allow_download=allow_download
+    )
     agreement = ga.word_agreement(fine, coarse)
     replaced: list = []
     repaired: list = []

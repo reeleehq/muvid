@@ -87,7 +87,10 @@ ARCHETYPES: dict[str, str] = {
         "times (muvid.lyricvid.glyph_align); without them a word's characters "
         "are spread over the word and marked unmeasured. params: "
         "lines_on_screen, size, emphasis (the target characters, highlighted "
-        "strongly; others get milder grey and highlight), fold_marks."
+        "strongly; others get milder grey and highlight), fold_marks, "
+        "glosses ({line text: [rows]} or {line text: {name: row}}: a "
+        "transliteration and a translation shown under each line), gloss_rows, "
+        "gloss_size, gloss_colours."
     ),
     "shape_fill": (
         "Words packed into the outline of a shape, filling it as the song "

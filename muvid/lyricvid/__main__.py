@@ -208,8 +208,12 @@ def glyphs(
     timing_overrides: str = "",
     repair_spills: bool = False,
     spans: bool = False,
+    romanize: str = "kana",
 ) -> None:
     """Refine word TIMING (TimedText JSON) to per-glyph times; write OUTPUT JSON.
+
+    --romanize names the lyric's script: ``kana`` (default) or ``hanzi``
+    (Mandarin, one syllable per character; needs pypinyin).
 
     Separates the vocals first unless --vocals is given. Prints the onset and
     agreement reports: read them before trusting the result (muvid#142).
@@ -276,6 +280,7 @@ def glyphs(
             overrides=overrides if timing_overrides else None,
             repair_spills=repair_spills,
             spans=spans,
+            romanize=romanize,
         )
     )
 
