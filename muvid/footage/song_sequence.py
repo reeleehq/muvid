@@ -5,23 +5,26 @@ part of a day) is the same edit over the songs laid end to end, each blending in
 next. This module is the pure half of that, with nothing rendered and no file written:
 
 * :func:`song_spans`: where each song sits on the joint timeline. Song ``n + 1`` starts
-  ``crossfade_s`` before song ``n`` ends (the two overlap while the audio crossfades).
+  ``crossfade_s`` before song ``n`` ends (the two overlap while the audio crossfades);
+  the picture changes at the middle of that overlap, where the picture blend is centred.
 * :func:`plan_sequence`: the planner run ONCE PER SONG SPAN (:func:`muvid.footage.music_cut.fill_spans`
-  over that song's own beat grid), on a share of the footage that no other song uses (the
-  shared no-reuse rule), the entries shifted onto the joint timeline, and a picture
-  transition (:class:`muvid.footage.edl.Transition`) on the first cut of every song after
-  the first.
+  over the part of that song the picture shows, on its own beat grid), on a share of the
+  footage that no other song uses (the shared no-reuse rule), the entries shifted onto the
+  joint timeline, a picture transition (:class:`muvid.footage.edl.Transition`) on the first
+  cut of every song after the first, and the whole edit checked by the edit gate
+  (:func:`muvid.footage.edl.validate_edl`); a boundary the gate refuses hard-cuts instead.
 * :func:`audio_filtergraph`: the ffmpeg ``acrossfade`` chain that joins the songs, as a
   string (the render hands it to ffmpeg; nothing here runs it).
 
 The footage is shared out in the order it is given (so a chronological order survives),
-contiguous and in proportion to each song's length; with fewer clips than songs there is
+contiguous and in proportion to each song's length, by seconds of footage (a still counts
+:data:`~muvid.footage.edl.STILL_DURATION_S`); with fewer clips than songs there is
 nothing to share, every song gets them all, and the report says so.
 
 >>> song_spans([10.0, 20.0], crossfade_s=2.0)
 [(0.0, 10.0), (8.0, 28.0)]
 >>> audio_filtergraph([10.0, 20.0], crossfade_s=2.0)
-'[0:a][1:a]acrossfade=d=2.000000:c1=tri:c2=tri[aout]'
+'[0:a][1:a]acrossfade=d=2.000000:c1=qsin:c2=qsin[aout]'
 """
 
 from __future__ import annotations
@@ -29,7 +32,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Optional, Sequence
 
-from muvid.footage.edl import Transition, blend_lead
+from muvid.footage.edl import (
+    MAX_EDL_ENTRIES,
+    STILL_DURATION_S,
+    Transition,
+    in_point_bounds,
+    unplaced,
+    validate_edl,
+)
 from muvid.footage.music_cut import FreeSource, MusicCut, fill_spans
 
 __all__ = [
@@ -48,8 +58,9 @@ __all__ = [
 DFLT_CROSSFADE_S = 2.0
 #: The picture transition on a song boundary (a :class:`~muvid.footage.edl.Transition` curve).
 DFLT_TRANSITION_CURVE = "fade"
-#: The ffmpeg ``acrossfade`` curve of both sides (``tri``: linear, constant amplitude).
-DFLT_AUDIO_CURVE = "tri"
+#: The ffmpeg ``acrossfade`` curve of both sides: ``qsin`` (quarter sine) is the equal-power
+#: pair for two unrelated songs (``tri``, ffmpeg's own default, dips about 3 dB in the middle).
+DFLT_AUDIO_CURVE = "qsin"
 #: Label the audio filtergraph's result carries.
 AUDIO_OUT = "aout"
 
@@ -107,58 +118,84 @@ def audio_filtergraph(
     *,
     crossfade_s: float = DFLT_CROSSFADE_S,
     curve: str = DFLT_AUDIO_CURVE,
+    input_offset: int = 0,
 ) -> str:
-    """The ffmpeg ``-filter_complex`` that joins input ``0:a``, ``1:a``, ... with an
-    ``acrossfade`` at each boundary, its result labelled ``[aout]``.
+    """The ffmpeg ``-filter_complex`` that joins the songs' audio, ``input_offset``
+    (default 0) the index of the first song among ffmpeg's inputs, with an ``acrossfade``
+    at each boundary, its result labelled ``[aout]``. The durations are the audio FILES'
+    (``acrossfade`` needs each input longer than the fade).
 
     >>> audio_filtergraph([30.0, 30.0, 30.0], crossfade_s=3.0).count("acrossfade")
     2
     >>> audio_filtergraph([30.0])
     '[0:a]anull[aout]'
+    >>> audio_filtergraph([30.0, 30.0], crossfade_s=2.0, input_offset=1)
+    '[1:a][2:a]acrossfade=d=2.000000:c1=qsin:c2=qsin[aout]'
     """
     if not durations:
         raise ValueError("no songs")
     xf = _crossfade(durations, crossfade_s)
-    if len(durations) == 1 or xf <= 0:
-        if len(durations) == 1:
-            return f"[0:a]anull[{AUDIO_OUT}]"
-        ins = "".join(f"[{i}:a]" for i in range(len(durations)))
-        return f"{ins}concat=n={len(durations)}:v=0:a=1[{AUDIO_OUT}]"
-    parts, left = [], "[0:a]"
-    for i in range(1, len(durations)):
-        out = f"[{AUDIO_OUT}]" if i == len(durations) - 1 else f"[a{i}]"
-        parts.append(f"{left}[{i}:a]acrossfade=d={xf:.6f}:c1={curve}:c2={curve}{out}")
+    n, k0 = len(durations), int(input_offset)
+    if n == 1:
+        return f"[{k0}:a]anull[{AUDIO_OUT}]"
+    if xf <= 0:
+        ins = "".join(f"[{k0 + i}:a]" for i in range(n))
+        return f"{ins}concat=n={n}:v=0:a=1[{AUDIO_OUT}]"
+    parts, left = [], f"[{k0}:a]"
+    for i in range(1, n):
+        out = f"[{AUDIO_OUT}]" if i == n - 1 else f"[a{i}]"
+        parts.append(
+            f"{left}[{k0 + i}:a]acrossfade=d={xf:.6f}:c1={curve}:c2={curve}{out}"
+        )
         left = out
     return ";".join(parts)
+
+
+def _seconds(src: FreeSource) -> float:
+    return float(src.duration_s) if src.duration_s else float(STILL_DURATION_S)
 
 
 def share_footage(
     sources: Sequence[FreeSource], durations: Sequence[float]
 ) -> tuple[list[list[FreeSource]], str]:
     """``(chunks, note)``: ``sources`` cut, in the order given, into one contiguous chunk
-    per song, in proportion to the songs' lengths, none shared. With fewer sources than
-    songs every song gets them all, and ``note`` says so.
+    per song, none shared, each in proportion to its song's length by seconds of footage
+    (a still counts :data:`~muvid.footage.edl.STILL_DURATION_S`); every song keeps at
+    least one clip. With fewer sources than songs every song gets them all, and ``note``
+    says so.
 
     >>> from muvid.footage.music_cut import FreeSource
     >>> s = [FreeSource(f"c{i}", f"/{i}.mp4", duration_s=5.0) for i in range(6)]
     >>> [[x.clip_id for x in c] for c in share_footage(s, [10.0, 20.0])[0]]
     [['c0', 'c1'], ['c2', 'c3', 'c4', 'c5']]
     """
+    if any(d <= 0 for d in durations):
+        raise ValueError(f"song durations must be > 0, got {list(durations)}")
     n, k = len(sources), len(durations)
     if n < k:
         return [list(sources) for _ in durations], (
             f"{n} clip(s) for {k} songs: no clip can be kept to one song, so every song "
             "may show them all"
         )
-    total = float(sum(durations))
-    cuts, cum = [0], 0.0
+    weights = [_seconds(s) for s in sources]
+    centres, run = [], 0.0
+    for w in weights:
+        centres.append(run + w / 2.0)
+        run += w
+    total_d, cum = float(sum(durations)), 0.0
+    cuts = [0]
     for i, d in enumerate(durations[:-1]):
         cum += d
-        at = int(n * cum / total + 0.5)  # half up, never banker's
+        target = run * cum / total_d
+        at = sum(1 for c in centres if c < target)
         # each song keeps at least one clip, and leaves one for each song after it
         cuts.append(min(max(at, cuts[-1] + 1), n - (k - 1 - i)))
     cuts.append(n)
     return [list(sources[a:b]) for a, b in zip(cuts, cuts[1:])], ""
+
+
+#: What ``plan_sequence`` decides itself, so a caller cannot also pass it.
+_OWNED = ("spans", "song_duration", "analysis")
 
 
 def plan_sequence(
@@ -168,57 +205,88 @@ def plan_sequence(
     crossfade_s: float = DFLT_CROSSFADE_S,
     transition_curve: str = DFLT_TRANSITION_CURVE,
     plan: Callable[..., MusicCut] = fill_spans,
+    canvas: tuple[int, int] = (1920, 1080),
     **plan_kw: Any,
 ) -> SongSequence:
     """Free cuts of ``sources`` over ``songs`` played one after another.
 
     Each song is planned by ``plan`` (default :func:`~muvid.footage.music_cut.fill_spans`,
-    the seam a test or another planner replaces; ``plan_kw`` go to it) over its own span
-    on its share of the footage (:func:`share_footage`). The cuts are shifted onto the
-    joint timeline (:func:`song_spans`), the last cut of a song stops where the next
-    song's first begins, and that first cut blends in with a
-    :class:`~muvid.footage.edl.Transition` of the crossfade's length, unless its clip has
-    no room before the cut for the blend (it hard-cuts; the report says which).
+    the seam a test or another planner replaces; ``plan_kw`` go to it, and ``canvas``
+    to it and to the gate) over the part of it the picture shows, on its own beat grid and
+    its share of the footage (:func:`share_footage`). The picture changes where the audio
+    crossfade is centred, so a song's window starts ``crossfade_s / 2`` in (but the first's)
+    and ends ``crossfade_s / 2`` early (but the last's), and the cuts need no trimming. The
+    first cut of each later song blends in with a :class:`~muvid.footage.edl.Transition`
+    of the crossfade's length, its in-point (and the previous cut's) kept where the clip
+    has the room (:func:`~muvid.footage.edl.in_point_bounds`). The whole edit goes through
+    :func:`~muvid.footage.edl.validate_edl`; when the gate refuses it the transitions
+    are dropped (hard cuts), and the report's ``gate`` says what it said. ``max_cuts`` is
+    shared out over the songs by length (the gate's cap is for the whole edit).
     """
     if not songs:
         raise ValueError("no songs")
+    clash = [k for k in _OWNED if k in plan_kw]
+    if clash:
+        raise TypeError(
+            f"plan_sequence decides {clash} itself (per song); do not pass "
+            f"{'it' if len(clash) == 1 else 'them'}"
+        )
     durations = [float(s.duration_s) for s in songs]
     xf = _crossfade(durations, crossfade_s)
     spans = song_spans(durations, crossfade_s=crossfade_s)
     chunks, share_note = share_footage(sources, durations)
-    entries: list = []
+    cap = plan_kw.pop("max_cuts", None) or MAX_EDL_ENTRIES
+    last = len(songs) - 1
+    windows = [
+        (xf / 2.0 if i > 0 else 0.0, d - xf / 2.0 if i < last else d)
+        for i, d in enumerate(durations)
+    ]
+    shown = sum(b - a for a, b in windows)
     per_song: list[dict] = []
-    boundaries: list[dict] = []
-    for i, (song, (start, end), chunk) in enumerate(zip(songs, spans, chunks)):
+    songs_cuts: list[list] = []
+    for i, (song, (start, _end), chunk, (w0, w1)) in enumerate(
+        zip(songs, spans, chunks, windows)
+    ):
         cut = plan(
             song.path,
             chunk,
             analysis=song.analysis,
             song_duration=song.duration_s,
+            spans=[(w0, w1)],
+            canvas=canvas,
+            max_cuts=max(1, int(cap * (w1 - w0) / shown)),
             **plan_kw,
         )
-        mine = [
-            replace(e, song_start=e.song_start + start, song_end=e.song_end + start)
-            for e in cut.entries
-        ]
-        if i > 0:
-            # The previous song's cuts stop where this song's begin.
-            entries[:] = _cut_at(entries, start)
-            if mine and xf > 0:
-                mine[0], note = _blend_in(
-                    mine[0], Transition(duration_s=xf, curve=transition_curve), chunk
-                )
-                boundaries.append({"song": i, "at": start, **note})
-        entries.extend(mine)
+        songs_cuts.append(
+            [
+                replace(e, song_start=e.song_start + start, song_end=e.song_end + start)
+                for e in cut.entries
+            ]
+        )
         per_song.append(
             {
                 "path": song.path,
-                "span": [start, end],
+                "span": [start, spans[i][1]],
+                "shown": [start + w0, start + w1],
                 "clips": sorted({e.clip_id for e in cut.entries if e.clip_id}),
                 "cuts": len(cut.entries),
                 "plan": cut.report,
             }
         )
+    clips = {s.clip_id: s for s in sources}
+    entries, boundaries = _join(songs_cuts, xf, transition_curve, clips)
+    gate = _gate(entries, clips, spans[-1][1], canvas)
+    if gate != "ok" and any(
+        b.get("transition") == transition_curve for b in boundaries
+    ):
+        # the gate refused: drop the transitions (hard cuts), and say so
+        entries = [
+            replace(e, transition=None) if _is_lead(e, boundaries) else e
+            for e in entries
+        ]
+        for b in boundaries:
+            b["transition"] = "none: the edit gate refused the blend"
+        gate = _gate(entries, clips, spans[-1][1], canvas) if entries else gate
     return SongSequence(
         entries=entries,
         spans=spans,
@@ -226,39 +294,85 @@ def plan_sequence(
             "crossfade_s": xf,
             "songs": per_song,
             "boundaries": boundaries,
+            "gate": gate,
             "audio_filtergraph": audio_filtergraph(durations, crossfade_s=crossfade_s),
             **({"share_note": share_note} if share_note else {}),
         },
     )
 
 
-def _blend_in(
-    entry: Any, lead: Transition, chunk: Sequence[FreeSource]
-) -> tuple[Any, dict]:
-    """``entry`` blending in with ``lead``: a video cut needs :func:`~muvid.footage.edl.blend_lead`
-    seconds of its clip before its in-point (moved there when the clip has the room, else
-    the cut stays hard and the note says why); a still needs nothing."""
-    need = blend_lead(lead)
+def _is_lead(entry: Any, boundaries: Sequence[dict]) -> bool:
+    return any(abs(entry.song_start - b["at"]) < 1e-6 for b in boundaries)
+
+
+def _gate(entries: Sequence, clips: dict, end: float, canvas: tuple[int, int]) -> str:
+    """``"ok"``, or what :func:`~muvid.footage.edl.validate_edl` said about ``entries``
+    laid over a joint timeline of ``end`` seconds."""
+    places = [unplaced(c.clip_id, _seconds(c)) for c in clips.values()]
+    try:
+        validate_edl(list(entries), places, end, canvas=canvas)
+    except ValueError as e:
+        return str(e)
+    return "ok"
+
+
+def _join(
+    per_song: Sequence[Sequence], xf: float, curve: str, clips: dict
+) -> tuple[list, list[dict]]:
+    """The songs' cuts (already on the joint timeline) as one edit: each boundary's cut
+    meets its predecessor exactly, and blends in (:func:`_blend_in`)."""
+    entries: list = list(per_song[0]) if per_song else []
+    boundaries: list[dict] = []
+    for i, mine in enumerate(per_song[1:], start=1):
+        mine = list(mine)
+        if not mine or not entries:
+            entries.extend(mine)
+            continue
+        at = entries[-1].song_end
+        mine[0] = replace(mine[0], song_start=at)  # the exact join, not float noise
+        if xf > 0:
+            lead = Transition(duration_s=xf, curve=curve)
+            entries[-1], mine[0], note = _blend_in(
+                entries[-1], mine[0], mine[1] if len(mine) > 1 else None, lead, clips
+            )
+            boundaries.append({"song": i, "at": at, **note})
+        entries.extend(mine)
+    return entries, boundaries
+
+
+def _fit_in(
+    entry: Any, clip: Optional[FreeSource], next_t: Optional[Transition]
+) -> Any:
+    """``entry`` with its ``source_in`` inside the gate's bounds for its clip (the cutter's
+    choice kept when it is inside; moved, and no longer the cutter's, when it is not), or
+    ``None`` when the clip cannot hold the cut and its blends. A still, or a cut with no
+    in-point, has nothing to fit."""
     at = getattr(entry, "source_in", None)
-    ok = {"transition": lead.curve, "duration_s": lead.duration_s}
-    if at is None or at >= need:
-        return replace(entry, transition=lead), ok
-    clip = next((s for s in chunk if s.clip_id == entry.clip_id), None)
-    length = entry.song_end - entry.song_start
-    if (
-        clip is not None
-        and clip.duration_s is not None
-        and need + length <= clip.duration_s
-    ):
-        return replace(entry, transition=lead, source_in=need), ok
-    return entry, {"transition": "none: no room before the cut in its clip"}
+    if at is None or clip is None or not clip.duration_s:
+        return entry
+    room = in_point_bounds(
+        entry, clip_duration_s=float(clip.duration_s), next_transition=next_t
+    )
+    if room is None:
+        return None
+    lo, hi = room
+    if lo - 1e-9 <= at <= hi + 1e-9:
+        return entry
+    return replace(entry, source_in=min(max(at, lo), hi), source_in_by_cutter=False)
 
 
-def _cut_at(entries: list, t: float) -> list:
-    """``entries`` with everything from ``t`` on removed and the cut crossing ``t`` ended there."""
-    out = []
-    for e in entries:
-        if e.song_start >= t:
-            break
-        out.append(replace(e, song_end=t) if e.song_end > t else e)
-    return out
+def _blend_in(
+    prev: Any, cut: Any, after: Any, lead: Transition, clips: dict
+) -> tuple[Any, Any, dict]:
+    """``(prev, cut, note)`` with ``cut`` blending in with ``lead``: ``prev`` must hold
+    :func:`~muvid.footage.edl.blend_trail` past its end and ``cut`` :func:`~muvid.footage.edl.blend_lead`
+    before its start, in their clips; if either clip cannot, both stay as they were
+    (a hard cut) and the note says why."""
+    blended = replace(cut, transition=lead)
+    new_cut = _fit_in(
+        blended, clips.get(cut.clip_id), getattr(after, "transition", None)
+    )
+    new_prev = _fit_in(prev, clips.get(prev.clip_id), lead) if not prev.is_gap else prev
+    if new_cut is None or new_prev is None:
+        return prev, cut, {"transition": "none: no room before the cut in its clip"}
+    return new_prev, new_cut, {"transition": lead.curve, "duration_s": lead.duration_s}
