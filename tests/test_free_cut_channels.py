@@ -293,3 +293,85 @@ def test_the_service_envelope_carries_shots_and_subject_only_when_they_are_there
     )
     bs.cached_signals(root, "h1", "video", lambda: motion)
     assert service._activity_envelope(fp, src).subject is not None
+
+
+def test_when_every_stretch_crosses_a_boundary_the_rest_of_the_score_still_decides():
+    """Reuse and the hits term still compete among the stretches crossing fewest (a review found
+    the penalty replacing the score, so every busy video's cut took its first stretch).
+    """
+    env = _env(
+        cuts=[float(t) + 0.5 for t in range(0, 20)], camera_at=[3.0, 4.0, 10.0, 11.0]
+    )
+    first = _pick(env)
+    again = _pick(env, used=[(first, first + 2.0)])
+    assert again != first and abs(again - first) >= 1.0
+
+
+def test_the_cap_loop_does_not_count_a_crossing_twice():
+    envs = _envs(
+        cuts=[0.5 + t for t in range(0, 20)]
+    )  # every stretch crosses at least one
+    once = _plan(envs)
+    tight = _plan(envs, max_cuts=max(2, len(once.entries) // 2))
+    assert tight.report["held"] > 1  # the cap loop ran again
+    total = sum(tight.report["shot_crossings"].values())
+    assert (
+        total <= len(tight.entries) * 2
+    )  # not accumulated over the abandoned attempts
+
+
+def test_the_subject_channel_claims_nothing_where_the_visual_pass_did_not_look():
+    act = {
+        "n": 100,
+        "hop_s": 0.1,
+        "t0": 0.0,
+        "values": [0.1 + (i > 70) for i in range(100)],
+    }
+    motion = {
+        "n": 5,
+        "hop_s": 1.0,
+        "t0": 0.5,
+        "values": [0.1] * 5,
+    }  # covers 0 .. 5 s of 10 s
+    env = Envelope.from_signals(
+        {bs.ACTIVITY: act, bs.ACTIVITY_HITS: act, bs.MOTION: motion}
+    )
+    assert np.isnan(env.subject[60:]).all()
+    for name in CHANNELS:
+        assert not env.channel_hits(name)[55:].any()  # no false pan beyond the data
+
+
+def test_shots_crossed_takes_unsorted_cuts_and_arrays_of_starts():
+    env = _env(cuts=[9.0, 3.0, 6.0])
+    assert [env.shots_crossed(s, 2.0) for s in (2.0, 5.0, 8.0, 0.0)] == [1, 1, 1, 0]
+    assert list(env.shots_crossed(np.array([2.0, 5.0, 8.0, 0.0]), 2.0)) == [1, 1, 1, 0]
+
+
+def test_the_default_detector_keeps_a_video_with_no_cut_as_one_scene(
+    monkeypatch, tmp_path
+):
+    import sys
+    import types
+
+    seen = {}
+
+    class Time:
+        def __init__(self, s):
+            self.s = s
+
+        def get_seconds(self):
+            return self.s
+
+    def detect(path, detector, **kw):
+        seen.update(kw)
+        return [(Time(0.0), Time(7.5))]  # one scene: no cut
+
+    fake = types.ModuleType("scenedetect")
+    fake.detect, fake.ContentDetector = detect, lambda: object()
+    monkeypatch.setitem(sys.modules, "scenedetect", fake)
+    cuts, duration = bs.scenedetect_detector("/c/a.mp4")
+    assert cuts == [] and duration == 7.5 and seen == {"start_in_scene": True}
+    record = bs.cached_signals(
+        tmp_path, "h", bs.SHOTS, lambda: bs.shot_signal("/c/a.mp4")
+    )
+    assert record["signals"][bs.SHOT_CUTS]["n"] > 0  # remembered as having none

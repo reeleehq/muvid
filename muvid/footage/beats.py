@@ -683,9 +683,11 @@ def scenedetect_detector(path) -> "tuple[list[float], float]":
     it is not installed, which the caller reads as "this channel is off"."""
     from scenedetect import ContentDetector, detect  # lazy: optional
 
-    scenes = detect(str(path), ContentDetector())
+    # start_in_scene (0.6.1+): a video with no cut is one scene, not an empty list (which
+    # would read as "unreadable" and be measured again on every plan)
+    scenes = detect(str(path), ContentDetector(), start_in_scene=True)
     if not scenes:
-        raise ValueError(f"no scenes found in {path}")
+        raise ValueError(f"no scenes found in {path} (unreadable?)")
     cuts = [float(a.get_seconds()) for a, _b in scenes[1:]]
     return cuts, float(scenes[-1][1].get_seconds())
 

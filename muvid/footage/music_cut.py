@@ -190,7 +190,9 @@ class Envelope:
             at = float(motion.get("t0", 0.0)) + np.arange(m.size) * float(
                 motion["hop_s"]
             )
-            subject = np.interp(np.arange(int(a["n"])) * hop, at, m)
+            subject = np.interp(
+                np.arange(int(a["n"])) * hop, at, m, left=np.nan, right=np.nan
+            )  # NaN where the visual pass did not look: no channel claim there
         return cls(
             hop_s=hop,
             activity=arr(a),
@@ -208,26 +210,33 @@ class Envelope:
         where positive), so a pan arriving and a person moving are separate events."""
         if name not in CHANNELS:
             raise ValueError(f"channel must be one of {list(CHANNELS)}, got {name!r}")
-        if self.subject is None:
+        if self.subject is None or np.isnan(self.subject).all():
             return None
         n = min(self.subject.size, self.activity.size)
+        valid = ~np.isnan(self.subject[:n])  # where the visual pass looked
         subj = np.nan_to_num(self.subject[:n], nan=0.0)
         whole = np.nan_to_num(self.activity[:n], nan=0.0)
         if name == "subject":
             level = subj
         else:
-            scale = lambda x: x / (np.percentile(x, 95) + 1e-9)  # noqa: E731
+            scale = lambda x: x / (np.percentile(x[valid], 95) + 1e-9)  # noqa: E731
             level = np.maximum(0.0, scale(whole) - scale(subj))
-        return np.maximum(0.0, np.diff(level, prepend=level[0]))
+        hits = np.maximum(0.0, np.diff(level, prepend=level[0]))
+        return np.where(valid, hits, 0.0)
 
-    def shots_crossed(self, start: float, length: float) -> int:
+    def shots_crossed(self, start, length: float):
         """How many shot boundaries fall inside ``[start, start + length]`` (past
-        :data:`SHOT_MARGIN_S` from either end)."""
-        return sum(
-            1
-            for c in self.cuts
-            if start + SHOT_MARGIN_S < c < start + length - SHOT_MARGIN_S
+        :data:`SHOT_MARGIN_S` from either end); ``start`` may be an array of starts."""
+        if not self.cuts:
+            return 0 if np.ndim(start) == 0 else np.zeros(np.shape(start), dtype=int)
+        cuts = np.sort(np.asarray(self.cuts, dtype=float))
+        a = np.asarray(start, dtype=float) + SHOT_MARGIN_S
+        b = np.asarray(start, dtype=float) + length - SHOT_MARGIN_S
+        out = np.searchsorted(cuts, b, side="left") - np.searchsorted(
+            cuts, a, side="right"
         )
+        out = np.maximum(out, 0)
+        return int(out) if np.ndim(start) == 0 else out
 
 
 @dataclass
@@ -376,27 +385,35 @@ def choose_source_in(
         series = env.channel_hits(name)
         if series is None or not weight or not offsets:
             continue
-        m = series.size
-        mean_c = float(np.mean(series)) + 1e-9
-        acc_c = np.zeros(starts.size)
-        for o in offsets:
-            k = np.clip(starts + int(round(o / hop)), 0, m - 1)
-            near = np.maximum(
-                series[np.clip(k - 1, 0, m - 1)], series[np.clip(k + 1, 0, m - 1)]
-            )
-            acc_c += np.maximum(series[k], 0.5 * near)
-        score = score + float(weight) * acc_c / len(offsets) / mean_c
+        score = score + float(weight) * _beat_hits(series, starts, offsets, hop)
     if env.cuts:
-        crossed = np.array([env.shots_crossed(s_ * hop, length) for s_ in starts])
-        score = np.where(
-            crossed == 0,
-            score,
-            -1e6 * (crossed - crossed.min() + 1) if crossed.min() > 0 else -np.inf,
-        )
+        crossed = env.shots_crossed(starts * hop, length)
+        # a stretch that crosses a boundary is out, unless every one does: then the
+        # ones crossing fewest compete on everything else (reuse, hits, energy)
+        score = np.where(crossed == crossed.min(), score, -np.inf)
     j = int(np.argmax(score))
     # never past the room (grid rounding), never negative, rounded DOWN for the wire
     s_in = max(0.0, min(float(starts[j] * hop), max(room_lo, room_hi)))
     return math.floor(s_in * 1e4) / 1e4, float(hit_term[j])
+
+
+def _beat_hits(
+    series: np.ndarray, starts: np.ndarray, offsets: Sequence[float], hop: float
+) -> np.ndarray:
+    """For each in-point (grid step in ``starts``), the mean over ``offsets`` (beats inside
+    the cut, seconds from its start) of ``series`` at that beat's grid step, half-credited
+    one step off, relative to the series' own mean: above 1, its onsets land on the beats
+    more than they do anywhere in the video."""
+    m = series.size
+    mean = float(np.mean(series)) + 1e-9
+    acc = np.zeros(np.shape(starts), dtype=float)
+    for o in offsets:
+        k = np.asarray(starts) + int(round(o / hop))
+        near = np.maximum(
+            series[np.clip(k - 1, 0, m - 1)], series[np.clip(k + 1, 0, m - 1)]
+        )
+        acc = acc + np.maximum(series[np.clip(k, 0, m - 1)], 0.5 * near)
+    return acc / len(offsets) / mean
 
 
 def channel_fits(
@@ -408,26 +425,17 @@ def channel_fits(
     names: Sequence[str] = CHANNELS,
 ) -> dict[str, float]:
     """The hits-on-the-beat term of each measured channel at ``s_in`` (what the report's
-    ``on_beat_channels`` averages): above 1, that channel's change lands on the beats
-    more than it does anywhere in the video."""
+    ``on_beat_channels`` averages), scored as :func:`choose_source_in` scores it."""
     out: dict[str, float] = {}
     offsets = [o for o in beat_offsets if 0.0 < o < length]
     if env is None or not offsets:
         return out
+    start = np.array([int(round(s_in / env.hop_s))])
     for name in names:
         series = env.channel_hits(name)
         if series is None or series.size < 2:
             continue
-        m, hop = series.size, env.hop_s
-        mean_c = float(np.mean(series)) + 1e-9
-        vals = []
-        for o in offsets:
-            k = int(round((s_in + o) / hop))
-            near = max(
-                series[min(max(k - 1, 0), m - 1)], series[min(max(k + 1, 0), m - 1)]
-            )
-            vals.append(max(series[min(max(k, 0), m - 1)], 0.5 * near))
-        out[name] = float(np.mean(vals)) / mean_c
+        out[name] = float(_beat_hits(series, start, offsets, env.hop_s)[0])
     return out
 
 
@@ -1246,6 +1254,7 @@ def fill_spans(
         used: dict[str, list[tuple[float, float]]] = {}
         fits: dict[str, list[float]] = {}
         chan_fits.clear()
+        crossings.clear()
         uses: dict[str, int] = {}
         pieces: list[dict] = []
         for slot in slots:
@@ -1758,8 +1767,10 @@ def _one_cut(
         fits.setdefault(src.clip_id, []).append(fit)
     env = envelope(src)
     if channels is not None and env is not None:
+        # per-channel fits are reported for the channels asked for
+        asked = tuple(n for n, w in (channels.get("weights") or {}).items() if w)
         for name, value in channel_fits(
-            env, s_in, length=length, beat_offsets=inner
+            env, s_in, length=length, beat_offsets=inner, names=asked
         ).items():
             channels["fits"].setdefault(src.clip_id, {}).setdefault(name, []).append(
                 value
