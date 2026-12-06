@@ -34,17 +34,21 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any, Mapping, Sequence
 
 __all__ = [
     "Analysis",
     "Media",
     "Section",
+    "SectionBackendUnavailable",
     "analyze",
     "beat_grid",
     "derive_sections",
     "downbeats_from_beats",
     "probe_media",
+    "register_section_backend",
+    "section_sources",
     "sections_from_labels",
 ]
 
@@ -254,6 +258,73 @@ BEAT_SOURCES = ("auto", "mixing", "numpy", "beat_this")
 #: loudness, the default, no extra dependency) or ``"structure"`` (what repeats, via
 #: ``mixing.audio.structural_sections``; muvid#133).
 SECTION_SOURCES = ("energy", "structure")
+
+
+class SectionBackendUnavailable(RuntimeError):
+    """A registered section backend was asked for but its package is not installed."""
+
+
+@dataclass(frozen=True, slots=True)
+class SectionBackend:
+    """A section detector ``analyze(section_source=<name>)`` can use (muvid#275).
+
+    ``detect(audio, downbeats)`` returns the song's segments, each an object with
+    ``start``, ``end`` and a cluster ``label`` (what repeats shares a label); muvid
+    names the clusters by energy, as it does for ``structure``. ``requires`` are the
+    import names that must resolve for the backend to run; it stays registered and
+    off by default when they do not, and asking for it says what to install.
+    """
+
+    name: str
+    detect: Callable[[Path, Sequence[float]], Sequence[Any]]
+    requires: tuple[str, ...] = ()
+    install_hint: str = ""
+
+    def missing(self) -> tuple[str, ...]:
+        from importlib.util import find_spec
+
+        out = []
+        for module in self.requires:
+            try:
+                found = find_spec(module) is not None
+            except (ImportError, ValueError):
+                found = False
+            if not found:
+                out.append(module)
+        return tuple(out)
+
+
+_SECTION_BACKENDS: dict[str, SectionBackend] = {}
+
+
+def register_section_backend(
+    name: str,
+    detect: Callable[[Path, Sequence[float]], Sequence[Any]],
+    *,
+    requires: Sequence[str] = (),
+    install_hint: str = "",
+    replace: bool = False,
+) -> SectionBackend:
+    """Make ``section_source=name`` available to :func:`analyze`.
+
+    >>> backend = register_section_backend("doc-demo", lambda audio, downbeats: [])
+    >>> "doc-demo" in section_sources()
+    True
+    >>> _ = _SECTION_BACKENDS.pop("doc-demo")
+    """
+    if name in SECTION_SOURCES:
+        raise ValueError(f"{name!r} is a built-in section source")
+    if name in _SECTION_BACKENDS and not replace:
+        raise ValueError(f"section backend {name!r} is already registered")
+    backend = SectionBackend(name, detect, tuple(requires), install_hint)
+    _SECTION_BACKENDS[name] = backend
+    return backend
+
+
+def section_sources() -> tuple[str, ...]:
+    """Every ``section_source`` :func:`analyze` accepts: the built-ins, then the registered
+    backends (installed or not — an absent one refuses with what to install)."""
+    return (*SECTION_SOURCES, *_SECTION_BACKENDS)
 
 
 def _onset_strength(x, sr: int, *, hop: int = ONSET_HOP, win: int = ONSET_WIN):
@@ -728,6 +799,17 @@ def structural_sections(
     from mixing.audio import structural_sections as _detect
 
     found = _detect(str(audio), downbeats=list(downbeats))
+    return name_clusters(found, bars, energy, duration)
+
+
+def name_clusters(
+    found: Sequence[Any],
+    bars: Sequence[tuple[float, float]],
+    energy: Sequence[float],
+    duration: float,
+) -> tuple[Section, ...]:
+    """Name a detector's clusters (``found``: objects with ``start``, ``end``, ``label``)
+    by energy — see :func:`structural_sections`. No segments: the energy rule."""
     if not found:
         return derive_sections(energy, bars, duration)
 
@@ -799,6 +881,35 @@ def sections_from_labels(
     return tuple(out)
 
 
+@dataclass(frozen=True, slots=True)
+class _Segment:
+    start: float
+    end: float
+    label: str
+
+
+def _msaf_detect(audio: Path, downbeats: Sequence[float]) -> list[_Segment]:
+    """Segments from MSAF's spectral-clustering boundaries and labels."""
+    import msaf
+
+    times, labels = msaf.process(
+        str(audio), boundaries_id="scluster", labels_id="scluster"
+    )
+    return [
+        _Segment(float(a), float(b), str(lab))
+        for a, b, lab in zip(times, list(times)[1:], labels)
+        if float(b) > float(a)
+    ]
+
+
+register_section_backend(
+    "msaf",
+    _msaf_detect,
+    requires=("msaf",),
+    install_hint="`pip install msaf` (it is not a muvid dependency)",
+)
+
+
 # --------------------------------------------------------------------------
 # the one call
 # --------------------------------------------------------------------------
@@ -815,17 +926,25 @@ def analyze(
     """Measure ``audio``: duration, beat grid, downbeats, bar energy, sections.
 
     ``section_source`` picks how sections are derived when none are supplied:
-    ``"energy"`` (loud bars are the chorus) or ``"structure"`` (what repeats; one
-    song read as a single 230 s "chorus" by the energy rule gets real sections).
+    ``"energy"`` (loud bars are the chorus), ``"structure"`` (what repeats; one
+    song read as a single 230 s "chorus" by the energy rule gets real sections) or a
+    backend added by :func:`register_section_backend` (``"msaf"`` ships, off until
+    ``msaf`` is installed).
     ``beats="beat_this"`` measures downbeats instead of voting for them.
     """
     import numpy as np
 
     from muvid.visualize.ffmpeg import media_duration
 
-    if section_source not in SECTION_SOURCES:
+    if section_source not in section_sources():
         raise ValueError(
-            f"section_source must be one of {SECTION_SOURCES}, got {section_source!r}"
+            f"section_source must be one of {section_sources()}, got {section_source!r}"
+        )
+    backend = _SECTION_BACKENDS.get(section_source)
+    if backend is not None and (absent := backend.missing()) and not sections:
+        raise SectionBackendUnavailable(
+            f"section_source {section_source!r} needs {', '.join(absent)}, which is not "
+            f"installed" + (f": {backend.install_hint}" if backend.install_hint else "")
         )
     audio = Path(audio)
     if not audio.exists():
@@ -877,6 +996,9 @@ def analyze(
     elif section_source == "structure":
         secs = structural_sections(audio, downbeats, bars, energy, duration)
         section_label = "structure"
+    elif backend is not None:
+        secs = name_clusters(backend.detect(audio, downbeats), bars, energy, duration)
+        section_label = backend.name
     else:
         secs = derive_sections(energy, bars, duration)
         section_label = "energy"
