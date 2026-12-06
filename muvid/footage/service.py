@@ -2743,6 +2743,7 @@ def strategies(fp=None) -> dict:
     rank the same way."""
     from muvid.footage.strategy import (
         DEFAULT_STRATEGY,
+        list_parameterised_strategies,
         list_strategies,
         strategy_title,
     )
@@ -2752,6 +2753,8 @@ def strategies(fp=None) -> dict:
         "strategies": slugs,
         "default": DEFAULT_STRATEGY,
         "titles": {s: strategy_title(s) for s in slugs},
+        # keys that take a parameter, as the form to write: {prefix: "prefix:<parameter>"}
+        "parameterised": list_parameterised_strategies(),
         "presets": _preset_rows(),
     }
 

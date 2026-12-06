@@ -89,6 +89,30 @@ class WeightedSelectionConfig:
     l_max_overrun_penalty: float = 0.15  # reward-seconds lost per second past l_max_s
     boundary_mode: str = "beats"  # "beats" | "beats+shots"
     beat_unit: str = "beat"  # "beat" | "downbeat"
+    #: How many CONSECUTIVE entries may show the same clip (muvid#20). ``1`` (the default,
+    #: and what the DP always did) means every cut switches camera, so a shot is one
+    #: unbroken take. ``k >= 2`` lets up to ``k`` neighbouring entries stay on one clip, and
+    #: ``None`` removes the limit: the entries are then NOT coalesced, so a later look or
+    #: punch-in can make each one a jump cut on the same take. Each extra cut still pays
+    #: ``lambda_switch``.
+    max_consecutive_from_same_clip: int | None = 1
+    #: ``True`` (the default) puts cuts only on beats (and shot or pin boundaries, see
+    #: ``boundary_mode``); ``False`` lets a cut land anywhere on a regular grid of
+    #: ``free_cut_step_s`` seconds instead (muvid#20).
+    cut_on_beat: bool = True
+    free_cut_step_s: float = 0.25  # the grid a cut may land on when ``cut_on_beat`` is off
+
+    def __post_init__(self):
+        k = self.max_consecutive_from_same_clip
+        if k is not None and (isinstance(k, bool) or not isinstance(k, int) or k < 1):
+            raise ValueError(
+                "max_consecutive_from_same_clip must be a whole number >= 1, or None "
+                f"for no limit: {k!r}"
+            )
+        if not isinstance(self.cut_on_beat, bool):
+            raise ValueError(f"cut_on_beat must be true or false: {self.cut_on_beat!r}")
+        if not self.free_cut_step_s > 0:
+            raise ValueError(f"free_cut_step_s must be above zero: {self.free_cut_step_s!r}")
 
     def to_dict(self) -> dict:
         return {
@@ -99,6 +123,9 @@ class WeightedSelectionConfig:
             "l_max_overrun_penalty": self.l_max_overrun_penalty,
             "boundary_mode": self.boundary_mode,
             "beat_unit": self.beat_unit,
+            "max_consecutive_from_same_clip": self.max_consecutive_from_same_clip,
+            "cut_on_beat": self.cut_on_beat,
+            "free_cut_step_s": self.free_cut_step_s,
         }
 
 
@@ -158,6 +185,9 @@ def resolve_config(
                 "l_max_overrun_penalty",
                 "boundary_mode",
                 "beat_unit",
+                "max_consecutive_from_same_clip",
+                "cut_on_beat",
+                "free_cut_step_s",
             )
             if k in config
         }
@@ -372,9 +402,16 @@ def _boundary_set(aligns, tensor, context: SelectionContext, cfg) -> list[float]
     if cfg.beat_unit == "downbeat" and len(context.downbeat_times):
         beats = context.downbeat_times
     pts = {round(cover_start, 6), round(cover_end, 6)}
-    for b in beats:
-        if cover_start - _EPS <= b <= cover_end + _EPS:
-            pts.add(round(float(b), 6))
+    if cfg.cut_on_beat:
+        for b in beats:
+            if cover_start - _EPS <= b <= cover_end + _EPS:
+                pts.add(round(float(b), 6))
+    else:  # a cut may land anywhere on a regular grid (never finer than the score hop)
+        step = max(cfg.free_cut_step_s, tensor.hop_s)
+        t = cover_start + step
+        while t < cover_end - _EPS:
+            pts.add(round(t, 6))
+            t += step
     if cfg.boundary_mode == "beats+shots" and context.shot_boundaries:
         for _cid, shots in context.shot_boundaries.items():
             for s in shots:
@@ -683,38 +720,63 @@ def _viterbi(aligns, boundaries, composite, tensor, cfg) -> _Solved:
         if not any(contains(c, p, p + 1) for c in range(K)):
             return _Solved(None, cause="coverage_gap")
 
-    best = [[_NEG_INF] * K for _ in range(m + 1)]
-    back = [[None] * K for _ in range(m + 1)]
-    # Per-boundary top-2 of best[i][·]: (v1, a1, v2) → max over clips ≠ c is O(1).
+    # State: (boundary j, clip c, run r) = the best total of a timeline whose last segment
+    # ends at B[j] on clip c and is the (r+1)-th consecutive segment on c. With the default
+    # limit of 1 there is one run state and a cut always changes clip (the original DP).
+    k_max = cfg.max_consecutive_from_same_clip
+    runs = k_max if k_max is not None else 1
+    same_clip_ok = k_max is None or k_max >= 2
+    best = [[[_NEG_INF] * runs for _ in range(K)] for _ in range(m + 1)]
+    back = [[[None] * runs for _ in range(K)] for _ in range(m + 1)]
+    # per boundary and clip, the best over runs; its per-boundary top-2 over clips gives
+    # max over clips != c in O(1)
+    best_c = [[_NEG_INF] * K for _ in range(m + 1)]
     top = [(_NEG_INF, -1, _NEG_INF)] * (m + 1)
 
     def best_other(i, c):
         v1, a1, v2 = top[i]
         return v2 if a1 == c else v1
 
+    def best_run(i, c):
+        row = best[i][c]
+        return max(range(runs), key=lambda r: row[r])
+
     for j in range(1, m + 1):
         # Base case: the FIRST segment [B_0, B_j) — no cut, L_min relaxed via i==0.
         for c in range(K):
             if feasible(c, 0, j):
                 r = seg_reward(c, 0, j)
-                if r > best[j][c]:
-                    best[j][c] = r
-                    back[j][c] = (0, None)
-        # Transitions: a cut from a DIFFERENT clip's segment ending at boundary i (i≥1).
+                if r > best[j][c][0]:
+                    best[j][c][0] = r
+                    back[j][c][0] = (0, None, None)
+        # Transitions: a cut at boundary i (i≥1), to a DIFFERENT clip, or (when the limit
+        # allows) to the same clip as the segment that ended there.
         i = j - 1
         while i >= 1 and (B[j] - B[i]) <= max_seg_s + _EPS:
             for c in range(K):
                 if not feasible(c, i, j):
                     continue
+                reward = seg_reward(c, i, j)
                 prev = best_other(i, c)  # best segment ending at i on a clip ≠ c
-                if prev == _NEG_INF:
-                    continue
-                cand = prev + seg_reward(c, i, j) - lam
-                if cand > best[j][c] + 1e-12:
-                    best[j][c] = cand
-                    back[j][c] = (i, _arg_other(best[i], c))
+                if prev != _NEG_INF:
+                    cand = prev + reward - lam
+                    if cand > best[j][c][0] + 1e-12:
+                        best[j][c][0] = cand
+                        pc = _arg_other(best_c[i], c)
+                        back[j][c][0] = (i, pc, best_run(i, pc))
+                if same_clip_ok:
+                    for r in range(runs):
+                        v = best[i][c][r]
+                        nr = r + 1 if k_max is not None else 0
+                        if v == _NEG_INF or nr >= runs:
+                            continue
+                        cand = v + reward - lam
+                        if cand > best[j][c][nr] + 1e-12:
+                            best[j][c][nr] = cand
+                            back[j][c][nr] = (i, c, r)
             i -= 1
-        top[j] = _top2(best[j])
+        best_c[j] = [max(best[j][c]) for c in range(K)]
+        top[j] = _top2(best_c[j])
 
     v1, a1, _ = top[m]
     if v1 == _NEG_INF:
@@ -722,18 +784,20 @@ def _viterbi(aligns, boundaries, composite, tensor, cfg) -> _Solved:
 
     # Reconstruct segments (last → first) via back-pointers.
     segments: list[tuple[float, float, str]] = []
-    j, c = m, a1
+    j, c, r = m, a1, best_run(m, a1)
     while j > 0:
-        bp = back[j][c]
+        bp = back[j][c][r]
         if bp is None:
             return _Solved(None, cause="reconstruct_failed")
-        i, prev_c = bp
+        i, prev_c, prev_r = bp
         segments.append((B[i], B[j], aligns[c].clip_id))
         if prev_c is None:
             break
-        j, c = i, prev_c
+        j, c, r = i, prev_c, prev_r
     segments.reverse()
-    entries = _coalesce([EdlEntry(s, e, cid) for s, e, cid in segments])
+    entries = [EdlEntry(s, e, cid) for s, e, cid in segments]
+    if not same_clip_ok:  # neighbours are different clips already: nothing to merge
+        entries = _coalesce(entries)
     return _Solved(entries, cause="optimal", objective=v1)
 
 
