@@ -487,7 +487,10 @@ def _glyph_pages(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
 
     gloss_of = _gloss_lookup(p)
     gloss_size = float(p.get("gloss_size", 0.3))
-    gloss_colours = list(p.get("gloss_colours") or [_mix(pal.fg, pal.bg, 0.2), _mix(pal.fg, pal.bg, 0.45)])
+    gloss_colours = list(
+        p.get("gloss_colours")
+        or [_mix(pal.fg, pal.bg, 0.2), _mix(pal.fg, pal.bg, 0.45)]
+    )
     gloss_sync = bool(p.get("gloss_sync", False))
     gloss_lit = str(p.get("gloss_lit_colour") or pal.accent)
     gloss_unlit_mix = float(p.get("gloss_unlit_mix", 0.4))
@@ -550,7 +553,12 @@ def _glyph_pages(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
         # each line is a block: its glyph row, then its gloss rows; blocks are
         # stacked and the stack centred (with no glosses: the old 1.7-size pitch)
         gl_sizes = [
-            [_fit_size(_row_text(t), max_frac=0.92, canvas=canvas, base=gloss_size * size) for t in gs]
+            [
+                _fit_size(
+                    _row_text(t), max_frac=0.92, canvas=canvas, base=gloss_size * size
+                )
+                for t in gs
+            ]
             for gs in glosses
         ]
         heights = [size * 1.7 + sum(g * 1.45 for g in gz) for gz in gl_sizes]
@@ -655,12 +663,18 @@ def _segment_times(row: Any, glyph_lit: list[float]) -> list[tuple[str, float]]:
     """
     if not glyph_lit:
         return [(_row_text(row), 0.0)]
-    if isinstance(row, str) or sum(int(n) for _, n in row) != len(glyph_lit) or any(int(n) < 0 for _, n in row):
+    if (
+        isinstance(row, str)
+        or sum(int(n) for _, n in row) != len(glyph_lit)
+        or any(int(n) < 0 for _, n in row)
+    ):
         return [(_row_text(row), glyph_lit[0])]
     out, i = [], 0
     for text, n in row:
         at = glyph_lit[min(i, len(glyph_lit) - 1)]
-        if out and (int(n) == 0 or at <= out[-1][1]):  # covers no glyph, or lights together
+        if out and (
+            int(n) == 0 or at <= out[-1][1]
+        ):  # covers no glyph, or lights together
             out[-1] = (out[-1][0] + str(text), out[-1][1])
         else:
             out.append((str(text), at))
@@ -668,14 +682,38 @@ def _segment_times(row: Any, glyph_lit: list[float]) -> list[tuple[str, float]]:
     return out
 
 
-def _gloss_row_cues(row, *, x, y, size, shown, turn, colour, sync, lit_colour, unlit_colour, glyph_lit, extra) -> list[Cue]:
+def _gloss_row_cues(
+    row,
+    *,
+    x,
+    y,
+    size,
+    shown,
+    turn,
+    colour,
+    sync,
+    lit_colour,
+    unlit_colour,
+    glyph_lit,
+    extra,
+) -> list[Cue]:
     """One gloss row's cues: one static cue, or (``sync``) one cue per lit state, each the
     whole row in coloured runs, so the layout never moves while the segments light."""
     text = _row_text(row)
     common = dict(x=x, y=y, size=size, motion="fade", layer=0)
     if not sync:
-        return [Cue(text=text, t_in=shown, t_full=shown + _PAGE_FADE_S, t_out=turn, t_gone=turn + _PAGE_FADE_S,
-                    colour=colour, extra=dict(extra), **common)]
+        return [
+            Cue(
+                text=text,
+                t_in=shown,
+                t_full=shown + _PAGE_FADE_S,
+                t_out=turn,
+                t_gone=turn + _PAGE_FADE_S,
+                colour=colour,
+                extra=dict(extra),
+                **common,
+            )
+        ]
     segs = _segment_times(row, glyph_lit)
     bounds = [shown] + [min(max(shown, t), turn) for _, t in segs] + [turn]
     cues = []
@@ -685,11 +723,22 @@ def _gloss_row_cues(row, *, x, y, size, shown, turn, colour, sync, lit_colour, u
         if b <= a and not last:  # lit before it was shown
             continue
         first = not cues
-        runs = [(t, lit_colour if i < state else unlit_colour) for i, (t, _) in enumerate(segs)]
-        cues.append(Cue(text=text, t_in=a, t_full=a + _PAGE_FADE_S if first else a,
-                        t_out=b, t_gone=b + _PAGE_FADE_S if last else b,
-                        colour=lit_colour if state == len(segs) else unlit_colour,
-                        extra=dict(extra, runs=runs, lit=state), **common))
+        runs = [
+            (t, lit_colour if i < state else unlit_colour)
+            for i, (t, _) in enumerate(segs)
+        ]
+        cues.append(
+            Cue(
+                text=text,
+                t_in=a,
+                t_full=a + _PAGE_FADE_S if first else a,
+                t_out=b,
+                t_gone=b + _PAGE_FADE_S if last else b,
+                colour=lit_colour if state == len(segs) else unlit_colour,
+                extra=dict(extra, runs=runs, lit=state),
+                **common,
+            )
+        )
     return cues
 
 
