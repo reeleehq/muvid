@@ -91,6 +91,18 @@ def an_available() -> bool:
         return False
 
 
+def _absent_entity_kinds(shot: ShotSpec) -> dict:
+    """The kinds the shot's scene needs that no installed ``an`` genre provides.
+
+    The renderer degrades such a shot to a paid ``still`` (muvid#306), so the
+    estimate must price it as one. Asked through the renderer's own function, so
+    the two cannot disagree.
+    """
+    from muvid.renderers.animation import absent_entity_kinds
+
+    return absent_entity_kinds(shot)
+
+
 def estimate_render_cost(
     project: MusicVideoProject,
     *,
@@ -251,7 +263,7 @@ def _shot_lines(
         return
 
     if strategy == "animation":
-        if an_available():
+        if an_available() and not _absent_entity_kinds(shot):
             # Local cutout render, no fal calls.
             return
         # `an` is not installed, so the renderer will degrade this shot to a
@@ -269,7 +281,7 @@ def _shot_lines(
             estimate_call_cost,
             skipped,
             seconds=None,
-            note="animation degraded to still (`an` not installed)",
+            note="animation degraded to still (`an` or a genre it needs not installed)",
         )
         return
 
