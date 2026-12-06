@@ -264,6 +264,23 @@ def file_lock(path):
         yield held
 
 
+#: The manifest key of the song sequence (muvid#136).
+SONG_SEQUENCE_KEY = "song_sequence"
+
+
+def _prune_sequence(m: dict, candidate_id: str) -> None:
+    """Drop ``candidate_id`` from the manifest's song sequence (all of it when that
+    leaves fewer than two songs: one song is no sequence)."""
+    row = m.get(SONG_SEQUENCE_KEY)
+    if not row:
+        return
+    ids = [c for c in row.get("candidate_ids", []) if c != candidate_id]
+    if len(ids) < 2:
+        m.pop(SONG_SEQUENCE_KEY, None)
+    else:
+        row["candidate_ids"] = ids
+
+
 @dataclass(frozen=True)
 class MusicVideoFootageProject:
     """One caller's stateful music-video project (song + clips + alignments + renders)."""
@@ -562,6 +579,7 @@ class MusicVideoFootageProject:
             found = len(kept) != len(rows)
             if found:
                 m["song_candidates"] = kept
+                _prune_sequence(m, cid)  # a sequence never names a missing song
             return found
 
         # the manifest first: it never names a missing file
@@ -570,6 +588,32 @@ class MusicVideoFootageProject:
         for old in _files_with_stem(self.root / "song_candidates", cid):
             old.unlink()
         return True
+
+    # -- the song sequence (muvid#136) ---------------------------------------
+    def song_sequence(self) -> "dict | None":
+        """``{"candidate_ids": [...], "crossfade_s": float}``: the song candidates, in
+        order, the footage is to be cut to one after another; ``None`` when the project
+        has none (one song, as always)."""
+        row = self.manifest().get(SONG_SEQUENCE_KEY)
+        return dict(row) if row else None
+
+    def set_song_sequence(
+        self, candidate_ids: "list[str]", *, crossfade_s: float
+    ) -> None:
+        """Record the sequence (replacing it); an empty list forgets it. The ids are
+        the caller's to have checked (``service.set_song_sequence`` does): only the
+        manifest is written, so nothing measured is invalidated."""
+
+        def record(m):
+            if candidate_ids:
+                m[SONG_SEQUENCE_KEY] = {
+                    "candidate_ids": list(candidate_ids),
+                    "crossfade_s": float(crossfade_s),
+                }
+            else:
+                m.pop(SONG_SEQUENCE_KEY, None)
+
+        self.update_manifest(record)
 
     # -- footage clips -------------------------------------------------------
     def add_clip(

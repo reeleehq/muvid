@@ -287,6 +287,73 @@ def remove_song_candidate(fp, *, candidate_id: str) -> dict:
     return {"removed": cid, "candidates": fp.song_candidates()}
 
 
+def set_song_sequence(
+    fp, *, candidate_ids: list[str], crossfade_s: Optional[float] = None
+) -> dict:
+    """Record the songs the footage is to be cut to ONE AFTER ANOTHER (muvid#136): the
+    song candidates, in order, each blending into the next over ``crossfade_s`` seconds
+    (default 2; never more than half the shortest song, as ``song_sequence`` reports).
+    Two songs or more, each named once; an empty list forgets the sequence. This only
+    records the order: nothing is aligned, scored or rendered, and the project's own
+    song is untouched. Removing a candidate takes it out of the sequence."""
+    from muvid.footage.song_sequence import DFLT_CROSSFADE_S
+
+    ids = [_normalised_id(c, label="candidate_id") for c in candidate_ids]
+    if ids:
+        known = {c["candidate_id"] for c in fp.song_candidates()}
+        for cid in ids:
+            if cid not in known:
+                raise FootageError(_unknown_candidate_message(fp, cid))
+        if len(set(ids)) != len(ids):
+            raise FootageError("a song can be in the sequence once; got a repeat")
+        if len(ids) < 2:
+            raise FootageError(
+                "a sequence needs two songs or more (an empty list forgets it)"
+            )
+    xf = DFLT_CROSSFADE_S if crossfade_s is None else float(crossfade_s)
+    if xf < 0:
+        raise FootageError(f"crossfade_s must be >= 0, got {xf}")
+    fp.set_song_sequence(ids, crossfade_s=xf)
+    return song_sequence(fp)
+
+
+def song_sequence(fp) -> dict:
+    """The song sequence (muvid#136), or ``{"songs": []}`` when there is none: each
+    song's ``candidate_id``, ``name`` and ``duration_s`` and where it sits on the joint
+    timeline (``span``), the ``crossfade_s`` in effect, the whole ``duration_s`` and the
+    ffmpeg ``audio_filtergraph`` that joins the songs. Nothing is measured or rendered."""
+    from muvid.footage.song_sequence import audio_filtergraph, song_spans
+
+    row = fp.song_sequence()
+    if not row:
+        return {"songs": []}
+    by_id = {c["candidate_id"]: c for c in fp.song_candidates()}
+    songs = [by_id[c] for c in row["candidate_ids"] if c in by_id]
+    durations = [
+        float(c["duration_s"])
+        if c.get("duration_s")
+        else _probe_duration(fp.song_candidate_path(c["candidate_id"]))
+        for c in songs
+    ]
+    xf = row["crossfade_s"]
+    spans = song_spans(durations, crossfade_s=xf)
+    return {
+        "songs": [
+            {
+                "candidate_id": c["candidate_id"],
+                "name": c["name"],
+                "duration_s": d,
+                "span": list(sp),
+            }
+            for c, d, sp in zip(songs, durations, spans)
+        ],
+        # the blend as the timeline has it: clamped to half the shortest song
+        "crossfade_s": round(durations[0] - spans[1][0], 6),
+        "duration_s": spans[-1][1],
+        "audio_filtergraph": audio_filtergraph(durations, crossfade_s=xf),
+    }
+
+
 def use_song_candidate(fp, *, candidate_id: str) -> dict:
     """Make a song candidate the project's song (``rank_songs`` says which fits best).
     Exactly as ``set_song`` with that file: the previous song is REPLACED and every
@@ -5766,6 +5833,8 @@ FOOTAGE_OP_SPECS: tuple[OpSpec, ...] = (
     OpSpec(
         "remove_song_candidate", "Remove a song to choose from", "destroy", mcp=False
     ),
+    OpSpec("set_song_sequence", "Play these songs in order", "write", mcp=False),
+    OpSpec("song_sequence", "Show the song order", "read", mcp=False),
     # replaces the song (as set_song does): its offsets and scores go with it
     OpSpec("use_song_candidate", "Use this song", "destroy", mcp=False),
     OpSpec(
