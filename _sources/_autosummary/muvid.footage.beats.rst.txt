@@ -9,11 +9,15 @@ muvid.footage.beats
    .. autosummary::
    
       SIGNAL_LABELS
+      SHOTS
    
    .. rubric:: Functions
 
    .. autosummary::
    
+      scenedetect_detector
+      shot_signal
+      peek_signals
       activity_signal
       audio_signals
       visual_signals

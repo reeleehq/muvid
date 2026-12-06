@@ -1,4 +1,4 @@
-> built 2026-12-06 19:51 UTC from 53b0b97 (main) · muvid 0.0.221. Details: build_info.json
+> built 2026-12-06 20:11 UTC from ee56dc1 (main) · muvid 0.0.222. Details: build_info.json
 
 # index.html.md
 
@@ -3002,26 +3002,34 @@ beside `peaks/` — derived from media the project holds, expensive to make, che
 
 | [`SIGNAL_LABELS`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.SIGNAL_LABELS)   | What each signal is, in the words a screen can use.   |
 |------------------------------------------------------------------|-------------------------------------------------------|
+| [`SHOTS`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.SHOTS)           | The record kind (and cache name) of shot boundaries.  |
 
 ### Functions
 
-| [`activity_signal`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.activity_signal)(path, \*[, sample_fps, ...])       | `{signals: {activity, activity_hits, sharpness}}` — how much the WHOLE picture changes, and how sharp it is while it does.                                                                                                                                                   |
-|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`audio_signals`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.audio_signals)(path)                                | `{signals: {audio_onset}, beats, tempo_bpm}` for a media file's soundtrack, from `mixing.audio.beat_grid`.                                                                                                                                                                   |
-| [`visual_signals`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.visual_signals)(path, \*[, sample_fps, ...])        | `{signals: {motion, motion_stops, motion_stops_local}}` for a video, in one decode pass.                                                                                                                                                                                     |
-| [`has_audio`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.has_audio)(path)                                    | Whether a media file carries an audio stream (an unprobeable file: no).                                                                                                                                                                                                      |
-| [`fitted_tempo`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.fitted_tempo)(beats, \*[, min_beats])               | The tempo (BPM) of a steady beat train, fitted to ALL its beats — or `None` when the beats are too few or not steady enough to have one tempo.                                                                                                                               |
-| [`novelty_signal`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.novelty_signal)(path)                               | `{signals: {novelty}}` — Foote's checkerboard novelty of a song: a Gaussian- tapered checkerboard kernel slid along the diagonal of the cosine self-similarity of per-frame timbre (20 MFCCs) and harmony (12 chroma), each standardised.                                    |
-| [`checkerboard_novelty`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.checkerboard_novelty)(features, \*[, half])         | Novelty along a feature sequence `[dims, frames]`: the correlation of a Gaussian-tapered checkerboard kernel (`half` frames each side) with the cosine self-similarity matrix around each frame.                                                                             |
-| [`direction_histogram`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.direction_histogram)(fx, fy, \*[, bins])            | Flow magnitude summed per direction bin, divided by the pixel count: how much of the picture moves which way.                                                                                                                                                                |
-| [`stop_strength`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.stop_strength)(hists)                               | Per sample, the motion that stopped since the previous one, summed over the columns of `hists` (`sum(max(0, h[t-1] - h[t]))`) — directions of a flow direction histogram (`motion_stops`) or cells of a grid (`motion_stops_local`).                                         |
-| [`region_speeds`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.region_speeds)(fx, fy, \*[, grid])                  | Mean flow speed in each cell of a `cols x rows` grid, row-major.                                                                                                                                                                                                             |
-| [`signal_record`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.signal_record)(values, \*, t0, hop_s, name, domain) | One signal on a regular grid: sample `i` is at `t0 + i * hop_s` seconds of the media's own time.                                                                                                                                                                             |
-| [`decimated`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.decimated)(record, max_points)                      | A signal with at most `max_points` samples: each kept sample is the MAX of the `k` it stands for (a beat is a peak; averaging would erase it), on a grid whose hop grows by `k` and whose `t0` moves to the centre of the first block — so a pooled peak stays where it was. |
-| [`cached_signals`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.cached_signals)(root, media_hash, kind, compute)    | The record for `(media, kind)`: a file read when it was made before, else `compute()` written atomically under `<root>/beats/`.                                                                                                                                              |
-| [`cache_key`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.cache_key)(kind)                                    | Every parameter that changes the bytes, so a new setting is a new file: the record format, the audio estimator's versions (`mixing` and `librosa` — a record must never disagree with a fresh `beat_grid`), and every constant of the visual pass.                           |
-| [`has_signal`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.has_signal)(record)                                 | Whether a measured record carries at least one sample of anything.                                                                                                                                                                                                           |
-| [`binned_visual_signals`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.binned_visual_signals)(mids, motion, hists, ...)    | Per-pair rates (at pair midpoints `mids`) averaged into `hop`-second bins.                                                                                                                                                                                                   |
+| [`scenedetect_detector`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.scenedetect_detector)(path)                         | Shot boundaries by PySceneDetect's content detector (`scenedetect`, BSD-3, the optional `shots` extra): `(cut times, duration)` in seconds.                                                                                                                                          |
+|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`shot_signal`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.shot_signal)(path, \*[, detector])                  | `{signals: {shot_cuts}}`: a video's shot boundaries as a regular signal (1.0 at the step each cut falls in, `SHOT_HOP_S` s steps), so the record is cached and read like every other (an empty signal would not be kept, and a video with no cut must be remembered as having none). |
+| [`peek_signals`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.peek_signals)(root, media_hash, kind)               | The record for `(media, kind)` if it was measured before, else `None`: a read, never a measurement (for the signals a feature uses when they are there).                                                                                                                             |
+| [`activity_signal`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.activity_signal)(path, \*[, sample_fps, ...])       | `{signals: {activity, activity_hits, sharpness}}` — how much the WHOLE picture changes, and how sharp it is while it does.                                                                                                                                                           |
+| [`audio_signals`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.audio_signals)(path)                                | `{signals: {audio_onset}, beats, tempo_bpm}` for a media file's soundtrack, from `mixing.audio.beat_grid`.                                                                                                                                                                           |
+| [`visual_signals`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.visual_signals)(path, \*[, sample_fps, ...])        | `{signals: {motion, motion_stops, motion_stops_local}}` for a video, in one decode pass.                                                                                                                                                                                             |
+| [`has_audio`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.has_audio)(path)                                    | Whether a media file carries an audio stream (an unprobeable file: no).                                                                                                                                                                                                              |
+| [`fitted_tempo`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.fitted_tempo)(beats, \*[, min_beats])               | The tempo (BPM) of a steady beat train, fitted to ALL its beats — or `None` when the beats are too few or not steady enough to have one tempo.                                                                                                                                       |
+| [`novelty_signal`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.novelty_signal)(path)                               | `{signals: {novelty}}` — Foote's checkerboard novelty of a song: a Gaussian- tapered checkerboard kernel slid along the diagonal of the cosine self-similarity of per-frame timbre (20 MFCCs) and harmony (12 chroma), each standardised.                                            |
+| [`checkerboard_novelty`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.checkerboard_novelty)(features, \*[, half])         | Novelty along a feature sequence `[dims, frames]`: the correlation of a Gaussian-tapered checkerboard kernel (`half` frames each side) with the cosine self-similarity matrix around each frame.                                                                                     |
+| [`direction_histogram`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.direction_histogram)(fx, fy, \*[, bins])            | Flow magnitude summed per direction bin, divided by the pixel count: how much of the picture moves which way.                                                                                                                                                                        |
+| [`stop_strength`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.stop_strength)(hists)                               | Per sample, the motion that stopped since the previous one, summed over the columns of `hists` (`sum(max(0, h[t-1] - h[t]))`) — directions of a flow direction histogram (`motion_stops`) or cells of a grid (`motion_stops_local`).                                                 |
+| [`region_speeds`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.region_speeds)(fx, fy, \*[, grid])                  | Mean flow speed in each cell of a `cols x rows` grid, row-major.                                                                                                                                                                                                                     |
+| [`signal_record`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.signal_record)(values, \*, t0, hop_s, name, domain) | One signal on a regular grid: sample `i` is at `t0 + i * hop_s` seconds of the media's own time.                                                                                                                                                                                     |
+| [`decimated`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.decimated)(record, max_points)                      | A signal with at most `max_points` samples: each kept sample is the MAX of the `k` it stands for (a beat is a peak; averaging would erase it), on a grid whose hop grows by `k` and whose `t0` moves to the centre of the first block — so a pooled peak stays where it was.         |
+| [`cached_signals`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.cached_signals)(root, media_hash, kind, compute)    | The record for `(media, kind)`: a file read when it was made before, else `compute()` written atomically under `<root>/beats/`.                                                                                                                                                      |
+| [`cache_key`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.cache_key)(kind)                                    | Every parameter that changes the bytes, so a new setting is a new file: the record format, the audio estimator's versions (`mixing` and `librosa` — a record must never disagree with a fresh `beat_grid`), and every constant of the visual pass.                                   |
+| [`has_signal`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.has_signal)(record)                                 | Whether a measured record carries at least one sample of anything.                                                                                                                                                                                                                   |
+| [`binned_visual_signals`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.binned_visual_signals)(mids, motion, hists, ...)    | Per-pair rates (at pair midpoints `mids`) averaged into `hop`-second bins.                                                                                                                                                                                                           |
+
+### muvid.footage.beats.SHOTS *= 'shots'*
+
+The record kind (and cache name) of shot boundaries.
 
 ### muvid.footage.beats.SIGNAL_LABELS *= {'activity': 'Picture change', 'activity_hits': 'Picture change hits', 'audio_onset': 'Sound hits', 'motion': 'Movement', 'motion_stops': 'Moves that stop or turn', 'motion_stops_local': 'Moves that stop, place by place', 'novelty': 'Section changes', 'sharpness': 'Sharpness'}*
 
@@ -3172,6 +3180,14 @@ are where the music changes character — section boundaries.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### muvid.footage.beats.peek_signals(root, media_hash, kind)
+
+The record for `(media, kind)` if it was measured before, else `None`: a read,
+never a measurement (for the signals a feature uses when they are there).
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
 ### muvid.footage.beats.region_speeds(fx, fy, , grid=(8, 6))
 
 Mean flow speed in each cell of a `cols x rows` grid, row-major. Edge pixels
@@ -3179,6 +3195,26 @@ that do not fill a whole cell are left out.
 
 * **Return type:**
   `ndarray`
+
+### muvid.footage.beats.scenedetect_detector(path)
+
+Shot boundaries by PySceneDetect’s content detector (`scenedetect`, BSD-3, the
+optional `shots` extra): `(cut times, duration)` in seconds. `ImportError` when
+it is not installed, which the caller reads as “this channel is off”.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`float`](https://docs.python.org/3/builtins/functions.html#float)], [`float`](https://docs.python.org/3/builtins/functions.html#float)]
+
+### muvid.footage.beats.shot_signal(path, , detector=None)
+
+`{signals: {shot_cuts}}`: a video’s shot boundaries as a regular signal (1.0 at the
+step each cut falls in, `SHOT_HOP_S` s steps), so the record is cached and read
+like every other (an empty signal would not be kept, and a video with no cut must be
+remembered as having none). `detector` (default [`scenedetect_detector()`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.scenedetect_detector)) is
+the seam a test or another detector replaces.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 ### muvid.footage.beats.signal_record(values, , t0, hop_s, name, domain)
 
@@ -7277,39 +7313,71 @@ envelopes, salient boxes) come in through keyword seams with working defaults.
 
 ### Module Attributes
 
-| [`ARCHETYPE_AUTO`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.ARCHETYPE_AUTO)   | Pick the cutting style from the song (see [`pick_archetype()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.pick_archetype)).   |
-|-------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| [`ARCHETYPE_AUTO`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.ARCHETYPE_AUTO)   | Pick the cutting style from the song (see [`pick_archetype()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.pick_archetype)).                                                                                                                                    |
+|-------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`CHANNELS`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.CHANNELS)         | The extra picture channels a cut's in-point may be scored on, besides the hits on the beat of the whole picture: `subject` (the part of the change the camera's move does not explain: a person moving) and `camera` (a pan or a whip arriving). |
 
 ### Functions
 
-| [`choose_source_in`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.choose_source_in)(env, \*, clip_duration, length)   | Where in a video a cut of `length` seconds should start: `(source_in, fit)`.                           |
-|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
-| [`fill_spans`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans)(song_path, sources, \*[, spans, ...])   | Free cuts of `sources` covering `spans` of the song (default: all of it).                              |
-| [`pick_archetype`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.pick_archetype)(analysis)                           | The cutting style for a song: a slow dissolve below `SLOW_TEMPO_BPM`, hard cuts on the beat otherwise. |
+| [`channel_fits`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.channel_fits)(env, s_in, \*, length, beat_offsets)   | The hits-on-the-beat term of each measured channel at `s_in` (what the report's `on_beat_channels` averages), scored as [`choose_source_in()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.choose_source_in) scores it.   |
+|------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`choose_source_in`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.choose_source_in)(env, \*, clip_duration, length)    | Where in a video a cut of `length` seconds should start: `(source_in, fit)`.                                                                                                                             |
+| [`fill_spans`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans)(song_path, sources, \*[, spans, ...])    | Free cuts of `sources` covering `spans` of the song (default: all of it).                                                                                                                                |
+| [`pick_archetype`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.pick_archetype)(analysis)                            | The cutting style for a song: a slow dissolve below `SLOW_TEMPO_BPM`, hard cuts on the beat otherwise.                                                                                                   |
 
 ### Classes
 
-| [`Envelope`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.Envelope)(hop_s, activity, hits[, sharpness])   | A video's picture-change signal on a regular grid of its own time.                                                                                       |
-|-------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`FreeSource`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.FreeSource)(clip_id, path[, kind, ...])         | One picture source a montage may cut to: a video (`duration_s` its length) or a still (`kind="still"`, `duration_s=None` — it can be held for any span). |
-| [`MusicCut`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.MusicCut)([entries, report])                    | The result: free cuts for the requested spans, and an account of how they were chosen (tempo, style, how well each video's picture landed on the beat).  |
+| [`Envelope`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.Envelope)(hop_s, activity, hits[, sharpness, ...])   | A video's picture-change signal on a regular grid of its own time.                                                                                       |
+|------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`FreeSource`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.FreeSource)(clip_id, path[, kind, ...])              | One picture source a montage may cut to: a video (`duration_s` its length) or a still (`kind="still"`, `duration_s=None` — it can be held for any span). |
+| [`MusicCut`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.MusicCut)([entries, report])                         | The result: free cuts for the requested spans, and an account of how they were chosen (tempo, style, how well each video's picture landed on the beat).  |
 
 ### muvid.footage.music_cut.ARCHETYPE_AUTO *= 'auto'*
 
 Pick the cutting style from the song (see [`pick_archetype()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.pick_archetype)).
 
-### *class* muvid.footage.music_cut.Envelope(hop_s, activity, hits, sharpness=None)
+### muvid.footage.music_cut.CHANNELS *= ('subject', 'camera')*
+
+The extra picture channels a cut’s in-point may be scored on, besides the hits on the beat
+of the whole picture: `subject` (the part of the change the camera’s move does not
+explain: a person moving) and `camera` (a pan or a whip arriving). A channel is on
+when `channels` gives it a weight; none is on by default.
+
+### *class* muvid.footage.music_cut.Envelope(hop_s, activity, hits, sharpness=None, cuts=(), subject=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A video’s picture-change signal on a regular grid of its own time.
 
+Besides the whole picture’s change (`activity`, `hits`, `sharpness`), two more
+channels, each present only when it was measured: `cuts`, the SHOT BOUNDARIES in
+source seconds (a cut must not cross one), and `subject`, the motion the camera’s
+own move does not explain (`muvid.footage.beats.MOTION`, resampled onto this
+grid), from which [`channel_hits()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.Envelope.channel_hits) separates a camera move from a subject’s.
+
+#### channel_hits(name)
+
+The onsets (positive change) of a channel on this grid, or `None` when it was
+not measured: `subject` is the motion the camera’s move does not explain;
+`camera` is an ESTIMATE of the change the whole picture shows and the subject’s
+motion does not (each scaled by its own 95th percentile, the difference kept
+where positive), so a pan arriving and a person moving are separate events.
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[`ndarray`]
+
 #### *classmethod* from_signals(record)
 
-From [`muvid.footage.beats.activity_signal()`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.activity_signal)’s `signals` mapping.
+From [`muvid.footage.beats.activity_signal()`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.activity_signal)’s `signals` mapping, plus,
+when it holds them, `shot_cuts` and `motion` (the visual pass).
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Envelope`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.Envelope)]
+
+#### shots_crossed(start, length)
+
+How many shot boundaries fall inside `[start, start + length]` (past
+`SHOT_MARGIN_S` from either end); `start` may be an array of starts.
 
 ### *class* muvid.footage.music_cut.FreeSource(clip_id, path, kind='video', duration_s=None, taken_at=None, taken_source='')
 
@@ -7334,7 +7402,15 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 The result: free cuts for the requested spans, and an account of how they were
 chosen (tempo, style, how well each video’s picture landed on the beat).
 
-### muvid.footage.music_cut.choose_source_in(env, , clip_duration, length, beat_offsets=(), used=(), energy=0.0, room=None, ordinal=0)
+### muvid.footage.music_cut.channel_fits(env, s_in, , length, beat_offsets, names=('subject', 'camera'))
+
+The hits-on-the-beat term of each measured channel at `s_in` (what the report’s
+`on_beat_channels` averages), scored as [`choose_source_in()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.choose_source_in) scores it.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
+
+### muvid.footage.music_cut.choose_source_in(env, , clip_duration, length, beat_offsets=(), used=(), energy=0.0, room=None, ordinal=0, channels=None)
 
 Where in a video a cut of `length` seconds should start: `(source_in, fit)`.
 
@@ -7347,6 +7423,12 @@ Scores every in-point on the envelope’s grid within `room` — the legal in-po
 * **liveliness matched to loudness** — `energy` in [-1, 1] (quiet to loud
   section) times how lively the stretch is relative to the whole video;
 * **reuse** — the fraction of the stretch already shown by another cut, penalised.
+
+Two more channels, each a seam that does nothing until it is measured or asked for:
+**shot boundaries** (`env.cuts`) are a HARD rule: a stretch that crosses one is out
+unless every stretch does, and then the one crossing fewest wins; **channels**
+(`{"subject": w, "camera": w}`, [`CHANNELS`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.CHANNELS)) add the hits term of that channel
+(`env.channel_hits`) times its weight.
 
 `fit` is the hits term at the chosen point (0 when there are no inner beats or no
 envelope). Without an envelope it falls back to a golden-ratio stride over the
@@ -7363,7 +7445,7 @@ room, the montage planner’s own blind rule, with reuse still avoided.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### muvid.footage.music_cut.fill_spans(song_path, sources, \*, spans=None, song_duration=None, analysis=None, archetype='auto', cut_feel='', cut_on='', envelope_of=None, anchor_of=<function \_default_anchor>, canvas=(1920, 1080), fps=30.0, fit='cover', size_of=<function display_size>, order='taken', affect_of=<function liveliness>, max_cuts=None)
+### muvid.footage.music_cut.fill_spans(song_path, sources, \*, spans=None, song_duration=None, analysis=None, archetype='auto', cut_feel='', cut_on='', envelope_of=None, anchor_of=<function \_default_anchor>, canvas=(1920, 1080), fps=30.0, fit='cover', size_of=<function display_size>, order='taken', affect_of=<function liveliness>, max_cuts=None, channels=None)
 
 Free cuts of `sources` covering `spans` of the song (default: all of it).
 
@@ -7391,6 +7473,13 @@ is the most cuts the plan may make: past it, consecutive slots of a section are 
 as one picture (`_hold_slots()`) until it fits, and the report’s `held` and
 `cap_note` say so (muvid#228) — so the planner never proposes an edit the gate is
 certain to refuse.
+
+`channels` (muvid#132, default off) weighs more picture channels in each cut’s
+in-point ([`choose_source_in()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.choose_source_in)): `{"subject": 0.5, "camera": 0.5}`; the shot
+boundaries `envelope_of` carries (`Envelope.cuts`) are a hard rule whenever they
+are measured. The report says per video how each channel landed on the beats
+(`on_beat_channels`) and how many shot boundaries a cut still crosses
+(`shot_crossings`).
 
 Returns [`MusicCut`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.MusicCut) whose `entries` are validated-shape
 [`EdlEntry`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry) free cuts, contiguous over each span, in song
@@ -21929,7 +22018,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-06 19:51 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/53b0b97ec51b96b723d005adbcd74a196167417d"><code>53b0b97</code></a> on branch <code>main</code>, for **muvid 0.0.221** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 20:11 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/ee56dc1f633406203c4475ac493a2344fc8fe5bb"><code>ee56dc1</code></a> on branch <code>main</code>, for **muvid 0.0.222** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -21938,9 +22027,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/53b0b97ec51b96b723d005adbcd74a196167417d"><code>53b0b97ec51b96b723d005adbcd74a196167417d</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/ee56dc1f633406203c4475ac493a2344fc8fe5bb"><code>ee56dc1f633406203c4475ac493a2344fc8fe5bb</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.221</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.222</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -21949,9 +22038,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47692658431">47692658431</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47694679216">47694679216</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>d527ae5285740f94c5da30ff2c454cdaf4dd3bbb</code> (in the history of the built commit) |
+| Event commit | <code>b23edea7e4052334b58608baa0a8d2ed9c63b2d6</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -21976,13 +22065,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.221/">0.0.221</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.222/">0.0.222</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 53b0b97ec51b96b723d005adbcd74a196167417d
+git checkout ee56dc1f633406203c4475ac493a2344fc8fe5bb
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

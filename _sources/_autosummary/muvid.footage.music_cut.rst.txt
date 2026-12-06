@@ -9,11 +9,13 @@ muvid.footage.music\_cut
    .. autosummary::
    
       ARCHETYPE_AUTO
+      CHANNELS
    
    .. rubric:: Functions
 
    .. autosummary::
    
+      channel_fits
       choose_source_in
       fill_spans
       pick_archetype
