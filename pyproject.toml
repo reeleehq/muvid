@@ -180,6 +180,12 @@ mcp = [
 # the CV kernels use — coexists with mixing's opencv-python; keep versions aligned).
 # `mixing[beats]` adds librosa (ISC) for the master beat/onset grid. No torch → OOM-safe +
 # commercial-clean. Heavy imports are lazy, so `import muvid` never pulls these.
+# Shot boundaries for cutting to the music (muvid#132): PySceneDetect (BSD-3), read
+# through `beats.scenedetect_detector`; without it the planner has no boundaries and
+# holds no cut to them. Needs opencv, which `scoring` provides.
+shots = [
+    "scenedetect>=0.6.1",
+]
 scoring = [
     "mediapipe",
     "mixing[beats]>=0.0.30",

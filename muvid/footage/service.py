@@ -765,22 +765,40 @@ def _free_sources(fp, placements) -> list:
     return out
 
 
-def _activity_envelope(fp, source):
-    """A video's picture-change envelope, measured once and kept (``beats/``)."""
+def _activity_envelope(fp, source, *, shots: bool = False):
+    """A video's picture-change envelope, measured once and kept (``beats/``).
+
+    It carries the video's subject motion when the visual pass already measured it (read,
+    never measured here: that pass runs optical flow), and, with ``shots=True``, its shot
+    boundaries (measured once with PySceneDetect, the optional ``shots`` extra; without it
+    the envelope has none and no cut is held to them)."""
     from muvid.footage import beats as bs
     from muvid.footage.music_cut import Envelope
 
     path = Path(source.path)
+    media_hash = _recorded_clip_hash(fp, source.clip_id, path)
     try:
         record = bs.cached_signals(
             fp.root,
-            _recorded_clip_hash(fp, source.clip_id, path),
+            media_hash,
             bs.ACTIVITY,
             lambda: bs.activity_signal(path),
         )
     except Exception:  # noqa: BLE001 — cv2.error, a decoder's own: unmeasured, never fatal
         return None  # the planner's blind stride
-    return Envelope.from_signals(record.get("signals") or {})
+    signals = dict(record.get("signals") or {})
+    seen = bs.peek_signals(fp.root, media_hash, "video")
+    if seen and bs.MOTION in (seen.get("signals") or {}):
+        signals[bs.MOTION] = seen["signals"][bs.MOTION]
+    if shots:
+        try:
+            found = bs.cached_signals(
+                fp.root, media_hash, bs.SHOTS, lambda: bs.shot_signal(path)
+            )
+            signals.update(found.get("signals") or {})
+        except Exception:  # noqa: BLE001 — scenedetect missing or a decoder's own: no boundaries
+            pass
+    return Envelope.from_signals(signals)
 
 
 def song_analysis(fp):
@@ -912,9 +930,13 @@ def _music_fill(
     canvas=None,
     order: str = "",
     cut_on: str = "",
+    channels=None,
+    shots: bool = False,
 ):
     """Replace the gap entries of ``entries`` with free cuts of ``sources`` cut to the
-    music; ``(entries, report)``. The synced cuts are untouched."""
+    music; ``(entries, report)``. The synced cuts are untouched. ``channels`` weighs the
+    subject/camera picture channels and ``shots`` holds every cut to its video's shot
+    boundaries (muvid#132; both off by default, so a plan is what it was)."""
     from muvid.footage.assemble import DEFAULT_FPS
     from muvid.footage.edl import MAX_EDL_ENTRIES, fill_gaps
     from muvid.footage.music_cut import DEFAULT_ORDER, fill_spans
@@ -937,7 +959,8 @@ def _music_fill(
         cut_feel=pace,
         cut_on=cut_on,
         order=order or DEFAULT_ORDER,
-        envelope_of=lambda s: _activity_envelope(fp, s),
+        envelope_of=lambda s: _activity_envelope(fp, s, shots=shots),
+        channels=channels,
         canvas=canvas or fp.canvas(),
         fps=DEFAULT_FPS,
         # the synced cuts count against the same cap (muvid#228)
