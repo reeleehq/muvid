@@ -57,6 +57,7 @@ clip, and the score tensor is keyed on that alignment’s fingerprint).
 | [`CANVASES`](#muvid.footage.workspace.CANVASES)            | Named output canvases a project may choose at create (the genre Templates).                                                                |
 | [`ID_PATTERN`](#muvid.footage.workspace.ID_PATTERN)          | What a caller-chosen id (a clip's, an edit's) may be — after surrounding whitespace is dropped.                                            |
 | [`LOCK_SUFFIX`](#muvid.footage.workspace.LOCK_SUFFIX)         | The suffix every muvid lock file carries — `dol`'s sidecar for the file it protects.                                                       |
+| [`SONG_SEQUENCE_KEY`](#muvid.footage.workspace.SONG_SEQUENCE_KEY)   | The manifest key of the song sequence (muvid#136).                                                                                         |
 | [`RECORD_PERMS`](#muvid.footage.workspace.RECORD_PERMS)        | owner-only, as [`atomic_write_bytes()`](#muvid.footage.workspace.atomic_write_bytes) (`mkstemp`) always made them.                         |
 
 ### Functions
@@ -356,6 +357,15 @@ With a host catalog the song is registered too, and its id recorded as
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### set_song_sequence(candidate_ids, , crossfade_s)
+
+Record the sequence (replacing it); an empty list forgets it. The ids are
+the caller’s to have checked (`service.set_song_sequence` does): only the
+manifest is written, so nothing measured is invalidated.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### song_candidate_path(candidate_id)
 
 The stored file of candidate `candidate_id` (exact id; `KeyError` if none).
@@ -380,6 +390,15 @@ The clean song’s content hash (cached in the manifest; computed if missing).
 #### song_info()
 
 The song’s display facts (`None` before one is set).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### song_sequence()
+
+`{"candidate_ids": [...], "crossfade_s": float}`: the song candidates, in
+order, the footage is to be cut to one after another; `None` when the project
+has none (one song, as always).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -416,6 +435,10 @@ owner-only, as
 
 * **Type:**
   The mode of every record [`update_json_record()`](#muvid.footage.workspace.update_json_record) writes
+
+### muvid.footage.workspace.SONG_SEQUENCE_KEY *= 'song_sequence'*
+
+The manifest key of the song sequence (muvid#136).
 
 ### muvid.footage.workspace.atomic_write_bytes(path, data)
 

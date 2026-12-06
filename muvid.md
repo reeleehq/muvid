@@ -1,4 +1,4 @@
-> built 2026-12-06 20:11 UTC from ee56dc1 (main) · muvid 0.0.222. Details: build_info.json
+> built 2026-12-06 21:21 UTC from 58e247b (main) · muvid 0.0.223. Details: build_info.json
 
 # index.html.md
 
@@ -9372,6 +9372,8 @@ trust refusal belongs where the encode does, in [`render()`](_autosummary/muvid.
 | [`remove_clip`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.remove_clip)(fp, \*, clip_id)                     | Remove one footage video from the project — its stored file and its entry.                                                                                                                                                                                                                                                                                                                                                                             |
 | [`add_song_candidate`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.add_song_candidate)(fp, \*, path[, ext, ...])     | Add a song the videos could be cut to instead — a CANDIDATE (muvid#135).                                                                                                                                                                                                                                                                                                                                                                               |
 | [`remove_song_candidate`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.remove_song_candidate)(fp, \*, candidate_id)      | Forget a song candidate and its file (the project's own song is untouched).                                                                                                                                                                                                                                                                                                                                                                            |
+| [`set_song_sequence`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.set_song_sequence)(fp, \*, candidate_ids[, ...])  | Record the songs the footage is to be cut to ONE AFTER ANOTHER (muvid#136): the song candidates, in order, each blending into the next over `crossfade_s` seconds (default 2; never more than half the shortest song, as `song_sequence` reports).                                                                                                                                                                                                     |
+| [`song_sequence`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.song_sequence)(fp)                                | The song sequence (muvid#136), or `{"songs": []}` when there is none: each song's `candidate_id`, `name` and `duration_s` and where it sits on the joint timeline (`span`), the `crossfade_s` in effect, the whole `duration_s` and the ffmpeg `audio_filtergraph` that joins the songs.                                                                                                                                                               |
 | [`use_song_candidate`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.use_song_candidate)(fp, \*, candidate_id)         | Make a song candidate the project's song (`rank_songs` says which fits best).                                                                                                                                                                                                                                                                                                                                                                          |
 | [`rank_songs`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.rank_songs)(fp)                                   | Which song the videos fit best (muvid#135): every song candidate, and the project's song when it has one, ranked by planning the cut to each — nothing is rendered — on the planner's own terms: the videos' picture changing on the song's beat, their feel (lively or calm) fitting its loud and quiet parts, the song left with no picture, and how many times over the footage must be shown to fill it.                                           |
 | [`align`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.align)(fp)                                        | Find where each video sits on the song by listening to its own audio, and save it.                                                                                                                                                                                                                                                                                                                                                                     |
@@ -10410,6 +10412,18 @@ beside its copyright `notice` (muvid#333).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### muvid.footage.service.set_song_sequence(fp, , candidate_ids, crossfade_s=None)
+
+Record the songs the footage is to be cut to ONE AFTER ANOTHER (muvid#136): the
+song candidates, in order, each blending into the next over `crossfade_s` seconds
+(default 2; never more than half the shortest song, as `song_sequence` reports).
+Two songs or more, each named once; an empty list forgets the sequence. This only
+records the order: nothing is aligned, scored or rendered, and the project’s own
+song is untouched. Removing a candidate takes it out of the sequence.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 ### muvid.footage.service.set_span(fp, , edit_id, start_s, end_s)
 
 Choose which part of the song the video covers — where it starts and ends.
@@ -10420,6 +10434,16 @@ cut is kept whole, and only what is RENDERED is limited to `start_s`..\`\`end_s\
 cuts across an edge are shortened in the render only). Widening the span again —
 `start_s=0` and `end_s` = the song’s length is the whole song — brings back
 exactly what was there. Returns the edit, with its `span`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### muvid.footage.service.song_sequence(fp)
+
+The song sequence (muvid#136), or `{"songs": []}` when there is none: each
+song’s `candidate_id`, `name` and `duration_s` and where it sits on the joint
+timeline (`span`), the `crossfade_s` in effect, the whole `duration_s` and the
+ffmpeg `audio_filtergraph` that joins the songs. Nothing is measured or rendered.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -11217,6 +11241,7 @@ clip, and the score tensor is keyed on that alignment’s fingerprint).
 | [`CANVASES`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.CANVASES)            | Named output canvases a project may choose at create (the genre Templates).                                                                |
 | [`ID_PATTERN`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.ID_PATTERN)          | What a caller-chosen id (a clip's, an edit's) may be — after surrounding whitespace is dropped.                                            |
 | [`LOCK_SUFFIX`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.LOCK_SUFFIX)         | The suffix every muvid lock file carries — `dol`'s sidecar for the file it protects.                                                       |
+| [`SONG_SEQUENCE_KEY`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.SONG_SEQUENCE_KEY)   | The manifest key of the song sequence (muvid#136).                                                                                         |
 | [`RECORD_PERMS`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.RECORD_PERMS)        | owner-only, as [`atomic_write_bytes()`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.atomic_write_bytes) (`mkstemp`) always made them.                         |
 
 ### Functions
@@ -11516,6 +11541,15 @@ With a host catalog the song is registered too, and its id recorded as
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### set_song_sequence(candidate_ids, , crossfade_s)
+
+Record the sequence (replacing it); an empty list forgets it. The ids are
+the caller’s to have checked (`service.set_song_sequence` does): only the
+manifest is written, so nothing measured is invalidated.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### song_candidate_path(candidate_id)
 
 The stored file of candidate `candidate_id` (exact id; `KeyError` if none).
@@ -11540,6 +11574,15 @@ The clean song’s content hash (cached in the manifest; computed if missing).
 #### song_info()
 
 The song’s display facts (`None` before one is set).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### song_sequence()
+
+`{"candidate_ids": [...], "crossfade_s": float}`: the song candidates, in
+order, the footage is to be cut to one after another; `None` when the project
+has none (one song, as always).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -11576,6 +11619,10 @@ owner-only, as
 
 * **Type:**
   The mode of every record [`update_json_record()`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.update_json_record) writes
+
+### muvid.footage.workspace.SONG_SEQUENCE_KEY *= 'song_sequence'*
+
+The manifest key of the song sequence (muvid#136).
 
 ### muvid.footage.workspace.atomic_write_bytes(path, data)
 
@@ -22018,18 +22065,20 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-06 20:11 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/ee56dc1f633406203c4475ac493a2344fc8fe5bb"><code>ee56dc1</code></a> on branch <code>main</code>, for **muvid 0.0.222** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 21:21 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/58e247b8425917ce0c22c1160be7f5b98ba47cc5"><code>58e247b</code></a> on branch <code>main</code>, for **muvid 0.0.223** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.223) is ahead of the latest release on PyPI (0.0.222): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/ee56dc1f633406203c4475ac493a2344fc8fe5bb"><code>ee56dc1f633406203c4475ac493a2344fc8fe5bb</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/58e247b8425917ce0c22c1160be7f5b98ba47cc5"><code>58e247b8425917ce0c22c1160be7f5b98ba47cc5</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.222</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.223</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22038,9 +22087,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47694679216">47694679216</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47702141486">47702141486</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>b23edea7e4052334b58608baa0a8d2ed9c63b2d6</code> (in the history of the built commit) |
+| Event commit | <code>aaf633d7863a2641a9e408ceddd261cfcf6cf69c</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -22065,13 +22114,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.222/">0.0.222</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.222/">0.0.222</a>, older than the documented version (0.0.223).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout ee56dc1f633406203c4475ac493a2344fc8fe5bb
+git checkout 58e247b8425917ce0c22c1160be7f5b98ba47cc5
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

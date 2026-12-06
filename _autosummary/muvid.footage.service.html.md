@@ -55,6 +55,8 @@ trust refusal belongs where the encode does, in [`render()`](#muvid.footage.serv
 | [`remove_clip`](#muvid.footage.service.remove_clip)(fp, \*, clip_id)                     | Remove one footage video from the project — its stored file and its entry.                                                                                                                                                                                                                                                                                                                                                                             |
 | [`add_song_candidate`](#muvid.footage.service.add_song_candidate)(fp, \*, path[, ext, ...])     | Add a song the videos could be cut to instead — a CANDIDATE (muvid#135).                                                                                                                                                                                                                                                                                                                                                                               |
 | [`remove_song_candidate`](#muvid.footage.service.remove_song_candidate)(fp, \*, candidate_id)      | Forget a song candidate and its file (the project's own song is untouched).                                                                                                                                                                                                                                                                                                                                                                            |
+| [`set_song_sequence`](#muvid.footage.service.set_song_sequence)(fp, \*, candidate_ids[, ...])  | Record the songs the footage is to be cut to ONE AFTER ANOTHER (muvid#136): the song candidates, in order, each blending into the next over `crossfade_s` seconds (default 2; never more than half the shortest song, as `song_sequence` reports).                                                                                                                                                                                                     |
+| [`song_sequence`](#muvid.footage.service.song_sequence)(fp)                                | The song sequence (muvid#136), or `{"songs": []}` when there is none: each song's `candidate_id`, `name` and `duration_s` and where it sits on the joint timeline (`span`), the `crossfade_s` in effect, the whole `duration_s` and the ffmpeg `audio_filtergraph` that joins the songs.                                                                                                                                                               |
 | [`use_song_candidate`](#muvid.footage.service.use_song_candidate)(fp, \*, candidate_id)         | Make a song candidate the project's song (`rank_songs` says which fits best).                                                                                                                                                                                                                                                                                                                                                                          |
 | [`rank_songs`](#muvid.footage.service.rank_songs)(fp)                                   | Which song the videos fit best (muvid#135): every song candidate, and the project's song when it has one, ranked by planning the cut to each — nothing is rendered — on the planner's own terms: the videos' picture changing on the song's beat, their feel (lively or calm) fitting its loud and quiet parts, the song left with no picture, and how many times over the footage must be shown to fill it.                                           |
 | [`align`](#muvid.footage.service.align)(fp)                                        | Find where each video sits on the song by listening to its own audio, and save it.                                                                                                                                                                                                                                                                                                                                                                     |
@@ -1093,6 +1095,18 @@ beside its copyright `notice` (muvid#333).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### muvid.footage.service.set_song_sequence(fp, , candidate_ids, crossfade_s=None)
+
+Record the songs the footage is to be cut to ONE AFTER ANOTHER (muvid#136): the
+song candidates, in order, each blending into the next over `crossfade_s` seconds
+(default 2; never more than half the shortest song, as `song_sequence` reports).
+Two songs or more, each named once; an empty list forgets the sequence. This only
+records the order: nothing is aligned, scored or rendered, and the project’s own
+song is untouched. Removing a candidate takes it out of the sequence.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 ### muvid.footage.service.set_span(fp, , edit_id, start_s, end_s)
 
 Choose which part of the song the video covers — where it starts and ends.
@@ -1103,6 +1117,16 @@ cut is kept whole, and only what is RENDERED is limited to `start_s`..\`\`end_s\
 cuts across an edge are shortened in the render only). Widening the span again —
 `start_s=0` and `end_s` = the song’s length is the whole song — brings back
 exactly what was there. Returns the edit, with its `span`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### muvid.footage.service.song_sequence(fp)
+
+The song sequence (muvid#136), or `{"songs": []}` when there is none: each
+song’s `candidate_id`, `name` and `duration_s` and where it sits on the joint
+timeline (`span`), the `crossfade_s` in effect, the whole `duration_s` and the
+ffmpeg `audio_filtergraph` that joins the songs. Nothing is measured or rendered.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

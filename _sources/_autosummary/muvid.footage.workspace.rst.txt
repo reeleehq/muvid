@@ -12,6 +12,7 @@ muvid.footage.workspace
       CANVASES
       ID_PATTERN
       LOCK_SUFFIX
+      SONG_SEQUENCE_KEY
       RECORD_PERMS
    
    .. rubric:: Functions

@@ -207,6 +207,12 @@ trust refusal belongs where the encode does, in <a class="reference internal" hr
 <tr class="row-even"><td><p><a class="reference internal" href="#muvid.footage.service.remove_song_candidate" title="muvid.footage.service.remove_song_candidate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_song_candidate</span></code></a>(fp, *, candidate_id)</p></td>
 <td><p>Forget a song candidate and its file (the project's own song is untouched).</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.footage.service.set_song_sequence" title="muvid.footage.service.set_song_sequence"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_song_sequence</span></code></a>(fp, *, candidate_ids[, ...])</p></td>
+<td><p>Record the songs the footage is to be cut to ONE AFTER ANOTHER (muvid#136): the song candidates, in order, each blending into the next over <code class="docutils literal notranslate"><span class="pre">crossfade_s</span></code> seconds (default 2; never more than half the shortest song, as <code class="docutils literal notranslate"><span class="pre">song_sequence</span></code> reports).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.footage.service.song_sequence" title="muvid.footage.service.song_sequence"><code class="xref py py-obj docutils literal notranslate"><span class="pre">song_sequence</span></code></a>(fp)</p></td>
+<td><p>The song sequence (muvid#136), or <code class="docutils literal notranslate"><span class="pre">{"songs":</span> <span class="pre">[]}</span></code> when there is none: each song's <code class="docutils literal notranslate"><span class="pre">candidate_id</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code> and <code class="docutils literal notranslate"><span class="pre">duration_s</span></code> and where it sits on the joint timeline (<code class="docutils literal notranslate"><span class="pre">span</span></code>), the <code class="docutils literal notranslate"><span class="pre">crossfade_s</span></code> in effect, the whole <code class="docutils literal notranslate"><span class="pre">duration_s</span></code> and the ffmpeg <code class="docutils literal notranslate"><span class="pre">audio_filtergraph</span></code> that joins the songs.</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#muvid.footage.service.use_song_candidate" title="muvid.footage.service.use_song_candidate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">use_song_candidate</span></code></a>(fp, *, candidate_id)</p></td>
 <td><p>Make a song candidate the project's song (<code class="docutils literal notranslate"><span class="pre">rank_songs</span></code> says which fits best).</p></td>
 </tr>
@@ -1483,6 +1489,21 @@ beside its copyright <code class="docutils literal notranslate"><span class="pre
 </dl>
 </dd></dl>
 <dl class="py function">
+<dt class="sig sig-object py" id="muvid.footage.service.set_song_sequence">
+<span class="sig-prename descclassname"><span class="pre">muvid.footage.service.</span></span><span class="sig-name descname"><span class="pre">set_song_sequence</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fp</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">candidate_ids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">crossfade_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/footage/service.html#set_song_sequence"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.service.set_song_sequence" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.service.set_song_sequence'">¶</a></dt>
+<dd><p>Record the songs the footage is to be cut to ONE AFTER ANOTHER (muvid#136): the
+song candidates, in order, each blending into the next over <code class="docutils literal notranslate"><span class="pre">crossfade_s</span></code> seconds
+(default 2; never more than half the shortest song, as <code class="docutils literal notranslate"><span class="pre">song_sequence</span></code> reports).
+Two songs or more, each named once; an empty list forgets the sequence. This only
+records the order: nothing is aligned, scored or rendered, and the project’s own
+song is untouched. Removing a candidate takes it out of the sequence.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
 <dt class="sig sig-object py" id="muvid.footage.service.set_span">
 <span class="sig-prename descclassname"><span class="pre">muvid.footage.service.</span></span><span class="sig-name descname"><span class="pre">set_span</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fp</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">edit_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end_s</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/footage/service.html#set_span"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.service.set_span" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.service.set_span'">¶</a></dt>
 <dd><p>Choose which part of the song the video covers — where it starts and ends.</p>
@@ -1492,6 +1513,19 @@ cut is kept whole, and only what is RENDERED is limited to <code class="docutils
 cuts across an edge are shortened in the render only). Widening the span again —
 <code class="docutils literal notranslate"><span class="pre">start_s=0</span></code> and <code class="docutils literal notranslate"><span class="pre">end_s</span></code> = the song’s length is the whole song — brings back
 exactly what was there. Returns the edit, with its <code class="docutils literal notranslate"><span class="pre">span</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="muvid.footage.service.song_sequence">
+<span class="sig-prename descclassname"><span class="pre">muvid.footage.service.</span></span><span class="sig-name descname"><span class="pre">song_sequence</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fp</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/footage/service.html#song_sequence"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.service.song_sequence" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.service.song_sequence'">¶</a></dt>
+<dd><p>The song sequence (muvid#136), or <code class="docutils literal notranslate"><span class="pre">{"songs":</span> <span class="pre">[]}</span></code> when there is none: each
+song’s <code class="docutils literal notranslate"><span class="pre">candidate_id</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code> and <code class="docutils literal notranslate"><span class="pre">duration_s</span></code> and where it sits on the joint
+timeline (<code class="docutils literal notranslate"><span class="pre">span</span></code>), the <code class="docutils literal notranslate"><span class="pre">crossfade_s</span></code> in effect, the whole <code class="docutils literal notranslate"><span class="pre">duration_s</span></code> and the
+ffmpeg <code class="docutils literal notranslate"><span class="pre">audio_filtergraph</span></code> that joins the songs. Nothing is measured or rendered.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
@@ -1651,7 +1685,9 @@ a candidate.</p>
 <li><a :data-current="activeSection === '#muvid.footage.service.set_has_song'" class="reference internal" href="#muvid.footage.service.set_has_song"><code class="docutils literal notranslate"><span class="pre">set_has_song()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.service.set_offset'" class="reference internal" href="#muvid.footage.service.set_offset"><code class="docutils literal notranslate"><span class="pre">set_offset()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.service.set_song'" class="reference internal" href="#muvid.footage.service.set_song"><code class="docutils literal notranslate"><span class="pre">set_song()</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.footage.service.set_song_sequence'" class="reference internal" href="#muvid.footage.service.set_song_sequence"><code class="docutils literal notranslate"><span class="pre">set_song_sequence()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.service.set_span'" class="reference internal" href="#muvid.footage.service.set_span"><code class="docutils literal notranslate"><span class="pre">set_span()</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.footage.service.song_sequence'" class="reference internal" href="#muvid.footage.service.song_sequence"><code class="docutils literal notranslate"><span class="pre">song_sequence()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.service.split_cut'" class="reference internal" href="#muvid.footage.service.split_cut"><code class="docutils literal notranslate"><span class="pre">split_cut()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.service.status'" class="reference internal" href="#muvid.footage.service.status"><code class="docutils literal notranslate"><span class="pre">status()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.service.strategies'" class="reference internal" href="#muvid.footage.service.strategies"><code class="docutils literal notranslate"><span class="pre">strategies()</span></code></a></li>
@@ -1671,7 +1707,7 @@ a candidate.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=684dcd79"></script>
+<script src="../_static/documentation_options.js?v=cc354960"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

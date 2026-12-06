@@ -20,6 +20,8 @@ muvid.footage.service
       remove_clip
       add_song_candidate
       remove_song_candidate
+      set_song_sequence
+      song_sequence
       use_song_candidate
       rank_songs
       align
