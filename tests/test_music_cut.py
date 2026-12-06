@@ -1172,3 +1172,83 @@ def test_cut_on_choices_are_the_planners():
         "",
         *CUT_ONS,
     }
+
+
+# -- muvid#262: affect per stretch of a video ---------------------------------------------
+
+
+def _mixed_envelope(calm_s=15.0, wild_s=15.0, hop_s=0.5):
+    return Envelope(
+        hop_s=hop_s,
+        activity=np.r_[np.full(int(calm_s / hop_s), 0.05), np.full(int(wild_s / hop_s), 1.0)],
+        hits=np.zeros(int((calm_s + wild_s) / hop_s)),
+    )
+
+
+def test_the_profile_is_the_liveliness_per_stretch_of_the_clips_own_time():
+    from muvid.footage.music_cut import AffectProfile, liveliness_profile
+
+    p = liveliness_profile(None, _mixed_envelope(), stretch_s=5.0)
+    assert isinstance(p, AffectProfile) and p.stretch_s == 5.0
+    assert p.values == pytest.approx((0.05, 0.05, 0.05, 1.0, 1.0, 1.0))
+    assert p.mean == pytest.approx(0.525)
+    assert liveliness_profile(None, None) is None
+    # a short tail joins the last stretch instead of becoming a stretch of its own
+    short = Envelope(hop_s=1.0, activity=np.r_[np.zeros(8), np.ones(1)], hits=np.zeros(9))
+    assert len(liveliness_profile(None, short, stretch_s=4.0).values) == 2
+
+
+def _slots_mismatch(affect_of):
+    """``mismatch`` over a pool of one calm, one wild and one mixed clip."""
+    from muvid.footage.music_cut import _affect_mismatch, _section_energy
+
+    srcs = [FreeSource(c, f"/x/{c}.mp4", duration_s=30.0) for c in ("calm", "wild", "mixed")]
+    envs = {
+        "calm": Envelope(hop_s=0.5, activity=np.full(60, 0.05), hits=np.zeros(60)),
+        "wild": Envelope(hop_s=0.5, activity=np.full(60, 1.0), hits=np.zeros(60)),
+        "mixed": _mixed_envelope(),
+    }
+    mismatch = _affect_mismatch(
+        srcs,
+        _analysis(40.0, 120.0),  # quiet first half, loud second
+        _section_energy(_analysis(40.0, 120.0)),
+        affect_of=affect_of,
+        envelope=lambda s: envs[s.clip_id],
+    )
+    return mismatch
+
+
+def test_a_mixed_clip_fits_both_the_quiet_and_the_loud_slot_by_its_best_stretch():
+    from muvid.footage.music_cut import liveliness, liveliness_profile
+
+    whole = _slots_mismatch(liveliness)
+    per_stretch = _slots_mismatch(lambda s, e: liveliness_profile(s, e, stretch_s=4.0))
+    quiet, loud = (2.0, 6.0), (24.0, 28.0)
+    # by its whole-clip mean the mixed clip sits in the middle: a poor fit to both
+    assert whole(*quiet, 2) > 0.3 and whole(*loud, 2) > 0.3
+    # by its best stretch it fits either
+    assert per_stretch(*quiet, 2) < 0.15 and per_stretch(*loud, 2) < 0.15
+    # and the pure clips keep their place: calm still prefers quiet, wild loud
+    assert per_stretch(*quiet, 0) < per_stretch(*quiet, 1)
+    assert per_stretch(*loud, 1) < per_stretch(*loud, 0)
+
+
+def test_a_slot_longer_than_the_good_stretch_is_matched_on_the_run_it_must_fill():
+    from muvid.footage.music_cut import liveliness_profile
+
+    per_stretch = _slots_mismatch(lambda s, e: liveliness_profile(s, e, stretch_s=4.0))
+    # a 24 s slot needs six stretches, so only the whole mixed clip (half calm, half
+    # wild) can fill it: the wild half no longer rescues it
+    assert per_stretch(24.0, 48.0, 2) > per_stretch(24.0, 28.0, 2) + 0.2
+
+
+def test_a_profile_pool_cuts_end_to_end_and_reports_affect():
+    from muvid.footage.music_cut import liveliness_profile
+
+    srcs, envelope_of = _affect_pool()
+    matched = _affect_cut(
+        srcs, envelope_of, affect_of=lambda s, e: liveliness_profile(s, e, stretch_s=4.0)
+    )
+    assert matched.report["affect"] is True
+    # flat clips have a flat profile: the same placement as the whole-clip default
+    assert _fit_share(matched) > 0.8

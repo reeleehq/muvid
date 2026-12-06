@@ -38,6 +38,7 @@ envelopes, salient boxes) come in through keyword seams with working defaults.
 from __future__ import annotations
 
 import math
+import os
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Optional, Sequence
 
@@ -675,6 +676,65 @@ def liveliness(src: FreeSource, env: "Optional[Envelope]") -> Optional[float]:
     return float(np.mean(np.nan_to_num(env.activity, nan=0.0)))
 
 
+#: The length of one stretch of a clip's affect profile (muvid#262), seconds: long enough
+#: that a stretch's mean is a feel and not a flicker, short enough that a calm minute and
+#: a wild minute are different stretches.
+PROFILE_STRETCH_S = float(os.environ.get("MUVID_AFFECT_STRETCH_S", "4.0"))
+
+
+@dataclass(frozen=True)
+class AffectProfile:
+    """A video's affect per stretch of its OWN time (muvid#262): ``values[k]`` is the raw
+    affect (same scale as :func:`liveliness`) over ``[k * stretch_s, (k + 1) * stretch_s)``.
+
+    An ``affect_of`` may return one instead of a number: the planner then scores a slot by
+    the clip's best-matching run of stretches rather than by the whole-clip mean, so a clip
+    that is calm for a minute and wild for the next is eligible for both kinds of section.
+    """
+
+    values: tuple[float, ...]
+    stretch_s: float
+
+    @property
+    def mean(self) -> float:
+        return float(np.mean(self.values)) if self.values else float("nan")
+
+
+def liveliness_profile(
+    src: FreeSource,
+    env: "Optional[Envelope]",
+    *,
+    stretch_s: float = PROFILE_STRETCH_S,
+) -> "Optional[AffectProfile]":
+    """:func:`liveliness` per stretch: an ``affect_of`` for ``fill_spans(affect_of=...)``
+    that lets a mixed clip match both quiet and loud slots. ``None`` for a still or a clip
+    with no envelope; a trailing stretch under half a stretch is folded into the last.
+
+    >>> import numpy as np
+    >>> env = Envelope(hop_s=1.0, activity=np.r_[np.zeros(4), np.ones(4)], hits=np.zeros(8))
+    >>> liveliness_profile(None, env, stretch_s=4.0).values
+    (0.0, 1.0)
+    """
+    if env is None or env.activity.size == 0:
+        return None
+    activity = np.nan_to_num(env.activity, nan=0.0)
+    per = max(1, int(round(stretch_s / env.hop_s)))
+    n = max(1, int(round(len(activity) / per)))  # a short tail joins the last stretch
+    cuts = [k * per for k in range(n)] + [len(activity)]
+    return AffectProfile(
+        values=tuple(float(np.mean(activity[a:b])) for a, b in zip(cuts, cuts[1:])),
+        stretch_s=float(stretch_s),
+    )
+
+
+def _best_stretch_mismatch(values, stretch_s: float, loud: float, length_s: float) -> float:
+    """``min`` over runs of stretches as long as the slot of ``|run mean - loud|``."""
+    arr = np.asarray(values, dtype=float)
+    run = int(min(len(arr), max(1, round(length_s / stretch_s))))
+    sums = np.convolve(arr, np.ones(run), mode="valid") / run
+    return float(np.min(np.abs(sums - loud)))
+
+
 #: How far apart (relative to the larger) the pool's affects must be to tell pictures
 #: apart (muvid#134): below it, two clips differ by noise — compression, low light —
 #: and splitting the pool on that would only add repeats.
@@ -693,15 +753,34 @@ def _affect_mismatch(sources, analysis, energy_at, *, affect_of, envelope):
     if affect_of is None or len(measured) < 2:
         return None
     raw = {i: affect_of(s, envelope(s)) for i, s in enumerate(sources)}
-    known = {i: float(v) for i, v in raw.items() if v is not None and math.isfinite(v)}
+    # a profile is scaled by its clip's MEAN, the number the pool's band is made of, so
+    # the scale does not move when a pool holds profiles (muvid#262); the stretches are
+    # then scaled on it
+    profiles = {i: v for i, v in raw.items() if isinstance(v, AffectProfile)}
+    known = {
+        i: float(v.mean if isinstance(v, AffectProfile) else v)
+        for i, v in raw.items()
+        if v is not None and math.isfinite(v.mean if isinstance(v, AffectProfile) else v)
+    }
     band = _affect_band(list(known.values()))
     if band is None:
         return None
     lo, hi = band
-    arousal = {i: min(1.0, max(0.0, (v - lo) / (hi - lo))) for i, v in known.items()}
+
+    def scale(v: float) -> float:
+        return min(1.0, max(0.0, (v - lo) / (hi - lo)))
+
+    arousal = {i: scale(v) for i, v in known.items()}
+    stretches = {
+        i: [scale(v) for v in p.values] for i, p in profiles.items() if i in known
+    }
 
     def mismatch(start: float, end: float, index: int) -> float:
         loud = (energy_at((start + end) / 2.0) + 1.0) / 2.0
+        if index in stretches:
+            return _best_stretch_mismatch(
+                stretches[index], profiles[index].stretch_s, loud, end - start
+            )
         return abs(arousal.get(index, 0.5) - loud)
 
     return mismatch
@@ -888,7 +967,7 @@ def fill_spans(
     size_of: Callable[[str], Optional[tuple[int, int]]] = display_size,
     order: str = DEFAULT_ORDER,
     affect_of: Optional[
-        Callable[[FreeSource, "Optional[Envelope]"], Optional[float]]
+        Callable[[FreeSource, "Optional[Envelope]"], "Optional[float | AffectProfile]"]
     ] = liveliness,
     max_cuts: Optional[int] = None,
 ) -> MusicCut:
@@ -909,7 +988,9 @@ def fill_spans(
     ``affect_of`` (muvid#134) gives each picture's feel — ``(source, envelope) ->`` a
     number, higher livelier, or ``None`` — and the planner then puts lively pictures in
     the loud sections and calm ones in the quiet sections (default :func:`liveliness`;
-    ``None`` turns it off). It reorders pictures, so it acts in the ``planner`` order
+    ``None`` turns it off). It may return an :class:`AffectProfile` (:func:`liveliness_profile`)
+    instead of a number: a slot is then matched against the clip's best-fitting stretch,
+    and the whole-clip mean (the number) is the fallback (muvid#262). It reorders pictures, so it acts in the ``planner`` order
     only; ``taken`` keeps the order they were taken in. The report's ``affect`` says
     whether it applied. ``max_cuts`` (default :data:`~muvid.footage.edl.MAX_EDL_ENTRIES`)
     is the most cuts the plan may make: past it, consecutive slots of a section are held
