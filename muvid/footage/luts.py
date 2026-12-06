@@ -142,9 +142,9 @@ def _checked(name: str) -> "tuple[Path, int]":
 def _lut3d_links(look: str):
     """``(link text, head, options)`` for each link of ``look``: ``head`` is the text up
     to and including the link's ``=`` (name and ``@label``) and ``options`` what ffmpeg
-    reads (:func:`muvid.footage.fflex.options`, both escape levels resolved) — for
+    reads (:func:`looks.fflex.options`, both escape levels resolved) — for
     ``lut3d`` links only; ``(link, None, None)`` for every other link."""
-    from muvid.footage import fflex
+    from looks import fflex
 
     for link, (name, args) in zip(
         fflex.split_significant(look, ","), fflex.links(look)
@@ -160,7 +160,7 @@ def _lut3d_links(look: str):
 
 def _value(text: str) -> str:
     """An option-level value as ffmpeg finally reads it (the second escape level)."""
-    from muvid.footage import fflex
+    from looks import fflex
 
     return fflex.unquote(fflex.strip_unescaped(text))
 

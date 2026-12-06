@@ -37,7 +37,7 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, NamedTuple, Sequence
 
-from muvid.footage import fflex
+from looks import fflex
 
 if TYPE_CHECKING:  # pragma: no cover
     from muvid.footage.colour import ToneMap
@@ -3000,7 +3000,7 @@ def _validate_look_links(i, look: str, canvas) -> None:
     graph; the cost (:func:`_look_cost`, :data:`MAX_LOOK_COST`) bounds the memory — one
     budget where three counts each answered one version of the question (muvid#229).
 
-    Counted through :func:`~muvid.footage.fflex.filter_names`, so the count is the one ffmpeg will
+    Counted through :func:`~looks.fflex.filter_names`, so the count is the one ffmpeg will
     make — escaped commas inside an expression are not separators.
     """
     names = fflex.filter_names(look)

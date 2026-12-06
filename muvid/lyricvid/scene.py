@@ -707,7 +707,9 @@ def _gloss_lookup(params: Mapping[str, Any]) -> Callable[[Any], list[str]]:
     >>> look(L())
     ['faire du sport']
     """
-    table = {"".join(str(k).split()): v for k, v in (params.get("glosses") or {}).items()}
+    table = {
+        "".join(str(k).split()): v for k, v in (params.get("glosses") or {}).items()
+    }
     order = params.get("gloss_rows")
 
     def rows(line) -> list[str]:
