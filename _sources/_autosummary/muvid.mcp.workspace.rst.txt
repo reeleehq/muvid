@@ -25,6 +25,7 @@ muvid.mcp.workspace
 
    .. autosummary::
    
+      LyricVideoBucket
       SubgenreWorkspace
       VisualizerProject
       VisualizerWorkspace

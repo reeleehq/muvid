@@ -76,6 +76,6 @@ One caller’s host-placed projects of one genre (see the module docstring).
 
 The caller’s production in the host-placed project `project_id`.
 
-### muvid.mcp.host_workspace.PRODUCTIONS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)]* *= {'music_video': <function \_footage_of>, 'music_visualizer': <function \_visualizer_of>}*
+### muvid.mcp.host_workspace.PRODUCTIONS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)]* *= {'lyric-video': <function \_lyric_of>, 'music_video': <function \_footage_of>, 'music_visualizer': <function \_visualizer_of>}*
 
 How each genre’s production is taken from a host-placed `muvid.Project`.

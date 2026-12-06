@@ -47,16 +47,35 @@ app/deploy tree (a deploy’s `rsync --delete` would erase it).
 
 ### Classes
 
-| [`SubgenreWorkspace`](#muvid.mcp.workspace.SubgenreWorkspace)(email, root, slug)              | A single caller's area for ONE subgenre: the visualizer's bucket, in its own directory.   |
-|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
-| [`VisualizerProject`](#muvid.mcp.workspace.VisualizerProject)(email, project_id, root[, ...]) | One caller's visualizer bucket — a folder its renders land in.                            |
-| [`VisualizerWorkspace`](#muvid.mcp.workspace.VisualizerWorkspace)(email, root)                  | A single caller's private visualizer area, addressed by `email`.                          |
+| [`LyricVideoBucket`](#muvid.mcp.workspace.LyricVideoBucket)(email, project_id, root[, ...])   | The lyric tools' bucket shape over a host-placed `LyricVideoProduction` (muvid#310).    |
+|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`SubgenreWorkspace`](#muvid.mcp.workspace.SubgenreWorkspace)(email, root, slug)               | A single caller's area for ONE subgenre: the visualizer's bucket, in its own directory. |
+| [`VisualizerProject`](#muvid.mcp.workspace.VisualizerProject)(email, project_id, root[, ...])  | One caller's visualizer bucket — a folder its renders land in.                          |
+| [`VisualizerWorkspace`](#muvid.mcp.workspace.VisualizerWorkspace)(email, root)                   | A single caller's private visualizer area, addressed by `email`.                        |
 
 ### muvid.mcp.workspace.DATA_HOME_ENV_VAR *= 'MUVID_DATA_HOME'*
 
 Env var overriding the muvid data root (where per-user visualizer buckets live).
 Re-exported from [`muvid.paths`](muvid.paths.html.md#module-muvid.paths), the SSOT — this module used to carry its own
 verbatim copy of both, beside a second copy in `muvid/footage/workspace.py`.
+
+### *class* muvid.mcp.workspace.LyricVideoBucket(email, project_id, root, media_catalog=None, defaults=dict(), production=None)
+
+Bases: [`VisualizerProject`](#muvid.mcp.workspace.VisualizerProject)
+
+The lyric tools’ bucket shape over a host-placed
+`LyricVideoProduction` (muvid#310).
+
+Renders already live where the production keeps them (`renders/<id>/final.mp4`),
+and its `manifest.json` and cover are the ones [`VisualizerProject`](#muvid.mcp.workspace.VisualizerProject) reads,
+so the bucket IS the production’s directory. What it adds is the `final` stem and
+the manifest record of each finished render, which the tools never write themselves.
+
+#### render_stem *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]* *= 'final'*
+
+The stem of a render’s video file (`renders/<id>/<stem>.mp4`); the tools write
+and the downloads read it through the project, so a layout that names it
+differently (a host-placed lyric video’s `final`, muvid#310) says so here.
 
 ### muvid.mcp.workspace.SUBGENRES_SEGMENT *= 'subgenres'*
 
@@ -141,6 +160,12 @@ deleted keeps its id valid: catalog blobs are hardlinks.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### render_stem *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]* *= 'video'*
+
+The stem of a render’s video file (`renders/<id>/<stem>.mp4`); the tools write
+and the downloads read it through the project, so a layout that names it
+differently (a host-placed lyric video’s `final`, muvid#310) says so here.
 
 #### set_cover(image, , taken_from)
 

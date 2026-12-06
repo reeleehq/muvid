@@ -1,4 +1,4 @@
-> built 2026-12-06 16:33 UTC from 442de88 (main) · muvid 0.0.216. Details: build_info.json
+> built 2026-12-06 16:47 UTC from 6c101c7 (main) · muvid 0.0.217. Details: build_info.json
 
 # index.html.md
 
@@ -16332,7 +16332,7 @@ One caller’s host-placed projects of one genre (see the module docstring).
 
 The caller’s production in the host-placed project `project_id`.
 
-### muvid.mcp.host_workspace.PRODUCTIONS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)]* *= {'music_video': <function \_footage_of>, 'music_visualizer': <function \_visualizer_of>}*
+### muvid.mcp.host_workspace.PRODUCTIONS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)]* *= {'lyric-video': <function \_lyric_of>, 'music_video': <function \_footage_of>, 'music_visualizer': <function \_visualizer_of>}*
 
 How each genre’s production is taken from a host-placed `muvid.Project`.
 
@@ -16661,16 +16661,35 @@ app/deploy tree (a deploy’s `rsync --delete` would erase it).
 
 ### Classes
 
-| [`SubgenreWorkspace`](_autosummary/muvid.mcp.workspace.html.md#muvid.mcp.workspace.SubgenreWorkspace)(email, root, slug)              | A single caller's area for ONE subgenre: the visualizer's bucket, in its own directory.   |
-|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
-| [`VisualizerProject`](_autosummary/muvid.mcp.workspace.html.md#muvid.mcp.workspace.VisualizerProject)(email, project_id, root[, ...]) | One caller's visualizer bucket — a folder its renders land in.                            |
-| [`VisualizerWorkspace`](_autosummary/muvid.mcp.workspace.html.md#muvid.mcp.workspace.VisualizerWorkspace)(email, root)                  | A single caller's private visualizer area, addressed by `email`.                          |
+| [`LyricVideoBucket`](_autosummary/muvid.mcp.workspace.html.md#muvid.mcp.workspace.LyricVideoBucket)(email, project_id, root[, ...])   | The lyric tools' bucket shape over a host-placed `LyricVideoProduction` (muvid#310).    |
+|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`SubgenreWorkspace`](_autosummary/muvid.mcp.workspace.html.md#muvid.mcp.workspace.SubgenreWorkspace)(email, root, slug)               | A single caller's area for ONE subgenre: the visualizer's bucket, in its own directory. |
+| [`VisualizerProject`](_autosummary/muvid.mcp.workspace.html.md#muvid.mcp.workspace.VisualizerProject)(email, project_id, root[, ...])  | One caller's visualizer bucket — a folder its renders land in.                          |
+| [`VisualizerWorkspace`](_autosummary/muvid.mcp.workspace.html.md#muvid.mcp.workspace.VisualizerWorkspace)(email, root)                   | A single caller's private visualizer area, addressed by `email`.                        |
 
 ### muvid.mcp.workspace.DATA_HOME_ENV_VAR *= 'MUVID_DATA_HOME'*
 
 Env var overriding the muvid data root (where per-user visualizer buckets live).
 Re-exported from [`muvid.paths`](_autosummary/muvid.paths.html.md#module-muvid.paths), the SSOT — this module used to carry its own
 verbatim copy of both, beside a second copy in `muvid/footage/workspace.py`.
+
+### *class* muvid.mcp.workspace.LyricVideoBucket(email, project_id, root, media_catalog=None, defaults=dict(), production=None)
+
+Bases: [`VisualizerProject`](_autosummary/muvid.mcp.workspace.html.md#muvid.mcp.workspace.VisualizerProject)
+
+The lyric tools’ bucket shape over a host-placed
+`LyricVideoProduction` (muvid#310).
+
+Renders already live where the production keeps them (`renders/<id>/final.mp4`),
+and its `manifest.json` and cover are the ones [`VisualizerProject`](_autosummary/muvid.mcp.workspace.html.md#muvid.mcp.workspace.VisualizerProject) reads,
+so the bucket IS the production’s directory. What it adds is the `final` stem and
+the manifest record of each finished render, which the tools never write themselves.
+
+#### render_stem *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]* *= 'final'*
+
+The stem of a render’s video file (`renders/<id>/<stem>.mp4`); the tools write
+and the downloads read it through the project, so a layout that names it
+differently (a host-placed lyric video’s `final`, muvid#310) says so here.
 
 ### muvid.mcp.workspace.SUBGENRES_SEGMENT *= 'subgenres'*
 
@@ -16755,6 +16774,12 @@ deleted keeps its id valid: catalog blobs are hardlinks.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### render_stem *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]* *= 'video'*
+
+The stem of a render’s video file (`renders/<id>/<stem>.mp4`); the tools write
+and the downloads read it through the project, so a layout that names it
+differently (a host-placed lyric video’s `final`, muvid#310) says so here.
 
 #### set_cover(image, , taken_from)
 
@@ -21666,18 +21691,20 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-06 16:33 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/442de88c7ccb664a574a2dc4178d4b51a575e456"><code>442de88</code></a> on branch <code>main</code>, for **muvid 0.0.216** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 16:47 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/6c101c7647cf7d30e8322596c16f1dd6c1231068"><code>6c101c7</code></a> on branch <code>main</code>, for **muvid 0.0.217** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.217) is ahead of the latest release on PyPI (0.0.216): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/442de88c7ccb664a574a2dc4178d4b51a575e456"><code>442de88c7ccb664a574a2dc4178d4b51a575e456</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/6c101c7647cf7d30e8322596c16f1dd6c1231068"><code>6c101c7647cf7d30e8322596c16f1dd6c1231068</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.216</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.217</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -21686,9 +21713,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47672797937">47672797937</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47673985823">47673985823</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>3ce068097e6a54d05b296a2304dddb7a09c2cd4c</code> (in the history of the built commit) |
+| Event commit | <code>b153d6765ab560a52bcfc969dcfa5e3b85422cc1</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -21713,13 +21740,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.216/">0.0.216</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.216/">0.0.216</a>, older than the documented version (0.0.217).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 442de88c7ccb664a574a2dc4178d4b51a575e456
+git checkout 6c101c7647cf7d30e8322596c16f1dd6c1231068
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

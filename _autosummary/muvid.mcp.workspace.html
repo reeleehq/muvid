@@ -201,13 +201,16 @@ app/deploy tree (a deploy’s <code class="docutils literal notranslate"><span c
 <p class="rubric">Classes</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.mcp.workspace.SubgenreWorkspace" title="muvid.mcp.workspace.SubgenreWorkspace"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SubgenreWorkspace</span></code></a>(email, root, slug)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.mcp.workspace.LyricVideoBucket" title="muvid.mcp.workspace.LyricVideoBucket"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LyricVideoBucket</span></code></a>(email, project_id, root[, ...])</p></td>
+<td><p>The lyric tools' bucket shape over a host-placed <code class="xref py py-class docutils literal notranslate"><span class="pre">LyricVideoProduction</span></code> (muvid#310).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.mcp.workspace.SubgenreWorkspace" title="muvid.mcp.workspace.SubgenreWorkspace"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SubgenreWorkspace</span></code></a>(email, root, slug)</p></td>
 <td><p>A single caller's area for ONE subgenre: the visualizer's bucket, in its own directory.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.mcp.workspace.VisualizerProject" title="muvid.mcp.workspace.VisualizerProject"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VisualizerProject</span></code></a>(email, project_id, root[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.mcp.workspace.VisualizerProject" title="muvid.mcp.workspace.VisualizerProject"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VisualizerProject</span></code></a>(email, project_id, root[, ...])</p></td>
 <td><p>One caller's visualizer bucket — a folder its renders land in.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.mcp.workspace.VisualizerWorkspace" title="muvid.mcp.workspace.VisualizerWorkspace"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VisualizerWorkspace</span></code></a>(email, root)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.mcp.workspace.VisualizerWorkspace" title="muvid.mcp.workspace.VisualizerWorkspace"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VisualizerWorkspace</span></code></a>(email, root)</p></td>
 <td><p>A single caller's private visualizer area, addressed by <code class="docutils literal notranslate"><span class="pre">email</span></code>.</p></td>
 </tr>
 </tbody>
@@ -218,6 +221,26 @@ app/deploy tree (a deploy’s <code class="docutils literal notranslate"><span c
 <dd><p>Env var overriding the muvid data root (where per-user visualizer buckets live).
 Re-exported from <a class="reference internal" href="muvid.paths.html#module-muvid.paths" title="muvid.paths"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.paths</span></code></a>, the SSOT — this module used to carry its own
 verbatim copy of both, beside a second copy in <code class="docutils literal notranslate"><span class="pre">muvid/footage/workspace.py</span></code>.</p>
+</dd></dl>
+<dl class="py class">
+<dt class="sig sig-object py" id="muvid.mcp.workspace.LyricVideoBucket">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">muvid.mcp.workspace.</span></span><span class="sig-name descname"><span class="pre">LyricVideoBucket</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">email</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">project_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">media_catalog</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defaults</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">production</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/mcp/workspace.html#LyricVideoBucket"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.mcp.workspace.LyricVideoBucket" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.mcp.workspace.LyricVideoBucket'">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#muvid.mcp.workspace.VisualizerProject" title="muvid.mcp.workspace.VisualizerProject"><code class="xref py py-class docutils literal notranslate"><span class="pre">VisualizerProject</span></code></a></p>
+<p>The lyric tools’ bucket shape over a host-placed
+<code class="xref py py-class docutils literal notranslate"><span class="pre">LyricVideoProduction</span></code> (muvid#310).</p>
+<p>Renders already live where the production keeps them (<code class="docutils literal notranslate"><span class="pre">renders/&lt;id&gt;/final.mp4</span></code>),
+and its <code class="docutils literal notranslate"><span class="pre">manifest.json</span></code> and cover are the ones <a class="reference internal" href="#muvid.mcp.workspace.VisualizerProject" title="muvid.mcp.workspace.VisualizerProject"><code class="xref py py-class docutils literal notranslate"><span class="pre">VisualizerProject</span></code></a> reads,
+so the bucket IS the production’s directory. What it adds is the <code class="docutils literal notranslate"><span class="pre">final</span></code> stem and
+the manifest record of each finished render, which the tools never write themselves.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="muvid.mcp.workspace.LyricVideoBucket.render_stem">
+<span class="sig-name descname"><span class="pre">render_stem</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.ClassVar" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">ClassVar</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">str</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'final'</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.mcp.workspace.LyricVideoBucket.render_stem" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.mcp.workspace.LyricVideoBucket.render_stem'">¶</a></dt>
+<dd><p>The stem of a render’s video file (<code class="docutils literal notranslate"><span class="pre">renders/&lt;id&gt;/&lt;stem&gt;.mp4</span></code>); the tools write
+and the downloads read it through the project, so a layout that names it
+differently (a host-placed lyric video’s <code class="docutils literal notranslate"><span class="pre">final</span></code>, muvid#310) says so here.</p>
+</dd></dl>
 </dd></dl>
 <dl class="py data">
 <dt class="sig sig-object py" id="muvid.mcp.workspace.SUBGENRES_SEGMENT">
@@ -319,6 +342,13 @@ deleted keeps its id valid: catalog blobs are hardlinks.</p>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
 </dd>
 </dl>
+</dd></dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="muvid.mcp.workspace.VisualizerProject.render_stem">
+<span class="sig-name descname"><span class="pre">render_stem</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.ClassVar" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">ClassVar</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">str</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'video'</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.mcp.workspace.VisualizerProject.render_stem" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.mcp.workspace.VisualizerProject.render_stem'">¶</a></dt>
+<dd><p>The stem of a render’s video file (<code class="docutils literal notranslate"><span class="pre">renders/&lt;id&gt;/&lt;stem&gt;.mp4</span></code>); the tools write
+and the downloads read it through the project, so a layout that names it
+differently (a host-placed lyric video’s <code class="docutils literal notranslate"><span class="pre">final</span></code>, muvid#310) says so here.</p>
 </dd></dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="muvid.mcp.workspace.VisualizerProject.set_cover">
@@ -459,6 +489,10 @@ subgenre that has since been uninstalled is still listed and downloadable.</p>
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
 <li><a :data-current="activeSection === '#muvid.mcp.workspace.DATA_HOME_ENV_VAR'" class="reference internal" href="#muvid.mcp.workspace.DATA_HOME_ENV_VAR"><code class="docutils literal notranslate"><span class="pre">DATA_HOME_ENV_VAR</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.mcp.workspace.LyricVideoBucket'" class="reference internal" href="#muvid.mcp.workspace.LyricVideoBucket"><code class="docutils literal notranslate"><span class="pre">LyricVideoBucket</span></code></a><ul>
+<li><a :data-current="activeSection === '#muvid.mcp.workspace.LyricVideoBucket.render_stem'" class="reference internal" href="#muvid.mcp.workspace.LyricVideoBucket.render_stem"><code class="docutils literal notranslate"><span class="pre">LyricVideoBucket.render_stem</span></code></a></li>
+</ul>
+</li>
 <li><a :data-current="activeSection === '#muvid.mcp.workspace.SUBGENRES_SEGMENT'" class="reference internal" href="#muvid.mcp.workspace.SUBGENRES_SEGMENT"><code class="docutils literal notranslate"><span class="pre">SUBGENRES_SEGMENT</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.mcp.workspace.SubgenreWorkspace'" class="reference internal" href="#muvid.mcp.workspace.SubgenreWorkspace"><code class="docutils literal notranslate"><span class="pre">SubgenreWorkspace</span></code></a><ul>
 <li><a :data-current="activeSection === '#muvid.mcp.workspace.SubgenreWorkspace.create_project'" class="reference internal" href="#muvid.mcp.workspace.SubgenreWorkspace.create_project"><code class="docutils literal notranslate"><span class="pre">SubgenreWorkspace.create_project()</span></code></a></li>
@@ -471,6 +505,7 @@ subgenre that has since been uninstalled is still listed and downloadable.</p>
 <li><a :data-current="activeSection === '#muvid.mcp.workspace.VisualizerProject.media_catalog'" class="reference internal" href="#muvid.mcp.workspace.VisualizerProject.media_catalog"><code class="docutils literal notranslate"><span class="pre">VisualizerProject.media_catalog</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.mcp.workspace.VisualizerProject.new_render_dir'" class="reference internal" href="#muvid.mcp.workspace.VisualizerProject.new_render_dir"><code class="docutils literal notranslate"><span class="pre">VisualizerProject.new_render_dir()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.mcp.workspace.VisualizerProject.register_render'" class="reference internal" href="#muvid.mcp.workspace.VisualizerProject.register_render"><code class="docutils literal notranslate"><span class="pre">VisualizerProject.register_render()</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.mcp.workspace.VisualizerProject.render_stem'" class="reference internal" href="#muvid.mcp.workspace.VisualizerProject.render_stem"><code class="docutils literal notranslate"><span class="pre">VisualizerProject.render_stem</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.mcp.workspace.VisualizerProject.set_cover'" class="reference internal" href="#muvid.mcp.workspace.VisualizerProject.set_cover"><code class="docutils literal notranslate"><span class="pre">VisualizerProject.set_cover()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.mcp.workspace.VisualizerProject.update_render_meta'" class="reference internal" href="#muvid.mcp.workspace.VisualizerProject.update_render_meta"><code class="docutils literal notranslate"><span class="pre">VisualizerProject.update_render_meta()</span></code></a></li>
 </ul>
@@ -499,7 +534,7 @@ subgenre that has since been uninstalled is still listed and downloadable.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=396ca712"></script>
+<script src="../_static/documentation_options.js?v=9d14230b"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
