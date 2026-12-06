@@ -460,6 +460,13 @@ def _glyph_pages(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
     shown for the page's whole life at ``params.gloss_size`` (0.3) of the glyph
     size, shrunk to fit the width, in ``params.gloss_colours`` (the first is
     near the foreground, later ones dimmer). A line with no gloss gets none.
+
+    With ``params.gloss_sync`` the rows are lit with the glyphs they translate: a row is
+    either a string (lit whole with the line's first glyph) or a list of segments
+    ``[text, n]``, each covering the next ``n`` non-space glyph characters of the line and
+    lit with the first of them, in ``params.gloss_lit_colour`` (the palette's accent); an
+    unlit segment is its row colour mixed ``params.gloss_unlit_mix`` (0.4) toward the
+    background. Segments whose counts do not add up to the line's glyphs light whole.
     """
     p = sc.params
     pal = direction.palette
@@ -481,6 +488,9 @@ def _glyph_pages(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
     gloss_of = _gloss_lookup(p)
     gloss_size = float(p.get("gloss_size", 0.3))
     gloss_colours = list(p.get("gloss_colours") or [_mix(pal.fg, pal.bg, 0.2), _mix(pal.fg, pal.bg, 0.45)])
+    gloss_sync = bool(p.get("gloss_sync", False))
+    gloss_lit = str(p.get("gloss_lit_colour") or pal.accent)
+    gloss_unlit_mix = float(p.get("gloss_unlit_mix", 0.4))
 
     min_lit = float(p.get("min_lit_s", 0.25))
     min_preview = float(p.get("min_preview_s", 0.25))
@@ -540,7 +550,7 @@ def _glyph_pages(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
         # each line is a block: its glyph row, then its gloss rows; blocks are
         # stacked and the stack centred (with no glosses: the old 1.7-size pitch)
         gl_sizes = [
-            [_fit_size(t, max_frac=0.92, canvas=canvas, base=gloss_size * size) for t in gs]
+            [_fit_size(_row_text(t), max_frac=0.92, canvas=canvas, base=gloss_size * size) for t in gs]
             for gs in glosses
         ]
         heights = [size * 1.7 + sum(g * 1.45 for g in gz) for gz in gl_sizes]
@@ -552,21 +562,30 @@ def _glyph_pages(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
         for r, (items, width) in enumerate(rows):
             y = ys[r]
             gy = y + size * 0.62
-            for k, (text, gsz) in enumerate(zip(glosses[r], gl_sizes[r])):
+            # when each glyph of this line lights, in reading order (segments of a gloss row
+            # light with the first glyph they cover)
+            glyph_lit = [
+                min(max(shown, lit_at - lead), turn)
+                for g, lit_at, _, _ in items
+                for c in g.text
+                if not c.isspace()
+            ]
+            for k, (row, gsz) in enumerate(zip(glosses[r], gl_sizes[r])):
                 gy += gsz * 0.72
-                cues.append(
-                    Cue(
-                        text=text,
+                colour = gloss_colours[min(k, len(gloss_colours) - 1)]
+                cues.extend(
+                    _gloss_row_cues(
+                        row,
                         x=0.5,
                         y=gy,
                         size=gsz,
-                        t_in=shown,
-                        t_full=shown + _PAGE_FADE_S,
-                        t_out=turn,
-                        t_gone=turn + _PAGE_FADE_S,
-                        colour=gloss_colours[min(k, len(gloss_colours) - 1)],
-                        motion="fade",
-                        layer=0,
+                        shown=shown,
+                        turn=turn,
+                        colour=colour,
+                        sync=gloss_sync,
+                        lit_colour=gloss_lit,
+                        unlit_colour=_mix(colour, pal.bg, gloss_unlit_mix),
+                        glyph_lit=glyph_lit,
                         extra={"page": n, "gloss": k},
                     )
                 )
@@ -615,6 +634,70 @@ def _glyph_pages(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
     return cues
 
 
+def _row_text(row: Any) -> str:
+    """A gloss row's text: the string, or its segments' texts joined.
+
+    >>> _row_text("zuò"), _row_text([["Nǐ ", 1], ["hǎo", 1]])
+    ('zuò', 'Nǐ hǎo')
+    """
+    return row if isinstance(row, str) else "".join(str(t) for t, _ in row)
+
+
+def _segment_times(row: Any, glyph_lit: list[float]) -> list[tuple[str, float]]:
+    """``[(segment text, when it lights)]`` for one gloss row (see :func:`_glyph_pages`).
+
+    >>> _segment_times([["Nǐ ", 1], ["hǎo", 1]], [1.0, 2.0])
+    [('Nǐ ', 1.0), ('hǎo', 2.0)]
+    >>> _segment_times("bonjour", [1.0, 2.0])
+    [('bonjour', 1.0)]
+    >>> _segment_times([["a", 1], ["b", 5]], [1.0, 2.0])  # counts do not add up: whole
+    [('ab', 1.0)]
+    """
+    if not glyph_lit:
+        return [(_row_text(row), 0.0)]
+    if isinstance(row, str) or sum(int(n) for _, n in row) != len(glyph_lit) or any(int(n) < 0 for _, n in row):
+        return [(_row_text(row), glyph_lit[0])]
+    out, i = [], 0
+    for text, n in row:
+        at = glyph_lit[min(i, len(glyph_lit) - 1)]
+        if out and (int(n) == 0 or at <= out[-1][1]):  # covers no glyph, or lights together
+            out[-1] = (out[-1][0] + str(text), out[-1][1])
+        else:
+            out.append((str(text), at))
+        i += int(n)
+    return out
+
+
+def _gloss_row_cues(row, *, x, y, size, shown, turn, colour, sync, lit_colour, unlit_colour, glyph_lit, extra) -> list[Cue]:
+    """One gloss row's cues: one static cue, or (``sync``) one cue per lit state, each the
+    whole row in coloured runs, so the layout never moves while the segments light."""
+    text = _row_text(row)
+    common = dict(x=x, y=y, size=size, motion="fade", layer=0)
+    if not sync:
+        return [Cue(text=text, t_in=shown, t_full=shown + _PAGE_FADE_S, t_out=turn, t_gone=turn + _PAGE_FADE_S,
+                    colour=colour, extra=dict(extra), **common)]
+    segs = _segment_times(row, glyph_lit)
+    bounds = [shown] + [min(max(shown, t), turn) for _, t in segs] + [turn]
+    cues = []
+    for state in range(len(segs) + 1):  # state = how many segments are lit
+        a, b = bounds[state], bounds[state + 1]
+        last = state == len(segs)
+        if b <= a and not last:  # lit before it was shown
+            continue
+        first = not cues
+        runs = [(t, lit_colour if i < state else unlit_colour) for i, (t, _) in enumerate(segs)]
+        cues.append(Cue(text=text, t_in=a, t_full=a + _PAGE_FADE_S if first else a,
+                        t_out=b, t_gone=b + _PAGE_FADE_S if last else b,
+                        colour=lit_colour if state == len(segs) else unlit_colour,
+                        extra=dict(extra, runs=runs, lit=state), **common))
+    return cues
+
+
+def _as_row(v: Any) -> Any:
+    """A gloss row as given: a string, or a list of ``[text, n]`` segments."""
+    return [[str(t), int(n)] for t, n in v] if isinstance(v, (list, tuple)) else str(v)
+
+
 def _gloss_lookup(params: Mapping[str, Any]) -> Callable[[Any], list[str]]:
     """``line -> [gloss row, ...]`` from ``params.glosses`` (see :func:`_glyph_pages`).
 
@@ -633,8 +716,8 @@ def _gloss_lookup(params: Mapping[str, Any]) -> Callable[[Any], list[str]]:
             return []
         if isinstance(v, Mapping):
             keys = order or list(v)
-            return [str(v[k]) for k in keys if v.get(k)]
-        return [str(x) for x in v if x]
+            return [_as_row(v[k]) for k in keys if v.get(k)]
+        return [_as_row(x) for x in v if x]
 
     return rows
 
