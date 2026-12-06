@@ -21,12 +21,20 @@ special case (see :mod:`muvid.footage.select_score`).
 Registry idiom mirrors ``mixing.audio.segmentation`` (a ``strategy: str | callable`` param
 + a ``_STRATEGIES`` dict + :func:`resolve_strategy`) — the federation's established shape.
 Register your own with :func:`register_selection_strategy`.
+
+**A key may carry a parameter** (muvid#20): ``"prefer_clip:cam2"`` is the strategy that
+shows clip ``cam2`` wherever it covers, ``"round_robin:3"`` rotates the cameras every 3
+seconds. The registry's exact-match lookup is untouched; a key with a colon whose prefix
+was registered with :func:`register_parameterised_strategy` is built on resolution by the
+prefix's factory (``factory(argument) -> SelectionStrategy``, which raises ``ValueError``
+for an argument it refuses). :func:`list_parameterised_strategies` names the forms on offer.
 """
 
 from __future__ import annotations
 
 import importlib
 import inspect
+import os
 from typing import Callable, Sequence
 
 from muvid.footage.edl import (
@@ -90,6 +98,39 @@ def register_lazy_strategy(
     _set_title(slug, title)
 
 
+#: Parameterised strategies: prefix -> (factory(argument) -> strategy, the form's
+#: placeholder such as ``"<clip_id>"``). See :func:`register_parameterised_strategy`.
+_PARAMETERISED: dict[
+    str, tuple[Callable[[str], SelectionStrategy], str, str | None]
+] = {}
+
+
+def register_parameterised_strategy(
+    prefix: str,
+    factory: Callable[[str], SelectionStrategy],
+    *,
+    parameter: str,
+    title: str | None = None,
+) -> None:
+    """Register ``"<prefix>:<argument>"`` keys: ``factory(argument)`` builds the strategy.
+
+    ``parameter`` is the argument's placeholder in words (``"<clip_id>"``), what
+    :func:`list_parameterised_strategies` shows; ``title`` may use ``{argument}``.
+    """
+    _check_slug(prefix)
+    _check_title(title)
+    if ":" in prefix:
+        raise ValueError(f"a strategy prefix has no colon: {prefix!r}")
+    if not callable(factory):
+        raise TypeError("a strategy factory must be callable")
+    _PARAMETERISED[prefix] = (factory, parameter, title)
+
+
+def list_parameterised_strategies() -> dict[str, str]:
+    """The keys that take a parameter, as ``{prefix: "prefix:<parameter>"}``, sorted."""
+    return {p: f"{p}:{_PARAMETERISED[p][1]}" for p in sorted(_PARAMETERISED)}
+
+
 def _check_title(title: str | None) -> None:
     """Refuse a blank title BEFORE anything is registered, so a refused call changes
     nothing."""
@@ -107,6 +148,14 @@ def _set_title(slug: str, title: str | None) -> None:
 def strategy_title(slug: str) -> str:
     """``slug``'s name in words: its registered ``title``, else the slug made readable
     (``"my_rule"`` -> ``"My rule"``), so every listed strategy has one."""
+    prefix, colon, argument = slug.partition(":")
+    if colon and prefix in _PARAMETERISED:
+        words = _PARAMETERISED[prefix][2] or prefix.replace("_", " ").capitalize()
+        return (
+            words.format(argument=argument)
+            if "{argument}" in words
+            else f"{words} {argument}"
+        )
     return _TITLES.get(slug) or slug.strip("_").replace("_", " ").capitalize() or slug
 
 
@@ -136,7 +185,20 @@ def resolve_strategy(strategy: "str | SelectionStrategy") -> SelectionStrategy:
         fn = getattr(importlib.import_module(module_name), func_name)
         _STRATEGIES[strategy] = fn  # cache the resolved callable
         return fn
-    raise KeyError(f"unknown strategy {strategy!r}; registered: {list_strategies()}")
+    prefix, colon, argument = strategy.partition(":")
+    if colon and prefix in _PARAMETERISED:
+        if not argument.strip():
+            form = list_parameterised_strategies()[prefix]
+            raise ValueError(f"strategy {strategy!r} needs its parameter: {form}")
+        return _PARAMETERISED[prefix][0](argument)  # built per call, never cached
+    raise KeyError(
+        f"unknown strategy {strategy!r}; registered: {list_strategies()}"
+        + (
+            f"; with a parameter: {list(list_parameterised_strategies().values())}"
+            if _PARAMETERISED
+            else ""
+        )
+    )
 
 
 def _call_strategy(fn, alignments, song_duration, context):
@@ -215,31 +277,50 @@ def _coalesce(spans: list[tuple[float, float, str]]) -> list[EdlEntry]:
     return out
 
 
-def _build(alignments, pick) -> list[EdlEntry]:
+def _slices(lo: float, hi: float, step_s: float | None):
+    """``[lo, hi]`` as one span, or as consecutive slices of at most ``step_s`` seconds
+    (the last may be shorter, and never shorter than a millisecond)."""
+    if not step_s:
+        yield lo, hi
+        return
+    start = lo
+    while hi - start > 1e-3:
+        end = min(hi, start + step_s)
+        if hi - end <= 1e-3:
+            end = hi
+        yield start, end
+        start = end
+
+
+def _build(alignments, pick, *, max_span_s: float | None = None) -> list[EdlEntry]:
     """Walk the elementary intervals, ``pick`` a clip for each covered one, coalesce.
 
     ``pick(covering, prev_clip_id) -> clip_id``. Intervals covered by no clip are left
     out — the resulting gap is surfaced by validate_edl with the exact uncovered span.
+    ``max_span_s`` cuts each interval into slices of at most that length first, so a
+    strategy that rotates can rotate inside one long interval.
     """
     if not alignments:
         return []
     bs = _breakpoints(alignments)
     spans: list[tuple[float, float, str]] = []
     prev_clip_id = None
-    for lo, hi in zip(bs, bs[1:]):
-        if hi - lo <= 1e-3:
-            continue
-        covering = _covering(alignments, (lo + hi) / 2)
-        if not covering:
-            prev_clip_id = None  # a gap breaks continuity
-            continue
-        # Trust first, then whatever the strategy optimizes (muvid#88). Here rather than
-        # in each `pick` so every built-in — and `fewest_cuts`, which would otherwise sit
-        # on an unvouched clip precisely because staying is free — carries it identically.
-        covering = prefer_trusted(covering, (lo + hi) / 2)
-        clip_id = pick(covering, prev_clip_id)
-        spans.append((lo, hi, clip_id))
-        prev_clip_id = clip_id
+    for interval_lo, interval_hi in zip(bs, bs[1:]):
+        for lo, hi in _slices(interval_lo, interval_hi, max_span_s):
+            if hi - lo <= 1e-3:
+                continue
+            covering = _covering(alignments, (lo + hi) / 2)
+            if not covering:
+                prev_clip_id = None  # a gap breaks continuity
+                continue
+            # Trust first, then whatever the strategy optimizes (muvid#88). Here rather
+            # than in each `pick` so every built-in — and `fewest_cuts`, which would
+            # otherwise sit on an unvouched clip precisely because staying is free —
+            # carries it identically.
+            covering = prefer_trusted(covering, (lo + hi) / 2)
+            clip_id = pick(covering, prev_clip_id)
+            spans.append((lo, hi, clip_id))
+            prev_clip_id = clip_id
     return _coalesce(spans)
 
 
@@ -276,12 +357,85 @@ def fewest_cuts(alignments, song_duration) -> list[EdlEntry]:
     return _build(alignments, pick)
 
 
+#: How long ``round_robin`` stays on one camera before the next (seconds, env-tunable).
+ROUND_ROBIN_SHOT_S = float(os.environ.get("MUVID_FOOTAGE_ROUND_ROBIN_SHOT_S", "4.0"))
+
+
+def round_robin_strategy(shot_s: float = ROUND_ROBIN_SHOT_S) -> SelectionStrategy:
+    """A strategy that rotates through the clips that cover each moment, ``shot_s``
+    seconds at a time, in clip-id order: the camera after the one just shown, else the
+    first. Deterministic, no scores; trust still ranks first (:func:`_build`)."""
+    if not shot_s > 0:
+        raise ValueError(f"round_robin needs a shot length above zero: {shot_s!r}")
+
+    def round_robin(alignments, song_duration) -> list[EdlEntry]:
+        def pick(covering, prev):
+            ids = sorted(a.clip_id for a in covering)
+            return next((c for c in ids if prev is not None and c > prev), ids[0])
+
+        return _build(alignments, pick, max_span_s=shot_s)
+
+    return round_robin
+
+
+def prefer_clip_strategy(clip_id: str) -> SelectionStrategy:
+    """A strategy that shows ``clip_id`` wherever it covers (trusted, else where no
+    trusted clip does) and the best-aligned clip elsewhere. Raises ``ValueError``, naming
+    the clips there are, when no alignment is ``clip_id``: a typo must not read as
+    "preferred nothing"."""
+
+    def prefer_clip(alignments, song_duration) -> list[EdlEntry]:
+        known = sorted(a.clip_id for a in alignments)
+        if clip_id not in known:
+            raise ValueError(
+                f"prefer_clip: no clip {clip_id!r} to prefer; the clips are {known}"
+            )
+
+        def pick(covering, _prev):
+            for a in covering:
+                if a.clip_id == clip_id:
+                    return clip_id
+            return max(
+                covering, key=lambda a: (a.confidence, a.coverage[1] - a.coverage[0])
+            ).clip_id
+
+        return _build(alignments, pick)
+
+    return prefer_clip
+
+
+def _round_robin_from_key(argument: str) -> SelectionStrategy:
+    try:
+        return round_robin_strategy(float(argument))
+    except ValueError as exc:
+        raise ValueError(
+            f"round_robin:{argument!r} — the parameter is the seconds per shot, "
+            f"for example round_robin:3 ({exc})"
+        ) from exc
+
+
 for _slug, _fn, _title in [
     ("best_confidence", best_confidence, "Best-aligned video at each moment"),
     ("longest_take", longest_take, "Longest takes"),
     ("fewest_cuts", fewest_cuts, "Fewest cuts"),
 ]:
     register_selection_strategy(_slug, _fn, title=_title)
+
+register_selection_strategy(
+    "round_robin", round_robin_strategy(), title="Rotate through the videos"
+)
+register_parameterised_strategy(
+    "round_robin",
+    _round_robin_from_key,
+    parameter="<seconds_per_shot>",
+    title="Rotate through the videos every {argument} s",
+)
+register_parameterised_strategy(
+    "prefer_clip",
+    prefer_clip_strategy,
+    parameter="<clip_id>",
+    title="Prefer {argument}",
+)
 
 # The score-driven beat-snapped semi-Markov Viterbi selector (thorwhalen/muvid#13). Lazy:
 # its module pulls numpy, so it is registered by reference and imported only when resolved —

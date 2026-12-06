@@ -823,3 +823,77 @@ def test_list_clips_surfaces_picture_duration_only_when_recorded(tmp_path):
     ).list_clips()
     assert rows[0]["picture_duration"] == 12.5
     assert "picture_duration" not in rows[1]
+
+
+# -- parameterised strategy keys (muvid#20 item 6) ---------------------------
+
+
+def test_round_robin_rotates_the_covering_clips_every_shot():
+    edl = S.select_edl("round_robin:3", _ALIGNS, 30.0)
+    validate_edl(edl, _ALIGNS, 30.0)
+    ids = [e.clip_id for e in edl]
+    assert ids[0] == "A"  # starts on the first covering clip
+    # a rotation never stays: each shot is another camera than the one before it, and
+    # where A, B and C all cover (12-18) it steps through them one shot at a time
+    assert all(x.clip_id != y.clip_id for x, y in zip(edl, edl[1:]))
+    inside = [e for e in edl if e.song_start >= 12.0 - 1e-6 and e.song_end <= 18.0 + 1e-6]
+    assert [e.clip_id for e in inside] == ["B", "C"] and all(e.song_end - e.song_start <= 3.0 + 1e-6 for e in inside)
+    assert {e.clip_id for e in edl} == {"A", "B", "C"}
+    # the plain key is the same strategy at its default shot length, and is listed
+    assert "round_robin" in S.list_strategies()
+    validate_edl(S.select_edl("round_robin", _ALIGNS, 30.0), _ALIGNS, 30.0)
+
+
+def test_round_robin_is_deterministic_and_keeps_trust_first():
+    assert S.select_edl("round_robin:2", _ALIGNS, 30.0) == S.select_edl("round_robin:2", _ALIGNS, 30.0)
+    unvouched = [
+        FootageAlignment("A", 0.0, 0.9, 30.0, (0.0, 30.0)),
+        FootageAlignment("B", 0.0, 0.9, 30.0, (0.0, 30.0), reliable=False),
+    ]
+    assert {e.clip_id for e in S.select_edl("round_robin:3", unvouched, 30.0)} == {"A"}
+
+
+def test_prefer_clip_shows_the_clip_where_it_covers_and_best_elsewhere():
+    edl = S.select_edl("prefer_clip:B", _ALIGNS, 30.0)
+    validate_edl(edl, _ALIGNS, 30.0)
+    for e in edl:
+        if e.song_start >= 8.0 - 1e-6:  # B covers 8-30
+            assert e.clip_id == "B"
+        else:
+            assert e.clip_id == "A"  # elsewhere: the best-aligned that covers
+
+
+def test_prefer_clip_refuses_an_unknown_clip_naming_the_known_ones():
+    with pytest.raises(ValueError, match=r"no clip 'Z'.*\['A', 'B', 'C'\]"):
+        S.select_edl("prefer_clip:Z", _ALIGNS, 30.0)
+
+
+def test_a_parameterised_key_needs_its_parameter_and_a_good_one():
+    with pytest.raises(ValueError, match=r"prefer_clip:<clip_id>"):
+        S.resolve_strategy("prefer_clip:")
+    with pytest.raises(ValueError, match="seconds per shot"):
+        S.resolve_strategy("round_robin:fast")
+    with pytest.raises(ValueError, match="above zero"):
+        S.resolve_strategy("round_robin:0")
+    with pytest.raises(KeyError, match="prefer_clip:<clip_id>"):  # the error lists the forms
+        S.resolve_strategy("nope:x")
+
+
+def test_parameterised_keys_are_listed_and_titled():
+    from muvid.footage import service
+
+    out = service.strategies()
+    assert out["parameterised"]["prefer_clip"] == "prefer_clip:<clip_id>"
+    assert S.strategy_title("prefer_clip:cam2") == "Prefer cam2"
+    assert S.strategy_title("round_robin:3") == "Rotate through the videos every 3 s"
+    assert S.strategy_title("round_robin") == "Rotate through the videos"
+    assert set(out["titles"]) == set(out["strategies"])  # plain keys only
+
+
+def test_register_parameterised_strategy_is_open_for_a_third_party():
+    S.register_parameterised_strategy(
+        "_only_clip", lambda arg: (lambda aligns, dur: [EdlEntry(0.0, dur, arg)]), parameter="<id>"
+    )
+    assert S.select_edl("_only_clip:A", _ALIGNS, 30.0)[0].clip_id == "A"
+    with pytest.raises(ValueError):
+        S.register_parameterised_strategy("bad:prefix", lambda a: None, parameter="<x>")

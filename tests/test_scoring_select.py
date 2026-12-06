@@ -857,3 +857,118 @@ def test_strategies_have_titles_shared_by_the_registry_and_the_strategies_op():
     finally:
         S._STRATEGIES.pop("my_rule_217", None)
         S._TITLES.pop("my_rule_217", None)
+
+
+# ---------------------------------------------------------------------------
+# muvid#20 item 5: max_consecutive_from_same_clip, cut_on_beat
+# ---------------------------------------------------------------------------
+
+
+def _alternating_fixture(**cfg_kw):
+    """Two clips that cover the whole 12 s song; A is best on [0,4) and [8,12), B on [4,8):
+    the optimum switches twice, so a limit on neighbours of one clip is not the binding one."""
+    from muvid.footage.select_score import SelectionContext, WeightedSelectionConfig
+
+    song, hop = 12.0, 0.1
+    n = int(song / hop) + 1
+    t = np.arange(n) * hop
+    a = np.where((t >= 4) & (t < 8), 0.2, 0.9)
+    b = np.where((t >= 4) & (t < 8), 0.9, 0.2)
+    aligns = [_align("A", 0.0, song, song), _align("B", 0.0, song, song)]
+    tensor = make_tensor(aligns, {"A": a, "B": b}, hop=hop, n=n)
+    cfg = WeightedSelectionConfig(
+        weights={"m": 1.0}, l_min_s=0.5, lambda_switch=0.05, **cfg_kw
+    )
+    ctx = SelectionContext(
+        tensor=tensor, beat_times=list(np.arange(0.5, song, 0.5)), config=cfg
+    )
+    return aligns, song, ctx
+
+
+def test_default_limit_is_one_and_changes_nothing():
+    from muvid.footage.select_score import WeightedSelectionConfig, run_weighted
+
+    assert WeightedSelectionConfig().max_consecutive_from_same_clip == 1
+    assert WeightedSelectionConfig().cut_on_beat is True
+    aligns, song, ctx = _alternating_fixture()
+    edl, _ = run_weighted(aligns, song, ctx)
+    assert [(e.song_start, e.song_end, e.clip_id) for e in edl] == [
+        (0.0, 4.0, "A"), (4.0, 8.0, "B"), (8.0, 12.0, "A"),
+    ]
+
+
+def test_a_limit_above_one_lets_neighbours_stay_on_a_clip_and_does_not_merge_them():
+    """When the score is flat and one clip is best, a switching penalty of 0 plus an
+    l_max overrun penalty can split a long take: with the limit at 2 two neighbours may
+    show clip A, and the entries are not coalesced into one."""
+    from muvid.footage.select_score import SelectionContext, WeightedSelectionConfig, run_weighted
+
+    song, hop = 12.0, 0.1
+    n = int(song / hop) + 1
+    aligns = [_align("A", 0.0, song, song), _align("B", 0.0, song, song)]
+    tensor = make_tensor(aligns, {"A": np.full(n, 0.9), "B": np.full(n, 0.1)}, hop=hop, n=n)
+    beats = list(np.arange(0.5, song, 0.5))
+
+    def solve(k):
+        cfg = WeightedSelectionConfig(
+            weights={"m": 1.0}, l_min_s=0.5, l_max_s=3.0, lambda_switch=0.0,
+            l_max_overrun_penalty=0.5, max_consecutive_from_same_clip=k,
+        )
+        ctx = SelectionContext(tensor=tensor, beat_times=beats, config=cfg)
+        return run_weighted(aligns, song, ctx)[0]
+
+    with_one = solve(1)  # never the same clip twice in a row: A, B, A ... around the overrun
+    assert all(x.clip_id != y.clip_id for x, y in zip(with_one, with_one[1:]))
+    with_none = solve(None)
+    assert {e.clip_id for e in with_none} == {"A"} and len(with_none) > 1  # not merged
+    run = 0
+    longest = 0
+    for x, y in zip(with_two := solve(2), with_two[1:]):
+        run = run + 1 if x.clip_id == y.clip_id else 0
+        longest = max(longest, run + 1)
+    assert longest <= 2  # never three in a row on one clip
+    assert any(x.clip_id == y.clip_id for x, y in zip(with_two, with_two[1:]))
+    # every variant is still a valid, contiguous edit of the whole song
+    for edl in (with_one, with_two, with_none):
+        validate_edl(edl, aligns, song, allow_unreliable=True)
+
+
+@pytest.mark.parametrize("bad", [0, -1, 1.5, True, "2"])
+def test_a_bad_limit_is_refused(bad):
+    from muvid.footage.select_score import WeightedSelectionConfig
+
+    with pytest.raises(ValueError, match="max_consecutive_from_same_clip"):
+        WeightedSelectionConfig(max_consecutive_from_same_clip=bad)
+
+
+def test_the_limit_and_cut_on_beat_come_through_config_and_the_dict():
+    from muvid.footage.select_score import resolve_config
+
+    cfg = resolve_config(config={"max_consecutive_from_same_clip": None, "cut_on_beat": False})
+    assert cfg.max_consecutive_from_same_clip is None and cfg.cut_on_beat is False
+    d = cfg.to_dict()
+    assert d["max_consecutive_from_same_clip"] is None and d["cut_on_beat"] is False
+
+
+def test_cut_on_beat_off_lets_a_cut_land_off_the_beat_grid():
+    from muvid.footage.select_score import SelectionContext, WeightedSelectionConfig, run_weighted
+
+    song, hop = 12.0, 0.1
+    n = int(song / hop) + 1
+    t = np.arange(n) * hop
+    a = np.where(t < 3.3, 0.9, 0.1)  # A is best until 3.3 s, which is not a beat of 0.5 s
+    b = np.where(t < 3.3, 0.1, 0.9)
+    aligns = [_align("A", 0.0, song, song), _align("B", 0.0, song, song)]
+    tensor = make_tensor(aligns, {"A": a, "B": b}, hop=hop, n=n)
+    beats = list(np.arange(0.5, song, 0.5))
+
+    def first_cut(on_beat):
+        cfg = WeightedSelectionConfig(
+            weights={"m": 1.0}, l_min_s=0.5, lambda_switch=0.05,
+            cut_on_beat=on_beat, free_cut_step_s=0.1,
+        )
+        edl, _ = run_weighted(aligns, song, SelectionContext(tensor=tensor, beat_times=beats, config=cfg))
+        return edl[0].song_end
+
+    assert first_cut(True) in (3.0, 3.5)  # snapped to a beat
+    assert abs(first_cut(False) - 3.3) < 0.051  # on the free grid, at the true change
