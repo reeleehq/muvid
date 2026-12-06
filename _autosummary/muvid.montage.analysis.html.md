@@ -32,13 +32,15 @@ Module scope is stdlib-only; numpy and ffmpeg are reached inside functions.
 
 ### Functions
 
-| [`analyze`](#muvid.montage.analysis.analyze)(audio, \*[, beats, beats_per_bar, ...])    | Measure `audio`: duration, beat grid, downbeats, bar energy, sections.    |
-|-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
-| [`beat_grid`](#muvid.montage.analysis.beat_grid)(audio, \*[, source, duration, ...])      | `(beats, tempo_bpm, onset_env, onset_hop_s, source_name, note)`.          |
-| [`derive_sections`](#muvid.montage.analysis.derive_sections)(bar_energy_db, bars, duration, \*) | Coarse sections from per-bar energy.                                      |
-| [`downbeats_from_beats`](#muvid.montage.analysis.downbeats_from_beats)(beats, onset_at_beats, ...)   | Downbeats as the beat phase carrying the most onset energy.               |
-| [`probe_media`](#muvid.montage.analysis.probe_media)(paths, \*, kind[, start_index])        | Measure each file: dimensions, duration (clips) and strength.             |
-| [`sections_from_labels`](#muvid.montage.analysis.sections_from_labels)(raw, duration)                | Caller-supplied sections, clamped to the song and gap-filled with verses. |
+| [`analyze`](#muvid.montage.analysis.analyze)(audio, \*[, beats, beats_per_bar, ...])    | Measure `audio`: duration, beat grid, downbeats, bar energy, sections.                                                                                                                                  |
+|-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`beat_grid`](#muvid.montage.analysis.beat_grid)(audio, \*[, source, duration, ...])      | `(beats, tempo_bpm, onset_env, onset_hop_s, source_name, note)`.                                                                                                                                        |
+| [`derive_sections`](#muvid.montage.analysis.derive_sections)(bar_energy_db, bars, duration, \*) | Coarse sections from per-bar energy.                                                                                                                                                                    |
+| [`downbeats_from_beats`](#muvid.montage.analysis.downbeats_from_beats)(beats, onset_at_beats, ...)   | Downbeats as the beat phase carrying the most onset energy.                                                                                                                                             |
+| [`probe_media`](#muvid.montage.analysis.probe_media)(paths, \*, kind[, start_index])        | Measure each file: dimensions, duration (clips) and strength.                                                                                                                                           |
+| [`register_section_backend`](#muvid.montage.analysis.register_section_backend)(name, detect, \*[, ...])  | Make `section_source=name` available to [`analyze()`](#muvid.montage.analysis.analyze).                                                                                                     |
+| [`section_sources`](#muvid.montage.analysis.section_sources)()                                  | Every `section_source` [`analyze()`](#muvid.montage.analysis.analyze) accepts: the built-ins, then the registered backends (installed or not — an absent one refuses with what to install). |
+| [`sections_from_labels`](#muvid.montage.analysis.sections_from_labels)(raw, duration)                | Caller-supplied sections, clamped to the song and gap-filled with verses.                                                                                                                               |
 
 ### Classes
 
@@ -46,6 +48,11 @@ Module scope is stdlib-only; numpy and ffmpeg are reached inside functions.
 |-----------------------------------------------------------------------------------------------------|---------------------------------------------|
 | [`Media`](#muvid.montage.analysis.Media)(\*, index, path, kind, width, height[, ...]) | One pool item, measured.                    |
 | [`Section`](#muvid.montage.analysis.Section)(\*, label, start, end[, energy_db])        | A labelled stretch of the song, in seconds. |
+
+### Exceptions
+
+| [`SectionBackendUnavailable`](#muvid.montage.analysis.SectionBackendUnavailable)   | A registered section backend was asked for but its package is not installed.   |
+|------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
 
 ### *class* muvid.montage.analysis.Analysis(, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple())
 
@@ -116,13 +123,21 @@ A labelled stretch of the song, in seconds.
 
 Mean bar energy in dB (relative), when measured.
 
+### *exception* muvid.montage.analysis.SectionBackendUnavailable
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+A registered section backend was asked for but its package is not installed.
+
 ### muvid.montage.analysis.analyze(audio, , beats='auto', beats_per_bar=4, sections=None, section_source='energy')
 
 Measure `audio`: duration, beat grid, downbeats, bar energy, sections.
 
 `section_source` picks how sections are derived when none are supplied:
-`"energy"` (loud bars are the chorus) or `"structure"` (what repeats; one
-song read as a single 230 s “chorus” by the energy rule gets real sections).
+`"energy"` (loud bars are the chorus), `"structure"` (what repeats; one
+song read as a single 230 s “chorus” by the energy rule gets real sections) or a
+backend added by [`register_section_backend()`](#muvid.montage.analysis.register_section_backend) (`"msaf"` ships, off until
+`msaf` is installed).
 `beats="beat_this"` measures downbeats instead of voting for them.
 
 * **Return type:**
@@ -189,6 +204,28 @@ montage that silently skipped a photo would be a different montage.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Media`](#muvid.montage.analysis.Media), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
+
+### muvid.montage.analysis.register_section_backend(name, detect, , requires=(), install_hint='', replace=False)
+
+Make `section_source=name` available to [`analyze()`](#muvid.montage.analysis.analyze).
+
+```pycon
+>>> backend = register_section_backend("doc-demo", lambda audio, downbeats: [])
+>>> "doc-demo" in section_sources()
+True
+>>> _ = _SECTION_BACKENDS.pop("doc-demo")
+```
+
+* **Return type:**
+  `SectionBackend`
+
+### muvid.montage.analysis.section_sources()
+
+Every `section_source` [`analyze()`](#muvid.montage.analysis.analyze) accepts: the built-ins, then the registered
+backends (installed or not — an absent one refuses with what to install).
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
 ### muvid.montage.analysis.sections_from_labels(raw, duration)
 

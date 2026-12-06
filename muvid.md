@@ -1,4 +1,4 @@
-> built 2026-12-06 16:47 UTC from 6c101c7 (main) · muvid 0.0.217. Details: build_info.json
+> built 2026-12-06 16:59 UTC from d161de9 (main) · muvid 0.0.218. Details: build_info.json
 
 # index.html.md
 
@@ -16926,13 +16926,15 @@ Module scope is stdlib-only; numpy and ffmpeg are reached inside functions.
 
 ### Functions
 
-| [`analyze`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.analyze)(audio, \*[, beats, beats_per_bar, ...])    | Measure `audio`: duration, beat grid, downbeats, bar energy, sections.    |
-|-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
-| [`beat_grid`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.beat_grid)(audio, \*[, source, duration, ...])      | `(beats, tempo_bpm, onset_env, onset_hop_s, source_name, note)`.          |
-| [`derive_sections`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.derive_sections)(bar_energy_db, bars, duration, \*) | Coarse sections from per-bar energy.                                      |
-| [`downbeats_from_beats`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.downbeats_from_beats)(beats, onset_at_beats, ...)   | Downbeats as the beat phase carrying the most onset energy.               |
-| [`probe_media`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.probe_media)(paths, \*, kind[, start_index])        | Measure each file: dimensions, duration (clips) and strength.             |
-| [`sections_from_labels`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.sections_from_labels)(raw, duration)                | Caller-supplied sections, clamped to the song and gap-filled with verses. |
+| [`analyze`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.analyze)(audio, \*[, beats, beats_per_bar, ...])    | Measure `audio`: duration, beat grid, downbeats, bar energy, sections.                                                                                                                                  |
+|-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`beat_grid`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.beat_grid)(audio, \*[, source, duration, ...])      | `(beats, tempo_bpm, onset_env, onset_hop_s, source_name, note)`.                                                                                                                                        |
+| [`derive_sections`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.derive_sections)(bar_energy_db, bars, duration, \*) | Coarse sections from per-bar energy.                                                                                                                                                                    |
+| [`downbeats_from_beats`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.downbeats_from_beats)(beats, onset_at_beats, ...)   | Downbeats as the beat phase carrying the most onset energy.                                                                                                                                             |
+| [`probe_media`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.probe_media)(paths, \*, kind[, start_index])        | Measure each file: dimensions, duration (clips) and strength.                                                                                                                                           |
+| [`register_section_backend`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.register_section_backend)(name, detect, \*[, ...])  | Make `section_source=name` available to [`analyze()`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.analyze).                                                                                                     |
+| [`section_sources`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.section_sources)()                                  | Every `section_source` [`analyze()`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.analyze) accepts: the built-ins, then the registered backends (installed or not — an absent one refuses with what to install). |
+| [`sections_from_labels`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.sections_from_labels)(raw, duration)                | Caller-supplied sections, clamped to the song and gap-filled with verses.                                                                                                                               |
 
 ### Classes
 
@@ -16940,6 +16942,11 @@ Module scope is stdlib-only; numpy and ffmpeg are reached inside functions.
 |-----------------------------------------------------------------------------------------------------|---------------------------------------------|
 | [`Media`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Media)(\*, index, path, kind, width, height[, ...]) | One pool item, measured.                    |
 | [`Section`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Section)(\*, label, start, end[, energy_db])        | A labelled stretch of the song, in seconds. |
+
+### Exceptions
+
+| [`SectionBackendUnavailable`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.SectionBackendUnavailable)   | A registered section backend was asked for but its package is not installed.   |
+|------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
 
 ### *class* muvid.montage.analysis.Analysis(, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple())
 
@@ -17010,13 +17017,21 @@ A labelled stretch of the song, in seconds.
 
 Mean bar energy in dB (relative), when measured.
 
+### *exception* muvid.montage.analysis.SectionBackendUnavailable
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+A registered section backend was asked for but its package is not installed.
+
 ### muvid.montage.analysis.analyze(audio, , beats='auto', beats_per_bar=4, sections=None, section_source='energy')
 
 Measure `audio`: duration, beat grid, downbeats, bar energy, sections.
 
 `section_source` picks how sections are derived when none are supplied:
-`"energy"` (loud bars are the chorus) or `"structure"` (what repeats; one
-song read as a single 230 s “chorus” by the energy rule gets real sections).
+`"energy"` (loud bars are the chorus), `"structure"` (what repeats; one
+song read as a single 230 s “chorus” by the energy rule gets real sections) or a
+backend added by [`register_section_backend()`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.register_section_backend) (`"msaf"` ships, off until
+`msaf` is installed).
 `beats="beat_this"` measures downbeats instead of voting for them.
 
 * **Return type:**
@@ -17083,6 +17098,28 @@ montage that silently skipped a photo would be a different montage.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Media`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Media), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
+
+### muvid.montage.analysis.register_section_backend(name, detect, , requires=(), install_hint='', replace=False)
+
+Make `section_source=name` available to [`analyze()`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.analyze).
+
+```pycon
+>>> backend = register_section_backend("doc-demo", lambda audio, downbeats: [])
+>>> "doc-demo" in section_sources()
+True
+>>> _ = _SECTION_BACKENDS.pop("doc-demo")
+```
+
+* **Return type:**
+  `SectionBackend`
+
+### muvid.montage.analysis.section_sources()
+
+Every `section_source` [`analyze()`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.analyze) accepts: the built-ins, then the registered
+backends (installed or not — an absent one refuses with what to install).
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
 ### muvid.montage.analysis.sections_from_labels(raw, duration)
 
@@ -21691,20 +21728,18 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-06 16:47 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/6c101c7647cf7d30e8322596c16f1dd6c1231068"><code>6c101c7</code></a> on branch <code>main</code>, for **muvid 0.0.217** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 16:59 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/d161de94bc9a29e5e9eb05991970565453d61585"><code>d161de9</code></a> on branch <code>main</code>, for **muvid 0.0.218** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.217) is ahead of the latest release on PyPI (0.0.216): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/6c101c7647cf7d30e8322596c16f1dd6c1231068"><code>6c101c7647cf7d30e8322596c16f1dd6c1231068</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/d161de94bc9a29e5e9eb05991970565453d61585"><code>d161de94bc9a29e5e9eb05991970565453d61585</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.217</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.218</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -21713,9 +21748,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47673985823">47673985823</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47675332950">47675332950</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>b153d6765ab560a52bcfc969dcfa5e3b85422cc1</code> (in the history of the built commit) |
+| Event commit | <code>374857098b6a04d3ced590c54150f96a3e27fc78</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -21740,13 +21775,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.216/">0.0.216</a>, older than the documented version (0.0.217).
+Latest release: <a href="https://pypi.org/project/muvid/0.0.218/">0.0.218</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 6c101c7647cf7d30e8322596c16f1dd6c1231068
+git checkout d161de94bc9a29e5e9eb05991970565453d61585
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

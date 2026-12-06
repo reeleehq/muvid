@@ -2,20 +2,18 @@
 
 # About this build
 
-This documentation was built on **2026-12-06 16:47 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/6c101c7647cf7d30e8322596c16f1dd6c1231068"><code>6c101c7</code></a> on branch <code>main</code>, for **muvid 0.0.217** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 16:59 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/d161de94bc9a29e5e9eb05991970565453d61585"><code>d161de9</code></a> on branch <code>main</code>, for **muvid 0.0.218** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.217) is ahead of the latest release on PyPI (0.0.216): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/6c101c7647cf7d30e8322596c16f1dd6c1231068"><code>6c101c7647cf7d30e8322596c16f1dd6c1231068</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/d161de94bc9a29e5e9eb05991970565453d61585"><code>d161de94bc9a29e5e9eb05991970565453d61585</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.217</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.218</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -24,9 +22,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47673985823">47673985823</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47675332950">47675332950</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>b153d6765ab560a52bcfc969dcfa5e3b85422cc1</code> (in the history of the built commit) |
+| Event commit | <code>374857098b6a04d3ced590c54150f96a3e27fc78</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -51,13 +49,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.216/">0.0.216</a>, older than the documented version (0.0.217).
+Latest release: <a href="https://pypi.org/project/muvid/0.0.218/">0.0.218</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 6c101c7647cf7d30e8322596c16f1dd6c1231068
+git checkout d161de94bc9a29e5e9eb05991970565453d61585
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -183,6 +183,12 @@ The reuse policy reserves the strongest for the final chorus.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#muvid.montage.analysis.probe_media" title="muvid.montage.analysis.probe_media"><code class="xref py py-obj docutils literal notranslate"><span class="pre">probe_media</span></code></a>(paths, *, kind[, start_index])</p></td>
 <td><p>Measure each file: dimensions, duration (clips) and strength.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.montage.analysis.register_section_backend" title="muvid.montage.analysis.register_section_backend"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_section_backend</span></code></a>(name, detect, *[, ...])</p></td>
+<td><p>Make <code class="docutils literal notranslate"><span class="pre">section_source=name</span></code> available to <a class="reference internal" href="#muvid.montage.analysis.analyze" title="muvid.montage.analysis.analyze"><code class="xref py py-func docutils literal notranslate"><span class="pre">analyze()</span></code></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.montage.analysis.section_sources" title="muvid.montage.analysis.section_sources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">section_sources</span></code></a>()</p></td>
+<td><p>Every <code class="docutils literal notranslate"><span class="pre">section_source</span></code> <a class="reference internal" href="#muvid.montage.analysis.analyze" title="muvid.montage.analysis.analyze"><code class="xref py py-func docutils literal notranslate"><span class="pre">analyze()</span></code></a> accepts: the built-ins, then the registered backends (installed or not — an absent one refuses with what to install).</p></td>
+</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#muvid.montage.analysis.sections_from_labels" title="muvid.montage.analysis.sections_from_labels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sections_from_labels</span></code></a>(raw, duration)</p></td>
 <td><p>Caller-supplied sections, clamped to the song and gap-filled with verses.</p></td>
 </tr>
@@ -199,6 +205,14 @@ The reuse policy reserves the strongest for the final chorus.</p>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#muvid.montage.analysis.Section" title="muvid.montage.analysis.Section"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Section</span></code></a>(*, label, start, end[, energy_db])</p></td>
 <td><p>A labelled stretch of the song, in seconds.</p></td>
+</tr>
+</tbody>
+</table>
+<p class="rubric">Exceptions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.montage.analysis.SectionBackendUnavailable" title="muvid.montage.analysis.SectionBackendUnavailable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SectionBackendUnavailable</span></code></a></p></td>
+<td><p>A registered section backend was asked for but its package is not installed.</p></td>
 </tr>
 </tbody>
 </table>
@@ -286,13 +300,21 @@ a still; <code class="docutils literal notranslate"><span class="pre">strength</
 <dd><p>Mean bar energy in dB (relative), when measured.</p>
 </dd></dl>
 </dd></dl>
+<dl class="py exception">
+<dt class="sig sig-object py" id="muvid.montage.analysis.SectionBackendUnavailable">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">muvid.montage.analysis.</span></span><span class="sig-name descname"><span class="pre">SectionBackendUnavailable</span></span><a class="reference internal" href="../_modules/muvid/montage/analysis.html#SectionBackendUnavailable"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.montage.analysis.SectionBackendUnavailable" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.montage.analysis.SectionBackendUnavailable'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>A registered section backend was asked for but its package is not installed.</p>
+</dd></dl>
 <dl class="py function">
 <dt class="sig sig-object py" id="muvid.montage.analysis.analyze">
 <span class="sig-prename descclassname"><span class="pre">muvid.montage.analysis.</span></span><span class="sig-name descname"><span class="pre">analyze</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">audio</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">beats</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beats_per_bar</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sections</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">section_source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'energy'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/montage/analysis.html#analyze"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.montage.analysis.analyze" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.montage.analysis.analyze'">¶</a></dt>
 <dd><p>Measure <code class="docutils literal notranslate"><span class="pre">audio</span></code>: duration, beat grid, downbeats, bar energy, sections.</p>
 <p><code class="docutils literal notranslate"><span class="pre">section_source</span></code> picks how sections are derived when none are supplied:
-<code class="docutils literal notranslate"><span class="pre">"energy"</span></code> (loud bars are the chorus) or <code class="docutils literal notranslate"><span class="pre">"structure"</span></code> (what repeats; one
-song read as a single 230 s “chorus” by the energy rule gets real sections).
+<code class="docutils literal notranslate"><span class="pre">"energy"</span></code> (loud bars are the chorus), <code class="docutils literal notranslate"><span class="pre">"structure"</span></code> (what repeats; one
+song read as a single 230 s “chorus” by the energy rule gets real sections) or a
+backend added by <a class="reference internal" href="#muvid.montage.analysis.register_section_backend" title="muvid.montage.analysis.register_section_backend"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_section_backend()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">"msaf"</span></code> ships, off until
+<code class="docutils literal notranslate"><span class="pre">msaf</span></code> is installed).
 <code class="docutils literal notranslate"><span class="pre">beats="beat_this"</span></code> measures downbeats instead of voting for them.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -368,6 +390,33 @@ montage that silently skipped a photo would be a different montage.</p>
 </dl>
 </dd></dl>
 <dl class="py function">
+<dt class="sig sig-object py" id="muvid.montage.analysis.register_section_backend">
+<span class="sig-prename descclassname"><span class="pre">muvid.montage.analysis.</span></span><span class="sig-name descname"><span class="pre">register_section_backend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detect</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">requires</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">install_hint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">replace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/montage/analysis.html#register_section_backend"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.montage.analysis.register_section_backend" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.montage.analysis.register_section_backend'">¶</a></dt>
+<dd><p>Make <code class="docutils literal notranslate"><span class="pre">section_source=name</span></code> available to <a class="reference internal" href="#muvid.montage.analysis.analyze" title="muvid.montage.analysis.analyze"><code class="xref py py-func docutils literal notranslate"><span class="pre">analyze()</span></code></a>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">backend</span> <span class="o">=</span> <span class="n">register_section_backend</span><span class="p">(</span><span class="s2">"doc-demo"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">audio</span><span class="p">,</span> <span class="n">downbeats</span><span class="p">:</span> <span class="p">[])</span>
+</span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="s2">"doc-demo"</span> <span class="ow">in</span> <span class="n">section_sources</span><span class="p">()</span>
+</span><span id="line-3"><span class="go">True</span>
+</span><span id="line-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">_</span> <span class="o">=</span> <span class="n">_SECTION_BACKENDS</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"doc-demo"</span><span class="p">)</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">SectionBackend</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="muvid.montage.analysis.section_sources">
+<span class="sig-prename descclassname"><span class="pre">muvid.montage.analysis.</span></span><span class="sig-name descname"><span class="pre">section_sources</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/montage/analysis.html#section_sources"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.montage.analysis.section_sources" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.montage.analysis.section_sources'">¶</a></dt>
+<dd><p>Every <code class="docutils literal notranslate"><span class="pre">section_source</span></code> <a class="reference internal" href="#muvid.montage.analysis.analyze" title="muvid.montage.analysis.analyze"><code class="xref py py-func docutils literal notranslate"><span class="pre">analyze()</span></code></a> accepts: the built-ins, then the registered
+backends (installed or not — an absent one refuses with what to install).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>, <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
 <dt class="sig sig-object py" id="muvid.montage.analysis.sections_from_labels">
 <span class="sig-prename descclassname"><span class="pre">muvid.montage.analysis.</span></span><span class="sig-name descname"><span class="pre">sections_from_labels</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">raw</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">duration</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/montage/analysis.html#sections_from_labels"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.montage.analysis.sections_from_labels" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.montage.analysis.sections_from_labels'">¶</a></dt>
 <dd><p>Caller-supplied sections, clamped to the song and gap-filled with verses.</p>
@@ -401,11 +450,14 @@ montage that silently skipped a photo would be a different montage.</p>
 <li><a :data-current="activeSection === '#muvid.montage.analysis.Section.energy_db'" class="reference internal" href="#muvid.montage.analysis.Section.energy_db"><code class="docutils literal notranslate"><span class="pre">Section.energy_db</span></code></a></li>
 </ul>
 </li>
+<li><a :data-current="activeSection === '#muvid.montage.analysis.SectionBackendUnavailable'" class="reference internal" href="#muvid.montage.analysis.SectionBackendUnavailable"><code class="docutils literal notranslate"><span class="pre">SectionBackendUnavailable</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.montage.analysis.analyze'" class="reference internal" href="#muvid.montage.analysis.analyze"><code class="docutils literal notranslate"><span class="pre">analyze()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.montage.analysis.beat_grid'" class="reference internal" href="#muvid.montage.analysis.beat_grid"><code class="docutils literal notranslate"><span class="pre">beat_grid()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.montage.analysis.derive_sections'" class="reference internal" href="#muvid.montage.analysis.derive_sections"><code class="docutils literal notranslate"><span class="pre">derive_sections()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.montage.analysis.downbeats_from_beats'" class="reference internal" href="#muvid.montage.analysis.downbeats_from_beats"><code class="docutils literal notranslate"><span class="pre">downbeats_from_beats()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.montage.analysis.probe_media'" class="reference internal" href="#muvid.montage.analysis.probe_media"><code class="docutils literal notranslate"><span class="pre">probe_media()</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.montage.analysis.register_section_backend'" class="reference internal" href="#muvid.montage.analysis.register_section_backend"><code class="docutils literal notranslate"><span class="pre">register_section_backend()</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.montage.analysis.section_sources'" class="reference internal" href="#muvid.montage.analysis.section_sources"><code class="docutils literal notranslate"><span class="pre">section_sources()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.montage.analysis.sections_from_labels'" class="reference internal" href="#muvid.montage.analysis.sections_from_labels"><code class="docutils literal notranslate"><span class="pre">sections_from_labels()</span></code></a></li>
 </ul>
 </div>
@@ -420,7 +472,7 @@ montage that silently skipped a photo would be a different montage.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=9d14230b"></script>
+<script src="../_static/documentation_options.js?v=750e80c9"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

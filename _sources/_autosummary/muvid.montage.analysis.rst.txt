@@ -13,6 +13,8 @@ muvid.montage.analysis
       derive_sections
       downbeats_from_beats
       probe_media
+      register_section_backend
+      section_sources
       sections_from_labels
    
    .. rubric:: Classes
@@ -22,4 +24,10 @@ muvid.montage.analysis
       Analysis
       Media
       Section
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      SectionBackendUnavailable
    
