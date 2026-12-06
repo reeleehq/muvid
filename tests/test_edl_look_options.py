@@ -564,7 +564,7 @@ def test_zoompan_with_no_size_really_is_the_fixed_hd720_the_gate_ignores(sweep_s
 def test_the_edl_modules_own_doctests_actually_run():
     """`testpaths = ["tests"]` and no `--doctest-modules`, so nothing collects them.
 
-    Every `>>>` in `muvid/footage/edl.py` and `muvid/footage/fflex.py` documents the
+    Every `>>>` in `muvid/footage/edl.py` and `looks/fflex.py` documents the
     lexer and the option
     reader -- `fflex.options`' positional rules, `edl._look_unclassified_options`'
     three offences, `fflex.significant`'s two escape mechanisms. Uncollected they are
@@ -580,9 +580,9 @@ def test_the_edl_modules_own_doctests_actually_run():
     import doctest
 
     import muvid.footage.edl as E
-    import muvid.footage.fflex as L
+    import looks.fflex as L
 
-    # the lexer's examples moved to fflex with it (muvid#278); the floor is per module
+    # the lexer lives in looks.fflex (muvid#278, looks#68); the floor is per module
     for module, floor in ((E, 40), (L, 20)):
         result = doctest.testmod(module, verbose=False)
         name = module.__name__
