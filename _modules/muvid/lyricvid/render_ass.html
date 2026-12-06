@@ -663,596 +663,614 @@
 </span><span id="line-472">    <span class="k">return</span> <span class="n">out</span>
 </span><span id="line-473">
 </span><span id="line-474">
-</span><span id="line-475"><span class="k">def</span><span class="w"> </span><span class="nf">_place</span><span class="p">(</span><span class="n">cue</span><span class="p">:</span> <span class="n">Cue</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">canvas</span><span class="p">:</span> <span class="n">Canvas</span><span class="p">,</span> <span class="n">tracking</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">scene_end</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_Placed</span><span class="p">:</span>
-</span><span id="line-476"><span class="w">    </span><span class="sd">"""Resolve one cue's pixels, colours and times."""</span>
-</span><span id="line-477">    <span class="n">fontsize</span> <span class="o">=</span> <span class="n">_fontsize</span><span class="p">(</span><span class="n">cue</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">canvas</span><span class="p">)</span>
-</span><span id="line-478">    <span class="n">start</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_in</span><span class="p">)</span>
-</span><span id="line-479">    <span class="k">if</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_gone</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-480">        <span class="n">end</span> <span class="o">=</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_gone</span>
-</span><span id="line-481">    <span class="k">elif</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_out</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-482">        <span class="n">end</span> <span class="o">=</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_out</span>
-</span><span id="line-483">    <span class="k">else</span><span class="p">:</span>  <span class="c1"># persistence: the cue never leaves, so it leaves with the scene</span>
-</span><span id="line-484">        <span class="n">end</span> <span class="o">=</span> <span class="n">scene_end</span>
-</span><span id="line-485">    <span class="n">end</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">end</span><span class="p">,</span> <span class="n">scene_end</span><span class="p">),</span> <span class="n">start</span> <span class="o">+</span> <span class="n">MIN_EVENT_S</span><span class="p">)</span>
-</span><span id="line-486">    <span class="k">return</span> <span class="n">_Placed</span><span class="p">(</span>
-</span><span id="line-487">        <span class="n">cue</span><span class="o">=</span><span class="n">cue</span><span class="p">,</span>
-</span><span id="line-488">        <span class="n">text</span><span class="o">=</span><span class="n">_escape_text</span><span class="p">(</span><span class="n">cue</span><span class="o">.</span><span class="n">text</span><span class="p">),</span>
-</span><span id="line-489">        <span class="n">x</span><span class="o">=</span><span class="nb">round</span><span class="p">(</span><span class="n">cue</span><span class="o">.</span><span class="n">x</span> <span class="o">*</span> <span class="n">canvas</span><span class="o">.</span><span class="n">width</span><span class="p">),</span>
-</span><span id="line-490">        <span class="n">y</span><span class="o">=</span><span class="nb">round</span><span class="p">(</span><span class="n">cue</span><span class="o">.</span><span class="n">y</span> <span class="o">*</span> <span class="n">canvas</span><span class="o">.</span><span class="n">height</span><span class="p">),</span>
-</span><span id="line-491">        <span class="n">fontsize</span><span class="o">=</span><span class="n">fontsize</span><span class="p">,</span>
-</span><span id="line-492">        <span class="n">colour</span><span class="o">=</span><span class="n">_ass_colour</span><span class="p">(</span><span class="n">cue</span><span class="o">.</span><span class="n">colour</span><span class="p">),</span>
-</span><span id="line-493">        <span class="n">tracking_px</span><span class="o">=</span><span class="nb">round</span><span class="p">(</span><span class="n">tracking</span> <span class="o">*</span> <span class="n">fontsize</span><span class="p">),</span>
-</span><span id="line-494">        <span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">,</span>
-</span><span id="line-495">        <span class="n">end</span><span class="o">=</span><span class="n">end</span><span class="p">,</span>
-</span><span id="line-496">        <span class="n">fade_in_s</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_full</span> <span class="o">-</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_in</span><span class="p">),</span>
-</span><span id="line-497">        <span class="n">fade_out_s</span><span class="o">=</span><span class="p">(</span>
-</span><span id="line-498">            <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_gone</span> <span class="o">-</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_out</span><span class="p">)</span>
-</span><span id="line-499">            <span class="k">if</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_out</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_gone</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-</span><span id="line-500">            <span class="k">else</span> <span class="mf">0.0</span>
-</span><span id="line-501">        <span class="p">),</span>
-</span><span id="line-502">    <span class="p">)</span>
-</span><span id="line-503">
-</span><span id="line-504">
-</span><span id="line-505"><span class="c1"># --------------------------------------------------------------------------</span>
-</span><span id="line-506"><span class="c1"># tag fragments</span>
-</span><span id="line-507"><span class="c1"># --------------------------------------------------------------------------</span>
-</span><span id="line-508">
-</span><span id="line-509">
-</span><span id="line-510"><span class="k">def</span><span class="w"> </span><span class="nf">_pos</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-511"><span class="w">    </span><span class="sa">r</span><span class="sd">"""``\pos`` at the cue's centre. Paired with the style's alignment 5."""</span>
-</span><span id="line-512">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">pos(</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">x</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="si">}</span><span class="s2">)"</span>
-</span><span id="line-513">
-</span><span id="line-514">
-</span><span id="line-515"><span class="k">def</span><span class="w"> </span><span class="nf">_style_tags</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-516"><span class="w">    </span><span class="sa">r</span><span class="sd">"""The per-event overrides every motion shares: size, tracking, colour."""</span>
-</span><span id="line-517">    <span class="n">spacing</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">fsp</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">tracking_px</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">tracking_px</span> <span class="k">else</span> <span class="s2">""</span>
-</span><span id="line-518">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">fs</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">fontsize</span><span class="si">}{</span><span class="n">spacing</span><span class="si">}</span><span class="se">\\</span><span class="s2">c</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">colour</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-519">
-</span><span id="line-520">
-</span><span id="line-521"><span class="k">def</span><span class="w"> </span><span class="nf">_dim_tags</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-522"><span class="w">    </span><span class="sa">r</span><span class="sd">"""A ``\t`` colour ramp to ``dim_colour``, or ``''`` when there is none.</span>
-</span><span id="line-523">
-</span><span id="line-524"><span class="sd">    ``\t``'s times are milliseconds from the event's own Start, which is why the</span>
-</span><span id="line-525"><span class="sd">    ramp is computed here and not from the song clock.</span>
-</span><span id="line-526"><span class="sd">    """</span>
-</span><span id="line-527">    <span class="n">cue</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">cue</span>
-</span><span id="line-528">    <span class="k">if</span> <span class="ow">not</span> <span class="n">cue</span><span class="o">.</span><span class="n">dim_colour</span> <span class="ow">or</span> <span class="n">cue</span><span class="o">.</span><span class="n">dim_from</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-529">        <span class="k">return</span> <span class="s2">""</span>
-</span><span id="line-530">    <span class="n">at</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">cue</span><span class="o">.</span><span class="n">dim_from</span> <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">start</span><span class="p">)</span>
-</span><span id="line-531">    <span class="k">if</span> <span class="n">at</span> <span class="o">&gt;=</span> <span class="n">p</span><span class="o">.</span><span class="n">end</span> <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">start</span><span class="p">:</span>  <span class="c1"># the cue is gone before it would recede</span>
-</span><span id="line-532">        <span class="k">return</span> <span class="s2">""</span>
-</span><span id="line-533">    <span class="n">t1</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">at</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">)</span>
-</span><span id="line-534">    <span class="n">t2</span> <span class="o">=</span> <span class="nb">round</span><span class="p">((</span><span class="n">at</span> <span class="o">+</span> <span class="n">DIM_RAMP_S</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">)</span>
-</span><span id="line-535">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">t(</span><span class="si">{</span><span class="n">t1</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">t2</span><span class="si">}</span><span class="s2">,</span><span class="se">\\</span><span class="s2">c</span><span class="si">{</span><span class="n">_ass_colour</span><span class="p">(</span><span class="n">cue</span><span class="o">.</span><span class="n">dim_colour</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
-</span><span id="line-536">
+</span><span id="line-475"><span class="k">def</span><span class="w"> </span><span class="nf">_run_text</span><span class="p">(</span><span class="n">cue</span><span class="p">:</span> <span class="n">Cue</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-476"><span class="w">    </span><span class="sa">r</span><span class="sd">"""The event's text: ``cue.text``, or its coloured runs (``extra["runs"]``) as inline ``\c`` blocks.</span>
+</span><span id="line-477">
+</span><span id="line-478"><span class="sd">    Runs are ``[(text, "#rrggbb"), ...]`` whose texts join to ``cue.text``: one line of text</span>
+</span><span id="line-479"><span class="sd">    whose parts are lit at different times keeps one layout (no per-part placement guesses).</span>
+</span><span id="line-480">
+</span><span id="line-481"><span class="sd">    Examples:</span>
+</span><span id="line-482"><span class="sd">        &gt;&gt;&gt; _run_text(Cue(text="ab", x=0, y=0, size=0.1, t_in=0, t_full=0, extra={"runs": [("a", "#ff0000"), ("b", "#0000ff")]}))</span>
+</span><span id="line-483"><span class="sd">        '{\\c&amp;H0000FF&amp;}a{\\c&amp;HFF0000&amp;}b'</span>
+</span><span id="line-484"><span class="sd">        &gt;&gt;&gt; _run_text(Cue(text="ab", x=0, y=0, size=0.1, t_in=0, t_full=0))</span>
+</span><span id="line-485"><span class="sd">        'ab'</span>
+</span><span id="line-486"><span class="sd">    """</span>
+</span><span id="line-487">    <span class="n">runs</span> <span class="o">=</span> <span class="n">cue</span><span class="o">.</span><span class="n">extra</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"runs"</span><span class="p">)</span>
+</span><span id="line-488">    <span class="k">if</span> <span class="ow">not</span> <span class="n">runs</span><span class="p">:</span>
+</span><span id="line-489">        <span class="k">return</span> <span class="n">_escape_text</span><span class="p">(</span><span class="n">cue</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+</span><span id="line-490">    <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">{{\\</span><span class="s2">c</span><span class="si">{</span><span class="n">_ass_colour</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="si">}</span><span class="se">}}</span><span class="si">{</span><span class="n">_escape_text</span><span class="p">(</span><span class="n">t</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">runs</span><span class="p">)</span>
+</span><span id="line-491">
+</span><span id="line-492">
+</span><span id="line-493"><span class="k">def</span><span class="w"> </span><span class="nf">_place</span><span class="p">(</span><span class="n">cue</span><span class="p">:</span> <span class="n">Cue</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">canvas</span><span class="p">:</span> <span class="n">Canvas</span><span class="p">,</span> <span class="n">tracking</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">scene_end</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_Placed</span><span class="p">:</span>
+</span><span id="line-494"><span class="w">    </span><span class="sd">"""Resolve one cue's pixels, colours and times."""</span>
+</span><span id="line-495">    <span class="n">fontsize</span> <span class="o">=</span> <span class="n">_fontsize</span><span class="p">(</span><span class="n">cue</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">canvas</span><span class="p">)</span>
+</span><span id="line-496">    <span class="n">start</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_in</span><span class="p">)</span>
+</span><span id="line-497">    <span class="k">if</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_gone</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-498">        <span class="n">end</span> <span class="o">=</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_gone</span>
+</span><span id="line-499">    <span class="k">elif</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_out</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-500">        <span class="n">end</span> <span class="o">=</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_out</span>
+</span><span id="line-501">    <span class="k">else</span><span class="p">:</span>  <span class="c1"># persistence: the cue never leaves, so it leaves with the scene</span>
+</span><span id="line-502">        <span class="n">end</span> <span class="o">=</span> <span class="n">scene_end</span>
+</span><span id="line-503">    <span class="n">end</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">end</span><span class="p">,</span> <span class="n">scene_end</span><span class="p">),</span> <span class="n">start</span> <span class="o">+</span> <span class="n">MIN_EVENT_S</span><span class="p">)</span>
+</span><span id="line-504">    <span class="k">return</span> <span class="n">_Placed</span><span class="p">(</span>
+</span><span id="line-505">        <span class="n">cue</span><span class="o">=</span><span class="n">cue</span><span class="p">,</span>
+</span><span id="line-506">        <span class="n">text</span><span class="o">=</span><span class="n">_run_text</span><span class="p">(</span><span class="n">cue</span><span class="p">),</span>
+</span><span id="line-507">        <span class="n">x</span><span class="o">=</span><span class="nb">round</span><span class="p">(</span><span class="n">cue</span><span class="o">.</span><span class="n">x</span> <span class="o">*</span> <span class="n">canvas</span><span class="o">.</span><span class="n">width</span><span class="p">),</span>
+</span><span id="line-508">        <span class="n">y</span><span class="o">=</span><span class="nb">round</span><span class="p">(</span><span class="n">cue</span><span class="o">.</span><span class="n">y</span> <span class="o">*</span> <span class="n">canvas</span><span class="o">.</span><span class="n">height</span><span class="p">),</span>
+</span><span id="line-509">        <span class="n">fontsize</span><span class="o">=</span><span class="n">fontsize</span><span class="p">,</span>
+</span><span id="line-510">        <span class="n">colour</span><span class="o">=</span><span class="n">_ass_colour</span><span class="p">(</span><span class="n">cue</span><span class="o">.</span><span class="n">colour</span><span class="p">),</span>
+</span><span id="line-511">        <span class="n">tracking_px</span><span class="o">=</span><span class="nb">round</span><span class="p">(</span><span class="n">tracking</span> <span class="o">*</span> <span class="n">fontsize</span><span class="p">),</span>
+</span><span id="line-512">        <span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">,</span>
+</span><span id="line-513">        <span class="n">end</span><span class="o">=</span><span class="n">end</span><span class="p">,</span>
+</span><span id="line-514">        <span class="n">fade_in_s</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_full</span> <span class="o">-</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_in</span><span class="p">),</span>
+</span><span id="line-515">        <span class="n">fade_out_s</span><span class="o">=</span><span class="p">(</span>
+</span><span id="line-516">            <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_gone</span> <span class="o">-</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_out</span><span class="p">)</span>
+</span><span id="line-517">            <span class="k">if</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_out</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">cue</span><span class="o">.</span><span class="n">t_gone</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span id="line-518">            <span class="k">else</span> <span class="mf">0.0</span>
+</span><span id="line-519">        <span class="p">),</span>
+</span><span id="line-520">    <span class="p">)</span>
+</span><span id="line-521">
+</span><span id="line-522">
+</span><span id="line-523"><span class="c1"># --------------------------------------------------------------------------</span>
+</span><span id="line-524"><span class="c1"># tag fragments</span>
+</span><span id="line-525"><span class="c1"># --------------------------------------------------------------------------</span>
+</span><span id="line-526">
+</span><span id="line-527">
+</span><span id="line-528"><span class="k">def</span><span class="w"> </span><span class="nf">_pos</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-529"><span class="w">    </span><span class="sa">r</span><span class="sd">"""``\pos`` at the cue's centre. Paired with the style's alignment 5."""</span>
+</span><span id="line-530">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">pos(</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">x</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="si">}</span><span class="s2">)"</span>
+</span><span id="line-531">
+</span><span id="line-532">
+</span><span id="line-533"><span class="k">def</span><span class="w"> </span><span class="nf">_style_tags</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-534"><span class="w">    </span><span class="sa">r</span><span class="sd">"""The per-event overrides every motion shares: size, tracking, colour."""</span>
+</span><span id="line-535">    <span class="n">spacing</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">fsp</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">tracking_px</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">tracking_px</span> <span class="k">else</span> <span class="s2">""</span>
+</span><span id="line-536">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">fs</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">fontsize</span><span class="si">}{</span><span class="n">spacing</span><span class="si">}</span><span class="se">\\</span><span class="s2">c</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">colour</span><span class="si">}</span><span class="s2">"</span>
 </span><span id="line-537">
-</span><span id="line-538"><span class="k">def</span><span class="w"> </span><span class="nf">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">fade_in</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-539"><span class="w">    </span><span class="sa">r</span><span class="sd">"""``\fad(in,out)``, or ``''`` when neither end has an envelope."""</span>
-</span><span id="line-540">    <span class="n">in_ms</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">fade_in_ms</span> <span class="k">if</span> <span class="n">fade_in</span> <span class="k">else</span> <span class="mi">0</span>
-</span><span id="line-541">    <span class="k">if</span> <span class="ow">not</span> <span class="n">in_ms</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">p</span><span class="o">.</span><span class="n">fade_out_ms</span><span class="p">:</span>
-</span><span id="line-542">        <span class="k">return</span> <span class="s2">""</span>
-</span><span id="line-543">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">fad(</span><span class="si">{</span><span class="n">in_ms</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">fade_out_ms</span><span class="si">}</span><span class="s2">)"</span>
-</span><span id="line-544">
-</span><span id="line-545">
-</span><span id="line-546"><span class="k">def</span><span class="w"> </span><span class="nf">_one</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">,</span> <span class="n">motion_tags</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">position</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
-</span><span id="line-547"><span class="w">    </span><span class="sd">"""The common case: one Dialogue event carrying ``motion_tags``."""</span>
-</span><span id="line-548">    <span class="n">tags</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">position</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">_pos</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}{</span><span class="n">_style_tags</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}{</span><span class="n">motion_tags</span><span class="si">}{</span><span class="n">_dim_tags</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-549">    <span class="k">return</span> <span class="p">[</span><span class="n">_Event</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">end</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">layer</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="n">tags</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">text</span><span class="p">)]</span>
-</span><span id="line-550">
-</span><span id="line-551">
-</span><span id="line-552"><span class="c1"># --------------------------------------------------------------------------</span>
-</span><span id="line-553"><span class="c1"># motions</span>
-</span><span id="line-554"><span class="c1"># --------------------------------------------------------------------------</span>
+</span><span id="line-538">
+</span><span id="line-539"><span class="k">def</span><span class="w"> </span><span class="nf">_dim_tags</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-540"><span class="w">    </span><span class="sa">r</span><span class="sd">"""A ``\t`` colour ramp to ``dim_colour``, or ``''`` when there is none.</span>
+</span><span id="line-541">
+</span><span id="line-542"><span class="sd">    ``\t``'s times are milliseconds from the event's own Start, which is why the</span>
+</span><span id="line-543"><span class="sd">    ramp is computed here and not from the song clock.</span>
+</span><span id="line-544"><span class="sd">    """</span>
+</span><span id="line-545">    <span class="n">cue</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">cue</span>
+</span><span id="line-546">    <span class="k">if</span> <span class="ow">not</span> <span class="n">cue</span><span class="o">.</span><span class="n">dim_colour</span> <span class="ow">or</span> <span class="n">cue</span><span class="o">.</span><span class="n">dim_from</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-547">        <span class="k">return</span> <span class="s2">""</span>
+</span><span id="line-548">    <span class="n">at</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">cue</span><span class="o">.</span><span class="n">dim_from</span> <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">start</span><span class="p">)</span>
+</span><span id="line-549">    <span class="k">if</span> <span class="n">at</span> <span class="o">&gt;=</span> <span class="n">p</span><span class="o">.</span><span class="n">end</span> <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">start</span><span class="p">:</span>  <span class="c1"># the cue is gone before it would recede</span>
+</span><span id="line-550">        <span class="k">return</span> <span class="s2">""</span>
+</span><span id="line-551">    <span class="n">t1</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">at</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">)</span>
+</span><span id="line-552">    <span class="n">t2</span> <span class="o">=</span> <span class="nb">round</span><span class="p">((</span><span class="n">at</span> <span class="o">+</span> <span class="n">DIM_RAMP_S</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">)</span>
+</span><span id="line-553">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">t(</span><span class="si">{</span><span class="n">t1</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">t2</span><span class="si">}</span><span class="s2">,</span><span class="se">\\</span><span class="s2">c</span><span class="si">{</span><span class="n">_ass_colour</span><span class="p">(</span><span class="n">cue</span><span class="o">.</span><span class="n">dim_colour</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
+</span><span id="line-554">
 </span><span id="line-555">
-</span><span id="line-556"><span class="n">MotionFn</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">_Placed</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]]</span>
-</span><span id="line-557">
-</span><span id="line-558"><span class="c1">#: ``motion`` name -&gt; the events it draws. muvid's house registry idiom</span>
-</span><span id="line-559"><span class="c1">#: (``register_visual``, ``register_archetype``, ``register_selection_strategy``):</span>
-</span><span id="line-560"><span class="c1">#: a new motion is a function plus an entry in</span>
-</span><span id="line-561"><span class="c1">#: :data:`muvid.lyricvid.spec.MOTIONS`, never a branch in the writer.</span>
-</span><span id="line-562"><span class="n">MOTION_FNS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MotionFn</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="line-556"><span class="k">def</span><span class="w"> </span><span class="nf">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">fade_in</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-557"><span class="w">    </span><span class="sa">r</span><span class="sd">"""``\fad(in,out)``, or ``''`` when neither end has an envelope."""</span>
+</span><span id="line-558">    <span class="n">in_ms</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">fade_in_ms</span> <span class="k">if</span> <span class="n">fade_in</span> <span class="k">else</span> <span class="mi">0</span>
+</span><span id="line-559">    <span class="k">if</span> <span class="ow">not</span> <span class="n">in_ms</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">p</span><span class="o">.</span><span class="n">fade_out_ms</span><span class="p">:</span>
+</span><span id="line-560">        <span class="k">return</span> <span class="s2">""</span>
+</span><span id="line-561">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">fad(</span><span class="si">{</span><span class="n">in_ms</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">fade_out_ms</span><span class="si">}</span><span class="s2">)"</span>
+</span><span id="line-562">
 </span><span id="line-563">
-</span><span id="line-564">
-<div class="viewcode-block" id="register_motion">
-<a class="viewcode-back" href="../../../_autosummary/muvid.lyricvid.render_ass.html#muvid.lyricvid.render_ass.register_motion">[docs]</a>
-</span><span id="line-565"><span class="k">def</span><span class="w"> </span><span class="nf">register_motion</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">MotionFn</span><span class="p">],</span> <span class="n">MotionFn</span><span class="p">]:</span>
-</span><span id="line-566"><span class="w">    </span><span class="sd">"""Register how one ``motion`` family draws itself.</span>
-</span><span id="line-567">
-</span><span id="line-568"><span class="sd">    Examples:</span>
-</span><span id="line-569"><span class="sd">        &gt;&gt;&gt; @register_motion('doctest-demo')</span>
-</span><span id="line-570"><span class="sd">        ... def _demo(p): return []</span>
-</span><span id="line-571"><span class="sd">        &gt;&gt;&gt; 'doctest-demo' in list_motions()</span>
-</span><span id="line-572"><span class="sd">        True</span>
-</span><span id="line-573"><span class="sd">        &gt;&gt;&gt; del MOTION_FNS['doctest-demo']</span>
-</span><span id="line-574"><span class="sd">    """</span>
+</span><span id="line-564"><span class="k">def</span><span class="w"> </span><span class="nf">_one</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">,</span> <span class="n">motion_tags</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">position</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
+</span><span id="line-565"><span class="w">    </span><span class="sd">"""The common case: one Dialogue event carrying ``motion_tags``."""</span>
+</span><span id="line-566">    <span class="n">tags</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">position</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">_pos</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}{</span><span class="n">_style_tags</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}{</span><span class="n">motion_tags</span><span class="si">}{</span><span class="n">_dim_tags</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-567">    <span class="k">return</span> <span class="p">[</span><span class="n">_Event</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">end</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">layer</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="n">tags</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">text</span><span class="p">)]</span>
+</span><span id="line-568">
+</span><span id="line-569">
+</span><span id="line-570"><span class="c1"># --------------------------------------------------------------------------</span>
+</span><span id="line-571"><span class="c1"># motions</span>
+</span><span id="line-572"><span class="c1"># --------------------------------------------------------------------------</span>
+</span><span id="line-573">
+</span><span id="line-574"><span class="n">MotionFn</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">_Placed</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]]</span>
 </span><span id="line-575">
-</span><span id="line-576">    <span class="k">def</span><span class="w"> </span><span class="nf">deco</span><span class="p">(</span><span class="n">fn</span><span class="p">:</span> <span class="n">MotionFn</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MotionFn</span><span class="p">:</span>
-</span><span id="line-577">        <span class="n">MOTION_FNS</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">fn</span>
-</span><span id="line-578">        <span class="k">return</span> <span class="n">fn</span>
-</span><span id="line-579">
-</span><span id="line-580">    <span class="k">return</span> <span class="n">deco</span></div>
-
+</span><span id="line-576"><span class="c1">#: ``motion`` name -&gt; the events it draws. muvid's house registry idiom</span>
+</span><span id="line-577"><span class="c1">#: (``register_visual``, ``register_archetype``, ``register_selection_strategy``):</span>
+</span><span id="line-578"><span class="c1">#: a new motion is a function plus an entry in</span>
+</span><span id="line-579"><span class="c1">#: :data:`muvid.lyricvid.spec.MOTIONS`, never a branch in the writer.</span>
+</span><span id="line-580"><span class="n">MOTION_FNS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MotionFn</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 </span><span id="line-581">
 </span><span id="line-582">
-<div class="viewcode-block" id="list_motions">
-<a class="viewcode-back" href="../../../_autosummary/muvid.lyricvid.render_ass.html#muvid.lyricvid.render_ass.list_motions">[docs]</a>
-</span><span id="line-583"><span class="k">def</span><span class="w"> </span><span class="nf">list_motions</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="line-584"><span class="w">    </span><span class="sd">"""The motion families this renderer can draw.</span>
+<div class="viewcode-block" id="register_motion">
+<a class="viewcode-back" href="../../../_autosummary/muvid.lyricvid.render_ass.html#muvid.lyricvid.render_ass.register_motion">[docs]</a>
+</span><span id="line-583"><span class="k">def</span><span class="w"> </span><span class="nf">register_motion</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">MotionFn</span><span class="p">],</span> <span class="n">MotionFn</span><span class="p">]:</span>
+</span><span id="line-584"><span class="w">    </span><span class="sd">"""Register how one ``motion`` family draws itself.</span>
 </span><span id="line-585">
 </span><span id="line-586"><span class="sd">    Examples:</span>
-</span><span id="line-587"><span class="sd">        &gt;&gt;&gt; list_motions()</span>
-</span><span id="line-588"><span class="sd">        ['cut', 'fade', 'pop', 'rise', 'typewriter', 'wipe']</span>
-</span><span id="line-589"><span class="sd">    """</span>
-</span><span id="line-590">    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">MOTION_FNS</span><span class="p">)</span></div>
-
-</span><span id="line-591">
-</span><span id="line-592">
-</span><span id="line-593"><span class="nd">@register_motion</span><span class="p">(</span><span class="s2">"cut"</span><span class="p">)</span>
-</span><span id="line-594"><span class="k">def</span><span class="w"> </span><span class="nf">_motion_cut</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
-</span><span id="line-595"><span class="w">    </span><span class="sd">"""Appears instantly: position, style, nothing else."""</span>
-</span><span id="line-596">    <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+</span><span id="line-587"><span class="sd">        &gt;&gt;&gt; @register_motion('doctest-demo')</span>
+</span><span id="line-588"><span class="sd">        ... def _demo(p): return []</span>
+</span><span id="line-589"><span class="sd">        &gt;&gt;&gt; 'doctest-demo' in list_motions()</span>
+</span><span id="line-590"><span class="sd">        True</span>
+</span><span id="line-591"><span class="sd">        &gt;&gt;&gt; del MOTION_FNS['doctest-demo']</span>
+</span><span id="line-592"><span class="sd">    """</span>
+</span><span id="line-593">
+</span><span id="line-594">    <span class="k">def</span><span class="w"> </span><span class="nf">deco</span><span class="p">(</span><span class="n">fn</span><span class="p">:</span> <span class="n">MotionFn</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MotionFn</span><span class="p">:</span>
+</span><span id="line-595">        <span class="n">MOTION_FNS</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">fn</span>
+</span><span id="line-596">        <span class="k">return</span> <span class="n">fn</span>
 </span><span id="line-597">
-</span><span id="line-598">
-</span><span id="line-599"><span class="nd">@register_motion</span><span class="p">(</span><span class="s2">"fade"</span><span class="p">)</span>
-</span><span id="line-600"><span class="k">def</span><span class="w"> </span><span class="nf">_motion_fade</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
-</span><span id="line-601"><span class="w">    </span><span class="sa">r</span><span class="sd">"""``\fad``, whose two halves are the cue's own arrive/leave envelopes."""</span>
-</span><span id="line-602">    <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">))</span>
+</span><span id="line-598">    <span class="k">return</span> <span class="n">deco</span></div>
+
+</span><span id="line-599">
+</span><span id="line-600">
+<div class="viewcode-block" id="list_motions">
+<a class="viewcode-back" href="../../../_autosummary/muvid.lyricvid.render_ass.html#muvid.lyricvid.render_ass.list_motions">[docs]</a>
+</span><span id="line-601"><span class="k">def</span><span class="w"> </span><span class="nf">list_motions</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="line-602"><span class="w">    </span><span class="sd">"""The motion families this renderer can draw.</span>
 </span><span id="line-603">
-</span><span id="line-604">
-</span><span id="line-605"><span class="nd">@register_motion</span><span class="p">(</span><span class="s2">"pop"</span><span class="p">)</span>
-</span><span id="line-606"><span class="k">def</span><span class="w"> </span><span class="nf">_motion_pop</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
-</span><span id="line-607"><span class="w">    </span><span class="sa">r</span><span class="sd">"""Scale overshoot settling to 100, via ``\t`` over the arrival window.</span>
-</span><span id="line-608">
-</span><span id="line-609"><span class="sd">    The settle is floored at :data:`POP_SETTLE_S`: a treatment's ``attack_s`` is</span>
-</span><span id="line-610"><span class="sd">    ~0.12 s by design, and an overshoot that resolves inside three frames reads</span>
-</span><span id="line-611"><span class="sd">    as a glitch rather than as a pop.</span>
-</span><span id="line-612"><span class="sd">    """</span>
-</span><span id="line-613">    <span class="n">settle</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">fade_in_s</span><span class="p">,</span> <span class="n">POP_SETTLE_S</span><span class="p">)</span>
-</span><span id="line-614">    <span class="n">o</span> <span class="o">=</span> <span class="n">POP_OVERSHOOT_PCT</span>
-</span><span id="line-615">    <span class="n">tags</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-616">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}</span><span class="se">\\</span><span class="s2">fscx</span><span class="si">{</span><span class="n">o</span><span class="si">}</span><span class="se">\\</span><span class="s2">fscy</span><span class="si">{</span><span class="n">o</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-617">        <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">t(0,</span><span class="si">{</span><span class="nb">round</span><span class="p">(</span><span class="n">settle</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1000</span><span class="p">)</span><span class="si">}</span><span class="s2">,</span><span class="se">\\</span><span class="s2">fscx100</span><span class="se">\\</span><span class="s2">fscy100)"</span>
-</span><span id="line-618">    <span class="p">)</span>
-</span><span id="line-619">    <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">tags</span><span class="p">)</span>
-</span><span id="line-620">
+</span><span id="line-604"><span class="sd">    Examples:</span>
+</span><span id="line-605"><span class="sd">        &gt;&gt;&gt; list_motions()</span>
+</span><span id="line-606"><span class="sd">        ['cut', 'fade', 'pop', 'rise', 'typewriter', 'wipe']</span>
+</span><span id="line-607"><span class="sd">    """</span>
+</span><span id="line-608">    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">MOTION_FNS</span><span class="p">)</span></div>
+
+</span><span id="line-609">
+</span><span id="line-610">
+</span><span id="line-611"><span class="nd">@register_motion</span><span class="p">(</span><span class="s2">"cut"</span><span class="p">)</span>
+</span><span id="line-612"><span class="k">def</span><span class="w"> </span><span class="nf">_motion_cut</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
+</span><span id="line-613"><span class="w">    </span><span class="sd">"""Appears instantly: position, style, nothing else."""</span>
+</span><span id="line-614">    <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+</span><span id="line-615">
+</span><span id="line-616">
+</span><span id="line-617"><span class="nd">@register_motion</span><span class="p">(</span><span class="s2">"fade"</span><span class="p">)</span>
+</span><span id="line-618"><span class="k">def</span><span class="w"> </span><span class="nf">_motion_fade</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
+</span><span id="line-619"><span class="w">    </span><span class="sa">r</span><span class="sd">"""``\fad``, whose two halves are the cue's own arrive/leave envelopes."""</span>
+</span><span id="line-620">    <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">))</span>
 </span><span id="line-621">
-</span><span id="line-622"><span class="nd">@register_motion</span><span class="p">(</span><span class="s2">"rise"</span><span class="p">)</span>
-</span><span id="line-623"><span class="k">def</span><span class="w"> </span><span class="nf">_motion_rise</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
-</span><span id="line-624"><span class="w">    </span><span class="sa">r</span><span class="sd">"""``\move`` from below to the cue's position, fading up as it travels.</span>
-</span><span id="line-625">
-</span><span id="line-626"><span class="sd">    Emits ``\move`` *instead of* ``\pos`` — ASS honours only one of the two, and</span>
-</span><span id="line-627"><span class="sd">    a document carrying both is a document whose motion silently does not happen.</span>
-</span><span id="line-628"><span class="sd">    """</span>
-</span><span id="line-629">    <span class="n">travel</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">RISE_FRACTION</span> <span class="o">*</span> <span class="n">p</span><span class="o">.</span><span class="n">fontsize</span><span class="p">))</span>
-</span><span id="line-630">    <span class="n">dur</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">fade_in_s</span><span class="p">,</span> <span class="n">RISE_S</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">)</span>
-</span><span id="line-631">    <span class="n">move</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">move(</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">x</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">travel</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">x</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="si">}</span><span class="s2">,0,</span><span class="si">{</span><span class="n">dur</span><span class="si">}</span><span class="s2">)"</span>
-</span><span id="line-632">    <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="n">position</span><span class="o">=</span><span class="n">move</span><span class="p">)</span>
-</span><span id="line-633">
-</span><span id="line-634">
-</span><span id="line-635"><span class="nd">@register_motion</span><span class="p">(</span><span class="s2">"wipe"</span><span class="p">)</span>
-</span><span id="line-636"><span class="k">def</span><span class="w"> </span><span class="nf">_motion_wipe</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
-</span><span id="line-637"><span class="w">    </span><span class="sa">r</span><span class="sd">"""The karaoke primitive: ``\kf`` sweeps the fill across the text.</span>
+</span><span id="line-622">
+</span><span id="line-623"><span class="nd">@register_motion</span><span class="p">(</span><span class="s2">"pop"</span><span class="p">)</span>
+</span><span id="line-624"><span class="k">def</span><span class="w"> </span><span class="nf">_motion_pop</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
+</span><span id="line-625"><span class="w">    </span><span class="sa">r</span><span class="sd">"""Scale overshoot settling to 100, via ``\t`` over the arrival window.</span>
+</span><span id="line-626">
+</span><span id="line-627"><span class="sd">    The settle is floored at :data:`POP_SETTLE_S`: a treatment's ``attack_s`` is</span>
+</span><span id="line-628"><span class="sd">    ~0.12 s by design, and an overshoot that resolves inside three frames reads</span>
+</span><span id="line-629"><span class="sd">    as a glitch rather than as a pop.</span>
+</span><span id="line-630"><span class="sd">    """</span>
+</span><span id="line-631">    <span class="n">settle</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">fade_in_s</span><span class="p">,</span> <span class="n">POP_SETTLE_S</span><span class="p">)</span>
+</span><span id="line-632">    <span class="n">o</span> <span class="o">=</span> <span class="n">POP_OVERSHOOT_PCT</span>
+</span><span id="line-633">    <span class="n">tags</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-634">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}</span><span class="se">\\</span><span class="s2">fscx</span><span class="si">{</span><span class="n">o</span><span class="si">}</span><span class="se">\\</span><span class="s2">fscy</span><span class="si">{</span><span class="n">o</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-635">        <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">t(0,</span><span class="si">{</span><span class="nb">round</span><span class="p">(</span><span class="n">settle</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1000</span><span class="p">)</span><span class="si">}</span><span class="s2">,</span><span class="se">\\</span><span class="s2">fscx100</span><span class="se">\\</span><span class="s2">fscy100)"</span>
+</span><span id="line-636">    <span class="p">)</span>
+</span><span id="line-637">    <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">tags</span><span class="p">)</span>
 </span><span id="line-638">
-</span><span id="line-639"><span class="sd">    ``\kf`` reveals from SecondaryColour to PrimaryColour over its own duration,</span>
-</span><span id="line-640"><span class="sd">    measured from the event's Start — which is exactly ``t_in``. The secondary is</span>
-</span><span id="line-641"><span class="sd">    made fully transparent (``\2a&amp;HFF&amp;``) rather than dim, because the</span>
-</span><span id="line-642"><span class="sd">    ``karaoke_wipe`` archetype already draws the un-sung line underneath on a</span>
-</span><span id="line-643"><span class="sd">    lower layer; a second dim copy would double-print it.</span>
-</span><span id="line-644">
-</span><span id="line-645"><span class="sd">    The sweep ends at ``extra['wipe_end']`` when the compiler measured one (it</span>
-</span><span id="line-646"><span class="sd">    does: the word's end), and at ``t_full`` otherwise.</span>
-</span><span id="line-647"><span class="sd">    """</span>
-</span><span id="line-648">    <span class="n">wipe_end</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">extra</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wipe_end"</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">t_full</span><span class="p">))</span>
-</span><span id="line-649">    <span class="n">span</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">wipe_end</span> <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">ASS_TIME_QUANTUM_S</span><span class="p">)</span>
-</span><span id="line-650">    <span class="n">tags</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">fade_in</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="si">}</span><span class="se">\\</span><span class="s2">2a&amp;HFF&amp;</span><span class="se">\\</span><span class="s2">kf</span><span class="si">{</span><span class="nb">round</span><span class="p">(</span><span class="n">span</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">100</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-651">    <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">tags</span><span class="p">)</span>
+</span><span id="line-639">
+</span><span id="line-640"><span class="nd">@register_motion</span><span class="p">(</span><span class="s2">"rise"</span><span class="p">)</span>
+</span><span id="line-641"><span class="k">def</span><span class="w"> </span><span class="nf">_motion_rise</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
+</span><span id="line-642"><span class="w">    </span><span class="sa">r</span><span class="sd">"""``\move`` from below to the cue's position, fading up as it travels.</span>
+</span><span id="line-643">
+</span><span id="line-644"><span class="sd">    Emits ``\move`` *instead of* ``\pos`` — ASS honours only one of the two, and</span>
+</span><span id="line-645"><span class="sd">    a document carrying both is a document whose motion silently does not happen.</span>
+</span><span id="line-646"><span class="sd">    """</span>
+</span><span id="line-647">    <span class="n">travel</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">RISE_FRACTION</span> <span class="o">*</span> <span class="n">p</span><span class="o">.</span><span class="n">fontsize</span><span class="p">))</span>
+</span><span id="line-648">    <span class="n">dur</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">fade_in_s</span><span class="p">,</span> <span class="n">RISE_S</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">)</span>
+</span><span id="line-649">    <span class="n">move</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">move(</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">x</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">travel</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">x</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="si">}</span><span class="s2">,0,</span><span class="si">{</span><span class="n">dur</span><span class="si">}</span><span class="s2">)"</span>
+</span><span id="line-650">    <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="n">position</span><span class="o">=</span><span class="n">move</span><span class="p">)</span>
+</span><span id="line-651">
 </span><span id="line-652">
-</span><span id="line-653">
-</span><span id="line-654"><span class="nd">@register_motion</span><span class="p">(</span><span class="s2">"typewriter"</span><span class="p">)</span>
-</span><span id="line-655"><span class="k">def</span><span class="w"> </span><span class="nf">_motion_typewriter</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
-</span><span id="line-656"><span class="w">    </span><span class="sa">r</span><span class="sd">"""One Dialogue event per letter revealed.</span>
-</span><span id="line-657">
-</span><span id="line-658"><span class="sd">    The reveal runs from ``t_in`` to ``t_out`` — "across the word's duration", as</span>
-</span><span id="line-659"><span class="sd">    :data:`muvid.lyricvid.spec.MOTIONS` puts it — falling back to the arrival</span>
-</span><span id="line-660"><span class="sd">    window, and then to :data:`TYPEWRITER_SPAN_S`, for a cue that persists and so</span>
-</span><span id="line-661"><span class="sd">    has no out-time. Below one ASS centisecond per letter the reveal is not</span>
-</span><span id="line-662"><span class="sd">    expressible, so it collapses to a single event rather than being rounded into</span>
-</span><span id="line-663"><span class="sd">    a pile of zero-length ones.</span>
-</span><span id="line-664">
-</span><span id="line-665"><span class="sd">    Each event is centred like the finished word, so the prefix grows outward</span>
-</span><span id="line-666"><span class="sd">    from the centre. That is what a centre-anchored typewriter does; a</span>
-</span><span id="line-667"><span class="sd">    left-anchored one is a different ``Cue.x``, not a different renderer.</span>
-</span><span id="line-668"><span class="sd">    """</span>
-</span><span id="line-669">    <span class="n">letters</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">text</span>
-</span><span id="line-670">    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">letters</span><span class="p">)</span>
-</span><span id="line-671">    <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
-</span><span id="line-672">        <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">))</span>
-</span><span id="line-673">    <span class="n">reveal_end</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">t_out</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">t_out</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">t_full</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
-</span><span id="line-674">    <span class="n">span</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">reveal_end</span> <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="ow">or</span> <span class="n">TYPEWRITER_SPAN_S</span>
-</span><span id="line-675">    <span class="n">step</span> <span class="o">=</span> <span class="n">span</span> <span class="o">/</span> <span class="n">n</span>
-</span><span id="line-676">    <span class="k">if</span> <span class="n">step</span> <span class="o">&lt;</span> <span class="n">ASS_TIME_QUANTUM_S</span><span class="p">:</span>
-</span><span id="line-677">        <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">))</span>
-</span><span id="line-678">    <span class="n">base</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_pos</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}{</span><span class="n">_style_tags</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}{</span><span class="n">_dim_tags</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-679">    <span class="n">events</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-680">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
-</span><span id="line-681">        <span class="n">first</span><span class="p">,</span> <span class="n">last</span> <span class="o">=</span> <span class="n">i</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="n">i</span> <span class="o">==</span> <span class="n">n</span> <span class="o">-</span> <span class="mi">1</span>
-</span><span id="line-682">        <span class="n">start</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">start</span> <span class="o">+</span> <span class="n">i</span> <span class="o">*</span> <span class="n">step</span>
-</span><span id="line-683">        <span class="n">end</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">end</span> <span class="k">if</span> <span class="n">last</span> <span class="k">else</span> <span class="nb">min</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">start</span> <span class="o">+</span> <span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">step</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">end</span><span class="p">)</span>
-</span><span id="line-684">        <span class="k">if</span> <span class="n">end</span> <span class="o">&lt;=</span> <span class="n">start</span><span class="p">:</span>
-</span><span id="line-685">            <span class="k">continue</span>
-</span><span id="line-686">        <span class="n">tags</span> <span class="o">=</span> <span class="n">base</span>
-</span><span id="line-687">        <span class="k">if</span> <span class="n">first</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">fade_in_ms</span><span class="p">:</span>
-</span><span id="line-688">            <span class="n">tags</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">fad(</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">fade_in_ms</span><span class="si">}</span><span class="s2">,0)"</span>
-</span><span id="line-689">        <span class="k">elif</span> <span class="n">last</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">fade_out_ms</span><span class="p">:</span>
-</span><span id="line-690">            <span class="n">tags</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">fad(0,</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">fade_out_ms</span><span class="si">}</span><span class="s2">)"</span>
-</span><span id="line-691">        <span class="n">events</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-692">            <span class="n">_Event</span><span class="p">(</span>
-</span><span id="line-693">                <span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">,</span>
-</span><span id="line-694">                <span class="n">end</span><span class="o">=</span><span class="n">end</span><span class="p">,</span>
-</span><span id="line-695">                <span class="n">layer</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">layer</span><span class="p">,</span>
-</span><span id="line-696">                <span class="n">tags</span><span class="o">=</span><span class="n">tags</span><span class="p">,</span>
-</span><span id="line-697">                <span class="n">text</span><span class="o">=</span><span class="n">letters</span><span class="p">[:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">],</span>
-</span><span id="line-698">            <span class="p">)</span>
-</span><span id="line-699">        <span class="p">)</span>
-</span><span id="line-700">    <span class="k">return</span> <span class="n">events</span>
-</span><span id="line-701">
-</span><span id="line-702">
-</span><span id="line-703"><span class="k">def</span><span class="w"> </span><span class="nf">_events_for</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
-</span><span id="line-704"><span class="w">    </span><span class="sd">"""Draw one placed cue with its motion.</span>
-</span><span id="line-705">
-</span><span id="line-706"><span class="sd">    An unknown motion falls back to ``fade``. :func:`muvid.lyricvid.spec.repair`</span>
-</span><span id="line-707"><span class="sd">    guarantees the vocabulary, but a renderer handed a hand-built scene stays</span>
-</span><span id="line-708"><span class="sd">    total rather than raising in the middle of a document.</span>
-</span><span id="line-709"><span class="sd">    """</span>
-</span><span id="line-710">    <span class="k">return</span> <span class="n">MOTION_FNS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">motion</span><span class="p">,</span> <span class="n">_motion_fade</span><span class="p">)(</span><span class="n">p</span><span class="p">)</span>
-</span><span id="line-711">
-</span><span id="line-712">
-</span><span id="line-713"><span class="c1"># --------------------------------------------------------------------------</span>
-</span><span id="line-714"><span class="c1"># the ASS document</span>
-</span><span id="line-715"><span class="c1"># --------------------------------------------------------------------------</span>
-</span><span id="line-716">
-</span><span id="line-717">
+</span><span id="line-653"><span class="nd">@register_motion</span><span class="p">(</span><span class="s2">"wipe"</span><span class="p">)</span>
+</span><span id="line-654"><span class="k">def</span><span class="w"> </span><span class="nf">_motion_wipe</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
+</span><span id="line-655"><span class="w">    </span><span class="sa">r</span><span class="sd">"""The karaoke primitive: ``\kf`` sweeps the fill across the text.</span>
+</span><span id="line-656">
+</span><span id="line-657"><span class="sd">    ``\kf`` reveals from SecondaryColour to PrimaryColour over its own duration,</span>
+</span><span id="line-658"><span class="sd">    measured from the event's Start — which is exactly ``t_in``. The secondary is</span>
+</span><span id="line-659"><span class="sd">    made fully transparent (``\2a&amp;HFF&amp;``) rather than dim, because the</span>
+</span><span id="line-660"><span class="sd">    ``karaoke_wipe`` archetype already draws the un-sung line underneath on a</span>
+</span><span id="line-661"><span class="sd">    lower layer; a second dim copy would double-print it.</span>
+</span><span id="line-662">
+</span><span id="line-663"><span class="sd">    The sweep ends at ``extra['wipe_end']`` when the compiler measured one (it</span>
+</span><span id="line-664"><span class="sd">    does: the word's end), and at ``t_full`` otherwise.</span>
+</span><span id="line-665"><span class="sd">    """</span>
+</span><span id="line-666">    <span class="n">wipe_end</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">extra</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wipe_end"</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">t_full</span><span class="p">))</span>
+</span><span id="line-667">    <span class="n">span</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">wipe_end</span> <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">ASS_TIME_QUANTUM_S</span><span class="p">)</span>
+</span><span id="line-668">    <span class="n">tags</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">fade_in</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="si">}</span><span class="se">\\</span><span class="s2">2a&amp;HFF&amp;</span><span class="se">\\</span><span class="s2">kf</span><span class="si">{</span><span class="nb">round</span><span class="p">(</span><span class="n">span</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">100</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-669">    <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">tags</span><span class="p">)</span>
+</span><span id="line-670">
+</span><span id="line-671">
+</span><span id="line-672"><span class="nd">@register_motion</span><span class="p">(</span><span class="s2">"typewriter"</span><span class="p">)</span>
+</span><span id="line-673"><span class="k">def</span><span class="w"> </span><span class="nf">_motion_typewriter</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
+</span><span id="line-674"><span class="w">    </span><span class="sa">r</span><span class="sd">"""One Dialogue event per letter revealed.</span>
+</span><span id="line-675">
+</span><span id="line-676"><span class="sd">    The reveal runs from ``t_in`` to ``t_out`` — "across the word's duration", as</span>
+</span><span id="line-677"><span class="sd">    :data:`muvid.lyricvid.spec.MOTIONS` puts it — falling back to the arrival</span>
+</span><span id="line-678"><span class="sd">    window, and then to :data:`TYPEWRITER_SPAN_S`, for a cue that persists and so</span>
+</span><span id="line-679"><span class="sd">    has no out-time. Below one ASS centisecond per letter the reveal is not</span>
+</span><span id="line-680"><span class="sd">    expressible, so it collapses to a single event rather than being rounded into</span>
+</span><span id="line-681"><span class="sd">    a pile of zero-length ones.</span>
+</span><span id="line-682">
+</span><span id="line-683"><span class="sd">    Each event is centred like the finished word, so the prefix grows outward</span>
+</span><span id="line-684"><span class="sd">    from the centre. That is what a centre-anchored typewriter does; a</span>
+</span><span id="line-685"><span class="sd">    left-anchored one is a different ``Cue.x``, not a different renderer.</span>
+</span><span id="line-686"><span class="sd">    """</span>
+</span><span id="line-687">    <span class="n">letters</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">text</span>
+</span><span id="line-688">    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">letters</span><span class="p">)</span>
+</span><span id="line-689">    <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+</span><span id="line-690">        <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">))</span>
+</span><span id="line-691">    <span class="n">reveal_end</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">t_out</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">t_out</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">t_full</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+</span><span id="line-692">    <span class="n">span</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">reveal_end</span> <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="ow">or</span> <span class="n">TYPEWRITER_SPAN_S</span>
+</span><span id="line-693">    <span class="n">step</span> <span class="o">=</span> <span class="n">span</span> <span class="o">/</span> <span class="n">n</span>
+</span><span id="line-694">    <span class="k">if</span> <span class="n">step</span> <span class="o">&lt;</span> <span class="n">ASS_TIME_QUANTUM_S</span><span class="p">:</span>
+</span><span id="line-695">        <span class="k">return</span> <span class="n">_one</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">_fade_tag</span><span class="p">(</span><span class="n">p</span><span class="p">))</span>
+</span><span id="line-696">    <span class="n">base</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_pos</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}{</span><span class="n">_style_tags</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}{</span><span class="n">_dim_tags</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-697">    <span class="n">events</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-698">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+</span><span id="line-699">        <span class="n">first</span><span class="p">,</span> <span class="n">last</span> <span class="o">=</span> <span class="n">i</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="n">i</span> <span class="o">==</span> <span class="n">n</span> <span class="o">-</span> <span class="mi">1</span>
+</span><span id="line-700">        <span class="n">start</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">start</span> <span class="o">+</span> <span class="n">i</span> <span class="o">*</span> <span class="n">step</span>
+</span><span id="line-701">        <span class="n">end</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">end</span> <span class="k">if</span> <span class="n">last</span> <span class="k">else</span> <span class="nb">min</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">start</span> <span class="o">+</span> <span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">step</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">end</span><span class="p">)</span>
+</span><span id="line-702">        <span class="k">if</span> <span class="n">end</span> <span class="o">&lt;=</span> <span class="n">start</span><span class="p">:</span>
+</span><span id="line-703">            <span class="k">continue</span>
+</span><span id="line-704">        <span class="n">tags</span> <span class="o">=</span> <span class="n">base</span>
+</span><span id="line-705">        <span class="k">if</span> <span class="n">first</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">fade_in_ms</span><span class="p">:</span>
+</span><span id="line-706">            <span class="n">tags</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">fad(</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">fade_in_ms</span><span class="si">}</span><span class="s2">,0)"</span>
+</span><span id="line-707">        <span class="k">elif</span> <span class="n">last</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">fade_out_ms</span><span class="p">:</span>
+</span><span id="line-708">            <span class="n">tags</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="s2">fad(0,</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">fade_out_ms</span><span class="si">}</span><span class="s2">)"</span>
+</span><span id="line-709">        <span class="n">events</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-710">            <span class="n">_Event</span><span class="p">(</span>
+</span><span id="line-711">                <span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">,</span>
+</span><span id="line-712">                <span class="n">end</span><span class="o">=</span><span class="n">end</span><span class="p">,</span>
+</span><span id="line-713">                <span class="n">layer</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">layer</span><span class="p">,</span>
+</span><span id="line-714">                <span class="n">tags</span><span class="o">=</span><span class="n">tags</span><span class="p">,</span>
+</span><span id="line-715">                <span class="n">text</span><span class="o">=</span><span class="n">letters</span><span class="p">[:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">],</span>
+</span><span id="line-716">            <span class="p">)</span>
+</span><span id="line-717">        <span class="p">)</span>
+</span><span id="line-718">    <span class="k">return</span> <span class="n">events</span>
+</span><span id="line-719">
+</span><span id="line-720">
+</span><span id="line-721"><span class="k">def</span><span class="w"> </span><span class="nf">_events_for</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">_Placed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">_Event</span><span class="p">]:</span>
+</span><span id="line-722"><span class="w">    </span><span class="sd">"""Draw one placed cue with its motion.</span>
+</span><span id="line-723">
+</span><span id="line-724"><span class="sd">    An unknown motion falls back to ``fade``. :func:`muvid.lyricvid.spec.repair`</span>
+</span><span id="line-725"><span class="sd">    guarantees the vocabulary, but a renderer handed a hand-built scene stays</span>
+</span><span id="line-726"><span class="sd">    total rather than raising in the middle of a document.</span>
+</span><span id="line-727"><span class="sd">    """</span>
+</span><span id="line-728">    <span class="k">return</span> <span class="n">MOTION_FNS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">cue</span><span class="o">.</span><span class="n">motion</span><span class="p">,</span> <span class="n">_motion_fade</span><span class="p">)(</span><span class="n">p</span><span class="p">)</span>
+</span><span id="line-729">
+</span><span id="line-730">
+</span><span id="line-731"><span class="c1"># --------------------------------------------------------------------------</span>
+</span><span id="line-732"><span class="c1"># the ASS document</span>
+</span><span id="line-733"><span class="c1"># --------------------------------------------------------------------------</span>
+</span><span id="line-734">
+</span><span id="line-735">
 <div class="viewcode-block" id="scene_to_ass">
 <a class="viewcode-back" href="../../../_autosummary/muvid.lyricvid.render_ass.html#muvid.lyricvid.render_ass.scene_to_ass">[docs]</a>
-</span><span id="line-718"><span class="k">def</span><span class="w"> </span><span class="nf">scene_to_ass</span><span class="p">(</span><span class="n">scene</span><span class="p">:</span> <span class="n">Scene</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">font</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-719"><span class="w">    </span><span class="sa">r</span><span class="sd">"""Render a Scene as an ASS (Advanced SubStation Alpha) document.</span>
-</span><span id="line-720">
-</span><span id="line-721"><span class="sd">    The document is built through ``pysubs2`` (MIT, pure Python, no dependencies</span>
-</span><span id="line-722"><span class="sd">    of its own) rather than by string-formatting the format's header by hand: it</span>
-</span><span id="line-723"><span class="sd">    owns the ``[Script Info]`` / ``[V4+ Styles]`` field order and the</span>
-</span><span id="line-724"><span class="sd">    centisecond time format, and it parses back, so the output is round-trip</span>
-</span><span id="line-725"><span class="sd">    checkable rather than merely plausible.</span>
-</span><span id="line-726">
-</span><span id="line-727"><span class="sd">    ``PlayResX``/``PlayResY`` are the canvas, so libass's coordinates are the</span>
-</span><span id="line-728"><span class="sd">    video's pixels 1:1 and the same document burns correctly at 1080p or 4K only</span>
-</span><span id="line-729"><span class="sd">    by changing the canvas it was compiled for.</span>
-</span><span id="line-730">
-</span><span id="line-731"><span class="sd">    Args:</span>
-</span><span id="line-732"><span class="sd">        scene: The compiled scene. Every number in it is already resolved.</span>
-</span><span id="line-733"><span class="sd">        font: Family to typeset in. Defaults to the scene's typography; an</span>
-</span><span id="line-734"><span class="sd">            uninstalled family falls back (see :func:`_resolve_font`).</span>
-</span><span id="line-735">
-</span><span id="line-736"><span class="sd">    Returns:</span>
-</span><span id="line-737"><span class="sd">        The ``.ass`` document, as text.</span>
+</span><span id="line-736"><span class="k">def</span><span class="w"> </span><span class="nf">scene_to_ass</span><span class="p">(</span><span class="n">scene</span><span class="p">:</span> <span class="n">Scene</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">font</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-737"><span class="w">    </span><span class="sa">r</span><span class="sd">"""Render a Scene as an ASS (Advanced SubStation Alpha) document.</span>
 </span><span id="line-738">
-</span><span id="line-739"><span class="sd">    Examples:</span>
-</span><span id="line-740"><span class="sd">        &gt;&gt;&gt; from muvid.lyricvid.scene import Canvas, Cue, Scene</span>
-</span><span id="line-741"><span class="sd">        &gt;&gt;&gt; from muvid.lyricvid.spec import Typography</span>
-</span><span id="line-742"><span class="sd">        &gt;&gt;&gt; scene = Scene(</span>
-</span><span id="line-743"><span class="sd">        ...     canvas=Canvas(width=1920, height=1080, fps=30),</span>
-</span><span id="line-744"><span class="sd">        ...     duration=2.0,</span>
-</span><span id="line-745"><span class="sd">        ...     background='#101014',</span>
-</span><span id="line-746"><span class="sd">        ...     cues=(</span>
-</span><span id="line-747"><span class="sd">        ...         Cue(text='red', x=0.25, y=0.5, size=0.2, t_in=0.0, t_full=0.0,</span>
-</span><span id="line-748"><span class="sd">        ...             t_out=1.0, t_gone=1.0, colour='#ff0000', motion='cut'),</span>
-</span><span id="line-749"><span class="sd">        ...         Cue(text='fade', x=0.5, y=0.25, size=0.1, t_in=1.0, t_full=1.2,</span>
-</span><span id="line-750"><span class="sd">        ...             t_out=1.8, t_gone=2.0, colour='#e0533d', layer=2),</span>
-</span><span id="line-751"><span class="sd">        ...     ),</span>
-</span><span id="line-752"><span class="sd">        ...     typography=Typography(family='DejaVu Sans'),</span>
-</span><span id="line-753"><span class="sd">        ... )</span>
-</span><span id="line-754"><span class="sd">        &gt;&gt;&gt; doc = scene_to_ass(scene)</span>
-</span><span id="line-755">
-</span><span id="line-756"><span class="sd">        The normalised centre becomes absolute pixels, and the style anchors at</span>
-</span><span id="line-757"><span class="sd">        centre-centre (alignment 5) so ``\pos`` means what ``Cue`` says it means:</span>
-</span><span id="line-758">
-</span><span id="line-759"><span class="sd">        &gt;&gt;&gt; r'\pos(480,540)' in doc      # 0.25*1920, 0.5*1080</span>
-</span><span id="line-760"><span class="sd">        True</span>
-</span><span id="line-761"><span class="sd">        &gt;&gt;&gt; r'\pos(960,270)' in doc      # 0.5*1920, 0.25*1080</span>
-</span><span id="line-762"><span class="sd">        True</span>
-</span><span id="line-763">
-</span><span id="line-764"><span class="sd">        Colours reverse to ``&amp;HBBGGRR&amp;`` — red is ``&amp;H0000FF&amp;``, not ``&amp;HFF0000&amp;``:</span>
-</span><span id="line-765">
-</span><span id="line-766"><span class="sd">        &gt;&gt;&gt; r'\c&amp;H0000FF&amp;' in doc</span>
-</span><span id="line-767"><span class="sd">        True</span>
-</span><span id="line-768"><span class="sd">        &gt;&gt;&gt; r'\c&amp;HFF0000&amp;' in doc</span>
-</span><span id="line-769"><span class="sd">        False</span>
-</span><span id="line-770">
-</span><span id="line-771"><span class="sd">        ``size`` is a fraction of canvas height, so 0.2 of 1080 is a 216px font,</span>
-</span><span id="line-772"><span class="sd">        and the motions emit their own tags:</span>
+</span><span id="line-739"><span class="sd">    The document is built through ``pysubs2`` (MIT, pure Python, no dependencies</span>
+</span><span id="line-740"><span class="sd">    of its own) rather than by string-formatting the format's header by hand: it</span>
+</span><span id="line-741"><span class="sd">    owns the ``[Script Info]`` / ``[V4+ Styles]`` field order and the</span>
+</span><span id="line-742"><span class="sd">    centisecond time format, and it parses back, so the output is round-trip</span>
+</span><span id="line-743"><span class="sd">    checkable rather than merely plausible.</span>
+</span><span id="line-744">
+</span><span id="line-745"><span class="sd">    ``PlayResX``/``PlayResY`` are the canvas, so libass's coordinates are the</span>
+</span><span id="line-746"><span class="sd">    video's pixels 1:1 and the same document burns correctly at 1080p or 4K only</span>
+</span><span id="line-747"><span class="sd">    by changing the canvas it was compiled for.</span>
+</span><span id="line-748">
+</span><span id="line-749"><span class="sd">    Args:</span>
+</span><span id="line-750"><span class="sd">        scene: The compiled scene. Every number in it is already resolved.</span>
+</span><span id="line-751"><span class="sd">        font: Family to typeset in. Defaults to the scene's typography; an</span>
+</span><span id="line-752"><span class="sd">            uninstalled family falls back (see :func:`_resolve_font`).</span>
+</span><span id="line-753">
+</span><span id="line-754"><span class="sd">    Returns:</span>
+</span><span id="line-755"><span class="sd">        The ``.ass`` document, as text.</span>
+</span><span id="line-756">
+</span><span id="line-757"><span class="sd">    Examples:</span>
+</span><span id="line-758"><span class="sd">        &gt;&gt;&gt; from muvid.lyricvid.scene import Canvas, Cue, Scene</span>
+</span><span id="line-759"><span class="sd">        &gt;&gt;&gt; from muvid.lyricvid.spec import Typography</span>
+</span><span id="line-760"><span class="sd">        &gt;&gt;&gt; scene = Scene(</span>
+</span><span id="line-761"><span class="sd">        ...     canvas=Canvas(width=1920, height=1080, fps=30),</span>
+</span><span id="line-762"><span class="sd">        ...     duration=2.0,</span>
+</span><span id="line-763"><span class="sd">        ...     background='#101014',</span>
+</span><span id="line-764"><span class="sd">        ...     cues=(</span>
+</span><span id="line-765"><span class="sd">        ...         Cue(text='red', x=0.25, y=0.5, size=0.2, t_in=0.0, t_full=0.0,</span>
+</span><span id="line-766"><span class="sd">        ...             t_out=1.0, t_gone=1.0, colour='#ff0000', motion='cut'),</span>
+</span><span id="line-767"><span class="sd">        ...         Cue(text='fade', x=0.5, y=0.25, size=0.1, t_in=1.0, t_full=1.2,</span>
+</span><span id="line-768"><span class="sd">        ...             t_out=1.8, t_gone=2.0, colour='#e0533d', layer=2),</span>
+</span><span id="line-769"><span class="sd">        ...     ),</span>
+</span><span id="line-770"><span class="sd">        ...     typography=Typography(family='DejaVu Sans'),</span>
+</span><span id="line-771"><span class="sd">        ... )</span>
+</span><span id="line-772"><span class="sd">        &gt;&gt;&gt; doc = scene_to_ass(scene)</span>
 </span><span id="line-773">
-</span><span id="line-774"><span class="sd">        &gt;&gt;&gt; r'\fs216' in doc, r'\fad(200,200)' in doc</span>
-</span><span id="line-775"><span class="sd">        (True, True)</span>
+</span><span id="line-774"><span class="sd">        The normalised centre becomes absolute pixels, and the style anchors at</span>
+</span><span id="line-775"><span class="sd">        centre-centre (alignment 5) so ``\pos`` means what ``Cue`` says it means:</span>
 </span><span id="line-776">
-</span><span id="line-777"><span class="sd">        It parses back — the round trip is what makes the document a deliverable</span>
-</span><span id="line-778"><span class="sd">        rather than a guess:</span>
-</span><span id="line-779">
-</span><span id="line-780"><span class="sd">        &gt;&gt;&gt; import pysubs2</span>
-</span><span id="line-781"><span class="sd">        &gt;&gt;&gt; subs = pysubs2.SSAFile.from_string(doc)</span>
-</span><span id="line-782"><span class="sd">        &gt;&gt;&gt; len(subs.events), subs.events[0].style, subs.events[1].layer</span>
-</span><span id="line-783"><span class="sd">        (2, 'Lyric', 2)</span>
-</span><span id="line-784"><span class="sd">        &gt;&gt;&gt; subs.info['PlayResX'], subs.info['PlayResY']</span>
-</span><span id="line-785"><span class="sd">        ('1920', '1080')</span>
-</span><span id="line-786"><span class="sd">    """</span>
-</span><span id="line-787">    <span class="kn">import</span><span class="w"> </span><span class="nn">pysubs2</span>
+</span><span id="line-777"><span class="sd">        &gt;&gt;&gt; r'\pos(480,540)' in doc      # 0.25*1920, 0.5*1080</span>
+</span><span id="line-778"><span class="sd">        True</span>
+</span><span id="line-779"><span class="sd">        &gt;&gt;&gt; r'\pos(960,270)' in doc      # 0.5*1920, 0.25*1080</span>
+</span><span id="line-780"><span class="sd">        True</span>
+</span><span id="line-781">
+</span><span id="line-782"><span class="sd">        Colours reverse to ``&amp;HBBGGRR&amp;`` — red is ``&amp;H0000FF&amp;``, not ``&amp;HFF0000&amp;``:</span>
+</span><span id="line-783">
+</span><span id="line-784"><span class="sd">        &gt;&gt;&gt; r'\c&amp;H0000FF&amp;' in doc</span>
+</span><span id="line-785"><span class="sd">        True</span>
+</span><span id="line-786"><span class="sd">        &gt;&gt;&gt; r'\c&amp;HFF0000&amp;' in doc</span>
+</span><span id="line-787"><span class="sd">        False</span>
 </span><span id="line-788">
-</span><span id="line-789">    <span class="n">family</span><span class="p">,</span> <span class="n">_substituted</span> <span class="o">=</span> <span class="n">_resolve_font</span><span class="p">(</span><span class="n">font</span> <span class="ow">or</span> <span class="n">scene</span><span class="o">.</span><span class="n">typography</span><span class="o">.</span><span class="n">family</span><span class="p">)</span>
-</span><span id="line-790">    <span class="n">canvas</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">canvas</span>
-</span><span id="line-791">    <span class="n">scene_end</span> <span class="o">=</span> <span class="n">_scene_end</span><span class="p">(</span><span class="n">scene</span><span class="p">)</span>
-</span><span id="line-792">
-</span><span id="line-793">    <span class="n">subs</span> <span class="o">=</span> <span class="n">pysubs2</span><span class="o">.</span><span class="n">SSAFile</span><span class="p">()</span>
-</span><span id="line-794">    <span class="n">subs</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"PlayResX"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">canvas</span><span class="o">.</span><span class="n">width</span><span class="p">)</span>
-</span><span id="line-795">    <span class="n">subs</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"PlayResY"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">canvas</span><span class="o">.</span><span class="n">height</span><span class="p">)</span>
-</span><span id="line-796">    <span class="c1"># 2 = never wrap. The archetypes already fitted every string to the canvas;</span>
-</span><span id="line-797">    <span class="c1"># letting libass re-wrap would move text the compiler placed.</span>
-</span><span id="line-798">    <span class="n">subs</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"WrapStyle"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"2"</span>
-</span><span id="line-799">    <span class="n">subs</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"ScaledBorderAndShadow"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"yes"</span>
-</span><span id="line-800">    <span class="c1"># Declared to stop libass guessing (and warning) about the colour matrix.</span>
-</span><span id="line-801">    <span class="n">subs</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"YCbCr Matrix"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"TV.709"</span>
-</span><span id="line-802">    <span class="n">subs</span><span class="o">.</span><span class="n">styles</span> <span class="o">=</span> <span class="p">{</span><span class="n">STYLE_NAME</span><span class="p">:</span> <span class="n">_style</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">family</span><span class="o">=</span><span class="n">family</span><span class="p">)}</span>
-</span><span id="line-803">
-</span><span id="line-804">    <span class="k">for</span> <span class="n">cue</span> <span class="ow">in</span> <span class="n">scene</span><span class="o">.</span><span class="n">cues</span><span class="p">:</span>
-</span><span id="line-805">        <span class="n">placed</span> <span class="o">=</span> <span class="n">_place</span><span class="p">(</span>
-</span><span id="line-806">            <span class="n">cue</span><span class="p">,</span>
-</span><span id="line-807">            <span class="n">canvas</span><span class="o">=</span><span class="n">canvas</span><span class="p">,</span>
-</span><span id="line-808">            <span class="n">tracking</span><span class="o">=</span><span class="n">scene</span><span class="o">.</span><span class="n">typography</span><span class="o">.</span><span class="n">tracking</span><span class="p">,</span>
-</span><span id="line-809">            <span class="n">scene_end</span><span class="o">=</span><span class="n">scene_end</span><span class="p">,</span>
-</span><span id="line-810">        <span class="p">)</span>
-</span><span id="line-811">        <span class="k">for</span> <span class="n">ev</span> <span class="ow">in</span> <span class="n">_events_for</span><span class="p">(</span><span class="n">placed</span><span class="p">):</span>
-</span><span id="line-812">            <span class="n">subs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-813">                <span class="n">pysubs2</span><span class="o">.</span><span class="n">SSAEvent</span><span class="p">(</span>
-</span><span id="line-814">                    <span class="n">start</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">make_time</span><span class="p">(</span><span class="n">s</span><span class="o">=</span><span class="n">ev</span><span class="o">.</span><span class="n">start</span><span class="p">),</span>
-</span><span id="line-815">                    <span class="n">end</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">make_time</span><span class="p">(</span><span class="n">s</span><span class="o">=</span><span class="n">ev</span><span class="o">.</span><span class="n">end</span><span class="p">),</span>
-</span><span id="line-816">                    <span class="n">layer</span><span class="o">=</span><span class="n">ev</span><span class="o">.</span><span class="n">layer</span><span class="p">,</span>
-</span><span id="line-817">                    <span class="n">style</span><span class="o">=</span><span class="n">STYLE_NAME</span><span class="p">,</span>
-</span><span id="line-818">                    <span class="n">text</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="se">{{</span><span class="si">{</span><span class="n">ev</span><span class="o">.</span><span class="n">tags</span><span class="si">}</span><span class="se">}}</span><span class="si">{</span><span class="n">ev</span><span class="o">.</span><span class="n">text</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">ev</span><span class="o">.</span><span class="n">tags</span> <span class="k">else</span> <span class="n">ev</span><span class="o">.</span><span class="n">text</span><span class="p">,</span>
-</span><span id="line-819">                <span class="p">)</span>
-</span><span id="line-820">            <span class="p">)</span>
-</span><span id="line-821">    <span class="k">return</span> <span class="n">subs</span><span class="o">.</span><span class="n">to_string</span><span class="p">(</span><span class="s2">"ass"</span><span class="p">)</span></div>
+</span><span id="line-789"><span class="sd">        ``size`` is a fraction of canvas height, so 0.2 of 1080 is a 216px font,</span>
+</span><span id="line-790"><span class="sd">        and the motions emit their own tags:</span>
+</span><span id="line-791">
+</span><span id="line-792"><span class="sd">        &gt;&gt;&gt; r'\fs216' in doc, r'\fad(200,200)' in doc</span>
+</span><span id="line-793"><span class="sd">        (True, True)</span>
+</span><span id="line-794">
+</span><span id="line-795"><span class="sd">        It parses back — the round trip is what makes the document a deliverable</span>
+</span><span id="line-796"><span class="sd">        rather than a guess:</span>
+</span><span id="line-797">
+</span><span id="line-798"><span class="sd">        &gt;&gt;&gt; import pysubs2</span>
+</span><span id="line-799"><span class="sd">        &gt;&gt;&gt; subs = pysubs2.SSAFile.from_string(doc)</span>
+</span><span id="line-800"><span class="sd">        &gt;&gt;&gt; len(subs.events), subs.events[0].style, subs.events[1].layer</span>
+</span><span id="line-801"><span class="sd">        (2, 'Lyric', 2)</span>
+</span><span id="line-802"><span class="sd">        &gt;&gt;&gt; subs.info['PlayResX'], subs.info['PlayResY']</span>
+</span><span id="line-803"><span class="sd">        ('1920', '1080')</span>
+</span><span id="line-804"><span class="sd">    """</span>
+</span><span id="line-805">    <span class="kn">import</span><span class="w"> </span><span class="nn">pysubs2</span>
+</span><span id="line-806">
+</span><span id="line-807">    <span class="n">family</span><span class="p">,</span> <span class="n">_substituted</span> <span class="o">=</span> <span class="n">_resolve_font</span><span class="p">(</span><span class="n">font</span> <span class="ow">or</span> <span class="n">scene</span><span class="o">.</span><span class="n">typography</span><span class="o">.</span><span class="n">family</span><span class="p">)</span>
+</span><span id="line-808">    <span class="n">canvas</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">canvas</span>
+</span><span id="line-809">    <span class="n">scene_end</span> <span class="o">=</span> <span class="n">_scene_end</span><span class="p">(</span><span class="n">scene</span><span class="p">)</span>
+</span><span id="line-810">
+</span><span id="line-811">    <span class="n">subs</span> <span class="o">=</span> <span class="n">pysubs2</span><span class="o">.</span><span class="n">SSAFile</span><span class="p">()</span>
+</span><span id="line-812">    <span class="n">subs</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"PlayResX"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">canvas</span><span class="o">.</span><span class="n">width</span><span class="p">)</span>
+</span><span id="line-813">    <span class="n">subs</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"PlayResY"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">canvas</span><span class="o">.</span><span class="n">height</span><span class="p">)</span>
+</span><span id="line-814">    <span class="c1"># 2 = never wrap. The archetypes already fitted every string to the canvas;</span>
+</span><span id="line-815">    <span class="c1"># letting libass re-wrap would move text the compiler placed.</span>
+</span><span id="line-816">    <span class="n">subs</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"WrapStyle"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"2"</span>
+</span><span id="line-817">    <span class="n">subs</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"ScaledBorderAndShadow"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"yes"</span>
+</span><span id="line-818">    <span class="c1"># Declared to stop libass guessing (and warning) about the colour matrix.</span>
+</span><span id="line-819">    <span class="n">subs</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"YCbCr Matrix"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"TV.709"</span>
+</span><span id="line-820">    <span class="n">subs</span><span class="o">.</span><span class="n">styles</span> <span class="o">=</span> <span class="p">{</span><span class="n">STYLE_NAME</span><span class="p">:</span> <span class="n">_style</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">family</span><span class="o">=</span><span class="n">family</span><span class="p">)}</span>
+</span><span id="line-821">
+</span><span id="line-822">    <span class="k">for</span> <span class="n">cue</span> <span class="ow">in</span> <span class="n">scene</span><span class="o">.</span><span class="n">cues</span><span class="p">:</span>
+</span><span id="line-823">        <span class="n">placed</span> <span class="o">=</span> <span class="n">_place</span><span class="p">(</span>
+</span><span id="line-824">            <span class="n">cue</span><span class="p">,</span>
+</span><span id="line-825">            <span class="n">canvas</span><span class="o">=</span><span class="n">canvas</span><span class="p">,</span>
+</span><span id="line-826">            <span class="n">tracking</span><span class="o">=</span><span class="n">scene</span><span class="o">.</span><span class="n">typography</span><span class="o">.</span><span class="n">tracking</span><span class="p">,</span>
+</span><span id="line-827">            <span class="n">scene_end</span><span class="o">=</span><span class="n">scene_end</span><span class="p">,</span>
+</span><span id="line-828">        <span class="p">)</span>
+</span><span id="line-829">        <span class="k">for</span> <span class="n">ev</span> <span class="ow">in</span> <span class="n">_events_for</span><span class="p">(</span><span class="n">placed</span><span class="p">):</span>
+</span><span id="line-830">            <span class="n">subs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-831">                <span class="n">pysubs2</span><span class="o">.</span><span class="n">SSAEvent</span><span class="p">(</span>
+</span><span id="line-832">                    <span class="n">start</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">make_time</span><span class="p">(</span><span class="n">s</span><span class="o">=</span><span class="n">ev</span><span class="o">.</span><span class="n">start</span><span class="p">),</span>
+</span><span id="line-833">                    <span class="n">end</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">make_time</span><span class="p">(</span><span class="n">s</span><span class="o">=</span><span class="n">ev</span><span class="o">.</span><span class="n">end</span><span class="p">),</span>
+</span><span id="line-834">                    <span class="n">layer</span><span class="o">=</span><span class="n">ev</span><span class="o">.</span><span class="n">layer</span><span class="p">,</span>
+</span><span id="line-835">                    <span class="n">style</span><span class="o">=</span><span class="n">STYLE_NAME</span><span class="p">,</span>
+</span><span id="line-836">                    <span class="n">text</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="se">{{</span><span class="si">{</span><span class="n">ev</span><span class="o">.</span><span class="n">tags</span><span class="si">}</span><span class="se">}}</span><span class="si">{</span><span class="n">ev</span><span class="o">.</span><span class="n">text</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">ev</span><span class="o">.</span><span class="n">tags</span> <span class="k">else</span> <span class="n">ev</span><span class="o">.</span><span class="n">text</span><span class="p">,</span>
+</span><span id="line-837">                <span class="p">)</span>
+</span><span id="line-838">            <span class="p">)</span>
+</span><span id="line-839">    <span class="k">return</span> <span class="n">subs</span><span class="o">.</span><span class="n">to_string</span><span class="p">(</span><span class="s2">"ass"</span><span class="p">)</span></div>
 
-</span><span id="line-822">
-</span><span id="line-823">
-</span><span id="line-824"><span class="k">def</span><span class="w"> </span><span class="nf">_style</span><span class="p">(</span><span class="n">scene</span><span class="p">:</span> <span class="n">Scene</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">family</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-825"><span class="w">    </span><span class="sd">"""The one :class:`pysubs2.SSAStyle` every event references.</span>
-</span><span id="line-826">
-</span><span id="line-827"><span class="sd">    Alignment 5 (centre-centre) is the load-bearing field: it is what makes</span>
-</span><span id="line-828"><span class="sd">    ``\\pos`` address the text's centre, which is the anchor</span>
-</span><span id="line-829"><span class="sd">    :class:`~muvid.lyricvid.scene.Cue` documents. Margins are zeroed for the same</span>
-</span><span id="line-830"><span class="sd">    reason — a margin would shift a position that was computed against the full</span>
-</span><span id="line-831"><span class="sd">    canvas.</span>
-</span><span id="line-832">
-</span><span id="line-833"><span class="sd">    The primary colour is only a default — every event overrides it with its</span>
-</span><span id="line-834"><span class="sd">    cue's own ``\\c`` — so it is :data:`DEFAULT_STYLE_COLOUR` rather than one</span>
-</span><span id="line-835"><span class="sd">    arbitrary cue's colour, and an edited document that drops an override still</span>
-</span><span id="line-836"><span class="sd">    shows readable text.</span>
-</span><span id="line-837">
-</span><span id="line-838"><span class="sd">    Outline and shadow are off, and the outline colour is the scene's background:</span>
-</span><span id="line-839"><span class="sd">    over the flat background this renderer burns, an outline is invisible work,</span>
-</span><span id="line-840"><span class="sd">    and a human editing the ``.ass`` to burn it over *footage* instead only has</span>
-</span><span id="line-841"><span class="sd">    to raise one number.</span>
-</span><span id="line-842"><span class="sd">    """</span>
-</span><span id="line-843">    <span class="kn">import</span><span class="w"> </span><span class="nn">pysubs2</span>
+</span><span id="line-840">
+</span><span id="line-841">
+</span><span id="line-842"><span class="k">def</span><span class="w"> </span><span class="nf">_style</span><span class="p">(</span><span class="n">scene</span><span class="p">:</span> <span class="n">Scene</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">family</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-843"><span class="w">    </span><span class="sd">"""The one :class:`pysubs2.SSAStyle` every event references.</span>
 </span><span id="line-844">
-</span><span id="line-845">    <span class="n">typo</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">typography</span>
-</span><span id="line-846">    <span class="n">fg</span> <span class="o">=</span> <span class="n">_hex_rgb</span><span class="p">(</span><span class="n">DEFAULT_STYLE_COLOUR</span><span class="p">)</span>
-</span><span id="line-847">    <span class="n">bg</span> <span class="o">=</span> <span class="n">_hex_rgb</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">background</span><span class="p">)</span>
-</span><span id="line-848">    <span class="k">return</span> <span class="n">pysubs2</span><span class="o">.</span><span class="n">SSAStyle</span><span class="p">(</span>
-</span><span id="line-849">        <span class="n">fontname</span><span class="o">=</span><span class="n">family</span><span class="p">,</span>
-</span><span id="line-850">        <span class="n">fontsize</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">_fontsize</span><span class="p">(</span><span class="mf">0.08</span><span class="p">,</span> <span class="n">scene</span><span class="o">.</span><span class="n">canvas</span><span class="p">)),</span>
-</span><span id="line-851">        <span class="n">primarycolor</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">Color</span><span class="p">(</span><span class="o">*</span><span class="n">fg</span><span class="p">),</span>
-</span><span id="line-852">        <span class="n">secondarycolor</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">Color</span><span class="p">(</span><span class="o">*</span><span class="n">fg</span><span class="p">),</span>
-</span><span id="line-853">        <span class="n">outlinecolor</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">Color</span><span class="p">(</span><span class="o">*</span><span class="n">bg</span><span class="p">),</span>
-</span><span id="line-854">        <span class="n">backcolor</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">Color</span><span class="p">(</span><span class="o">*</span><span class="n">bg</span><span class="p">),</span>
-</span><span id="line-855">        <span class="n">bold</span><span class="o">=</span><span class="n">typo</span><span class="o">.</span><span class="n">weight</span> <span class="o">&gt;=</span> <span class="mi">600</span><span class="p">,</span>
-</span><span id="line-856">        <span class="n">alignment</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">Alignment</span><span class="o">.</span><span class="n">MIDDLE_CENTER</span><span class="p">,</span>
-</span><span id="line-857">        <span class="n">borderstyle</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
-</span><span id="line-858">        <span class="n">outline</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
-</span><span id="line-859">        <span class="n">shadow</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
-</span><span id="line-860">        <span class="n">marginl</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-</span><span id="line-861">        <span class="n">marginr</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-</span><span id="line-862">        <span class="n">marginv</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-</span><span id="line-863">    <span class="p">)</span>
-</span><span id="line-864">
-</span><span id="line-865">
-</span><span id="line-866"><span class="c1"># --------------------------------------------------------------------------</span>
-</span><span id="line-867"><span class="c1"># the burn</span>
-</span><span id="line-868"><span class="c1"># --------------------------------------------------------------------------</span>
-</span><span id="line-869">
-</span><span id="line-870">
-</span><span id="line-871"><span class="k">def</span><span class="w"> </span><span class="nf">_subtitles_filter</span><span class="p">(</span><span class="n">ass_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-872"><span class="w">    </span><span class="sa">r</span><span class="sd">"""The ``subtitles`` filter, with ``ass_path`` escaped for the filtergraph.</span>
-</span><span id="line-873">
-</span><span id="line-874"><span class="sd">    ffmpeg unescapes a filter option **twice** — once as it splits the graph,</span>
-</span><span id="line-875"><span class="sd">    once as it splits that filter's options — so a path containing ``:`` (every</span>
-</span><span id="line-876"><span class="sd">    Windows path, and any workdir named after a timestamp) has to be escaped</span>
-</span><span id="line-877"><span class="sd">    twice. :func:`muvid.visualize.canvas.escape_filter_value` is that escaper and</span>
-</span><span id="line-878"><span class="sd">    is reused rather than mirrored; it is the one muvid already broke this on.</span>
-</span><span id="line-879">
-</span><span id="line-880"><span class="sd">    The path is written POSIX-style first: after unescaping, ``C:/x/y.ass`` opens</span>
-</span><span id="line-881"><span class="sd">    on Windows exactly as ``C:\x\y.ass`` does, and forward slashes keep the</span>
-</span><span id="line-882"><span class="sd">    escaped form readable when someone has to debug the filtergraph.</span>
-</span><span id="line-883"><span class="sd">    """</span>
-</span><span id="line-884">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.canvas</span><span class="w"> </span><span class="kn">import</span> <span class="n">escape_filter_value</span>
-</span><span id="line-885">
-</span><span id="line-886">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"subtitles=filename=</span><span class="si">{</span><span class="n">escape_filter_value</span><span class="p">(</span><span class="n">ass_path</span><span class="o">.</span><span class="n">as_posix</span><span class="p">())</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-845"><span class="sd">    Alignment 5 (centre-centre) is the load-bearing field: it is what makes</span>
+</span><span id="line-846"><span class="sd">    ``\\pos`` address the text's centre, which is the anchor</span>
+</span><span id="line-847"><span class="sd">    :class:`~muvid.lyricvid.scene.Cue` documents. Margins are zeroed for the same</span>
+</span><span id="line-848"><span class="sd">    reason — a margin would shift a position that was computed against the full</span>
+</span><span id="line-849"><span class="sd">    canvas.</span>
+</span><span id="line-850">
+</span><span id="line-851"><span class="sd">    The primary colour is only a default — every event overrides it with its</span>
+</span><span id="line-852"><span class="sd">    cue's own ``\\c`` — so it is :data:`DEFAULT_STYLE_COLOUR` rather than one</span>
+</span><span id="line-853"><span class="sd">    arbitrary cue's colour, and an edited document that drops an override still</span>
+</span><span id="line-854"><span class="sd">    shows readable text.</span>
+</span><span id="line-855">
+</span><span id="line-856"><span class="sd">    Outline and shadow are off, and the outline colour is the scene's background:</span>
+</span><span id="line-857"><span class="sd">    over the flat background this renderer burns, an outline is invisible work,</span>
+</span><span id="line-858"><span class="sd">    and a human editing the ``.ass`` to burn it over *footage* instead only has</span>
+</span><span id="line-859"><span class="sd">    to raise one number.</span>
+</span><span id="line-860"><span class="sd">    """</span>
+</span><span id="line-861">    <span class="kn">import</span><span class="w"> </span><span class="nn">pysubs2</span>
+</span><span id="line-862">
+</span><span id="line-863">    <span class="n">typo</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">typography</span>
+</span><span id="line-864">    <span class="n">fg</span> <span class="o">=</span> <span class="n">_hex_rgb</span><span class="p">(</span><span class="n">DEFAULT_STYLE_COLOUR</span><span class="p">)</span>
+</span><span id="line-865">    <span class="n">bg</span> <span class="o">=</span> <span class="n">_hex_rgb</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">background</span><span class="p">)</span>
+</span><span id="line-866">    <span class="k">return</span> <span class="n">pysubs2</span><span class="o">.</span><span class="n">SSAStyle</span><span class="p">(</span>
+</span><span id="line-867">        <span class="n">fontname</span><span class="o">=</span><span class="n">family</span><span class="p">,</span>
+</span><span id="line-868">        <span class="n">fontsize</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">_fontsize</span><span class="p">(</span><span class="mf">0.08</span><span class="p">,</span> <span class="n">scene</span><span class="o">.</span><span class="n">canvas</span><span class="p">)),</span>
+</span><span id="line-869">        <span class="n">primarycolor</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">Color</span><span class="p">(</span><span class="o">*</span><span class="n">fg</span><span class="p">),</span>
+</span><span id="line-870">        <span class="n">secondarycolor</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">Color</span><span class="p">(</span><span class="o">*</span><span class="n">fg</span><span class="p">),</span>
+</span><span id="line-871">        <span class="n">outlinecolor</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">Color</span><span class="p">(</span><span class="o">*</span><span class="n">bg</span><span class="p">),</span>
+</span><span id="line-872">        <span class="n">backcolor</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">Color</span><span class="p">(</span><span class="o">*</span><span class="n">bg</span><span class="p">),</span>
+</span><span id="line-873">        <span class="n">bold</span><span class="o">=</span><span class="n">typo</span><span class="o">.</span><span class="n">weight</span> <span class="o">&gt;=</span> <span class="mi">600</span><span class="p">,</span>
+</span><span id="line-874">        <span class="n">alignment</span><span class="o">=</span><span class="n">pysubs2</span><span class="o">.</span><span class="n">Alignment</span><span class="o">.</span><span class="n">MIDDLE_CENTER</span><span class="p">,</span>
+</span><span id="line-875">        <span class="n">borderstyle</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+</span><span id="line-876">        <span class="n">outline</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+</span><span id="line-877">        <span class="n">shadow</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+</span><span id="line-878">        <span class="n">marginl</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+</span><span id="line-879">        <span class="n">marginr</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+</span><span id="line-880">        <span class="n">marginv</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+</span><span id="line-881">    <span class="p">)</span>
+</span><span id="line-882">
+</span><span id="line-883">
+</span><span id="line-884"><span class="c1"># --------------------------------------------------------------------------</span>
+</span><span id="line-885"><span class="c1"># the burn</span>
+</span><span id="line-886"><span class="c1"># --------------------------------------------------------------------------</span>
 </span><span id="line-887">
 </span><span id="line-888">
-</span><span id="line-889"><span class="k">def</span><span class="w"> </span><span class="nf">_video_args</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">crf</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">fps</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="line-890"><span class="w">    </span><span class="sd">"""H.264 the way ``muvid.visualize.verify.verify_video`` demands it.</span>
+</span><span id="line-889"><span class="k">def</span><span class="w"> </span><span class="nf">_subtitles_filter</span><span class="p">(</span><span class="n">ass_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-890"><span class="w">    </span><span class="sa">r</span><span class="sd">"""The ``subtitles`` filter, with ``ass_path`` escaped for the filtergraph.</span>
 </span><span id="line-891">
-</span><span id="line-892"><span class="sd">    High profile, yuv420p, closed GOP, then ``-use_editlist 0`` +</span>
-</span><span id="line-893"><span class="sd">    ``+negative_cts_offsets`` — the pair that removes the ``elst`` box YouTube</span>
-</span><span id="line-894"><span class="sd">    refuses and that ``+faststart`` alone does *not* remove.</span>
-</span><span id="line-895">
-</span><span id="line-896"><span class="sd">    Spelled out here rather than reached for across</span>
-</span><span id="line-897"><span class="sd">    :mod:`muvid.visualize.video`'s module-private helpers: the flags are a</span>
-</span><span id="line-898"><span class="sd">    contract with :func:`~muvid.visualize.verify.verify_video`, which this</span>
-</span><span id="line-899"><span class="sd">    renderer runs on its own output, so the check and not the copy is what keeps</span>
-</span><span id="line-900"><span class="sd">    them honest.</span>
+</span><span id="line-892"><span class="sd">    ffmpeg unescapes a filter option **twice** — once as it splits the graph,</span>
+</span><span id="line-893"><span class="sd">    once as it splits that filter's options — so a path containing ``:`` (every</span>
+</span><span id="line-894"><span class="sd">    Windows path, and any workdir named after a timestamp) has to be escaped</span>
+</span><span id="line-895"><span class="sd">    twice. :func:`muvid.visualize.canvas.escape_filter_value` is that escaper and</span>
+</span><span id="line-896"><span class="sd">    is reused rather than mirrored; it is the one muvid already broke this on.</span>
+</span><span id="line-897">
+</span><span id="line-898"><span class="sd">    The path is written POSIX-style first: after unescaping, ``C:/x/y.ass`` opens</span>
+</span><span id="line-899"><span class="sd">    on Windows exactly as ``C:\x\y.ass`` does, and forward slashes keep the</span>
+</span><span id="line-900"><span class="sd">    escaped form readable when someone has to debug the filtergraph.</span>
 </span><span id="line-901"><span class="sd">    """</span>
-</span><span id="line-902">    <span class="k">return</span> <span class="p">[</span>
-</span><span id="line-903">        <span class="s2">"-c:v"</span><span class="p">,</span>
-</span><span id="line-904">        <span class="s2">"libx264"</span><span class="p">,</span>
-</span><span id="line-905">        <span class="s2">"-preset"</span><span class="p">,</span>
-</span><span id="line-906">        <span class="n">X264_PRESET</span><span class="p">,</span>
-</span><span id="line-907">        <span class="s2">"-crf"</span><span class="p">,</span>
-</span><span id="line-908">        <span class="nb">str</span><span class="p">(</span><span class="n">crf</span><span class="p">),</span>
-</span><span id="line-909">        <span class="s2">"-profile:v"</span><span class="p">,</span>
-</span><span id="line-910">        <span class="s2">"high"</span><span class="p">,</span>
-</span><span id="line-911">        <span class="s2">"-pix_fmt"</span><span class="p">,</span>
-</span><span id="line-912">        <span class="s2">"yuv420p"</span><span class="p">,</span>
-</span><span id="line-913">        <span class="s2">"-r"</span><span class="p">,</span>
-</span><span id="line-914">        <span class="nb">str</span><span class="p">(</span><span class="n">fps</span><span class="p">),</span>
-</span><span id="line-915">        <span class="s2">"-g"</span><span class="p">,</span>
-</span><span id="line-916">        <span class="nb">str</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">fps</span> <span class="o">*</span> <span class="n">GOP_SECONDS</span><span class="p">))),</span>
-</span><span id="line-917">        <span class="s2">"-sc_threshold"</span><span class="p">,</span>
-</span><span id="line-918">        <span class="s2">"0"</span><span class="p">,</span>
-</span><span id="line-919">        <span class="s2">"-bf"</span><span class="p">,</span>
-</span><span id="line-920">        <span class="s2">"2"</span><span class="p">,</span>
-</span><span id="line-921">        <span class="s2">"-c:a"</span><span class="p">,</span>
-</span><span id="line-922">        <span class="s2">"aac"</span><span class="p">,</span>
-</span><span id="line-923">        <span class="s2">"-b:a"</span><span class="p">,</span>
-</span><span id="line-924">        <span class="n">AUDIO_BITRATE</span><span class="p">,</span>
-</span><span id="line-925">        <span class="s2">"-ar"</span><span class="p">,</span>
-</span><span id="line-926">        <span class="nb">str</span><span class="p">(</span><span class="n">AUDIO_SAMPLE_RATE</span><span class="p">),</span>
-</span><span id="line-927">        <span class="s2">"-ac"</span><span class="p">,</span>
-</span><span id="line-928">        <span class="s2">"2"</span><span class="p">,</span>
-</span><span id="line-929">        <span class="s2">"-use_editlist"</span><span class="p">,</span>
-</span><span id="line-930">        <span class="s2">"0"</span><span class="p">,</span>
-</span><span id="line-931">        <span class="s2">"-movflags"</span><span class="p">,</span>
-</span><span id="line-932">        <span class="s2">"+faststart+negative_cts_offsets"</span><span class="p">,</span>
-</span><span id="line-933">    <span class="p">]</span>
-</span><span id="line-934">
-</span><span id="line-935">
+</span><span id="line-902">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.canvas</span><span class="w"> </span><span class="kn">import</span> <span class="n">escape_filter_value</span>
+</span><span id="line-903">
+</span><span id="line-904">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"subtitles=filename=</span><span class="si">{</span><span class="n">escape_filter_value</span><span class="p">(</span><span class="n">ass_path</span><span class="o">.</span><span class="n">as_posix</span><span class="p">())</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-905">
+</span><span id="line-906">
+</span><span id="line-907"><span class="k">def</span><span class="w"> </span><span class="nf">_video_args</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">crf</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">fps</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="line-908"><span class="w">    </span><span class="sd">"""H.264 the way ``muvid.visualize.verify.verify_video`` demands it.</span>
+</span><span id="line-909">
+</span><span id="line-910"><span class="sd">    High profile, yuv420p, closed GOP, then ``-use_editlist 0`` +</span>
+</span><span id="line-911"><span class="sd">    ``+negative_cts_offsets`` — the pair that removes the ``elst`` box YouTube</span>
+</span><span id="line-912"><span class="sd">    refuses and that ``+faststart`` alone does *not* remove.</span>
+</span><span id="line-913">
+</span><span id="line-914"><span class="sd">    Spelled out here rather than reached for across</span>
+</span><span id="line-915"><span class="sd">    :mod:`muvid.visualize.video`'s module-private helpers: the flags are a</span>
+</span><span id="line-916"><span class="sd">    contract with :func:`~muvid.visualize.verify.verify_video`, which this</span>
+</span><span id="line-917"><span class="sd">    renderer runs on its own output, so the check and not the copy is what keeps</span>
+</span><span id="line-918"><span class="sd">    them honest.</span>
+</span><span id="line-919"><span class="sd">    """</span>
+</span><span id="line-920">    <span class="k">return</span> <span class="p">[</span>
+</span><span id="line-921">        <span class="s2">"-c:v"</span><span class="p">,</span>
+</span><span id="line-922">        <span class="s2">"libx264"</span><span class="p">,</span>
+</span><span id="line-923">        <span class="s2">"-preset"</span><span class="p">,</span>
+</span><span id="line-924">        <span class="n">X264_PRESET</span><span class="p">,</span>
+</span><span id="line-925">        <span class="s2">"-crf"</span><span class="p">,</span>
+</span><span id="line-926">        <span class="nb">str</span><span class="p">(</span><span class="n">crf</span><span class="p">),</span>
+</span><span id="line-927">        <span class="s2">"-profile:v"</span><span class="p">,</span>
+</span><span id="line-928">        <span class="s2">"high"</span><span class="p">,</span>
+</span><span id="line-929">        <span class="s2">"-pix_fmt"</span><span class="p">,</span>
+</span><span id="line-930">        <span class="s2">"yuv420p"</span><span class="p">,</span>
+</span><span id="line-931">        <span class="s2">"-r"</span><span class="p">,</span>
+</span><span id="line-932">        <span class="nb">str</span><span class="p">(</span><span class="n">fps</span><span class="p">),</span>
+</span><span id="line-933">        <span class="s2">"-g"</span><span class="p">,</span>
+</span><span id="line-934">        <span class="nb">str</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">fps</span> <span class="o">*</span> <span class="n">GOP_SECONDS</span><span class="p">))),</span>
+</span><span id="line-935">        <span class="s2">"-sc_threshold"</span><span class="p">,</span>
+</span><span id="line-936">        <span class="s2">"0"</span><span class="p">,</span>
+</span><span id="line-937">        <span class="s2">"-bf"</span><span class="p">,</span>
+</span><span id="line-938">        <span class="s2">"2"</span><span class="p">,</span>
+</span><span id="line-939">        <span class="s2">"-c:a"</span><span class="p">,</span>
+</span><span id="line-940">        <span class="s2">"aac"</span><span class="p">,</span>
+</span><span id="line-941">        <span class="s2">"-b:a"</span><span class="p">,</span>
+</span><span id="line-942">        <span class="n">AUDIO_BITRATE</span><span class="p">,</span>
+</span><span id="line-943">        <span class="s2">"-ar"</span><span class="p">,</span>
+</span><span id="line-944">        <span class="nb">str</span><span class="p">(</span><span class="n">AUDIO_SAMPLE_RATE</span><span class="p">),</span>
+</span><span id="line-945">        <span class="s2">"-ac"</span><span class="p">,</span>
+</span><span id="line-946">        <span class="s2">"2"</span><span class="p">,</span>
+</span><span id="line-947">        <span class="s2">"-use_editlist"</span><span class="p">,</span>
+</span><span id="line-948">        <span class="s2">"0"</span><span class="p">,</span>
+</span><span id="line-949">        <span class="s2">"-movflags"</span><span class="p">,</span>
+</span><span id="line-950">        <span class="s2">"+faststart+negative_cts_offsets"</span><span class="p">,</span>
+</span><span id="line-951">    <span class="p">]</span>
+</span><span id="line-952">
+</span><span id="line-953">
 <div class="viewcode-block" id="render">
 <a class="viewcode-back" href="../../../_autosummary/muvid.lyricvid.render_ass.html#muvid.lyricvid.render_ass.render">[docs]</a>
-</span><span id="line-936"><span class="k">def</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span>
-</span><span id="line-937">    <span class="n">scene</span><span class="p">:</span> <span class="n">Scene</span><span class="p">,</span>
-</span><span id="line-938">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-939">    <span class="n">audio</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
-</span><span id="line-940">    <span class="n">output</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
-</span><span id="line-941">    <span class="n">workdir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
-</span><span id="line-942">    <span class="n">ass_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-943">    <span class="n">crf</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">18</span><span class="p">,</span>
-</span><span id="line-944">    <span class="n">covers</span><span class="p">:</span> <span class="n">Covers</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-945"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RenderResult</span><span class="p">:</span>
-</span><span id="line-946"><span class="w">    </span><span class="sd">"""Burn the scene over a solid background and mux the song.</span>
-</span><span id="line-947">
-</span><span id="line-948"><span class="sd">    Three steps, and the middle one is the whole renderer: write the ``.ass``,</span>
-</span><span id="line-949"><span class="sd">    generate a flat ``color`` source at the canvas's size and rate, and let</span>
-</span><span id="line-950"><span class="sd">    libass draw the document onto it while the song is mapped through untouched.</span>
-</span><span id="line-951">
-</span><span id="line-952"><span class="sd">    The video runs for the *song's* measured duration rather than the scene's, so</span>
-</span><span id="line-953"><span class="sd">    a treatment that stops short of the last bar still produces a video the</span>
-</span><span id="line-954"><span class="sd">    length of the track — which is what</span>
-</span><span id="line-955"><span class="sd">    :func:`~muvid.visualize.verify.verify_video`'s duration check compares</span>
-</span><span id="line-956"><span class="sd">    against, and it is run here on the finished file.</span>
-</span><span id="line-957">
-</span><span id="line-958"><span class="sd">    Args:</span>
-</span><span id="line-959"><span class="sd">        scene: The compiled scene.</span>
-</span><span id="line-960"><span class="sd">        audio: The song. Its duration sets the video's.</span>
-</span><span id="line-961"><span class="sd">        output: Where the mp4 goes.</span>
-</span><span id="line-962"><span class="sd">        workdir: Directory for intermediates — this render owns it.</span>
-</span><span id="line-963"><span class="sd">        ass_path: Where to keep the subtitle document (default:</span>
-</span><span id="line-964"><span class="sd">            ``workdir/&lt;output stem&gt;.ass``). It is a deliverable, not a temp file.</span>
-</span><span id="line-965"><span class="sd">        crf: x264 quality, lower is better. 18 is visually lossless for flat</span>
-</span><span id="line-966"><span class="sd">            colour and text.</span>
-</span><span id="line-967"><span class="sd">        covers: Glyph-coverage lister (default ``fc-list``); see</span>
-</span><span id="line-968"><span class="sd">            :func:`_resolve_font_for_scene`. Injectable so a test needs no fonts.</span>
+</span><span id="line-954"><span class="k">def</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span>
+</span><span id="line-955">    <span class="n">scene</span><span class="p">:</span> <span class="n">Scene</span><span class="p">,</span>
+</span><span id="line-956">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-957">    <span class="n">audio</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
+</span><span id="line-958">    <span class="n">output</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
+</span><span id="line-959">    <span class="n">workdir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
+</span><span id="line-960">    <span class="n">ass_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-961">    <span class="n">crf</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">18</span><span class="p">,</span>
+</span><span id="line-962">    <span class="n">covers</span><span class="p">:</span> <span class="n">Covers</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-963"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RenderResult</span><span class="p">:</span>
+</span><span id="line-964"><span class="w">    </span><span class="sd">"""Burn the scene over a solid background and mux the song.</span>
+</span><span id="line-965">
+</span><span id="line-966"><span class="sd">    Three steps, and the middle one is the whole renderer: write the ``.ass``,</span>
+</span><span id="line-967"><span class="sd">    generate a flat ``color`` source at the canvas's size and rate, and let</span>
+</span><span id="line-968"><span class="sd">    libass draw the document onto it while the song is mapped through untouched.</span>
 </span><span id="line-969">
-</span><span id="line-970"><span class="sd">    Returns:</span>
-</span><span id="line-971"><span class="sd">        A :class:`~muvid.subgenres._contract.RenderResult` carrying the mp4, its</span>
-</span><span id="line-972"><span class="sd">        measured duration, the ``.ass`` under ``artifacts['ass']``, and a ``meta``</span>
-</span><span id="line-973"><span class="sd">        recording the renderer, the font actually used (and what was asked for,</span>
-</span><span id="line-974"><span class="sd">        when they differ), the cue/event counts and any verification failure.</span>
+</span><span id="line-970"><span class="sd">    The video runs for the *song's* measured duration rather than the scene's, so</span>
+</span><span id="line-971"><span class="sd">    a treatment that stops short of the last bar still produces a video the</span>
+</span><span id="line-972"><span class="sd">    length of the track — which is what</span>
+</span><span id="line-973"><span class="sd">    :func:`~muvid.visualize.verify.verify_video`'s duration check compares</span>
+</span><span id="line-974"><span class="sd">    against, and it is run here on the finished file.</span>
 </span><span id="line-975">
-</span><span id="line-976"><span class="sd">    Raises:</span>
-</span><span id="line-977"><span class="sd">        FontCoverageError: The resolved font lacks glyphs the cues use and no</span>
-</span><span id="line-978"><span class="sd">            installed fallback has them; raised before anything is encoded.</span>
-</span><span id="line-979"><span class="sd">        muvid.visualize.ffmpeg.FfmpegError: This ffmpeg has no ``subtitles``</span>
-</span><span id="line-980"><span class="sd">            filter (it is a libass build option, so a working ffmpeg is not</span>
-</span><span id="line-981"><span class="sd">            enough), or the burn failed.</span>
-</span><span id="line-982"><span class="sd">    """</span>
-</span><span id="line-983">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span id="line-984">        <span class="n">aac_priming_filter</span><span class="p">,</span>
-</span><span id="line-985">        <span class="n">media_duration</span><span class="p">,</span>
-</span><span id="line-986">        <span class="n">require_filter</span><span class="p">,</span>
-</span><span id="line-987">        <span class="n">run_ffmpeg</span><span class="p">,</span>
-</span><span id="line-988">    <span class="p">)</span>
-</span><span id="line-989">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.verify</span><span class="w"> </span><span class="kn">import</span> <span class="n">verify_video</span>
-</span><span id="line-990">
-</span><span id="line-991">    <span class="n">require_filter</span><span class="p">(</span><span class="s2">"subtitles"</span><span class="p">,</span> <span class="n">needed_for</span><span class="o">=</span><span class="s2">"lyric video rendering"</span><span class="p">)</span>
-</span><span id="line-992">
-</span><span id="line-993">    <span class="n">audio</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="n">workdir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">audio</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="n">output</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="n">workdir</span><span class="p">)</span>
-</span><span id="line-994">    <span class="n">workdir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-995">    <span class="n">output</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-996">    <span class="n">ass_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">ass_path</span><span class="p">)</span> <span class="k">if</span> <span class="n">ass_path</span> <span class="k">else</span> <span class="n">workdir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">output</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">.ass"</span>
-</span><span id="line-997">    <span class="n">ass_path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-998">
-</span><span id="line-999">    <span class="n">family</span><span class="p">,</span> <span class="n">substituted</span> <span class="o">=</span> <span class="n">_resolve_font_for_scene</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">covers</span><span class="o">=</span><span class="n">covers</span><span class="p">)</span>
-</span><span id="line-1000">    <span class="n">document</span> <span class="o">=</span> <span class="n">scene_to_ass</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">font</span><span class="o">=</span><span class="n">family</span><span class="p">)</span>
-</span><span id="line-1001">    <span class="n">ass_path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
-</span><span id="line-1002">
-</span><span id="line-1003">    <span class="n">canvas</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">canvas</span>
-</span><span id="line-1004">    <span class="n">song_s</span> <span class="o">=</span> <span class="n">media_duration</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
-</span><span id="line-1005">    <span class="n">run_ffmpeg</span><span class="p">(</span>
-</span><span id="line-1006">        <span class="p">[</span>
-</span><span id="line-1007">            <span class="s2">"-f"</span><span class="p">,</span>
-</span><span id="line-1008">            <span class="s2">"lavfi"</span><span class="p">,</span>
-</span><span id="line-1009">            <span class="s2">"-i"</span><span class="p">,</span>
-</span><span id="line-1010">            <span class="sa">f</span><span class="s2">"color=c=</span><span class="si">{</span><span class="n">_ffmpeg_colour</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">background</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1011">            <span class="sa">f</span><span class="s2">":s=</span><span class="si">{</span><span class="n">canvas</span><span class="o">.</span><span class="n">width</span><span class="si">}</span><span class="s2">x</span><span class="si">{</span><span class="n">canvas</span><span class="o">.</span><span class="n">height</span><span class="si">}</span><span class="s2">:r=</span><span class="si">{</span><span class="n">canvas</span><span class="o">.</span><span class="n">fps</span><span class="si">}</span><span class="s2">:d=</span><span class="si">{</span><span class="n">song_s</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span id="line-1012">            <span class="s2">"-i"</span><span class="p">,</span>
-</span><span id="line-1013">            <span class="nb">str</span><span class="p">(</span><span class="n">audio</span><span class="p">),</span>
-</span><span id="line-1014">            <span class="s2">"-map"</span><span class="p">,</span>
-</span><span id="line-1015">            <span class="s2">"0:v"</span><span class="p">,</span>
-</span><span id="line-1016">            <span class="s2">"-map"</span><span class="p">,</span>
-</span><span id="line-1017">            <span class="s2">"1:a"</span><span class="p">,</span>
-</span><span id="line-1018">            <span class="s2">"-vf"</span><span class="p">,</span>
-</span><span id="line-1019">            <span class="n">_subtitles_filter</span><span class="p">(</span><span class="n">ass_path</span><span class="p">),</span>
-</span><span id="line-1020">            <span class="c1"># the AAC encoder's priming, trimmed: with no edit list a player plays</span>
-</span><span id="line-1021">            <span class="c1"># it, and every word showed 21 ms before it was sung (muvid#385)</span>
-</span><span id="line-1022">            <span class="s2">"-af"</span><span class="p">,</span>
-</span><span id="line-1023">            <span class="n">aac_priming_filter</span><span class="p">(),</span>
-</span><span id="line-1024">            <span class="o">*</span><span class="n">_video_args</span><span class="p">(</span><span class="n">crf</span><span class="o">=</span><span class="n">crf</span><span class="p">,</span> <span class="n">fps</span><span class="o">=</span><span class="n">canvas</span><span class="o">.</span><span class="n">fps</span><span class="p">),</span>
-</span><span id="line-1025">            <span class="s2">"-shortest"</span><span class="p">,</span>
-</span><span id="line-1026">            <span class="nb">str</span><span class="p">(</span><span class="n">output</span><span class="p">),</span>
-</span><span id="line-1027">        <span class="p">]</span>
-</span><span id="line-1028">    <span class="p">)</span>
-</span><span id="line-1029">
-</span><span id="line-1030">    <span class="n">checks</span> <span class="o">=</span> <span class="n">verify_video</span><span class="p">(</span>
-</span><span id="line-1031">        <span class="n">output</span><span class="p">,</span> <span class="n">audio</span><span class="o">=</span><span class="n">audio</span><span class="p">,</span> <span class="n">expected_canvas</span><span class="o">=</span><span class="p">(</span><span class="n">canvas</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="n">canvas</span><span class="o">.</span><span class="n">height</span><span class="p">)</span>
-</span><span id="line-1032">    <span class="p">)</span>
-</span><span id="line-1033">    <span class="n">meta</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-1034">        <span class="s2">"renderer"</span><span class="p">:</span> <span class="n">RENDERER_NAME</span><span class="p">,</span>
-</span><span id="line-1035">        <span class="s2">"font"</span><span class="p">:</span> <span class="n">family</span><span class="p">,</span>
-</span><span id="line-1036">        <span class="s2">"n_cues"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">cues</span><span class="p">),</span>
-</span><span id="line-1037">        <span class="s2">"n_events"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">l</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Dialogue:"</span><span class="p">)</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">document</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()),</span>
-</span><span id="line-1038">        <span class="s2">"canvas"</span><span class="p">:</span> <span class="p">[</span><span class="n">canvas</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="n">canvas</span><span class="o">.</span><span class="n">height</span><span class="p">],</span>
-</span><span id="line-1039">        <span class="s2">"fps"</span><span class="p">:</span> <span class="n">canvas</span><span class="o">.</span><span class="n">fps</span><span class="p">,</span>
-</span><span id="line-1040">        <span class="s2">"crf"</span><span class="p">:</span> <span class="n">crf</span><span class="p">,</span>
-</span><span id="line-1041">        <span class="s2">"verify_failures"</span><span class="p">:</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">detail</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">checks</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="p">],</span>
-</span><span id="line-1042">    <span class="p">}</span>
-</span><span id="line-1043">    <span class="k">if</span> <span class="n">substituted</span><span class="p">:</span>
-</span><span id="line-1044">        <span class="c1"># Reported rather than raised: the type is a preference, the video is the</span>
-</span><span id="line-1045">        <span class="c1"># deliverable — but a caller comparing two treatments has to be able to</span>
-</span><span id="line-1046">        <span class="c1"># see that it is comparing two fallbacks.</span>
-</span><span id="line-1047">        <span class="n">meta</span><span class="p">[</span><span class="s2">"font_requested"</span><span class="p">]</span> <span class="o">=</span> <span class="n">substituted</span>
-</span><span id="line-1048">    <span class="k">return</span> <span class="n">RenderResult</span><span class="p">(</span>
-</span><span id="line-1049">        <span class="n">output</span><span class="o">=</span><span class="n">output</span><span class="p">,</span>
-</span><span id="line-1050">        <span class="n">duration_s</span><span class="o">=</span><span class="n">media_duration</span><span class="p">(</span><span class="n">output</span><span class="p">),</span>
-</span><span id="line-1051">        <span class="n">artifacts</span><span class="o">=</span><span class="p">{</span><span class="s2">"ass"</span><span class="p">:</span> <span class="n">ass_path</span><span class="p">},</span>
-</span><span id="line-1052">        <span class="n">meta</span><span class="o">=</span><span class="n">meta</span><span class="p">,</span>
-</span><span id="line-1053">    <span class="p">)</span></div>
+</span><span id="line-976"><span class="sd">    Args:</span>
+</span><span id="line-977"><span class="sd">        scene: The compiled scene.</span>
+</span><span id="line-978"><span class="sd">        audio: The song. Its duration sets the video's.</span>
+</span><span id="line-979"><span class="sd">        output: Where the mp4 goes.</span>
+</span><span id="line-980"><span class="sd">        workdir: Directory for intermediates — this render owns it.</span>
+</span><span id="line-981"><span class="sd">        ass_path: Where to keep the subtitle document (default:</span>
+</span><span id="line-982"><span class="sd">            ``workdir/&lt;output stem&gt;.ass``). It is a deliverable, not a temp file.</span>
+</span><span id="line-983"><span class="sd">        crf: x264 quality, lower is better. 18 is visually lossless for flat</span>
+</span><span id="line-984"><span class="sd">            colour and text.</span>
+</span><span id="line-985"><span class="sd">        covers: Glyph-coverage lister (default ``fc-list``); see</span>
+</span><span id="line-986"><span class="sd">            :func:`_resolve_font_for_scene`. Injectable so a test needs no fonts.</span>
+</span><span id="line-987">
+</span><span id="line-988"><span class="sd">    Returns:</span>
+</span><span id="line-989"><span class="sd">        A :class:`~muvid.subgenres._contract.RenderResult` carrying the mp4, its</span>
+</span><span id="line-990"><span class="sd">        measured duration, the ``.ass`` under ``artifacts['ass']``, and a ``meta``</span>
+</span><span id="line-991"><span class="sd">        recording the renderer, the font actually used (and what was asked for,</span>
+</span><span id="line-992"><span class="sd">        when they differ), the cue/event counts and any verification failure.</span>
+</span><span id="line-993">
+</span><span id="line-994"><span class="sd">    Raises:</span>
+</span><span id="line-995"><span class="sd">        FontCoverageError: The resolved font lacks glyphs the cues use and no</span>
+</span><span id="line-996"><span class="sd">            installed fallback has them; raised before anything is encoded.</span>
+</span><span id="line-997"><span class="sd">        muvid.visualize.ffmpeg.FfmpegError: This ffmpeg has no ``subtitles``</span>
+</span><span id="line-998"><span class="sd">            filter (it is a libass build option, so a working ffmpeg is not</span>
+</span><span id="line-999"><span class="sd">            enough), or the burn failed.</span>
+</span><span id="line-1000"><span class="sd">    """</span>
+</span><span id="line-1001">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="line-1002">        <span class="n">aac_priming_filter</span><span class="p">,</span>
+</span><span id="line-1003">        <span class="n">media_duration</span><span class="p">,</span>
+</span><span id="line-1004">        <span class="n">require_filter</span><span class="p">,</span>
+</span><span id="line-1005">        <span class="n">run_ffmpeg</span><span class="p">,</span>
+</span><span id="line-1006">    <span class="p">)</span>
+</span><span id="line-1007">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.verify</span><span class="w"> </span><span class="kn">import</span> <span class="n">verify_video</span>
+</span><span id="line-1008">
+</span><span id="line-1009">    <span class="n">require_filter</span><span class="p">(</span><span class="s2">"subtitles"</span><span class="p">,</span> <span class="n">needed_for</span><span class="o">=</span><span class="s2">"lyric video rendering"</span><span class="p">)</span>
+</span><span id="line-1010">
+</span><span id="line-1011">    <span class="n">audio</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="n">workdir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">audio</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="n">output</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="n">workdir</span><span class="p">)</span>
+</span><span id="line-1012">    <span class="n">workdir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-1013">    <span class="n">output</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-1014">    <span class="n">ass_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">ass_path</span><span class="p">)</span> <span class="k">if</span> <span class="n">ass_path</span> <span class="k">else</span> <span class="n">workdir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">output</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">.ass"</span>
+</span><span id="line-1015">    <span class="n">ass_path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-1016">
+</span><span id="line-1017">    <span class="n">family</span><span class="p">,</span> <span class="n">substituted</span> <span class="o">=</span> <span class="n">_resolve_font_for_scene</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">covers</span><span class="o">=</span><span class="n">covers</span><span class="p">)</span>
+</span><span id="line-1018">    <span class="n">document</span> <span class="o">=</span> <span class="n">scene_to_ass</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">font</span><span class="o">=</span><span class="n">family</span><span class="p">)</span>
+</span><span id="line-1019">    <span class="n">ass_path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+</span><span id="line-1020">
+</span><span id="line-1021">    <span class="n">canvas</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">canvas</span>
+</span><span id="line-1022">    <span class="n">song_s</span> <span class="o">=</span> <span class="n">media_duration</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+</span><span id="line-1023">    <span class="n">run_ffmpeg</span><span class="p">(</span>
+</span><span id="line-1024">        <span class="p">[</span>
+</span><span id="line-1025">            <span class="s2">"-f"</span><span class="p">,</span>
+</span><span id="line-1026">            <span class="s2">"lavfi"</span><span class="p">,</span>
+</span><span id="line-1027">            <span class="s2">"-i"</span><span class="p">,</span>
+</span><span id="line-1028">            <span class="sa">f</span><span class="s2">"color=c=</span><span class="si">{</span><span class="n">_ffmpeg_colour</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">background</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1029">            <span class="sa">f</span><span class="s2">":s=</span><span class="si">{</span><span class="n">canvas</span><span class="o">.</span><span class="n">width</span><span class="si">}</span><span class="s2">x</span><span class="si">{</span><span class="n">canvas</span><span class="o">.</span><span class="n">height</span><span class="si">}</span><span class="s2">:r=</span><span class="si">{</span><span class="n">canvas</span><span class="o">.</span><span class="n">fps</span><span class="si">}</span><span class="s2">:d=</span><span class="si">{</span><span class="n">song_s</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span id="line-1030">            <span class="s2">"-i"</span><span class="p">,</span>
+</span><span id="line-1031">            <span class="nb">str</span><span class="p">(</span><span class="n">audio</span><span class="p">),</span>
+</span><span id="line-1032">            <span class="s2">"-map"</span><span class="p">,</span>
+</span><span id="line-1033">            <span class="s2">"0:v"</span><span class="p">,</span>
+</span><span id="line-1034">            <span class="s2">"-map"</span><span class="p">,</span>
+</span><span id="line-1035">            <span class="s2">"1:a"</span><span class="p">,</span>
+</span><span id="line-1036">            <span class="s2">"-vf"</span><span class="p">,</span>
+</span><span id="line-1037">            <span class="n">_subtitles_filter</span><span class="p">(</span><span class="n">ass_path</span><span class="p">),</span>
+</span><span id="line-1038">            <span class="c1"># the AAC encoder's priming, trimmed: with no edit list a player plays</span>
+</span><span id="line-1039">            <span class="c1"># it, and every word showed 21 ms before it was sung (muvid#385)</span>
+</span><span id="line-1040">            <span class="s2">"-af"</span><span class="p">,</span>
+</span><span id="line-1041">            <span class="n">aac_priming_filter</span><span class="p">(),</span>
+</span><span id="line-1042">            <span class="o">*</span><span class="n">_video_args</span><span class="p">(</span><span class="n">crf</span><span class="o">=</span><span class="n">crf</span><span class="p">,</span> <span class="n">fps</span><span class="o">=</span><span class="n">canvas</span><span class="o">.</span><span class="n">fps</span><span class="p">),</span>
+</span><span id="line-1043">            <span class="s2">"-shortest"</span><span class="p">,</span>
+</span><span id="line-1044">            <span class="nb">str</span><span class="p">(</span><span class="n">output</span><span class="p">),</span>
+</span><span id="line-1045">        <span class="p">]</span>
+</span><span id="line-1046">    <span class="p">)</span>
+</span><span id="line-1047">
+</span><span id="line-1048">    <span class="n">checks</span> <span class="o">=</span> <span class="n">verify_video</span><span class="p">(</span>
+</span><span id="line-1049">        <span class="n">output</span><span class="p">,</span> <span class="n">audio</span><span class="o">=</span><span class="n">audio</span><span class="p">,</span> <span class="n">expected_canvas</span><span class="o">=</span><span class="p">(</span><span class="n">canvas</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="n">canvas</span><span class="o">.</span><span class="n">height</span><span class="p">)</span>
+</span><span id="line-1050">    <span class="p">)</span>
+</span><span id="line-1051">    <span class="n">meta</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-1052">        <span class="s2">"renderer"</span><span class="p">:</span> <span class="n">RENDERER_NAME</span><span class="p">,</span>
+</span><span id="line-1053">        <span class="s2">"font"</span><span class="p">:</span> <span class="n">family</span><span class="p">,</span>
+</span><span id="line-1054">        <span class="s2">"n_cues"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">cues</span><span class="p">),</span>
+</span><span id="line-1055">        <span class="s2">"n_events"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">l</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Dialogue:"</span><span class="p">)</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">document</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()),</span>
+</span><span id="line-1056">        <span class="s2">"canvas"</span><span class="p">:</span> <span class="p">[</span><span class="n">canvas</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="n">canvas</span><span class="o">.</span><span class="n">height</span><span class="p">],</span>
+</span><span id="line-1057">        <span class="s2">"fps"</span><span class="p">:</span> <span class="n">canvas</span><span class="o">.</span><span class="n">fps</span><span class="p">,</span>
+</span><span id="line-1058">        <span class="s2">"crf"</span><span class="p">:</span> <span class="n">crf</span><span class="p">,</span>
+</span><span id="line-1059">        <span class="s2">"verify_failures"</span><span class="p">:</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">detail</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">checks</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="p">],</span>
+</span><span id="line-1060">    <span class="p">}</span>
+</span><span id="line-1061">    <span class="k">if</span> <span class="n">substituted</span><span class="p">:</span>
+</span><span id="line-1062">        <span class="c1"># Reported rather than raised: the type is a preference, the video is the</span>
+</span><span id="line-1063">        <span class="c1"># deliverable — but a caller comparing two treatments has to be able to</span>
+</span><span id="line-1064">        <span class="c1"># see that it is comparing two fallbacks.</span>
+</span><span id="line-1065">        <span class="n">meta</span><span class="p">[</span><span class="s2">"font_requested"</span><span class="p">]</span> <span class="o">=</span> <span class="n">substituted</span>
+</span><span id="line-1066">    <span class="k">return</span> <span class="n">RenderResult</span><span class="p">(</span>
+</span><span id="line-1067">        <span class="n">output</span><span class="o">=</span><span class="n">output</span><span class="p">,</span>
+</span><span id="line-1068">        <span class="n">duration_s</span><span class="o">=</span><span class="n">media_duration</span><span class="p">(</span><span class="n">output</span><span class="p">),</span>
+</span><span id="line-1069">        <span class="n">artifacts</span><span class="o">=</span><span class="p">{</span><span class="s2">"ass"</span><span class="p">:</span> <span class="n">ass_path</span><span class="p">},</span>
+</span><span id="line-1070">        <span class="n">meta</span><span class="o">=</span><span class="n">meta</span><span class="p">,</span>
+</span><span id="line-1071">    <span class="p">)</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -1267,7 +1285,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=aaeca961"></script>
+    <script src="../../../_static/documentation_options.js?v=0e942d78"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>

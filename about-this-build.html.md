@@ -2,18 +2,20 @@
 
 # About this build
 
-This documentation was built on **2026-12-06 11:34 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/e3ae036e173b5caf9f34dc0bed92fdc4dbbef186"><code>e3ae036</code></a> on branch <code>main</code>, for **muvid 0.0.214** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 15:41 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/b0a9275a28eb720f24b9348900d8ce42330d4eaf"><code>b0a9275</code></a> on branch <code>main</code>, for **muvid 0.0.215** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.215) is ahead of the latest release on PyPI (0.0.214): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/e3ae036e173b5caf9f34dc0bed92fdc4dbbef186"><code>e3ae036e173b5caf9f34dc0bed92fdc4dbbef186</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/b0a9275a28eb720f24b9348900d8ce42330d4eaf"><code>b0a9275a28eb720f24b9348900d8ce42330d4eaf</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.214</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.215</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22,9 +24,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47643558261">47643558261</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47667111236">47667111236</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>dd2d9636977e53b5ec7ce01d045c1f9e4db07d43</code> (in the history of the built commit) |
+| Event commit | <code>56ad6672e0a3a0b6cbdfc3dd10467e8c648e4f44</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +51,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.214/">0.0.214</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.214/">0.0.214</a>, older than the documented version (0.0.215).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout e3ae036e173b5caf9f34dc0bed92fdc4dbbef186
+git checkout b0a9275a28eb720f24b9348900d8ce42330d4eaf
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
