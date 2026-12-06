@@ -472,6 +472,24 @@ def _escape_text(text: str) -> str:
     return out
 
 
+def _run_text(cue: Cue) -> str:
+    r"""The event's text: ``cue.text``, or its coloured runs (``extra["runs"]``) as inline ``\c`` blocks.
+
+    Runs are ``[(text, "#rrggbb"), ...]`` whose texts join to ``cue.text``: one line of text
+    whose parts are lit at different times keeps one layout (no per-part placement guesses).
+
+    Examples:
+        >>> _run_text(Cue(text="ab", x=0, y=0, size=0.1, t_in=0, t_full=0, extra={"runs": [("a", "#ff0000"), ("b", "#0000ff")]}))
+        '{\\c&H0000FF&}a{\\c&HFF0000&}b'
+        >>> _run_text(Cue(text="ab", x=0, y=0, size=0.1, t_in=0, t_full=0))
+        'ab'
+    """
+    runs = cue.extra.get("runs")
+    if not runs:
+        return _escape_text(cue.text)
+    return "".join(f"{{\\c{_ass_colour(c)}}}{_escape_text(t)}" for t, c in runs)
+
+
 def _place(cue: Cue, *, canvas: Canvas, tracking: float, scene_end: float) -> _Placed:
     """Resolve one cue's pixels, colours and times."""
     fontsize = _fontsize(cue.size, canvas)
@@ -485,7 +503,7 @@ def _place(cue: Cue, *, canvas: Canvas, tracking: float, scene_end: float) -> _P
     end = max(min(end, scene_end), start + MIN_EVENT_S)
     return _Placed(
         cue=cue,
-        text=_escape_text(cue.text),
+        text=_run_text(cue),
         x=round(cue.x * canvas.width),
         y=round(cue.y * canvas.height),
         fontsize=fontsize,
