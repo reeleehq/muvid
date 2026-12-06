@@ -342,9 +342,9 @@
 </span><span id="line-142"><span class="k">def</span><span class="w"> </span><span class="nf">_lut3d_links</span><span class="p">(</span><span class="n">look</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
 </span><span id="line-143"><span class="w">    </span><span class="sd">"""``(link text, head, options)`` for each link of ``look``: ``head`` is the text up</span>
 </span><span id="line-144"><span class="sd">    to and including the link's ``=`` (name and ``@label``) and ``options`` what ffmpeg</span>
-</span><span id="line-145"><span class="sd">    reads (:func:`muvid.footage.fflex.options`, both escape levels resolved) — for</span>
+</span><span id="line-145"><span class="sd">    reads (:func:`looks.fflex.options`, both escape levels resolved) — for</span>
 </span><span id="line-146"><span class="sd">    ``lut3d`` links only; ``(link, None, None)`` for every other link."""</span>
-</span><span id="line-147">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage</span><span class="w"> </span><span class="kn">import</span> <span class="n">fflex</span>
+</span><span id="line-147">    <span class="kn">from</span><span class="w"> </span><span class="nn">looks</span><span class="w"> </span><span class="kn">import</span> <span class="n">fflex</span>
 </span><span id="line-148">
 </span><span id="line-149">    <span class="k">for</span> <span class="n">link</span><span class="p">,</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">args</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
 </span><span id="line-150">        <span class="n">fflex</span><span class="o">.</span><span class="n">split_significant</span><span class="p">(</span><span class="n">look</span><span class="p">,</span> <span class="s2">","</span><span class="p">),</span> <span class="n">fflex</span><span class="o">.</span><span class="n">links</span><span class="p">(</span><span class="n">look</span><span class="p">)</span>
@@ -360,7 +360,7 @@
 </span><span id="line-160">
 </span><span id="line-161"><span class="k">def</span><span class="w"> </span><span class="nf">_value</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 </span><span id="line-162"><span class="w">    </span><span class="sd">"""An option-level value as ffmpeg finally reads it (the second escape level)."""</span>
-</span><span id="line-163">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage</span><span class="w"> </span><span class="kn">import</span> <span class="n">fflex</span>
+</span><span id="line-163">    <span class="kn">from</span><span class="w"> </span><span class="nn">looks</span><span class="w"> </span><span class="kn">import</span> <span class="n">fflex</span>
 </span><span id="line-164">
 </span><span id="line-165">    <span class="k">return</span> <span class="n">fflex</span><span class="o">.</span><span class="n">unquote</span><span class="p">(</span><span class="n">fflex</span><span class="o">.</span><span class="n">strip_unescaped</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
 </span><span id="line-166">
@@ -477,7 +477,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=c51dbdb5"></script>
+    <script src="../../../_static/documentation_options.js?v=616539ac"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>

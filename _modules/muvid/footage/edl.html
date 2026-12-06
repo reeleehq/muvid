@@ -225,7 +225,7 @@
 </span><span id="line-37"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">replace</span>
 </span><span id="line-38"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">NamedTuple</span><span class="p">,</span> <span class="n">Sequence</span>
 </span><span id="line-39">
-</span><span id="line-40"><span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage</span><span class="w"> </span><span class="kn">import</span> <span class="n">fflex</span>
+</span><span id="line-40"><span class="kn">from</span><span class="w"> </span><span class="nn">looks</span><span class="w"> </span><span class="kn">import</span> <span class="n">fflex</span>
 </span><span id="line-41">
 </span><span id="line-42"><span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>  <span class="c1"># pragma: no cover</span>
 </span><span id="line-43">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.colour</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToneMap</span>
@@ -3290,7 +3290,7 @@
 </span><span id="line-3000"><span class="sd">    graph; the cost (:func:`_look_cost`, :data:`MAX_LOOK_COST`) bounds the memory — one</span>
 </span><span id="line-3001"><span class="sd">    budget where three counts each answered one version of the question (muvid#229).</span>
 </span><span id="line-3002">
-</span><span id="line-3003"><span class="sd">    Counted through :func:`~muvid.footage.fflex.filter_names`, so the count is the one ffmpeg will</span>
+</span><span id="line-3003"><span class="sd">    Counted through :func:`~looks.fflex.filter_names`, so the count is the one ffmpeg will</span>
 </span><span id="line-3004"><span class="sd">    make — escaped commas inside an expression are not separators.</span>
 </span><span id="line-3005"><span class="sd">    """</span>
 </span><span id="line-3006">    <span class="n">names</span> <span class="o">=</span> <span class="n">fflex</span><span class="o">.</span><span class="n">filter_names</span><span class="p">(</span><span class="n">look</span><span class="p">)</span>
@@ -3912,7 +3912,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=c51dbdb5"></script>
+    <script src="../../../_static/documentation_options.js?v=616539ac"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
