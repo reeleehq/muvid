@@ -51,6 +51,8 @@ __all__ = [
     "Envelope",
     "FreeSource",
     "MusicCut",
+    "CHANNELS",
+    "channel_fits",
     "choose_source_in",
     "fill_spans",
     "pick_archetype",
@@ -74,6 +76,14 @@ _SAME_FLOAT = 1e-6
 #: and focus (log of the stretch's sharpness over the video's own, so a whip-pan blur —
 #: which changes a lot and shows nothing — loses to a lively stretch in focus).
 W_HITS, W_ENERGY, W_REUSE, W_SHARP = 1.0, 0.35, 2.0, 0.6
+#: A shot boundary this close to a cut's own start or end is not "inside" it (seconds):
+#: a cut that begins or ends on the boundary is the point of the rule, not a breach.
+SHOT_MARGIN_S = 0.15
+#: The extra picture channels a cut's in-point may be scored on, besides the hits on the beat
+#: of the whole picture: ``subject`` (the part of the change the camera's move does not
+#: explain: a person moving) and ``camera`` (a pan or a whip arriving). A channel is on
+#: when ``channels`` gives it a weight; none is on by default.
+CHANNELS = ("subject", "camera")
 #: How far a still's camera move goes (zoom factor; the named looks cap it at 1.15).
 STILL_ZOOM = 1.12
 #: The camera moves a still cycles through, by how often the still has been used, when
@@ -127,17 +137,32 @@ class FreeSource:
 
 @dataclass(frozen=True)
 class Envelope:
-    """A video's picture-change signal on a regular grid of its own time."""
+    """A video's picture-change signal on a regular grid of its own time.
+
+    Besides the whole picture's change (``activity``, ``hits``, ``sharpness``), two more
+    channels, each present only when it was measured: ``cuts``, the SHOT BOUNDARIES in
+    source seconds (a cut must not cross one), and ``subject``, the motion the camera's
+    own move does not explain (:data:`muvid.footage.beats.MOTION`, resampled onto this
+    grid), from which :meth:`channel_hits` separates a camera move from a subject's."""
 
     hop_s: float
     activity: np.ndarray
     hits: np.ndarray
     sharpness: Optional[np.ndarray] = None
+    cuts: tuple = ()
+    subject: Optional[np.ndarray] = None
 
     @classmethod
     def from_signals(cls, record: Mapping) -> "Optional[Envelope]":
-        """From :func:`muvid.footage.beats.activity_signal`'s ``signals`` mapping."""
-        from muvid.footage.beats import ACTIVITY, ACTIVITY_HITS, SHARPNESS
+        """From :func:`muvid.footage.beats.activity_signal`'s ``signals`` mapping, plus,
+        when it holds them, ``shot_cuts`` and ``motion`` (the visual pass)."""
+        from muvid.footage.beats import (
+            ACTIVITY,
+            ACTIVITY_HITS,
+            MOTION,
+            SHARPNESS,
+            SHOT_CUTS,
+        )
 
         a, h, f = record.get(ACTIVITY), record.get(ACTIVITY_HITS), record.get(SHARPNESS)
         if not a or not h or not a.get("n"):
@@ -148,11 +173,60 @@ class Envelope:
                 [np.nan if v is None else v for v in sig["values"]], dtype=float
             )
 
+        hop = float(a["hop_s"])
+        shots = record.get(SHOT_CUTS)
+        cuts = ()
+        if shots and shots.get("n"):
+            step, t0 = float(shots["hop_s"]), float(shots.get("t0", 0.0))
+            cuts = tuple(
+                round(t0 + i * step, 4)
+                for i, v in enumerate(arr(shots))
+                if v and v > 0.5
+            )
+        subject = None
+        motion = record.get(MOTION)
+        if motion and motion.get("n"):
+            m = np.nan_to_num(arr(motion), nan=0.0)
+            at = float(motion.get("t0", 0.0)) + np.arange(m.size) * float(
+                motion["hop_s"]
+            )
+            subject = np.interp(np.arange(int(a["n"])) * hop, at, m)
         return cls(
-            hop_s=float(a["hop_s"]),
+            hop_s=hop,
             activity=arr(a),
             hits=arr(h),
             sharpness=arr(f) if f and f.get("n") else None,
+            cuts=cuts,
+            subject=subject,
+        )
+
+    def channel_hits(self, name: str) -> "Optional[np.ndarray]":
+        """The onsets (positive change) of a channel on this grid, or ``None`` when it was
+        not measured: ``subject`` is the motion the camera's move does not explain;
+        ``camera`` is an ESTIMATE of the change the whole picture shows and the subject's
+        motion does not (each scaled by its own 95th percentile, the difference kept
+        where positive), so a pan arriving and a person moving are separate events."""
+        if name not in CHANNELS:
+            raise ValueError(f"channel must be one of {list(CHANNELS)}, got {name!r}")
+        if self.subject is None:
+            return None
+        n = min(self.subject.size, self.activity.size)
+        subj = np.nan_to_num(self.subject[:n], nan=0.0)
+        whole = np.nan_to_num(self.activity[:n], nan=0.0)
+        if name == "subject":
+            level = subj
+        else:
+            scale = lambda x: x / (np.percentile(x, 95) + 1e-9)  # noqa: E731
+            level = np.maximum(0.0, scale(whole) - scale(subj))
+        return np.maximum(0.0, np.diff(level, prepend=level[0]))
+
+    def shots_crossed(self, start: float, length: float) -> int:
+        """How many shot boundaries fall inside ``[start, start + length]`` (past
+        :data:`SHOT_MARGIN_S` from either end)."""
+        return sum(
+            1
+            for c in self.cuts
+            if start + SHOT_MARGIN_S < c < start + length - SHOT_MARGIN_S
         )
 
 
@@ -212,6 +286,7 @@ def choose_source_in(
     energy: float = 0.0,
     room: "Optional[tuple[float, float]]" = None,
     ordinal: int = 0,
+    channels: "Optional[Mapping[str, float]]" = None,
 ) -> tuple[float, float]:
     """Where in a video a cut of ``length`` seconds should start: ``(source_in, fit)``.
 
@@ -224,6 +299,12 @@ def choose_source_in(
     * **liveliness matched to loudness** — ``energy`` in [-1, 1] (quiet to loud
       section) times how lively the stretch is relative to the whole video;
     * **reuse** — the fraction of the stretch already shown by another cut, penalised.
+
+    Two more channels, each a seam that does nothing until it is measured or asked for:
+    **shot boundaries** (``env.cuts``) are a HARD rule: a stretch that crosses one is out
+    unless every stretch does, and then the one crossing fewest wins; **channels**
+    (``{"subject": w, "camera": w}``, :data:`CHANNELS`) add the hits term of that channel
+    (``env.channel_hits``) times its weight.
 
     ``fit`` is the hits term at the chosen point (0 when there are no inner beats or no
     envelope). Without an envelope it falls back to a golden-ratio stride over the
@@ -291,10 +372,63 @@ def choose_source_in(
         score = score + W_SHARP * np.clip(
             np.log((window + 1e-9) / mean_sharp), -2.0, 1.0
         )
+    for name, weight in (channels or {}).items():
+        series = env.channel_hits(name)
+        if series is None or not weight or not offsets:
+            continue
+        m = series.size
+        mean_c = float(np.mean(series)) + 1e-9
+        acc_c = np.zeros(starts.size)
+        for o in offsets:
+            k = np.clip(starts + int(round(o / hop)), 0, m - 1)
+            near = np.maximum(
+                series[np.clip(k - 1, 0, m - 1)], series[np.clip(k + 1, 0, m - 1)]
+            )
+            acc_c += np.maximum(series[k], 0.5 * near)
+        score = score + float(weight) * acc_c / len(offsets) / mean_c
+    if env.cuts:
+        crossed = np.array([env.shots_crossed(s_ * hop, length) for s_ in starts])
+        score = np.where(
+            crossed == 0,
+            score,
+            -1e6 * (crossed - crossed.min() + 1) if crossed.min() > 0 else -np.inf,
+        )
     j = int(np.argmax(score))
     # never past the room (grid rounding), never negative, rounded DOWN for the wire
     s_in = max(0.0, min(float(starts[j] * hop), max(room_lo, room_hi)))
     return math.floor(s_in * 1e4) / 1e4, float(hit_term[j])
+
+
+def channel_fits(
+    env: "Optional[Envelope]",
+    s_in: float,
+    *,
+    length: float,
+    beat_offsets: Sequence[float],
+    names: Sequence[str] = CHANNELS,
+) -> dict[str, float]:
+    """The hits-on-the-beat term of each measured channel at ``s_in`` (what the report's
+    ``on_beat_channels`` averages): above 1, that channel's change lands on the beats
+    more than it does anywhere in the video."""
+    out: dict[str, float] = {}
+    offsets = [o for o in beat_offsets if 0.0 < o < length]
+    if env is None or not offsets:
+        return out
+    for name in names:
+        series = env.channel_hits(name)
+        if series is None or series.size < 2:
+            continue
+        m, hop = series.size, env.hop_s
+        mean_c = float(np.mean(series)) + 1e-9
+        vals = []
+        for o in offsets:
+            k = int(round((s_in + o) / hop))
+            near = max(
+                series[min(max(k - 1, 0), m - 1)], series[min(max(k + 1, 0), m - 1)]
+            )
+            vals.append(max(series[min(max(k, 0), m - 1)], 0.5 * near))
+        out[name] = float(np.mean(vals)) / mean_c
+    return out
 
 
 def _overlap(a: float, b: float, used: Sequence[tuple[float, float]]) -> float:
@@ -973,6 +1107,7 @@ def fill_spans(
         Callable[[FreeSource, "Optional[Envelope]"], "Optional[float | AffectProfile]"]
     ] = liveliness,
     max_cuts: Optional[int] = None,
+    channels: Optional[Mapping[str, float]] = None,
 ) -> MusicCut:
     """Free cuts of ``sources`` covering ``spans`` of the song (default: all of it).
 
@@ -1000,6 +1135,13 @@ def fill_spans(
     as one picture (:func:`_hold_slots`) until it fits, and the report's ``held`` and
     ``cap_note`` say so (muvid#228) — so the planner never proposes an edit the gate is
     certain to refuse.
+
+    ``channels`` (muvid#132, default off) weighs more picture channels in each cut's
+    in-point (:func:`choose_source_in`): ``{"subject": 0.5, "camera": 0.5}``; the shot
+    boundaries ``envelope_of`` carries (``Envelope.cuts``) are a hard rule whenever they
+    are measured. The report says per video how each channel landed on the beats
+    (``on_beat_channels``) and how many shot boundaries a cut still crosses
+    (``shot_crossings``).
 
     Returns :class:`MusicCut` whose ``entries`` are validated-shape
     :class:`~muvid.footage.edl.EdlEntry` free cuts, contiguous over each span, in song
@@ -1091,11 +1233,19 @@ def fill_spans(
         return crops[src.clip_id]
 
     anchors: dict[str, tuple[float, float]] = {}
+    chan_fits: dict[str, dict[str, list[float]]] = {}
+    crossings: dict[str, int] = {}
+    chan_state = {
+        "weights": dict(channels or {}),
+        "fits": chan_fits,
+        "crossings": crossings,
+    }
 
     def cut(slots):
         """The plan's ``slots`` as free cuts: ``(entries, uses, fits)``."""
         used: dict[str, list[tuple[float, float]]] = {}
         fits: dict[str, list[float]] = {}
+        chan_fits.clear()
         uses: dict[str, int] = {}
         pieces: list[dict] = []
         for slot in slots:
@@ -1154,6 +1304,7 @@ def fill_spans(
                 canvas=canvas,
                 fps=fps,
                 crop_for=crop_for,
+                channels=chan_state,
             )
         entries = _feasible_blends(entries, {s.clip_id: s for s in sources})
         entries = _back_on_the_beat(
@@ -1243,6 +1394,20 @@ def fill_spans(
             cid: round(float(np.mean(v)), 3) for cid, v in sorted(fits.items()) if v
         },
         "measured_pictures": sorted(c for c, e in envelopes.items() if e is not None),
+        # muvid#132: the extra channels. ``channels`` the weights asked for; per video,
+        # how each measured channel's change landed on the beats (above 1: more than
+        # anywhere in it); how many cuts still cross a measured shot boundary (0 unless
+        # a video offered no stretch without one); which videos had shots measured.
+        "channels": dict(channels or {}),
+        "on_beat_channels": {
+            cid: {n: round(float(np.mean(v)), 3) for n, v in sorted(per.items()) if v}
+            for cid, per in sorted(chan_fits.items())
+            if per
+        },
+        "shot_crossings": {cid: n for cid, n in sorted(crossings.items()) if n},
+        "shots_measured": sorted(
+            c for c, e in envelopes.items() if e is not None and e.cuts
+        ),
     }
     return MusicCut(entries=entries, report=report)
 
@@ -1345,6 +1510,7 @@ def _cuts_for_piece(
     canvas,
     fps,
     crop_for,
+    channels=None,
 ) -> list:
     """One planned piece -> one or more free cuts (more when its video is shorter than
     the piece: the rest goes to the longest other source)."""
@@ -1431,6 +1597,7 @@ def _cuts_for_piece(
             fps=fps,
             transition_cls=Transition,
             entry_cls=EdlEntry,
+            channels=channels,
         )
         crop = crop_for(src)
         if crop is not None:
@@ -1529,6 +1696,7 @@ def _one_cut(
     fps,
     transition_cls,
     entry_cls,
+    channels=None,
 ):
     from dataclasses import replace
 
@@ -1583,10 +1751,24 @@ def _one_cut(
         energy=energy_at((start + end) / 2.0),
         room=_room(draft, clip_duration=clip_duration, next_transition=next_transition),
         ordinal=k,
+        channels=(channels or {}).get("weights"),
     )
     used.setdefault(src.clip_id, []).append((s_in, s_in + length))
     if inner:
         fits.setdefault(src.clip_id, []).append(fit)
+    env = envelope(src)
+    if channels is not None and env is not None:
+        for name, value in channel_fits(
+            env, s_in, length=length, beat_offsets=inner
+        ).items():
+            channels["fits"].setdefault(src.clip_id, {}).setdefault(name, []).append(
+                value
+            )
+        n = env.shots_crossed(s_in, length)
+        if n:
+            channels["crossings"][src.clip_id] = (
+                channels["crossings"].get(src.clip_id, 0) + n
+            )
     return replace(draft, source_in=round(s_in, 4), source_in_by_cutter=True)
 
 

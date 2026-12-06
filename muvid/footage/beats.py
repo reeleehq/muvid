@@ -65,7 +65,7 @@ from __future__ import annotations
 import math
 import os
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Any, Callable, Optional, Sequence
 
 import numpy as np
 
@@ -101,6 +101,7 @@ MOTION_STOPS_LOCAL = "motion_stops_local"
 ACTIVITY = "activity"
 ACTIVITY_HITS = "activity_hits"
 SHARPNESS = "sharpness"
+SHOT_CUTS = "shot_cuts"
 
 #: What each signal is, in the words a screen can use.
 SIGNAL_LABELS = {
@@ -668,6 +669,56 @@ def activity_signal(
     }
 
 
+#: Grid step of the stored shot-cut record (seconds): a cut is a 1.0 at the step it falls in.
+SHOT_HOP_S = 0.05
+#: The record kind (and cache name) of shot boundaries.
+SHOTS = "shots"
+#: Measures a video's shot boundaries: ``path -> (cut times in seconds, duration in seconds)``.
+ShotDetector = Callable[[Any], "tuple[Sequence[float], float]"]
+
+
+def scenedetect_detector(path) -> "tuple[list[float], float]":
+    """Shot boundaries by PySceneDetect's content detector (``scenedetect``, BSD-3, the
+    optional ``shots`` extra): ``(cut times, duration)`` in seconds. ``ImportError`` when
+    it is not installed, which the caller reads as "this channel is off"."""
+    from scenedetect import ContentDetector, detect  # lazy: optional
+
+    scenes = detect(str(path), ContentDetector())
+    if not scenes:
+        raise ValueError(f"no scenes found in {path}")
+    cuts = [float(a.get_seconds()) for a, _b in scenes[1:]]
+    return cuts, float(scenes[-1][1].get_seconds())
+
+
+def shot_signal(path, *, detector: "Optional[ShotDetector]" = None) -> dict:
+    """``{signals: {shot_cuts}}``: a video's shot boundaries as a regular signal (1.0 at the
+    step each cut falls in, :data:`SHOT_HOP_S` s steps), so the record is cached and read
+    like every other (an empty signal would not be kept, and a video with no cut must be
+    remembered as having none). ``detector`` (default :func:`scenedetect_detector`) is
+    the seam a test or another detector replaces."""
+    cuts, duration = (detector or scenedetect_detector)(path)
+    n = max(1, int(math.ceil(float(duration) / SHOT_HOP_S)) + 1)
+    values = np.zeros(n)
+    for c in cuts:
+        values[min(n - 1, max(0, int(round(float(c) / SHOT_HOP_S))))] = 1.0
+    return {
+        "signals": {
+            SHOT_CUTS: signal_record(
+                values, t0=0.0, hop_s=SHOT_HOP_S, name=SHOT_CUTS, domain="video"
+            )
+        }
+    }
+
+
+def peek_signals(root: Path, media_hash: str, kind: str) -> "Optional[dict]":
+    """The record for ``(media, kind)`` if it was measured before, else ``None``: a read,
+    never a measurement (for the signals a feature uses when they are there)."""
+    from muvid.footage.media_views import read_json
+
+    name = f"{media_hash[:_HASH_PREFIX]}-{kind}-{cache_key(kind)}"
+    return read_json(Path(root) / _DIRNAME / f"{name}.json")
+
+
 def cache_key(kind: str) -> str:
     """Every parameter that changes the bytes, so a new setting is a new file: the
     record format, the audio estimator's versions (``mixing`` and ``librosa`` — a
@@ -686,6 +737,8 @@ def cache_key(kind: str) -> str:
         )
     if kind == ACTIVITY:
         return f"t{BEAT_SIGNALS_FORMAT}-{ACTIVITY_FPS:g}fps-w{ACTIVITY_WIDTH}-s1"
+    if kind == SHOTS:
+        return f"c{BEAT_SIGNALS_FORMAT}-h{SHOT_HOP_S:g}-sd{_package_version('scenedetect')}"
     return (
         f"v{BEAT_SIGNALS_FORMAT}-{VISUAL_SAMPLE_FPS:g}fps-d{FLOW_DOWNSCALE}"
         f"-b{DIRECTION_BINS}-m{VISUAL_MAX_SECONDS:g}s-p{_MAX_PAIR_RATE:g}"
@@ -731,6 +784,11 @@ def cached_signals(
 __all__ = [
     "ACTIVITY",
     "ACTIVITY_HITS",
+    "SHOTS",
+    "SHOT_CUTS",
+    "scenedetect_detector",
+    "shot_signal",
+    "peek_signals",
     "activity_signal",
     "AUDIO_ONSET",
     "MOTION",
