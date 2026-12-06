@@ -99,3 +99,19 @@ def test_ass_burn_in_records_a_font_substitution_honestly(tmp_path):
     result = render(scene, audio=audio, output=tmp_path / "o.mp4", workdir=tmp_path / "wd")
     assert result.meta.get("font_requested") == "No Such Font 9000"
     assert result.meta.get("font") and result.meta["font"] != "No Such Font 9000"
+
+
+def test_render_refuses_a_font_that_would_draw_boxes_before_encoding(tmp_path):
+    """muvid#405: tofu passed verify_video; now nothing is encoded."""
+    from muvid.lyricvid import spec as S
+    from muvid.lyricvid.render_ass import FontCoverageError, render
+    from muvid.lyricvid.scene import Canvas, compile_scene
+    from muvid.lyricvid.timed_text import from_words
+
+    audio = _sine(tmp_path / "song.wav", 1.5)
+    tt = from_words([("跑步", 0.2, 1.0)], duration=1.5)
+    scene = compile_scene(S.TreatmentSpec(), tt, canvas=Canvas(width=320, height=180, fps=12))
+    out = tmp_path / "o.mp4"
+    with pytest.raises(FontCoverageError):
+        render(scene, audio=audio, output=out, workdir=tmp_path / "wd", covers=lambda *_: False)
+    assert not out.exists()
