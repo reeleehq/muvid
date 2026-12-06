@@ -62,6 +62,8 @@ __all__ = [
     "RENDERER_NAME",
     "STYLE_NAME",
     "FONT_FALLBACKS",
+    "COVERAGE_FALLBACKS",
+    "FontCoverageError",
     "MOTION_FNS",
     "register_motion",
     "list_motions",
@@ -88,6 +90,26 @@ FONT_FALLBACKS: tuple[str, ...] = (
     "Helvetica",
     "sans-serif",
 )
+
+#: Families tried, after :data:`FONT_FALLBACKS`, when the resolved family does not
+#: carry the glyphs the cues use (CJK, kana). Each is used only when fontconfig
+#: lists it AND it covers the cue characters, so a name absent from a machine costs
+#: nothing. Linux names first, then macOS's.
+COVERAGE_FALLBACKS: tuple[str, ...] = (
+    "Noto Sans CJK SC",
+    "Noto Sans CJK JP",
+    "Noto Sans CJK KR",
+    "Source Han Sans",
+    "WenQuanYi Zen Hei",
+    "Heiti SC",
+    "Hiragino Sans GB",
+    "PingFang SC",
+    "Arial Unicode MS",
+)
+
+#: Codepoints below this are never coverage-checked: every family has the ASCII
+#: range, and asking fontconfig about it only buys false alarms.
+COVERAGE_CHECK_FROM = 0x80
 
 #: ASS times are centiseconds. Nothing shorter than this is expressible, so an
 #: event (or a typewriter step) below it is collapsed rather than rounded to zero.
@@ -252,6 +274,93 @@ def _resolve_font(requested: str) -> tuple[str, str | None]:
     # Every candidate was substituted by fontconfig; take what it offers for the
     # requested family, which is the closest thing this machine has.
     return _fontconfig_family(requested) or requested, requested
+
+
+class FontCoverageError(ValueError):
+    """The font a render would use does not cover the characters its cues contain.
+
+    A family that lacks a glyph draws a box (tofu) in its place, and nothing
+    downstream notices: ``verify_video`` measures size, duration and loudness, not
+    glyphs (muvid#405). So the render refuses *before* encoding, naming both the
+    family the treatment asked for and the one fontconfig resolved it to.
+    """
+
+
+#: ``covers(family, codepoints) -> bool | None``: does ``family`` carry every one of
+#: ``codepoints``? ``None`` means "cannot tell" (no fontconfig), which the caller
+#: reads as "believe the caller", like :func:`_resolve_font` does.
+Covers = Callable[[str, "frozenset[int]"], "bool | None"]
+
+
+@lru_cache(maxsize=256)
+def _fontconfig_covers(family: str, codepoints: "frozenset[int]") -> bool | None:
+    """Ask ``fc-list`` whether ``family`` has a face covering all of ``codepoints``."""
+    if shutil.which("fc-list") is None:
+        return None
+    charset = " ".join(f"{cp:x}" for cp in sorted(codepoints))
+    proc = subprocess.run(
+        ["fc-list", f":family={family}:charset={charset}", "family"],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        return None
+    return bool(proc.stdout.strip())
+
+
+def _cue_codepoints(scene: Scene) -> "frozenset[int]":
+    """The distinct non-ASCII, non-space codepoints the scene's cues draw.
+
+    Examples:
+        >>> from types import SimpleNamespace as NS
+        >>> scene = NS(cues=(NS(text='a 跑b'), NS(text='ab')))
+        >>> sorted(hex(c) for c in _cue_codepoints(scene))
+        ['0x8dd1']
+    """
+    return frozenset(
+        ord(ch)
+        for cue in scene.cues
+        for ch in cue.text
+        if ord(ch) >= COVERAGE_CHECK_FROM and not ch.isspace()
+    )
+
+
+def _resolve_font_for_scene(
+    scene: Scene, *, covers: Covers | None = None
+) -> tuple[str, str | None]:
+    """:func:`_resolve_font`, then a check that the family covers what the cues draw.
+
+    Where the resolved family lacks glyphs, the first installed family of
+    :data:`FONT_FALLBACKS` + :data:`COVERAGE_FALLBACKS` that covers them is used (and
+    the request is reported as substituted); with none, :class:`FontCoverageError`.
+    With no fontconfig, or no non-ASCII text, nothing is checked.
+
+    Args:
+        scene: The compiled scene; its typography names the requested family.
+        covers: The coverage lister (default: ``fc-list``); injectable so a test
+            needs no fonts.
+
+    Raises:
+        FontCoverageError: no available family covers the cue characters.
+    """
+    covers = covers or _fontconfig_covers
+    requested = scene.typography.family
+    family, substituted = _resolve_font(requested)
+    needed = _cue_codepoints(scene)
+    if not needed or covers(family, needed) is not False:
+        return family, substituted
+    for candidate in (*FONT_FALLBACKS, *COVERAGE_FALLBACKS):
+        installed = (_fontconfig_family(candidate) or "").casefold() == candidate.casefold()
+        if candidate != family and installed and covers(candidate, needed):
+            return candidate, requested
+    missing = "".join(chr(c) for c in sorted(needed)[:12])
+    raise FontCoverageError(
+        f"font {family!r} (requested {requested!r}) does not cover the cue text "
+        f"(e.g. {missing!r}), so those characters would render as boxes, and no "
+        f"installed fallback does either. Name a family that does (on Linux "
+        f"'Noto Sans CJK SC', on macOS 'Heiti SC' or 'Hiragino Sans GB') in "
+        f"typography.family."
+    )
 
 
 # --------------------------------------------------------------------------
@@ -830,6 +939,7 @@ def render(
     workdir: Path,
     ass_path: Path | None = None,
     crf: int = 18,
+    covers: Covers | None = None,
 ) -> RenderResult:
     """Burn the scene over a solid background and mux the song.
 
@@ -852,6 +962,8 @@ def render(
             ``workdir/<output stem>.ass``). It is a deliverable, not a temp file.
         crf: x264 quality, lower is better. 18 is visually lossless for flat
             colour and text.
+        covers: Glyph-coverage lister (default ``fc-list``); see
+            :func:`_resolve_font_for_scene`. Injectable so a test needs no fonts.
 
     Returns:
         A :class:`~muvid.subgenres._contract.RenderResult` carrying the mp4, its
@@ -860,6 +972,8 @@ def render(
         when they differ), the cue/event counts and any verification failure.
 
     Raises:
+        FontCoverageError: The resolved font lacks glyphs the cues use and no
+            installed fallback has them; raised before anything is encoded.
         muvid.visualize.ffmpeg.FfmpegError: This ffmpeg has no ``subtitles``
             filter (it is a libass build option, so a working ffmpeg is not
             enough), or the burn failed.
@@ -880,7 +994,7 @@ def render(
     ass_path = Path(ass_path) if ass_path else workdir / f"{output.stem}.ass"
     ass_path.parent.mkdir(parents=True, exist_ok=True)
 
-    family, substituted = _resolve_font(scene.typography.family)
+    family, substituted = _resolve_font_for_scene(scene, covers=covers)
     document = scene_to_ass(scene, font=family)
     ass_path.write_text(document, encoding="utf-8")
 
