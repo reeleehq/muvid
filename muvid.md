@@ -1,4 +1,4 @@
-> built 2026-12-06 15:41 UTC from b0a9275 (main) · muvid 0.0.215. Details: build_info.json
+> built 2026-12-06 16:33 UTC from 442de88 (main) · muvid 0.0.216. Details: build_info.json
 
 # index.html.md
 
@@ -18483,9 +18483,11 @@ enforced at the only place that can see which `an` is actually there.
 
 ### Functions
 
-| [`an_camera_move`](_autosummary/muvid.renderers.animation.html.md#muvid.renderers.animation.an_camera_move)(direction, \*[, known_moves])   | Translate a muvid camera direction into an `an` `camera.move` name.   |
-|-------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
-| [`render_animation`](_autosummary/muvid.renderers.animation.html.md#muvid.renderers.animation.render_animation)(ctx, \*[, quality])           | Synthesize a tiny `an` scene for this shot and orchestrate it.        |
+| [`absent_entity_kinds`](_autosummary/muvid.renderers.animation.html.md#muvid.renderers.animation.absent_entity_kinds)(shot)                    | `{kind: providers}` for each kind `shot`'s scene needs that no installed genre registers (`providers` names the genres that would, possibly empty).   |
+|-----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`an_camera_move`](_autosummary/muvid.renderers.animation.html.md#muvid.renderers.animation.an_camera_move)(direction, \*[, known_moves]) | Translate a muvid camera direction into an `an` `camera.move` name.                                                                                   |
+| [`render_animation`](_autosummary/muvid.renderers.animation.html.md#muvid.renderers.animation.render_animation)(ctx, \*[, quality])         | Synthesize a tiny `an` scene for this shot and orchestrate it.                                                                                        |
+| [`shot_entity_kinds`](_autosummary/muvid.renderers.animation.html.md#muvid.renderers.animation.shot_entity_kinds)(shot)                      | The `an` entity kinds the scene synthesized for `shot` names.                                                                                         |
 
 ### muvid.renderers.animation.AN_CAMERA_MOVE_FALLBACKS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]* *= {'dolly_in': 'push_in', 'dolly_out': 'pull_out'}*
 
@@ -18535,6 +18537,20 @@ table cannot name resolves to. Not a guess dressed as a move: an
 uninterpretable direction is a reason to leave the camera alone, not to
 invent a push-in the director did not ask for. It is also what this module
 effectively meant by the invalid `static` it used to emit.
+
+### muvid.renderers.animation.absent_entity_kinds(shot)
+
+`{kind: providers}` for each kind `shot`’s scene needs that no installed
+genre registers (`providers` names the genres that would, possibly empty).
+
+Asks `an` rather than naming `cutan`: it loads the genres (idempotent,
+what `an.orchestrate` does before it validates) and reads the registry, so a
+kind that moves to another genre, or a `cutan` that is present, is followed
+without a change here. An `an` that cannot be imported answers `{}`: that
+is the other absence, which the callers already handle.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]]
 
 ### muvid.renderers.animation.an_camera_move(direction, , known_moves=None)
 
@@ -18621,6 +18637,13 @@ synthesized and a still image is a wrong answer, not a lesser one (muvid#46).
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### muvid.renderers.animation.shot_entity_kinds(shot)
+
+The `an` entity kinds the scene synthesized for `shot` names.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
 
 # _autosummary/muvid.renderers.html.md
@@ -21643,20 +21666,18 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-06 15:41 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/b0a9275a28eb720f24b9348900d8ce42330d4eaf"><code>b0a9275</code></a> on branch <code>main</code>, for **muvid 0.0.215** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 16:33 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/442de88c7ccb664a574a2dc4178d4b51a575e456"><code>442de88</code></a> on branch <code>main</code>, for **muvid 0.0.216** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.215) is ahead of the latest release on PyPI (0.0.214): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/b0a9275a28eb720f24b9348900d8ce42330d4eaf"><code>b0a9275a28eb720f24b9348900d8ce42330d4eaf</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/442de88c7ccb664a574a2dc4178d4b51a575e456"><code>442de88c7ccb664a574a2dc4178d4b51a575e456</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.215</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.216</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -21665,9 +21686,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47667111236">47667111236</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47672797937">47672797937</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>56ad6672e0a3a0b6cbdfc3dd10467e8c648e4f44</code> (in the history of the built commit) |
+| Event commit | <code>3ce068097e6a54d05b296a2304dddb7a09c2cd4c</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -21692,13 +21713,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.214/">0.0.214</a>, older than the documented version (0.0.215).
+Latest release: <a href="https://pypi.org/project/muvid/0.0.216/">0.0.216</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout b0a9275a28eb720f24b9348900d8ce42330d4eaf
+git checkout 442de88c7ccb664a574a2dc4178d4b51a575e456
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

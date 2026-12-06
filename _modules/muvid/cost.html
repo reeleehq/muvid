@@ -279,242 +279,254 @@
 </span><span id="line-91">        <span class="k">return</span> <span class="kc">False</span>
 </span><span id="line-92">
 </span><span id="line-93">
+</span><span id="line-94"><span class="k">def</span><span class="w"> </span><span class="nf">_absent_entity_kinds</span><span class="p">(</span><span class="n">shot</span><span class="p">:</span> <span class="n">ShotSpec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-95"><span class="w">    </span><span class="sd">"""The kinds the shot's scene needs that no installed ``an`` genre provides.</span>
+</span><span id="line-96">
+</span><span id="line-97"><span class="sd">    The renderer degrades such a shot to a paid ``still`` (muvid#306), so the</span>
+</span><span id="line-98"><span class="sd">    estimate must price it as one. Asked through the renderer's own function, so</span>
+</span><span id="line-99"><span class="sd">    the two cannot disagree.</span>
+</span><span id="line-100"><span class="sd">    """</span>
+</span><span id="line-101">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.renderers.animation</span><span class="w"> </span><span class="kn">import</span> <span class="n">absent_entity_kinds</span>
+</span><span id="line-102">
+</span><span id="line-103">    <span class="k">return</span> <span class="n">absent_entity_kinds</span><span class="p">(</span><span class="n">shot</span><span class="p">)</span>
+</span><span id="line-104">
+</span><span id="line-105">
 <div class="viewcode-block" id="estimate_render_cost">
 <a class="viewcode-back" href="../../_autosummary/muvid.cost.html#muvid.cost.estimate_render_cost">[docs]</a>
-</span><span id="line-94"><span class="k">def</span><span class="w"> </span><span class="nf">estimate_render_cost</span><span class="p">(</span>
-</span><span id="line-95">    <span class="n">project</span><span class="p">:</span> <span class="n">MusicVideoProject</span><span class="p">,</span>
-</span><span id="line-96">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-97">    <span class="n">quality</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"balanced"</span><span class="p">,</span>
-</span><span id="line-98">    <span class="n">force</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="line-99"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_Rollup</span><span class="p">:</span>
-</span><span id="line-100"><span class="w">    </span><span class="sd">"""Estimate USD cost of running ``muvid render`` for the whole project.</span>
-</span><span id="line-101">
-</span><span id="line-102"><span class="sd">    Returns a structured rollup. Per-shot pricing depends on</span>
-</span><span id="line-103"><span class="sd">    ``shot.render_strategy``: ``image_to_video`` and ``text_to_video``</span>
-</span><span id="line-104"><span class="sd">    cost 1 image-gen + 1 video-gen × duration; ``lipsync`` is 1</span>
-</span><span id="line-105"><span class="sd">    avatar × duration; ``still`` is 1 image-gen; ``animation`` is</span>
-</span><span id="line-106"><span class="sd">    free of fal calls (rendered locally via ``an``).</span>
-</span><span id="line-107">
-</span><span id="line-108"><span class="sd">    ``force`` must mirror the flag the render will run with: under</span>
-</span><span id="line-109"><span class="sd">    ``--force`` nothing is cached, so everything is pending and priced.</span>
-</span><span id="line-110"><span class="sd">    Which shots are "already rendered" is decided by the RENDERER'S own</span>
-</span><span id="line-111"><span class="sd">    predicate (``muvid.renderers.shot_is_rendered``), not re-derived here —</span>
-</span><span id="line-112"><span class="sd">    the re-derivation (``output.mp4`` exists) priced an edited shot and a</span>
-</span><span id="line-113"><span class="sd">    forced re-render at $0.00 and then billed them (muvid#52).</span>
-</span><span id="line-114"><span class="sd">    """</span>
-</span><span id="line-115">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-116">        <span class="kn">from</span><span class="w"> </span><span class="nn">falaw</span><span class="w"> </span><span class="kn">import</span> <span class="n">estimate_call_cost</span>
-</span><span id="line-117">        <span class="kn">from</span><span class="w"> </span><span class="nn">falaw.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">pick_model</span>
-</span><span id="line-118">    <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="line-119">        <span class="c1"># NOT a free project — an unpriceable one, and the worst shape of it: a bare</span>
-</span><span id="line-120">        <span class="c1"># $0.00 with an EMPTY `skipped` leaves a gate nothing to fail on, so the caller</span>
-</span><span id="line-121">        <span class="c1"># cannot even tell that nothing was priced.</span>
-</span><span id="line-122">        <span class="c1">#</span>
-</span><span id="line-123">        <span class="c1"># But it is not unconditionally unpriceable either, and returning early here</span>
-</span><span id="line-124">        <span class="c1"># said it was: a project whose shots are all already rendered, or which has no</span>
-</span><span id="line-125">        <span class="c1"># shots, or which is all `animation` on a machine that has `an`, needs falaw for</span>
-</span><span id="line-126">        <span class="c1"># NOTHING — and was refused anyway. So instead of short-circuiting, fall through</span>
-</span><span id="line-127">        <span class="c1"># to the normal walk with a `pick_model` that explains itself. `_price_one` then</span>
-</span><span id="line-128">        <span class="c1"># records a skip per shot that actually WOULD have reached falaw, and a project</span>
-</span><span id="line-129">        <span class="c1"># that needs none is priced cleanly at $0.00 with an empty `skipped`.</span>
-</span><span id="line-130">        <span class="c1"># Bound to a local FIRST: Python deletes the `except ... as e` name at the end</span>
-</span><span id="line-131">        <span class="c1"># of the block, so a closure over `e` raises NameError at call time — and the</span>
-</span><span id="line-132">        <span class="c1"># `except Exception` in `_price_one` would swallow that and report the</span>
-</span><span id="line-133">        <span class="c1"># NameError as the pricing failure.</span>
-</span><span id="line-134">        <span class="n">reason</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"falaw is not installed (</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">)"</span>
-</span><span id="line-135">
-</span><span id="line-136">        <span class="k">def</span><span class="w"> </span><span class="nf">pick_model</span><span class="p">(</span><span class="o">**</span><span class="n">_kw</span><span class="p">):</span>
-</span><span id="line-137">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">reason</span><span class="p">)</span>
-</span><span id="line-138">
-</span><span id="line-139">        <span class="n">estimate_call_cost</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># unreachable: pick_model always raises first</span>
-</span><span id="line-140">
-</span><span id="line-141">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.renderers</span><span class="w"> </span><span class="kn">import</span> <span class="n">shot_is_rendered</span>
-</span><span id="line-142">
-</span><span id="line-143">    <span class="n">spec</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">read_spec</span><span class="p">()</span>
-</span><span id="line-144">    <span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">_RolledLine</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-145">    <span class="n">skipped</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-146">
-</span><span id="line-147">    <span class="k">for</span> <span class="n">sh</span> <span class="ow">in</span> <span class="n">spec</span><span class="o">.</span><span class="n">shots</span><span class="p">:</span>
-</span><span id="line-148">        <span class="c1"># Skip shots the renderer itself would serve from cache — ITS predicate,</span>
-</span><span id="line-149">        <span class="c1"># imported, never paraphrased (muvid#52: the paraphrase billed).</span>
-</span><span id="line-150">        <span class="k">if</span> <span class="n">shot_is_rendered</span><span class="p">(</span><span class="n">project</span><span class="p">,</span> <span class="n">sh</span><span class="p">,</span> <span class="n">spec</span><span class="o">.</span><span class="n">global_style</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="n">force</span><span class="p">):</span>
-</span><span id="line-151">            <span class="k">continue</span>
-</span><span id="line-152">        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">_shot_lines</span><span class="p">(</span><span class="n">sh</span><span class="p">,</span> <span class="n">quality</span><span class="p">,</span> <span class="n">pick_model</span><span class="p">,</span> <span class="n">estimate_call_cost</span><span class="p">,</span> <span class="n">skipped</span><span class="p">):</span>
-</span><span id="line-153">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</span><span id="line-106"><span class="k">def</span><span class="w"> </span><span class="nf">estimate_render_cost</span><span class="p">(</span>
+</span><span id="line-107">    <span class="n">project</span><span class="p">:</span> <span class="n">MusicVideoProject</span><span class="p">,</span>
+</span><span id="line-108">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-109">    <span class="n">quality</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"balanced"</span><span class="p">,</span>
+</span><span id="line-110">    <span class="n">force</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="line-111"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_Rollup</span><span class="p">:</span>
+</span><span id="line-112"><span class="w">    </span><span class="sd">"""Estimate USD cost of running ``muvid render`` for the whole project.</span>
+</span><span id="line-113">
+</span><span id="line-114"><span class="sd">    Returns a structured rollup. Per-shot pricing depends on</span>
+</span><span id="line-115"><span class="sd">    ``shot.render_strategy``: ``image_to_video`` and ``text_to_video``</span>
+</span><span id="line-116"><span class="sd">    cost 1 image-gen + 1 video-gen × duration; ``lipsync`` is 1</span>
+</span><span id="line-117"><span class="sd">    avatar × duration; ``still`` is 1 image-gen; ``animation`` is</span>
+</span><span id="line-118"><span class="sd">    free of fal calls (rendered locally via ``an``).</span>
+</span><span id="line-119">
+</span><span id="line-120"><span class="sd">    ``force`` must mirror the flag the render will run with: under</span>
+</span><span id="line-121"><span class="sd">    ``--force`` nothing is cached, so everything is pending and priced.</span>
+</span><span id="line-122"><span class="sd">    Which shots are "already rendered" is decided by the RENDERER'S own</span>
+</span><span id="line-123"><span class="sd">    predicate (``muvid.renderers.shot_is_rendered``), not re-derived here —</span>
+</span><span id="line-124"><span class="sd">    the re-derivation (``output.mp4`` exists) priced an edited shot and a</span>
+</span><span id="line-125"><span class="sd">    forced re-render at $0.00 and then billed them (muvid#52).</span>
+</span><span id="line-126"><span class="sd">    """</span>
+</span><span id="line-127">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-128">        <span class="kn">from</span><span class="w"> </span><span class="nn">falaw</span><span class="w"> </span><span class="kn">import</span> <span class="n">estimate_call_cost</span>
+</span><span id="line-129">        <span class="kn">from</span><span class="w"> </span><span class="nn">falaw.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">pick_model</span>
+</span><span id="line-130">    <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span id="line-131">        <span class="c1"># NOT a free project — an unpriceable one, and the worst shape of it: a bare</span>
+</span><span id="line-132">        <span class="c1"># $0.00 with an EMPTY `skipped` leaves a gate nothing to fail on, so the caller</span>
+</span><span id="line-133">        <span class="c1"># cannot even tell that nothing was priced.</span>
+</span><span id="line-134">        <span class="c1">#</span>
+</span><span id="line-135">        <span class="c1"># But it is not unconditionally unpriceable either, and returning early here</span>
+</span><span id="line-136">        <span class="c1"># said it was: a project whose shots are all already rendered, or which has no</span>
+</span><span id="line-137">        <span class="c1"># shots, or which is all `animation` on a machine that has `an`, needs falaw for</span>
+</span><span id="line-138">        <span class="c1"># NOTHING — and was refused anyway. So instead of short-circuiting, fall through</span>
+</span><span id="line-139">        <span class="c1"># to the normal walk with a `pick_model` that explains itself. `_price_one` then</span>
+</span><span id="line-140">        <span class="c1"># records a skip per shot that actually WOULD have reached falaw, and a project</span>
+</span><span id="line-141">        <span class="c1"># that needs none is priced cleanly at $0.00 with an empty `skipped`.</span>
+</span><span id="line-142">        <span class="c1"># Bound to a local FIRST: Python deletes the `except ... as e` name at the end</span>
+</span><span id="line-143">        <span class="c1"># of the block, so a closure over `e` raises NameError at call time — and the</span>
+</span><span id="line-144">        <span class="c1"># `except Exception` in `_price_one` would swallow that and report the</span>
+</span><span id="line-145">        <span class="c1"># NameError as the pricing failure.</span>
+</span><span id="line-146">        <span class="n">reason</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"falaw is not installed (</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">)"</span>
+</span><span id="line-147">
+</span><span id="line-148">        <span class="k">def</span><span class="w"> </span><span class="nf">pick_model</span><span class="p">(</span><span class="o">**</span><span class="n">_kw</span><span class="p">):</span>
+</span><span id="line-149">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">reason</span><span class="p">)</span>
+</span><span id="line-150">
+</span><span id="line-151">        <span class="n">estimate_call_cost</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># unreachable: pick_model always raises first</span>
+</span><span id="line-152">
+</span><span id="line-153">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.renderers</span><span class="w"> </span><span class="kn">import</span> <span class="n">shot_is_rendered</span>
 </span><span id="line-154">
-</span><span id="line-155">    <span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">ln</span><span class="o">.</span><span class="n">amount</span> <span class="k">for</span> <span class="n">ln</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">)</span>
-</span><span id="line-156">    <span class="n">currency</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">currency</span> <span class="k">if</span> <span class="n">lines</span> <span class="k">else</span> <span class="s2">"USD"</span>
-</span><span id="line-157">    <span class="k">return</span> <span class="n">_Rollup</span><span class="p">(</span>
-</span><span id="line-158">        <span class="n">total_amount</span><span class="o">=</span><span class="n">total</span><span class="p">,</span>
-</span><span id="line-159">        <span class="n">currency</span><span class="o">=</span><span class="n">currency</span><span class="p">,</span>
-</span><span id="line-160">        <span class="n">lines</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">lines</span><span class="p">),</span>
-</span><span id="line-161">        <span class="n">skipped</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">skipped</span><span class="p">),</span>
-</span><span id="line-162">    <span class="p">)</span></div>
+</span><span id="line-155">    <span class="n">spec</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">read_spec</span><span class="p">()</span>
+</span><span id="line-156">    <span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">_RolledLine</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-157">    <span class="n">skipped</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-158">
+</span><span id="line-159">    <span class="k">for</span> <span class="n">sh</span> <span class="ow">in</span> <span class="n">spec</span><span class="o">.</span><span class="n">shots</span><span class="p">:</span>
+</span><span id="line-160">        <span class="c1"># Skip shots the renderer itself would serve from cache — ITS predicate,</span>
+</span><span id="line-161">        <span class="c1"># imported, never paraphrased (muvid#52: the paraphrase billed).</span>
+</span><span id="line-162">        <span class="k">if</span> <span class="n">shot_is_rendered</span><span class="p">(</span><span class="n">project</span><span class="p">,</span> <span class="n">sh</span><span class="p">,</span> <span class="n">spec</span><span class="o">.</span><span class="n">global_style</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="n">force</span><span class="p">):</span>
+</span><span id="line-163">            <span class="k">continue</span>
+</span><span id="line-164">        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">_shot_lines</span><span class="p">(</span><span class="n">sh</span><span class="p">,</span> <span class="n">quality</span><span class="p">,</span> <span class="n">pick_model</span><span class="p">,</span> <span class="n">estimate_call_cost</span><span class="p">,</span> <span class="n">skipped</span><span class="p">):</span>
+</span><span id="line-165">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</span><span id="line-166">
+</span><span id="line-167">    <span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">ln</span><span class="o">.</span><span class="n">amount</span> <span class="k">for</span> <span class="n">ln</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">)</span>
+</span><span id="line-168">    <span class="n">currency</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">currency</span> <span class="k">if</span> <span class="n">lines</span> <span class="k">else</span> <span class="s2">"USD"</span>
+</span><span id="line-169">    <span class="k">return</span> <span class="n">_Rollup</span><span class="p">(</span>
+</span><span id="line-170">        <span class="n">total_amount</span><span class="o">=</span><span class="n">total</span><span class="p">,</span>
+</span><span id="line-171">        <span class="n">currency</span><span class="o">=</span><span class="n">currency</span><span class="p">,</span>
+</span><span id="line-172">        <span class="n">lines</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">lines</span><span class="p">),</span>
+</span><span id="line-173">        <span class="n">skipped</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">skipped</span><span class="p">),</span>
+</span><span id="line-174">    <span class="p">)</span></div>
 
-</span><span id="line-163">
-</span><span id="line-164">
-</span><span id="line-165"><span class="k">def</span><span class="w"> </span><span class="nf">_shot_lines</span><span class="p">(</span>
-</span><span id="line-166">    <span class="n">shot</span><span class="p">:</span> <span class="n">ShotSpec</span><span class="p">,</span>
-</span><span id="line-167">    <span class="n">quality</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-168">    <span class="n">pick_model</span><span class="p">,</span>
-</span><span id="line-169">    <span class="n">estimate_call_cost</span><span class="p">,</span>
-</span><span id="line-170">    <span class="n">skipped</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span id="line-171"><span class="p">):</span>
-</span><span id="line-172"><span class="w">    </span><span class="sd">"""Per-strategy pricing breakdown."""</span>
-</span><span id="line-173">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.renderers</span><span class="w"> </span><span class="kn">import</span> <span class="n">billed_video_seconds</span>
-</span><span id="line-174">
-</span><span id="line-175">    <span class="n">duration</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">duration_s</span> <span class="ow">or</span> <span class="mf">0.0</span><span class="p">)</span>
-</span><span id="line-176">    <span class="c1"># What a video call is BILLED, not what the timeline says: the renderers</span>
-</span><span id="line-177">    <span class="c1"># send an integer duration with a floor of one second, so a 0.4 s (or</span>
-</span><span id="line-178">    <span class="c1"># zero-duration) shot costs one full second — pricing the raw float is the</span>
-</span><span id="line-179">    <span class="c1"># same paraphrase-the-renderer defect as the cache-predicate half of</span>
-</span><span id="line-180">    <span class="c1"># muvid#52. Lipsync is priced on the raw duration on purpose: its billing</span>
-</span><span id="line-181">    <span class="c1"># follows the audio slice, which IS duration_s.</span>
-</span><span id="line-182">    <span class="n">billed</span> <span class="o">=</span> <span class="n">billed_video_seconds</span><span class="p">(</span><span class="n">duration</span><span class="p">)</span>
-</span><span id="line-183">    <span class="n">strategy</span> <span class="o">=</span> <span class="n">shot</span><span class="o">.</span><span class="n">render_strategy</span>
-</span><span id="line-184">
-</span><span id="line-185">    <span class="k">if</span> <span class="n">strategy</span> <span class="o">==</span> <span class="s2">"still"</span><span class="p">:</span>
-</span><span id="line-186">        <span class="k">yield from</span> <span class="n">_price_one</span><span class="p">(</span>
-</span><span id="line-187">            <span class="s2">"shot.image"</span><span class="p">,</span>
-</span><span id="line-188">            <span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
-</span><span id="line-189">            <span class="s2">"image"</span><span class="p">,</span>
-</span><span id="line-190">            <span class="n">quality</span><span class="p">,</span>
-</span><span id="line-191">            <span class="n">pick_model</span><span class="p">,</span>
-</span><span id="line-192">            <span class="n">estimate_call_cost</span><span class="p">,</span>
-</span><span id="line-193">            <span class="n">skipped</span><span class="p">,</span>
-</span><span id="line-194">            <span class="n">seconds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="line-195">            <span class="n">note</span><span class="o">=</span><span class="s2">"still"</span><span class="p">,</span>
-</span><span id="line-196">        <span class="p">)</span>
-</span><span id="line-197">        <span class="k">return</span>
-</span><span id="line-198">
-</span><span id="line-199">    <span class="k">if</span> <span class="n">strategy</span> <span class="o">==</span> <span class="s2">"image_to_video"</span><span class="p">:</span>
-</span><span id="line-200">        <span class="k">yield from</span> <span class="n">_price_one</span><span class="p">(</span>
-</span><span id="line-201">            <span class="s2">"shot.image"</span><span class="p">,</span>
-</span><span id="line-202">            <span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
-</span><span id="line-203">            <span class="s2">"image"</span><span class="p">,</span>
-</span><span id="line-204">            <span class="n">quality</span><span class="p">,</span>
-</span><span id="line-205">            <span class="n">pick_model</span><span class="p">,</span>
-</span><span id="line-206">            <span class="n">estimate_call_cost</span><span class="p">,</span>
-</span><span id="line-207">            <span class="n">skipped</span><span class="p">,</span>
-</span><span id="line-208">            <span class="n">seconds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="line-209">            <span class="n">note</span><span class="o">=</span><span class="s2">"storyboard still"</span><span class="p">,</span>
-</span><span id="line-210">        <span class="p">)</span>
-</span><span id="line-211">        <span class="k">yield from</span> <span class="n">_price_one</span><span class="p">(</span>
-</span><span id="line-212">            <span class="s2">"shot.image_to_video"</span><span class="p">,</span>
-</span><span id="line-213">            <span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
-</span><span id="line-214">            <span class="s2">"image_to_video"</span><span class="p">,</span>
-</span><span id="line-215">            <span class="n">quality</span><span class="p">,</span>
-</span><span id="line-216">            <span class="n">pick_model</span><span class="p">,</span>
-</span><span id="line-217">            <span class="n">estimate_call_cost</span><span class="p">,</span>
-</span><span id="line-218">            <span class="n">skipped</span><span class="p">,</span>
-</span><span id="line-219">            <span class="n">seconds</span><span class="o">=</span><span class="n">billed</span><span class="p">,</span>
-</span><span id="line-220">            <span class="n">note</span><span class="o">=</span><span class="sa">f</span><span class="s2">"i2v × </span><span class="si">{</span><span class="n">billed</span><span class="si">}</span><span class="s2">s billed (</span><span class="si">{</span><span class="n">duration</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s shot)"</span><span class="p">,</span>
-</span><span id="line-221">        <span class="p">)</span>
-</span><span id="line-222">        <span class="k">return</span>
-</span><span id="line-223">
-</span><span id="line-224">    <span class="k">if</span> <span class="n">strategy</span> <span class="o">==</span> <span class="s2">"text_to_video"</span><span class="p">:</span>
-</span><span id="line-225">        <span class="k">yield from</span> <span class="n">_price_one</span><span class="p">(</span>
-</span><span id="line-226">            <span class="s2">"shot.text_to_video"</span><span class="p">,</span>
-</span><span id="line-227">            <span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
-</span><span id="line-228">            <span class="s2">"text_to_video"</span><span class="p">,</span>
-</span><span id="line-229">            <span class="n">quality</span><span class="p">,</span>
-</span><span id="line-230">            <span class="n">pick_model</span><span class="p">,</span>
-</span><span id="line-231">            <span class="n">estimate_call_cost</span><span class="p">,</span>
-</span><span id="line-232">            <span class="n">skipped</span><span class="p">,</span>
-</span><span id="line-233">            <span class="n">seconds</span><span class="o">=</span><span class="n">billed</span><span class="p">,</span>
-</span><span id="line-234">            <span class="n">note</span><span class="o">=</span><span class="sa">f</span><span class="s2">"t2v × </span><span class="si">{</span><span class="n">billed</span><span class="si">}</span><span class="s2">s billed (</span><span class="si">{</span><span class="n">duration</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s shot)"</span><span class="p">,</span>
-</span><span id="line-235">        <span class="p">)</span>
-</span><span id="line-236">        <span class="k">return</span>
-</span><span id="line-237">
-</span><span id="line-238">    <span class="k">if</span> <span class="n">strategy</span> <span class="o">==</span> <span class="s2">"lipsync"</span><span class="p">:</span>
-</span><span id="line-239">        <span class="c1"># animate_face uses category="avatar" in falaw.</span>
-</span><span id="line-240">        <span class="k">yield from</span> <span class="n">_price_one</span><span class="p">(</span>
-</span><span id="line-241">            <span class="s2">"shot.lipsync"</span><span class="p">,</span>
-</span><span id="line-242">            <span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
-</span><span id="line-243">            <span class="s2">"avatar"</span><span class="p">,</span>
-</span><span id="line-244">            <span class="n">quality</span><span class="p">,</span>
-</span><span id="line-245">            <span class="n">pick_model</span><span class="p">,</span>
-</span><span id="line-246">            <span class="n">estimate_call_cost</span><span class="p">,</span>
-</span><span id="line-247">            <span class="n">skipped</span><span class="p">,</span>
-</span><span id="line-248">            <span class="n">seconds</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span>
-</span><span id="line-249">            <span class="n">note</span><span class="o">=</span><span class="sa">f</span><span class="s2">"avatar × </span><span class="si">{</span><span class="n">duration</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s"</span><span class="p">,</span>
-</span><span id="line-250">        <span class="p">)</span>
-</span><span id="line-251">        <span class="k">return</span>
-</span><span id="line-252">
-</span><span id="line-253">    <span class="k">if</span> <span class="n">strategy</span> <span class="o">==</span> <span class="s2">"animation"</span><span class="p">:</span>
-</span><span id="line-254">        <span class="k">if</span> <span class="n">an_available</span><span class="p">():</span>
-</span><span id="line-255">            <span class="c1"># Local cutout render, no fal calls.</span>
-</span><span id="line-256">            <span class="k">return</span>
-</span><span id="line-257">        <span class="c1"># `an` is not installed, so the renderer will degrade this shot to a</span>
-</span><span id="line-258">        <span class="c1"># `still` (muvid#46) — and `still` reaches ``falaw.generate_image``.</span>
-</span><span id="line-259">        <span class="c1"># Pricing it at nothing is how a $0.00 estimate cleared a budget and</span>
-</span><span id="line-260">        <span class="c1"># then billed. Price it as exactly what it will render as; that this</span>
-</span><span id="line-261">        <span class="c1"># over-estimates when an environment anchor already exists is not a new</span>
-</span><span id="line-262">        <span class="c1"># imprecision, it is the same one every `still` shot already carries.</span>
-</span><span id="line-263">        <span class="k">yield from</span> <span class="n">_price_one</span><span class="p">(</span>
-</span><span id="line-264">            <span class="s2">"shot.image"</span><span class="p">,</span>
-</span><span id="line-265">            <span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
-</span><span id="line-266">            <span class="s2">"image"</span><span class="p">,</span>
-</span><span id="line-267">            <span class="n">quality</span><span class="p">,</span>
-</span><span id="line-268">            <span class="n">pick_model</span><span class="p">,</span>
-</span><span id="line-269">            <span class="n">estimate_call_cost</span><span class="p">,</span>
-</span><span id="line-270">            <span class="n">skipped</span><span class="p">,</span>
-</span><span id="line-271">            <span class="n">seconds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="line-272">            <span class="n">note</span><span class="o">=</span><span class="s2">"animation degraded to still (`an` not installed)"</span><span class="p">,</span>
-</span><span id="line-273">        <span class="p">)</span>
-</span><span id="line-274">        <span class="k">return</span>
-</span><span id="line-275">
-</span><span id="line-276">
-</span><span id="line-277"><span class="k">def</span><span class="w"> </span><span class="nf">_price_one</span><span class="p">(</span>
-</span><span id="line-278">    <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-279">    <span class="n">shot_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-280">    <span class="n">category</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-281">    <span class="n">quality</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-282">    <span class="n">pick_model</span><span class="p">,</span>
-</span><span id="line-283">    <span class="n">estimate_call_cost</span><span class="p">,</span>
-</span><span id="line-284">    <span class="n">skipped</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span id="line-285">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-286">    <span class="n">seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-287">    <span class="n">note</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span id="line-288"><span class="p">):</span>
-</span><span id="line-289">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-290">        <span class="n">record</span> <span class="o">=</span> <span class="n">pick_model</span><span class="p">(</span><span class="n">category</span><span class="o">=</span><span class="n">category</span><span class="p">,</span> <span class="n">quality_tier</span><span class="o">=</span><span class="n">quality</span><span class="p">)</span>
-</span><span id="line-291">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="line-292">        <span class="c1"># The reason is appended rather than replacing the message: "no model in</span>
-</span><span id="line-293">        <span class="c1"># category" is what a missing REGISTRY ENTRY looks like, and "falaw is not</span>
-</span><span id="line-294">        <span class="c1"># installed" is what a missing registry looks like. A caller reading the abort</span>
-</span><span id="line-295">        <span class="c1"># needs to tell those apart — one is a catalogue gap, the other is an install.</span>
-</span><span id="line-296">        <span class="n">skipped</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-297">            <span class="sa">f</span><span class="s2">"shot </span><span class="si">{</span><span class="n">shot_id</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">: no model in category </span><span class="si">{</span><span class="n">category</span><span class="si">!r}</span><span class="s2"> (</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">)"</span>
-</span><span id="line-298">        <span class="p">)</span>
-</span><span id="line-299">        <span class="k">return</span>
-</span><span id="line-300">    <span class="n">cost</span> <span class="o">=</span> <span class="n">estimate_call_cost</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">seconds</span><span class="o">=</span><span class="n">seconds</span><span class="p">)</span>
-</span><span id="line-301">    <span class="k">if</span> <span class="n">cost</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-302">        <span class="n">skipped</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"shot </span><span class="si">{</span><span class="n">shot_id</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">: no cost_estimate on </span><span class="si">{</span><span class="n">record</span><span class="o">.</span><span class="n">id</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-303">        <span class="k">return</span>
-</span><span id="line-304">    <span class="n">currency</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-305">        <span class="n">record</span><span class="o">.</span><span class="n">cost_estimate</span><span class="o">.</span><span class="n">currency</span> <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">cost_estimate</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"USD"</span>
-</span><span id="line-306">    <span class="p">)</span>
-</span><span id="line-307">    <span class="k">yield</span> <span class="n">_RolledLine</span><span class="p">(</span>
-</span><span id="line-308">        <span class="n">kind</span><span class="o">=</span><span class="n">kind</span><span class="p">,</span>
-</span><span id="line-309">        <span class="n">item_id</span><span class="o">=</span><span class="n">shot_id</span><span class="p">,</span>
-</span><span id="line-310">        <span class="n">model_id</span><span class="o">=</span><span class="n">record</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
-</span><span id="line-311">        <span class="n">amount</span><span class="o">=</span><span class="n">cost</span><span class="p">,</span>
-</span><span id="line-312">        <span class="n">currency</span><span class="o">=</span><span class="n">currency</span><span class="p">,</span>
-</span><span id="line-313">        <span class="n">note</span><span class="o">=</span><span class="n">note</span><span class="p">,</span>
-</span><span id="line-314">    <span class="p">)</span>
-</span><span id="line-315">
-</span><span id="line-316">
-</span><span id="line-317"><span class="c1"># Public alias for callers who don't want the underscore-prefixed name.</span>
-</span><span id="line-318"><span class="n">CostRollup</span> <span class="o">=</span> <span class="n">_Rollup</span>
-</span><span id="line-319"><span class="n">CostLine</span> <span class="o">=</span> <span class="n">_RolledLine</span>
-</span><span id="line-320">
-</span><span id="line-321">
-</span><span id="line-322"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="line-323">    <span class="s2">"CostLine"</span><span class="p">,</span>
-</span><span id="line-324">    <span class="s2">"CostRollup"</span><span class="p">,</span>
-</span><span id="line-325">    <span class="s2">"estimate_render_cost"</span><span class="p">,</span>
-</span><span id="line-326"><span class="p">]</span>
+</span><span id="line-175">
+</span><span id="line-176">
+</span><span id="line-177"><span class="k">def</span><span class="w"> </span><span class="nf">_shot_lines</span><span class="p">(</span>
+</span><span id="line-178">    <span class="n">shot</span><span class="p">:</span> <span class="n">ShotSpec</span><span class="p">,</span>
+</span><span id="line-179">    <span class="n">quality</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-180">    <span class="n">pick_model</span><span class="p">,</span>
+</span><span id="line-181">    <span class="n">estimate_call_cost</span><span class="p">,</span>
+</span><span id="line-182">    <span class="n">skipped</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span id="line-183"><span class="p">):</span>
+</span><span id="line-184"><span class="w">    </span><span class="sd">"""Per-strategy pricing breakdown."""</span>
+</span><span id="line-185">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.renderers</span><span class="w"> </span><span class="kn">import</span> <span class="n">billed_video_seconds</span>
+</span><span id="line-186">
+</span><span id="line-187">    <span class="n">duration</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">duration_s</span> <span class="ow">or</span> <span class="mf">0.0</span><span class="p">)</span>
+</span><span id="line-188">    <span class="c1"># What a video call is BILLED, not what the timeline says: the renderers</span>
+</span><span id="line-189">    <span class="c1"># send an integer duration with a floor of one second, so a 0.4 s (or</span>
+</span><span id="line-190">    <span class="c1"># zero-duration) shot costs one full second — pricing the raw float is the</span>
+</span><span id="line-191">    <span class="c1"># same paraphrase-the-renderer defect as the cache-predicate half of</span>
+</span><span id="line-192">    <span class="c1"># muvid#52. Lipsync is priced on the raw duration on purpose: its billing</span>
+</span><span id="line-193">    <span class="c1"># follows the audio slice, which IS duration_s.</span>
+</span><span id="line-194">    <span class="n">billed</span> <span class="o">=</span> <span class="n">billed_video_seconds</span><span class="p">(</span><span class="n">duration</span><span class="p">)</span>
+</span><span id="line-195">    <span class="n">strategy</span> <span class="o">=</span> <span class="n">shot</span><span class="o">.</span><span class="n">render_strategy</span>
+</span><span id="line-196">
+</span><span id="line-197">    <span class="k">if</span> <span class="n">strategy</span> <span class="o">==</span> <span class="s2">"still"</span><span class="p">:</span>
+</span><span id="line-198">        <span class="k">yield from</span> <span class="n">_price_one</span><span class="p">(</span>
+</span><span id="line-199">            <span class="s2">"shot.image"</span><span class="p">,</span>
+</span><span id="line-200">            <span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+</span><span id="line-201">            <span class="s2">"image"</span><span class="p">,</span>
+</span><span id="line-202">            <span class="n">quality</span><span class="p">,</span>
+</span><span id="line-203">            <span class="n">pick_model</span><span class="p">,</span>
+</span><span id="line-204">            <span class="n">estimate_call_cost</span><span class="p">,</span>
+</span><span id="line-205">            <span class="n">skipped</span><span class="p">,</span>
+</span><span id="line-206">            <span class="n">seconds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="line-207">            <span class="n">note</span><span class="o">=</span><span class="s2">"still"</span><span class="p">,</span>
+</span><span id="line-208">        <span class="p">)</span>
+</span><span id="line-209">        <span class="k">return</span>
+</span><span id="line-210">
+</span><span id="line-211">    <span class="k">if</span> <span class="n">strategy</span> <span class="o">==</span> <span class="s2">"image_to_video"</span><span class="p">:</span>
+</span><span id="line-212">        <span class="k">yield from</span> <span class="n">_price_one</span><span class="p">(</span>
+</span><span id="line-213">            <span class="s2">"shot.image"</span><span class="p">,</span>
+</span><span id="line-214">            <span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+</span><span id="line-215">            <span class="s2">"image"</span><span class="p">,</span>
+</span><span id="line-216">            <span class="n">quality</span><span class="p">,</span>
+</span><span id="line-217">            <span class="n">pick_model</span><span class="p">,</span>
+</span><span id="line-218">            <span class="n">estimate_call_cost</span><span class="p">,</span>
+</span><span id="line-219">            <span class="n">skipped</span><span class="p">,</span>
+</span><span id="line-220">            <span class="n">seconds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="line-221">            <span class="n">note</span><span class="o">=</span><span class="s2">"storyboard still"</span><span class="p">,</span>
+</span><span id="line-222">        <span class="p">)</span>
+</span><span id="line-223">        <span class="k">yield from</span> <span class="n">_price_one</span><span class="p">(</span>
+</span><span id="line-224">            <span class="s2">"shot.image_to_video"</span><span class="p">,</span>
+</span><span id="line-225">            <span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+</span><span id="line-226">            <span class="s2">"image_to_video"</span><span class="p">,</span>
+</span><span id="line-227">            <span class="n">quality</span><span class="p">,</span>
+</span><span id="line-228">            <span class="n">pick_model</span><span class="p">,</span>
+</span><span id="line-229">            <span class="n">estimate_call_cost</span><span class="p">,</span>
+</span><span id="line-230">            <span class="n">skipped</span><span class="p">,</span>
+</span><span id="line-231">            <span class="n">seconds</span><span class="o">=</span><span class="n">billed</span><span class="p">,</span>
+</span><span id="line-232">            <span class="n">note</span><span class="o">=</span><span class="sa">f</span><span class="s2">"i2v × </span><span class="si">{</span><span class="n">billed</span><span class="si">}</span><span class="s2">s billed (</span><span class="si">{</span><span class="n">duration</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s shot)"</span><span class="p">,</span>
+</span><span id="line-233">        <span class="p">)</span>
+</span><span id="line-234">        <span class="k">return</span>
+</span><span id="line-235">
+</span><span id="line-236">    <span class="k">if</span> <span class="n">strategy</span> <span class="o">==</span> <span class="s2">"text_to_video"</span><span class="p">:</span>
+</span><span id="line-237">        <span class="k">yield from</span> <span class="n">_price_one</span><span class="p">(</span>
+</span><span id="line-238">            <span class="s2">"shot.text_to_video"</span><span class="p">,</span>
+</span><span id="line-239">            <span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+</span><span id="line-240">            <span class="s2">"text_to_video"</span><span class="p">,</span>
+</span><span id="line-241">            <span class="n">quality</span><span class="p">,</span>
+</span><span id="line-242">            <span class="n">pick_model</span><span class="p">,</span>
+</span><span id="line-243">            <span class="n">estimate_call_cost</span><span class="p">,</span>
+</span><span id="line-244">            <span class="n">skipped</span><span class="p">,</span>
+</span><span id="line-245">            <span class="n">seconds</span><span class="o">=</span><span class="n">billed</span><span class="p">,</span>
+</span><span id="line-246">            <span class="n">note</span><span class="o">=</span><span class="sa">f</span><span class="s2">"t2v × </span><span class="si">{</span><span class="n">billed</span><span class="si">}</span><span class="s2">s billed (</span><span class="si">{</span><span class="n">duration</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s shot)"</span><span class="p">,</span>
+</span><span id="line-247">        <span class="p">)</span>
+</span><span id="line-248">        <span class="k">return</span>
+</span><span id="line-249">
+</span><span id="line-250">    <span class="k">if</span> <span class="n">strategy</span> <span class="o">==</span> <span class="s2">"lipsync"</span><span class="p">:</span>
+</span><span id="line-251">        <span class="c1"># animate_face uses category="avatar" in falaw.</span>
+</span><span id="line-252">        <span class="k">yield from</span> <span class="n">_price_one</span><span class="p">(</span>
+</span><span id="line-253">            <span class="s2">"shot.lipsync"</span><span class="p">,</span>
+</span><span id="line-254">            <span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+</span><span id="line-255">            <span class="s2">"avatar"</span><span class="p">,</span>
+</span><span id="line-256">            <span class="n">quality</span><span class="p">,</span>
+</span><span id="line-257">            <span class="n">pick_model</span><span class="p">,</span>
+</span><span id="line-258">            <span class="n">estimate_call_cost</span><span class="p">,</span>
+</span><span id="line-259">            <span class="n">skipped</span><span class="p">,</span>
+</span><span id="line-260">            <span class="n">seconds</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span>
+</span><span id="line-261">            <span class="n">note</span><span class="o">=</span><span class="sa">f</span><span class="s2">"avatar × </span><span class="si">{</span><span class="n">duration</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s"</span><span class="p">,</span>
+</span><span id="line-262">        <span class="p">)</span>
+</span><span id="line-263">        <span class="k">return</span>
+</span><span id="line-264">
+</span><span id="line-265">    <span class="k">if</span> <span class="n">strategy</span> <span class="o">==</span> <span class="s2">"animation"</span><span class="p">:</span>
+</span><span id="line-266">        <span class="k">if</span> <span class="n">an_available</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_absent_entity_kinds</span><span class="p">(</span><span class="n">shot</span><span class="p">):</span>
+</span><span id="line-267">            <span class="c1"># Local cutout render, no fal calls.</span>
+</span><span id="line-268">            <span class="k">return</span>
+</span><span id="line-269">        <span class="c1"># `an` is not installed, so the renderer will degrade this shot to a</span>
+</span><span id="line-270">        <span class="c1"># `still` (muvid#46) — and `still` reaches ``falaw.generate_image``.</span>
+</span><span id="line-271">        <span class="c1"># Pricing it at nothing is how a $0.00 estimate cleared a budget and</span>
+</span><span id="line-272">        <span class="c1"># then billed. Price it as exactly what it will render as; that this</span>
+</span><span id="line-273">        <span class="c1"># over-estimates when an environment anchor already exists is not a new</span>
+</span><span id="line-274">        <span class="c1"># imprecision, it is the same one every `still` shot already carries.</span>
+</span><span id="line-275">        <span class="k">yield from</span> <span class="n">_price_one</span><span class="p">(</span>
+</span><span id="line-276">            <span class="s2">"shot.image"</span><span class="p">,</span>
+</span><span id="line-277">            <span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+</span><span id="line-278">            <span class="s2">"image"</span><span class="p">,</span>
+</span><span id="line-279">            <span class="n">quality</span><span class="p">,</span>
+</span><span id="line-280">            <span class="n">pick_model</span><span class="p">,</span>
+</span><span id="line-281">            <span class="n">estimate_call_cost</span><span class="p">,</span>
+</span><span id="line-282">            <span class="n">skipped</span><span class="p">,</span>
+</span><span id="line-283">            <span class="n">seconds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="line-284">            <span class="n">note</span><span class="o">=</span><span class="s2">"animation degraded to still (`an` or a genre it needs not installed)"</span><span class="p">,</span>
+</span><span id="line-285">        <span class="p">)</span>
+</span><span id="line-286">        <span class="k">return</span>
+</span><span id="line-287">
+</span><span id="line-288">
+</span><span id="line-289"><span class="k">def</span><span class="w"> </span><span class="nf">_price_one</span><span class="p">(</span>
+</span><span id="line-290">    <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-291">    <span class="n">shot_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-292">    <span class="n">category</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-293">    <span class="n">quality</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-294">    <span class="n">pick_model</span><span class="p">,</span>
+</span><span id="line-295">    <span class="n">estimate_call_cost</span><span class="p">,</span>
+</span><span id="line-296">    <span class="n">skipped</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span id="line-297">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-298">    <span class="n">seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-299">    <span class="n">note</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span id="line-300"><span class="p">):</span>
+</span><span id="line-301">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-302">        <span class="n">record</span> <span class="o">=</span> <span class="n">pick_model</span><span class="p">(</span><span class="n">category</span><span class="o">=</span><span class="n">category</span><span class="p">,</span> <span class="n">quality_tier</span><span class="o">=</span><span class="n">quality</span><span class="p">)</span>
+</span><span id="line-303">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span id="line-304">        <span class="c1"># The reason is appended rather than replacing the message: "no model in</span>
+</span><span id="line-305">        <span class="c1"># category" is what a missing REGISTRY ENTRY looks like, and "falaw is not</span>
+</span><span id="line-306">        <span class="c1"># installed" is what a missing registry looks like. A caller reading the abort</span>
+</span><span id="line-307">        <span class="c1"># needs to tell those apart — one is a catalogue gap, the other is an install.</span>
+</span><span id="line-308">        <span class="n">skipped</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-309">            <span class="sa">f</span><span class="s2">"shot </span><span class="si">{</span><span class="n">shot_id</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">: no model in category </span><span class="si">{</span><span class="n">category</span><span class="si">!r}</span><span class="s2"> (</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">)"</span>
+</span><span id="line-310">        <span class="p">)</span>
+</span><span id="line-311">        <span class="k">return</span>
+</span><span id="line-312">    <span class="n">cost</span> <span class="o">=</span> <span class="n">estimate_call_cost</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">seconds</span><span class="o">=</span><span class="n">seconds</span><span class="p">)</span>
+</span><span id="line-313">    <span class="k">if</span> <span class="n">cost</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-314">        <span class="n">skipped</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"shot </span><span class="si">{</span><span class="n">shot_id</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">: no cost_estimate on </span><span class="si">{</span><span class="n">record</span><span class="o">.</span><span class="n">id</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-315">        <span class="k">return</span>
+</span><span id="line-316">    <span class="n">currency</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-317">        <span class="n">record</span><span class="o">.</span><span class="n">cost_estimate</span><span class="o">.</span><span class="n">currency</span> <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">cost_estimate</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"USD"</span>
+</span><span id="line-318">    <span class="p">)</span>
+</span><span id="line-319">    <span class="k">yield</span> <span class="n">_RolledLine</span><span class="p">(</span>
+</span><span id="line-320">        <span class="n">kind</span><span class="o">=</span><span class="n">kind</span><span class="p">,</span>
+</span><span id="line-321">        <span class="n">item_id</span><span class="o">=</span><span class="n">shot_id</span><span class="p">,</span>
+</span><span id="line-322">        <span class="n">model_id</span><span class="o">=</span><span class="n">record</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+</span><span id="line-323">        <span class="n">amount</span><span class="o">=</span><span class="n">cost</span><span class="p">,</span>
+</span><span id="line-324">        <span class="n">currency</span><span class="o">=</span><span class="n">currency</span><span class="p">,</span>
+</span><span id="line-325">        <span class="n">note</span><span class="o">=</span><span class="n">note</span><span class="p">,</span>
+</span><span id="line-326">    <span class="p">)</span>
+</span><span id="line-327">
+</span><span id="line-328">
+</span><span id="line-329"><span class="c1"># Public alias for callers who don't want the underscore-prefixed name.</span>
+</span><span id="line-330"><span class="n">CostRollup</span> <span class="o">=</span> <span class="n">_Rollup</span>
+</span><span id="line-331"><span class="n">CostLine</span> <span class="o">=</span> <span class="n">_RolledLine</span>
+</span><span id="line-332">
+</span><span id="line-333">
+</span><span id="line-334"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="line-335">    <span class="s2">"CostLine"</span><span class="p">,</span>
+</span><span id="line-336">    <span class="s2">"CostRollup"</span><span class="p">,</span>
+</span><span id="line-337">    <span class="s2">"estimate_render_cost"</span><span class="p">,</span>
+</span><span id="line-338"><span class="p">]</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -528,7 +540,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=0e942d78"></script>
+    <script src="../../_static/documentation_options.js?v=396ca712"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

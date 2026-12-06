@@ -609,155 +609,220 @@
 </span><span id="line-413">            <span class="n">fallback</span><span class="o">=</span><span class="s2">"still"</span><span class="p">,</span>
 </span><span id="line-414">        <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
 </span><span id="line-415">
-</span><span id="line-416">    <span class="n">scene_dir</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot_dir</span> <span class="o">/</span> <span class="s2">"an_scene"</span>
-</span><span id="line-417">    <span class="n">scene_dir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-418">    <span class="n">md</span> <span class="o">=</span> <span class="n">_build_an_scene_md</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
-</span><span id="line-419">    <span class="c1"># UTF-8 by contract: the scene markdown embeds the shot's lyric lines</span>
-</span><span id="line-420">    <span class="c1"># verbatim (see _build_an_scene_md), so its codec cannot come from the</span>
-</span><span id="line-421">    <span class="c1"># process locale.</span>
-</span><span id="line-422">    <span class="p">(</span><span class="n">scene_dir</span> <span class="o">/</span> <span class="s2">"scene.md"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">md</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
-</span><span id="line-423">
-</span><span id="line-424">    <span class="n">lipsync</span> <span class="o">=</span> <span class="n">_make_lipsync_provider</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
-</span><span id="line-425">    <span class="n">orchestrate_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"lipsync"</span><span class="p">:</span> <span class="n">lipsync</span><span class="p">}</span> <span class="k">if</span> <span class="n">lipsync</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{}</span>
-</span><span id="line-426">    <span class="n">report</span> <span class="o">=</span> <span class="n">orchestrate</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">scene_dir</span><span class="p">),</span> <span class="o">**</span><span class="n">orchestrate_kwargs</span><span class="p">)</span>
-</span><span id="line-427">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">report</span><span class="p">,</span> <span class="s2">"success"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
-</span><span id="line-428">        <span class="c1"># NOT a fallback. `an` states a refusal as data rather than an</span>
-</span><span id="line-429">        <span class="c1"># exception (`OrchestratorReport.success is False`), so the swallow</span>
-</span><span id="line-430">        <span class="c1"># this replaces was a single `if` that discarded `report.error`,</span>
-</span><span id="line-431">        <span class="c1"># `report.validation` and `report.verifications` and returned a freeze</span>
-</span><span id="line-432">        <span class="c1"># frame under the shot's own filename. Three things made that worse</span>
-</span><span id="line-433">        <span class="c1"># than a missing output: the still reads as a creative choice, the</span>
-</span><span id="line-434">        <span class="c1"># provenance line recorded the REQUESTED strategy so the affected shots</span>
-</span><span id="line-435">        <span class="c1"># could not be found afterwards, and `still` can reach</span>
-</span><span id="line-436">        <span class="c1"># `falaw.generate_image` — a silent degradation that bills.</span>
-</span><span id="line-437">        <span class="k">raise</span> <span class="n">AnimationRenderError</span><span class="p">(</span>
-</span><span id="line-438">            <span class="n">_format_an_failure</span><span class="p">(</span><span class="n">report</span><span class="p">,</span> <span class="n">scene_dir</span><span class="o">=</span><span class="n">scene_dir</span><span class="p">,</span> <span class="n">shot_id</span><span class="o">=</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
-</span><span id="line-439">        <span class="p">)</span>
-</span><span id="line-440">    <span class="n">out</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot_dir</span> <span class="o">/</span> <span class="s2">"output.mp4"</span>
-</span><span id="line-441">    <span class="n">src</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">output_path</span><span class="p">)</span>
-</span><span id="line-442">    <span class="k">if</span> <span class="n">src</span> <span class="o">!=</span> <span class="n">out</span><span class="p">:</span>
-</span><span id="line-443">        <span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
-</span><span id="line-444">
-</span><span id="line-445">        <span class="n">shutil</span><span class="o">.</span><span class="n">copy2</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">out</span><span class="p">)</span>
-</span><span id="line-446">    <span class="k">return</span> <span class="n">out</span></div>
+</span><span id="line-416">    <span class="n">absent</span> <span class="o">=</span> <span class="n">absent_entity_kinds</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="p">)</span>
+</span><span id="line-417">    <span class="k">if</span> <span class="n">absent</span><span class="p">:</span>
+</span><span id="line-418">        <span class="c1"># A kind the scene names whose providing genre is not installed is an</span>
+</span><span id="line-419">        <span class="c1"># ABSENT capability, the same split as a missing `an` (muvid#306): the</span>
+</span><span id="line-420">        <span class="c1"># dispatcher degrades to `still` and journals it. Left to `an` it would</span>
+</span><span id="line-421">        <span class="c1"># come back as a refusal, which reads as a bug in what muvid synthesized.</span>
+</span><span id="line-422">        <span class="k">raise</span> <span class="n">RendererUnavailable</span><span class="p">(</span>
+</span><span id="line-423">            <span class="sa">f</span><span class="s2">"shot </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="si">!r}</span><span class="s2"> needs entity kind(s) no installed `an` genre "</span>
+</span><span id="line-424">            <span class="sa">f</span><span class="s2">"provides: </span><span class="si">{</span><span class="n">_describe_absent</span><span class="p">(</span><span class="n">absent</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span><span class="p">,</span>
+</span><span id="line-425">            <span class="n">strategy</span><span class="o">=</span><span class="s2">"animation"</span><span class="p">,</span>
+</span><span id="line-426">            <span class="n">fallback</span><span class="o">=</span><span class="s2">"still"</span><span class="p">,</span>
+</span><span id="line-427">        <span class="p">)</span>
+</span><span id="line-428">
+</span><span id="line-429">    <span class="n">scene_dir</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot_dir</span> <span class="o">/</span> <span class="s2">"an_scene"</span>
+</span><span id="line-430">    <span class="n">scene_dir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-431">    <span class="n">md</span> <span class="o">=</span> <span class="n">_build_an_scene_md</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
+</span><span id="line-432">    <span class="c1"># UTF-8 by contract: the scene markdown embeds the shot's lyric lines</span>
+</span><span id="line-433">    <span class="c1"># verbatim (see _build_an_scene_md), so its codec cannot come from the</span>
+</span><span id="line-434">    <span class="c1"># process locale.</span>
+</span><span id="line-435">    <span class="p">(</span><span class="n">scene_dir</span> <span class="o">/</span> <span class="s2">"scene.md"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">md</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+</span><span id="line-436">
+</span><span id="line-437">    <span class="n">lipsync</span> <span class="o">=</span> <span class="n">_make_lipsync_provider</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
+</span><span id="line-438">    <span class="n">orchestrate_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"lipsync"</span><span class="p">:</span> <span class="n">lipsync</span><span class="p">}</span> <span class="k">if</span> <span class="n">lipsync</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{}</span>
+</span><span id="line-439">    <span class="n">report</span> <span class="o">=</span> <span class="n">orchestrate</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">scene_dir</span><span class="p">),</span> <span class="o">**</span><span class="n">orchestrate_kwargs</span><span class="p">)</span>
+</span><span id="line-440">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">report</span><span class="p">,</span> <span class="s2">"success"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+</span><span id="line-441">        <span class="c1"># NOT a fallback. `an` states a refusal as data rather than an</span>
+</span><span id="line-442">        <span class="c1"># exception (`OrchestratorReport.success is False`), so the swallow</span>
+</span><span id="line-443">        <span class="c1"># this replaces was a single `if` that discarded `report.error`,</span>
+</span><span id="line-444">        <span class="c1"># `report.validation` and `report.verifications` and returned a freeze</span>
+</span><span id="line-445">        <span class="c1"># frame under the shot's own filename. Three things made that worse</span>
+</span><span id="line-446">        <span class="c1"># than a missing output: the still reads as a creative choice, the</span>
+</span><span id="line-447">        <span class="c1"># provenance line recorded the REQUESTED strategy so the affected shots</span>
+</span><span id="line-448">        <span class="c1"># could not be found afterwards, and `still` can reach</span>
+</span><span id="line-449">        <span class="c1"># `falaw.generate_image` — a silent degradation that bills.</span>
+</span><span id="line-450">        <span class="k">raise</span> <span class="n">AnimationRenderError</span><span class="p">(</span>
+</span><span id="line-451">            <span class="n">_format_an_failure</span><span class="p">(</span><span class="n">report</span><span class="p">,</span> <span class="n">scene_dir</span><span class="o">=</span><span class="n">scene_dir</span><span class="p">,</span> <span class="n">shot_id</span><span class="o">=</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+</span><span id="line-452">        <span class="p">)</span>
+</span><span id="line-453">    <span class="n">out</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot_dir</span> <span class="o">/</span> <span class="s2">"output.mp4"</span>
+</span><span id="line-454">    <span class="n">src</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">output_path</span><span class="p">)</span>
+</span><span id="line-455">    <span class="k">if</span> <span class="n">src</span> <span class="o">!=</span> <span class="n">out</span><span class="p">:</span>
+</span><span id="line-456">        <span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+</span><span id="line-457">
+</span><span id="line-458">        <span class="n">shutil</span><span class="o">.</span><span class="n">copy2</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">out</span><span class="p">)</span>
+</span><span id="line-459">    <span class="k">return</span> <span class="n">out</span></div>
 
-</span><span id="line-447">
-</span><span id="line-448">
-</span><span id="line-449"><span class="k">def</span><span class="w"> </span><span class="nf">_make_lipsync_provider</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">RenderContext</span><span class="p">):</span>
-</span><span id="line-450"><span class="w">    </span><span class="sd">"""Build a ``WordTimingsLipSync`` from this project's alignment store.</span>
-</span><span id="line-451">
-</span><span id="line-452"><span class="sd">    Returns ``None`` if either:</span>
-</span><span id="line-453">
-</span><span id="line-454"><span class="sd">    - ``cutan.audio.injectable_lipsync.WordTimingsLipSync`` is not available</span>
-</span><span id="line-455"><span class="sd">      (the cut-out genre package ``cutan`` is not installed; it moved there</span>
-</span><span id="line-456"><span class="sd">      from ``an.audio``, an#321), or</span>
-</span><span id="line-457"><span class="sd">    - the project has no ``lyrics/alignment.annot`` yet, or</span>
-</span><span id="line-458"><span class="sd">    - no words fall in this shot's window.</span>
-</span><span id="line-459">
-</span><span id="line-460"><span class="sd">    In those cases the caller skips the override and ``an`` falls back to</span>
-</span><span id="line-461"><span class="sd">    its default offline lipsync.</span>
-</span><span id="line-462"><span class="sd">    """</span>
-</span><span id="line-463">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-464">        <span class="kn">from</span><span class="w"> </span><span class="nn">cutan.audio.injectable_lipsync</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span id="line-465">            <span class="n">StaticWordTimings</span><span class="p">,</span>
-</span><span id="line-466">            <span class="n">WordTimingsLipSync</span><span class="p">,</span>
-</span><span id="line-467">        <span class="p">)</span>
-</span><span id="line-468">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
-</span><span id="line-469">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-470">
-</span><span id="line-471">    <span class="n">timings</span> <span class="o">=</span> <span class="n">_word_timings_for_shot</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
-</span><span id="line-472">    <span class="k">if</span> <span class="ow">not</span> <span class="n">timings</span><span class="p">:</span>
-</span><span id="line-473">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-474">
-</span><span id="line-475">    <span class="n">provider</span> <span class="o">=</span> <span class="n">StaticWordTimings</span><span class="p">(</span><span class="n">timings</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"muvid:lacing"</span><span class="p">)</span>
-</span><span id="line-476">    <span class="k">return</span> <span class="n">WordTimingsLipSync</span><span class="p">(</span><span class="n">provider</span><span class="p">)</span>
-</span><span id="line-477">
-</span><span id="line-478">
-</span><span id="line-479"><span class="k">def</span><span class="w"> </span><span class="nf">_word_timings_for_shot</span><span class="p">(</span>
-</span><span id="line-480">    <span class="n">ctx</span><span class="p">:</span> <span class="n">RenderContext</span><span class="p">,</span>
-</span><span id="line-481"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
-</span><span id="line-482"><span class="w">    </span><span class="sd">"""Read this shot's word timings, relative to the slice's t=0.</span>
+</span><span id="line-460">
+</span><span id="line-461">
+</span><span id="line-462"><span class="k">def</span><span class="w"> </span><span class="nf">_make_lipsync_provider</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">RenderContext</span><span class="p">):</span>
+</span><span id="line-463"><span class="w">    </span><span class="sd">"""Build a ``WordTimingsLipSync`` from this project's alignment store.</span>
+</span><span id="line-464">
+</span><span id="line-465"><span class="sd">    Returns ``None`` if either:</span>
+</span><span id="line-466">
+</span><span id="line-467"><span class="sd">    - ``cutan.audio.injectable_lipsync.WordTimingsLipSync`` is not available</span>
+</span><span id="line-468"><span class="sd">      (the cut-out genre package ``cutan`` is not installed; it moved there</span>
+</span><span id="line-469"><span class="sd">      from ``an.audio``, an#321), or</span>
+</span><span id="line-470"><span class="sd">    - the project has no ``lyrics/alignment.annot`` yet, or</span>
+</span><span id="line-471"><span class="sd">    - no words fall in this shot's window.</span>
+</span><span id="line-472">
+</span><span id="line-473"><span class="sd">    In those cases the caller skips the override and ``an`` falls back to</span>
+</span><span id="line-474"><span class="sd">    its default offline lipsync.</span>
+</span><span id="line-475"><span class="sd">    """</span>
+</span><span id="line-476">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-477">        <span class="kn">from</span><span class="w"> </span><span class="nn">cutan.audio.injectable_lipsync</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="line-478">            <span class="n">StaticWordTimings</span><span class="p">,</span>
+</span><span id="line-479">            <span class="n">WordTimingsLipSync</span><span class="p">,</span>
+</span><span id="line-480">        <span class="p">)</span>
+</span><span id="line-481">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+</span><span id="line-482">        <span class="k">return</span> <span class="kc">None</span>
 </span><span id="line-483">
-</span><span id="line-484"><span class="sd">    Thin wrapper over :func:`muvid.contracts.word_timings_for_window`</span>
-</span><span id="line-485"><span class="sd">    + :func:`muvid.contracts.shifted_word_timings`. Kept here as a</span>
-</span><span id="line-486"><span class="sd">    private name so the existing tests in this module's neighbourhood</span>
-</span><span id="line-487"><span class="sd">    don't need to know about ``muvid.contracts``.</span>
-</span><span id="line-488"><span class="sd">    """</span>
-</span><span id="line-489">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.contracts</span><span class="w"> </span><span class="kn">import</span> <span class="n">shifted_word_timings</span><span class="p">,</span> <span class="n">word_timings_for_window</span>
+</span><span id="line-484">    <span class="n">timings</span> <span class="o">=</span> <span class="n">_word_timings_for_shot</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
+</span><span id="line-485">    <span class="k">if</span> <span class="ow">not</span> <span class="n">timings</span><span class="p">:</span>
+</span><span id="line-486">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-487">
+</span><span id="line-488">    <span class="n">provider</span> <span class="o">=</span> <span class="n">StaticWordTimings</span><span class="p">(</span><span class="n">timings</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"muvid:lacing"</span><span class="p">)</span>
+</span><span id="line-489">    <span class="k">return</span> <span class="n">WordTimingsLipSync</span><span class="p">(</span><span class="n">provider</span><span class="p">)</span>
 </span><span id="line-490">
-</span><span id="line-491">    <span class="n">absolute</span> <span class="o">=</span> <span class="n">word_timings_for_window</span><span class="p">(</span>
-</span><span id="line-492">        <span class="n">ctx</span><span class="o">.</span><span class="n">project</span><span class="p">,</span>
-</span><span id="line-493">        <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">start_s</span><span class="p">,</span>
-</span><span id="line-494">        <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">end_s</span><span class="p">,</span>
-</span><span id="line-495">    <span class="p">)</span>
-</span><span id="line-496">    <span class="k">return</span> <span class="n">shifted_word_timings</span><span class="p">(</span><span class="n">absolute</span><span class="p">,</span> <span class="n">offset_s</span><span class="o">=</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">start_s</span><span class="p">)</span>
-</span><span id="line-497">
-</span><span id="line-498">
-</span><span id="line-499"><span class="c1">#: The ``an`` entity kinds a synthesized ``scene.md`` names — the other half of the</span>
-</span><span id="line-500"><span class="c1">#: vocabulary this boundary emits, beside the camera moves. They are genre-scoped:</span>
-</span><span id="line-501"><span class="c1">#: registered only once ``an.genres.load()`` has run, which ``an.orchestrate`` does</span>
-</span><span id="line-502"><span class="c1">#: (through ``an.project.load``) before it validates, so a test reading the markdown</span>
-</span><span id="line-503"><span class="c1">#: directly must validate the same way (muvid#277). And they are not all ``an``'s:</span>
-</span><span id="line-504"><span class="c1">#: ``character`` is the ``cutout_animation`` genre's, from the separate ``cutan``</span>
-</span><span id="line-505"><span class="c1">#: distribution (``an[cutout]``) — without it a character shot is refused (muvid#306).</span>
-</span><span id="line-506"><span class="c1">#: Recorded per owner, with the moves, in ``tests/data/an_camera_moves.json``.</span>
-</span><span id="line-507"><span class="n">AN_CHARACTER_KIND</span> <span class="o">=</span> <span class="s2">"character"</span>
-</span><span id="line-508"><span class="n">AN_ENVIRONMENT_KIND</span> <span class="o">=</span> <span class="s2">"environment"</span>
-</span><span id="line-509"><span class="n">AN_ENTITY_KINDS</span> <span class="o">=</span> <span class="p">(</span><span class="n">AN_CHARACTER_KIND</span><span class="p">,</span> <span class="n">AN_ENVIRONMENT_KIND</span><span class="p">)</span>
+</span><span id="line-491">
+</span><span id="line-492"><span class="k">def</span><span class="w"> </span><span class="nf">_word_timings_for_shot</span><span class="p">(</span>
+</span><span id="line-493">    <span class="n">ctx</span><span class="p">:</span> <span class="n">RenderContext</span><span class="p">,</span>
+</span><span id="line-494"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
+</span><span id="line-495"><span class="w">    </span><span class="sd">"""Read this shot's word timings, relative to the slice's t=0.</span>
+</span><span id="line-496">
+</span><span id="line-497"><span class="sd">    Thin wrapper over :func:`muvid.contracts.word_timings_for_window`</span>
+</span><span id="line-498"><span class="sd">    + :func:`muvid.contracts.shifted_word_timings`. Kept here as a</span>
+</span><span id="line-499"><span class="sd">    private name so the existing tests in this module's neighbourhood</span>
+</span><span id="line-500"><span class="sd">    don't need to know about ``muvid.contracts``.</span>
+</span><span id="line-501"><span class="sd">    """</span>
+</span><span id="line-502">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.contracts</span><span class="w"> </span><span class="kn">import</span> <span class="n">shifted_word_timings</span><span class="p">,</span> <span class="n">word_timings_for_window</span>
+</span><span id="line-503">
+</span><span id="line-504">    <span class="n">absolute</span> <span class="o">=</span> <span class="n">word_timings_for_window</span><span class="p">(</span>
+</span><span id="line-505">        <span class="n">ctx</span><span class="o">.</span><span class="n">project</span><span class="p">,</span>
+</span><span id="line-506">        <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">start_s</span><span class="p">,</span>
+</span><span id="line-507">        <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">end_s</span><span class="p">,</span>
+</span><span id="line-508">    <span class="p">)</span>
+</span><span id="line-509">    <span class="k">return</span> <span class="n">shifted_word_timings</span><span class="p">(</span><span class="n">absolute</span><span class="p">,</span> <span class="n">offset_s</span><span class="o">=</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">start_s</span><span class="p">)</span>
 </span><span id="line-510">
 </span><span id="line-511">
-</span><span id="line-512"><span class="k">def</span><span class="w"> </span><span class="nf">_build_an_scene_md</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">RenderContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-513">    <span class="n">duration</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">duration_s</span><span class="p">)</span>
-</span><span id="line-514">    <span class="n">camera_move</span> <span class="o">=</span> <span class="n">an_camera_move</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">camera</span><span class="p">)</span>
-</span><span id="line-515">    <span class="n">lyrics</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">lyric_lines</span> <span class="ow">or</span> <span class="p">[</span>
-</span><span id="line-516">        <span class="p">{</span>
-</span><span id="line-517">            <span class="s2">"text"</span><span class="p">:</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">description</span> <span class="ow">or</span> <span class="s2">"..."</span><span class="p">,</span>
-</span><span id="line-518">            <span class="s2">"start_s"</span><span class="p">:</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">start_s</span><span class="p">,</span>
-</span><span id="line-519">            <span class="s2">"end_s"</span><span class="p">:</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">end_s</span><span class="p">,</span>
-</span><span id="line-520">        <span class="p">}</span>
-</span><span id="line-521">    <span class="p">]</span>
-</span><span id="line-522">    <span class="n">speaker</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">characters</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">characters</span> <span class="k">else</span> <span class="s2">"narrator"</span>
-</span><span id="line-523">    <span class="n">chars_block</span> <span class="o">=</span> <span class="s2">""</span>
-</span><span id="line-524">    <span class="k">if</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">characters</span><span class="p">:</span>
-</span><span id="line-525">        <span class="n">chars_block</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-</span><span id="line-526">            <span class="sa">f</span><span class="s2">"- </span><span class="se">{{</span><span class="s2"> kind: </span><span class="si">{</span><span class="n">AN_CHARACTER_KIND</span><span class="si">}</span><span class="s2">, id: </span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">, store: characters, ref: </span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">-v1 </span><span class="se">}}</span><span class="s2">"</span>
-</span><span id="line-527">            <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">characters</span>
-</span><span id="line-528">        <span class="p">)</span>
-</span><span id="line-529">    <span class="n">env_block</span> <span class="o">=</span> <span class="s2">""</span>
-</span><span id="line-530">    <span class="k">if</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">environment</span><span class="p">:</span>
-</span><span id="line-531">        <span class="n">env_block</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-532">            <span class="sa">f</span><span class="s2">"- </span><span class="se">{{</span><span class="s2"> kind: </span><span class="si">{</span><span class="n">AN_ENVIRONMENT_KIND</span><span class="si">}</span><span class="s2">, id: </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">environment</span><span class="si">}</span><span class="s2">, "</span>
-</span><span id="line-533">            <span class="sa">f</span><span class="s2">"store: environments, ref: </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">environment</span><span class="si">}</span><span class="s2"> </span><span class="se">}}</span><span class="s2">"</span>
-</span><span id="line-534">        <span class="p">)</span>
-</span><span id="line-535">    <span class="n">entities</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">b</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">(</span><span class="n">env_block</span><span class="p">,</span> <span class="n">chars_block</span><span class="p">)</span> <span class="k">if</span> <span class="n">b</span><span class="p">)</span>
-</span><span id="line-536">    <span class="c1"># An EMPTY ```yaml entities``` block does not parse — `an`'s markdown reader</span>
-</span><span id="line-537">    <span class="c1"># fails on it with a bare `yaml.scanner.ScannerError`, which `orchestrate`</span>
-</span><span id="line-538">    <span class="c1"># swallows into `success=False` and this renderer turns into a silent</span>
-</span><span id="line-539">    <span class="c1"># fallback to `still`. Both `env` and `chars` are optional in a muvid script,</span>
-</span><span id="line-540">    <span class="c1"># so that shot is writable today. `an`'s own serializer omits the block when</span>
-</span><span id="line-541">    <span class="c1"># there are no entities; so do we.</span>
-</span><span id="line-542">    <span class="n">entities_block</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">```yaml entities</span><span class="se">\n</span><span class="si">{</span><span class="n">entities</span><span class="si">}</span><span class="se">\n</span><span class="s2">```</span><span class="se">\n</span><span class="s2">"</span> <span class="k">if</span> <span class="n">entities</span> <span class="k">else</span> <span class="s2">""</span>
-</span><span id="line-543">    <span class="n">dialogue</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">speaker</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">L</span><span class="p">[</span><span class="s1">'text'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">L</span> <span class="ow">in</span> <span class="n">lyrics</span><span class="p">)</span>
-</span><span id="line-544">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"""# </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="si">}</span>
-</span><span id="line-545">
-</span><span id="line-546"><span class="s2">```yaml meta</span>
-</span><span id="line-547"><span class="s2">title: </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="si">}</span>
-</span><span id="line-548"><span class="s2">duration: </span><span class="si">{</span><span class="n">duration</span><span class="si">}</span>
-</span><span id="line-549"><span class="s2">fps: 24</span>
-</span><span id="line-550"><span class="s2">resolution: </span><span class="se">{{</span><span class="s2"> width: 640, height: 360 </span><span class="se">}}</span>
-</span><span id="line-551"><span class="s2">```</span>
-</span><span id="line-552">
-</span><span id="line-553"><span class="s2">## Shot </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (cutout)</span>
-</span><span id="line-554">
-</span><span id="line-555"><span class="s2">```yaml shot</span>
-</span><span id="line-556"><span class="s2">duration: </span><span class="si">{</span><span class="n">duration</span><span class="si">}</span>
-</span><span id="line-557"><span class="s2">camera: </span><span class="se">{{</span><span class="s2"> move: </span><span class="si">{</span><span class="n">camera_move</span><span class="si">}</span><span class="s2"> </span><span class="se">}}</span>
-</span><span id="line-558"><span class="s2">```</span>
-</span><span id="line-559"><span class="si">{</span><span class="n">entities_block</span><span class="si">}</span>
-</span><span id="line-560"><span class="s2">```dialogue</span>
-</span><span id="line-561"><span class="si">{</span><span class="n">dialogue</span><span class="si">}</span>
-</span><span id="line-562"><span class="s2">```</span>
-</span><span id="line-563"><span class="s2">"""</span>
+</span><span id="line-512"><span class="c1">#: The ``an`` entity kinds a synthesized ``scene.md`` names — the other half of the</span>
+</span><span id="line-513"><span class="c1">#: vocabulary this boundary emits, beside the camera moves. They are genre-scoped:</span>
+</span><span id="line-514"><span class="c1">#: registered only once ``an.genres.load()`` has run, which ``an.orchestrate`` does</span>
+</span><span id="line-515"><span class="c1">#: (through ``an.project.load``) before it validates, so a test reading the markdown</span>
+</span><span id="line-516"><span class="c1">#: directly must validate the same way (muvid#277). And they are not all ``an``'s:</span>
+</span><span id="line-517"><span class="c1">#: ``character`` is the ``cutout_animation`` genre's, from the separate ``cutan``</span>
+</span><span id="line-518"><span class="c1">#: distribution (``an[cutout]``) — without it a character shot is refused (muvid#306).</span>
+</span><span id="line-519"><span class="c1">#: Recorded per owner, with the moves, in ``tests/data/an_camera_moves.json``.</span>
+</span><span id="line-520"><span class="n">AN_CHARACTER_KIND</span> <span class="o">=</span> <span class="s2">"character"</span>
+</span><span id="line-521"><span class="n">AN_ENVIRONMENT_KIND</span> <span class="o">=</span> <span class="s2">"environment"</span>
+</span><span id="line-522"><span class="n">AN_ENTITY_KINDS</span> <span class="o">=</span> <span class="p">(</span><span class="n">AN_CHARACTER_KIND</span><span class="p">,</span> <span class="n">AN_ENVIRONMENT_KIND</span><span class="p">)</span>
+</span><span id="line-523">
+</span><span id="line-524">
+<div class="viewcode-block" id="shot_entity_kinds">
+<a class="viewcode-back" href="../../../_autosummary/muvid.renderers.animation.html#muvid.renderers.animation.shot_entity_kinds">[docs]</a>
+</span><span id="line-525"><span class="k">def</span><span class="w"> </span><span class="nf">shot_entity_kinds</span><span class="p">(</span><span class="n">shot</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+</span><span id="line-526"><span class="w">    </span><span class="sd">"""The ``an`` entity kinds the scene synthesized for ``shot`` names."""</span>
+</span><span id="line-527">    <span class="n">kinds</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-528">    <span class="k">if</span> <span class="n">shot</span><span class="o">.</span><span class="n">environment</span><span class="p">:</span>
+</span><span id="line-529">        <span class="n">kinds</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">AN_ENVIRONMENT_KIND</span><span class="p">)</span>
+</span><span id="line-530">    <span class="k">if</span> <span class="n">shot</span><span class="o">.</span><span class="n">characters</span><span class="p">:</span>
+</span><span id="line-531">        <span class="n">kinds</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">AN_CHARACTER_KIND</span><span class="p">)</span>
+</span><span id="line-532">    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">kinds</span><span class="p">)</span></div>
+
+</span><span id="line-533">
+</span><span id="line-534">
+<div class="viewcode-block" id="absent_entity_kinds">
+<a class="viewcode-back" href="../../../_autosummary/muvid.renderers.animation.html#muvid.renderers.animation.absent_entity_kinds">[docs]</a>
+</span><span id="line-535"><span class="k">def</span><span class="w"> </span><span class="nf">absent_entity_kinds</span><span class="p">(</span><span class="n">shot</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]:</span>
+</span><span id="line-536"><span class="w">    </span><span class="sd">"""``{kind: providers}`` for each kind ``shot``'s scene needs that no installed</span>
+</span><span id="line-537"><span class="sd">    genre registers (``providers`` names the genres that would, possibly empty).</span>
+</span><span id="line-538">
+</span><span id="line-539"><span class="sd">    Asks ``an`` rather than naming ``cutan``: it loads the genres (idempotent,</span>
+</span><span id="line-540"><span class="sd">    what ``an.orchestrate`` does before it validates) and reads the registry, so a</span>
+</span><span id="line-541"><span class="sd">    kind that moves to another genre, or a ``cutan`` that is present, is followed</span>
+</span><span id="line-542"><span class="sd">    without a change here. An ``an`` that cannot be imported answers ``{}``: that</span>
+</span><span id="line-543"><span class="sd">    is the other absence, which the callers already handle.</span>
+</span><span id="line-544"><span class="sd">    """</span>
+</span><span id="line-545">    <span class="n">kinds</span> <span class="o">=</span> <span class="n">shot_entity_kinds</span><span class="p">(</span><span class="n">shot</span><span class="p">)</span>
+</span><span id="line-546">    <span class="k">if</span> <span class="ow">not</span> <span class="n">kinds</span><span class="p">:</span>
+</span><span id="line-547">        <span class="k">return</span> <span class="p">{}</span>
+</span><span id="line-548">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-549">        <span class="kn">import</span><span class="w"> </span><span class="nn">an.genres</span>
+</span><span id="line-550">        <span class="kn">from</span><span class="w"> </span><span class="nn">an.genres.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">entity_kind_names</span>
+</span><span id="line-551">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+</span><span id="line-552">        <span class="k">return</span> <span class="p">{}</span>
+</span><span id="line-553">    <span class="n">an</span><span class="o">.</span><span class="n">genres</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
+</span><span id="line-554">    <span class="n">registered</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">entity_kind_names</span><span class="p">())</span>
+</span><span id="line-555">    <span class="k">return</span> <span class="p">{</span>
+</span><span id="line-556">        <span class="n">k</span><span class="p">:</span> <span class="n">an</span><span class="o">.</span><span class="n">genres</span><span class="o">.</span><span class="n">providers_of</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">registry</span><span class="o">=</span><span class="s2">"entity kinds"</span><span class="p">)</span>
+</span><span id="line-557">        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">kinds</span>
+</span><span id="line-558">        <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">registered</span>
+</span><span id="line-559">    <span class="p">}</span></div>
+
+</span><span id="line-560">
+</span><span id="line-561">
+</span><span id="line-562"><span class="k">def</span><span class="w"> </span><span class="nf">_describe_absent</span><span class="p">(</span><span class="n">absent</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-563">    <span class="k">return</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+</span><span id="line-564">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">!r}</span><span class="s2"> (provided by </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="si">}</span><span class="s2">, not installed)"</span>
+</span><span id="line-565">        <span class="k">if</span> <span class="n">p</span>
+</span><span id="line-566">        <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">!r}</span><span class="s2"> (no known provider)"</span>
+</span><span id="line-567">        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">absent</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+</span><span id="line-568">    <span class="p">)</span>
+</span><span id="line-569">
+</span><span id="line-570">
+</span><span id="line-571"><span class="k">def</span><span class="w"> </span><span class="nf">_build_an_scene_md</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">RenderContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-572">    <span class="n">duration</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">duration_s</span><span class="p">)</span>
+</span><span id="line-573">    <span class="n">camera_move</span> <span class="o">=</span> <span class="n">an_camera_move</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">camera</span><span class="p">)</span>
+</span><span id="line-574">    <span class="n">lyrics</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">lyric_lines</span> <span class="ow">or</span> <span class="p">[</span>
+</span><span id="line-575">        <span class="p">{</span>
+</span><span id="line-576">            <span class="s2">"text"</span><span class="p">:</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">description</span> <span class="ow">or</span> <span class="s2">"..."</span><span class="p">,</span>
+</span><span id="line-577">            <span class="s2">"start_s"</span><span class="p">:</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">start_s</span><span class="p">,</span>
+</span><span id="line-578">            <span class="s2">"end_s"</span><span class="p">:</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">end_s</span><span class="p">,</span>
+</span><span id="line-579">        <span class="p">}</span>
+</span><span id="line-580">    <span class="p">]</span>
+</span><span id="line-581">    <span class="n">speaker</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">characters</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">characters</span> <span class="k">else</span> <span class="s2">"narrator"</span>
+</span><span id="line-582">    <span class="n">chars_block</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span id="line-583">    <span class="k">if</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">characters</span><span class="p">:</span>
+</span><span id="line-584">        <span class="n">chars_block</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+</span><span id="line-585">            <span class="sa">f</span><span class="s2">"- </span><span class="se">{{</span><span class="s2"> kind: </span><span class="si">{</span><span class="n">AN_CHARACTER_KIND</span><span class="si">}</span><span class="s2">, id: </span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">, store: characters, ref: </span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">-v1 </span><span class="se">}}</span><span class="s2">"</span>
+</span><span id="line-586">            <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">characters</span>
+</span><span id="line-587">        <span class="p">)</span>
+</span><span id="line-588">    <span class="n">env_block</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span id="line-589">    <span class="k">if</span> <span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">environment</span><span class="p">:</span>
+</span><span id="line-590">        <span class="n">env_block</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-591">            <span class="sa">f</span><span class="s2">"- </span><span class="se">{{</span><span class="s2"> kind: </span><span class="si">{</span><span class="n">AN_ENVIRONMENT_KIND</span><span class="si">}</span><span class="s2">, id: </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">environment</span><span class="si">}</span><span class="s2">, "</span>
+</span><span id="line-592">            <span class="sa">f</span><span class="s2">"store: environments, ref: </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">environment</span><span class="si">}</span><span class="s2"> </span><span class="se">}}</span><span class="s2">"</span>
+</span><span id="line-593">        <span class="p">)</span>
+</span><span id="line-594">    <span class="n">entities</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">b</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">(</span><span class="n">env_block</span><span class="p">,</span> <span class="n">chars_block</span><span class="p">)</span> <span class="k">if</span> <span class="n">b</span><span class="p">)</span>
+</span><span id="line-595">    <span class="c1"># An EMPTY ```yaml entities``` block does not parse — `an`'s markdown reader</span>
+</span><span id="line-596">    <span class="c1"># fails on it with a bare `yaml.scanner.ScannerError`, which `orchestrate`</span>
+</span><span id="line-597">    <span class="c1"># swallows into `success=False` and this renderer turns into a silent</span>
+</span><span id="line-598">    <span class="c1"># fallback to `still`. Both `env` and `chars` are optional in a muvid script,</span>
+</span><span id="line-599">    <span class="c1"># so that shot is writable today. `an`'s own serializer omits the block when</span>
+</span><span id="line-600">    <span class="c1"># there are no entities; so do we.</span>
+</span><span id="line-601">    <span class="n">entities_block</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">```yaml entities</span><span class="se">\n</span><span class="si">{</span><span class="n">entities</span><span class="si">}</span><span class="se">\n</span><span class="s2">```</span><span class="se">\n</span><span class="s2">"</span> <span class="k">if</span> <span class="n">entities</span> <span class="k">else</span> <span class="s2">""</span>
+</span><span id="line-602">    <span class="n">dialogue</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">speaker</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">L</span><span class="p">[</span><span class="s1">'text'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">L</span> <span class="ow">in</span> <span class="n">lyrics</span><span class="p">)</span>
+</span><span id="line-603">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"""# </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="si">}</span>
+</span><span id="line-604">
+</span><span id="line-605"><span class="s2">```yaml meta</span>
+</span><span id="line-606"><span class="s2">title: </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="si">}</span>
+</span><span id="line-607"><span class="s2">duration: </span><span class="si">{</span><span class="n">duration</span><span class="si">}</span>
+</span><span id="line-608"><span class="s2">fps: 24</span>
+</span><span id="line-609"><span class="s2">resolution: </span><span class="se">{{</span><span class="s2"> width: 640, height: 360 </span><span class="se">}}</span>
+</span><span id="line-610"><span class="s2">```</span>
+</span><span id="line-611">
+</span><span id="line-612"><span class="s2">## Shot </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (cutout)</span>
+</span><span id="line-613">
+</span><span id="line-614"><span class="s2">```yaml shot</span>
+</span><span id="line-615"><span class="s2">duration: </span><span class="si">{</span><span class="n">duration</span><span class="si">}</span>
+</span><span id="line-616"><span class="s2">camera: </span><span class="se">{{</span><span class="s2"> move: </span><span class="si">{</span><span class="n">camera_move</span><span class="si">}</span><span class="s2"> </span><span class="se">}}</span>
+</span><span id="line-617"><span class="s2">```</span>
+</span><span id="line-618"><span class="si">{</span><span class="n">entities_block</span><span class="si">}</span>
+</span><span id="line-619"><span class="s2">```dialogue</span>
+</span><span id="line-620"><span class="si">{</span><span class="n">dialogue</span><span class="si">}</span>
+</span><span id="line-621"><span class="s2">```</span>
+</span><span id="line-622"><span class="s2">"""</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -771,7 +836,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=0e942d78"></script>
+    <script src="../../../_static/documentation_options.js?v=396ca712"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>

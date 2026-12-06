@@ -17,6 +17,8 @@ muvid.renderers.animation
 
    .. autosummary::
    
+      absent_entity_kinds
       an_camera_move
       render_animation
+      shot_entity_kinds
    
