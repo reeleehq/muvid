@@ -154,7 +154,9 @@ class HostWorkspace:
             # A production that reads the project's graph (the lyric video's media
             # catalog) can meet the unreadable one `_project` already refuses to serve;
             # it is "no such project", not a failed listing of the caller's others.
-            raise FileNotFoundError(f"no project {project_id!r} for {self.email}") from e
+            raise FileNotFoundError(
+                f"no project {project_id!r} for {self.email}"
+            ) from e
 
     def list_projects(self) -> list[dict]:
         """``[{project_id, title, created, modified}]`` of this genre, newest first."""
@@ -165,8 +167,14 @@ class HostWorkspace:
             try:
                 project = self._project(child.name)
                 modified = child.stat().st_mtime
-                title = project.title  # reads the graph: inside, so a bad one is skipped
-            except (ValueError, OSError, sqlite3.Error):  # FileNotFoundError is an OSError
+                title = (
+                    project.title
+                )  # reads the graph: inside, so a bad one is skipped
+            except (
+                ValueError,
+                OSError,
+                sqlite3.Error,
+            ):  # FileNotFoundError is an OSError
                 continue  # not one of ours, unreadable, or vanished mid-scan
             rows.append(
                 {
