@@ -143,7 +143,9 @@ default the pictures follow the order they were TAKEN in
 `affect_of` (muvid#134) gives each picture’s feel — `(source, envelope) ->` a
 number, higher livelier, or `None` — and the planner then puts lively pictures in
 the loud sections and calm ones in the quiet sections (default `liveliness()`;
-`None` turns it off). It reorders pictures, so it acts in the `planner` order
+`None` turns it off). It may return an `AffectProfile` (`liveliness_profile()`)
+instead of a number: a slot is then matched against the clip’s best-fitting stretch,
+and the whole-clip mean (the number) is the fallback (muvid#262). It reorders pictures, so it acts in the `planner` order
 only; `taken` keeps the order they were taken in. The report’s `affect` says
 whether it applied. `max_cuts` (default [`MAX_EDL_ENTRIES`](muvid.footage.edl.html.md#muvid.footage.edl.MAX_EDL_ENTRIES))
 is the most cuts the plan may make: past it, consecutive slots of a section are held

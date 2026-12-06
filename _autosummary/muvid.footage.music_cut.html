@@ -310,7 +310,9 @@ default the pictures follow the order they were TAKEN in
 <code class="docutils literal notranslate"><span class="pre">affect_of</span></code> (muvid#134) gives each picture’s feel — <code class="docutils literal notranslate"><span class="pre">(source,</span> <span class="pre">envelope)</span> <span class="pre">-&gt;</span></code> a
 number, higher livelier, or <code class="docutils literal notranslate"><span class="pre">None</span></code> — and the planner then puts lively pictures in
 the loud sections and calm ones in the quiet sections (default <code class="xref py py-func docutils literal notranslate"><span class="pre">liveliness()</span></code>;
-<code class="docutils literal notranslate"><span class="pre">None</span></code> turns it off). It reorders pictures, so it acts in the <code class="docutils literal notranslate"><span class="pre">planner</span></code> order
+<code class="docutils literal notranslate"><span class="pre">None</span></code> turns it off). It may return an <code class="xref py py-class docutils literal notranslate"><span class="pre">AffectProfile</span></code> (<code class="xref py py-func docutils literal notranslate"><span class="pre">liveliness_profile()</span></code>)
+instead of a number: a slot is then matched against the clip’s best-fitting stretch,
+and the whole-clip mean (the number) is the fallback (muvid#262). It reorders pictures, so it acts in the <code class="docutils literal notranslate"><span class="pre">planner</span></code> order
 only; <code class="docutils literal notranslate"><span class="pre">taken</span></code> keeps the order they were taken in. The report’s <code class="docutils literal notranslate"><span class="pre">affect</span></code> says
 whether it applied. <code class="docutils literal notranslate"><span class="pre">max_cuts</span></code> (default <a class="reference internal" href="muvid.footage.edl.html#muvid.footage.edl.MAX_EDL_ENTRIES" title="muvid.footage.edl.MAX_EDL_ENTRIES"><code class="xref py py-data docutils literal notranslate"><span class="pre">MAX_EDL_ENTRIES</span></code></a>)
 is the most cuts the plan may make: past it, consecutive slots of a section are held
@@ -374,7 +376,7 @@ cuts on the beat otherwise.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=d17604d0"></script>
+<script src="../_static/documentation_options.js?v=fbcdc30a"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

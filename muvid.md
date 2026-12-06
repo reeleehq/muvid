@@ -1,4 +1,4 @@
-> built 2026-12-06 17:14 UTC from 2b110e1 (main) · muvid 0.0.219. Details: build_info.json
+> built 2026-12-06 17:28 UTC from 4ed156a (main) · muvid 0.0.220. Details: build_info.json
 
 # index.html.md
 
@@ -7381,7 +7381,9 @@ default the pictures follow the order they were TAKEN in
 `affect_of` (muvid#134) gives each picture’s feel — `(source, envelope) ->` a
 number, higher livelier, or `None` — and the planner then puts lively pictures in
 the loud sections and calm ones in the quiet sections (default `liveliness()`;
-`None` turns it off). It reorders pictures, so it acts in the `planner` order
+`None` turns it off). It may return an `AffectProfile` (`liveliness_profile()`)
+instead of a number: a slot is then matched against the clip’s best-fitting stretch,
+and the whole-clip mean (the number) is the fallback (muvid#262). It reorders pictures, so it acts in the `planner` order
 only; `taken` keeps the order they were taken in. The report’s `affect` says
 whether it applied. `max_cuts` (default [`MAX_EDL_ENTRIES`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.MAX_EDL_ENTRIES))
 is the most cuts the plan may make: past it, consecutive slots of a section are held
@@ -21768,20 +21770,20 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-06 17:14 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/2b110e10c50f033b0bb818bcf6d5cddf7d166cbf"><code>2b110e1</code></a> on branch <code>main</code>, for **muvid 0.0.219** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 17:28 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/4ed156ae02337ece97519f27df89bf23b6d8bd8d"><code>4ed156a</code></a> on branch <code>main</code>, for **muvid 0.0.220** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.219) is ahead of the latest release on PyPI (0.0.218): these docs describe unreleased code.
+- The documented version (0.0.220) is ahead of the latest release on PyPI (0.0.219): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/2b110e10c50f033b0bb818bcf6d5cddf7d166cbf"><code>2b110e10c50f033b0bb818bcf6d5cddf7d166cbf</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/4ed156ae02337ece97519f27df89bf23b6d8bd8d"><code>4ed156ae02337ece97519f27df89bf23b6d8bd8d</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.219</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.220</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -21790,9 +21792,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47676570770">47676570770</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47678009391">47678009391</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>c0cb80d704b254a192fc8795d0b88c301b92716e</code> (in the history of the built commit) |
+| Event commit | <code>a891a91d97b7171ccae180800cbdf4404467508c</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -21817,13 +21819,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.218/">0.0.218</a>, older than the documented version (0.0.219).
+Latest release: <a href="https://pypi.org/project/muvid/0.0.219/">0.0.219</a>, older than the documented version (0.0.220).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 2b110e10c50f033b0bb818bcf6d5cddf7d166cbf
+git checkout 4ed156ae02337ece97519f27df89bf23b6d8bd8d
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
