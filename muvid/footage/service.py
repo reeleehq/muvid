@@ -2953,6 +2953,27 @@ def _require_song_and_alignment(fp) -> list:
     return _placements(fp)
 
 
+def _checked_channels(channels) -> Optional[dict[str, float]]:
+    """``channels`` as ``{name: weight}`` of known channels with weights >= 0 (zeros
+    dropped), or ``None`` when none is on; a bad name or weight is refused (muvid#132)."""
+    from muvid.footage.music_cut import CHANNELS
+
+    if not channels:
+        return None
+    if not isinstance(channels, dict):
+        raise FootageError('channels must be an object like {"subject": 1.0}')
+    bad = sorted(set(channels) - set(CHANNELS))
+    if bad:
+        raise FootageError(f"unknown channel(s) {bad}; channels are {list(CHANNELS)}")
+    out = {}
+    for name, w in channels.items():
+        if isinstance(w, bool) or not isinstance(w, (int, float)) or not w >= 0:
+            raise FootageError(f"channel {name!r} needs a weight >= 0, got {w!r}")
+        if w:
+            out[name] = float(w)
+    return out or None
+
+
 def _auto_edit(
     fp,
     placements,
@@ -2966,6 +2987,8 @@ def _auto_edit(
     canvas=None,
     order="",
     cut_on="",
+    channels=None,
+    shots: bool = False,
 ):
     """The auto path, synced half then music half: the strategy cuts the clips that
     carry the song (:func:`_role_of`); every span it leaves empty is cut to the music
@@ -3007,6 +3030,8 @@ def _auto_edit(
             canvas=canvas,
             order=order,
             cut_on=cut_on,
+            channels=channels,
+            shots=shots,
         )
     except (ImportError, OSError) as e:
         # The music half needs the montage analysis (librosa, ffmpeg). Without it the
@@ -3165,6 +3190,8 @@ def propose_edit(
     style: Literal["auto", "cuts", "fades"] = "auto",
     order: Literal["", "taken", "planner"] = "",
     cut_on: Literal["", "grid", "accents"] = "",
+    channels: Optional[dict[str, float]] = None,
+    shots: bool = False,
 ) -> dict:
     """Cut it for me: build an edit of the whole song — or of ``span`` (``[start_s,
     end_s]``, the part of the song the video covers) — from the placed videos, and (by
@@ -3201,6 +3228,13 @@ def propose_edit(
     on the bar) or ``accents`` — the same number of cuts, each moved onto the most
     accented beat near it (a drum hit, a tabla phrase; muvid#275), for a song whose
     accents are what the picture should lock to.
+    ``channels`` (muvid#132, default none) weighs more of what the picture does when a
+    cut picks where in a video to start: ``{"subject": w, "camera": w}`` with weights
+    >= 0 (``subject``: a person moving, the part of the change the camera's move does
+    not explain; ``camera``: a pan or a whip arriving); ``shots`` (default false) holds
+    every cut to its video's shot boundaries, so none crosses one (measured once per
+    video, needs the ``scoring-shots`` extra; without it no cut is held, and ``music``
+    reports no shot boundaries). Both act only on spans cut to the music.
     ``explain_edit`` says why
     each cut is where it is.
     """
@@ -3222,6 +3256,7 @@ def propose_edit(
 
     if order and order not in ORDERS:
         raise FootageError(f"order must be one of {list(ORDERS)}, got {order!r}")
+    channels = _checked_channels(channels)
     try:
         context = _selection_context(fp, strat, preset, weights, config)
         proposal, excluded, music = _auto_edit(
@@ -3235,6 +3270,8 @@ def propose_edit(
             style=style,
             order=order,
             cut_on=cut_on,
+            channels=channels,
+            shots=shots,
         )
         if span is not None:
             excluded = [
@@ -3299,6 +3336,8 @@ def propose_edit(
             ("style", style if cut_to_music and style != "auto" else ""),
             # what APPLIED (accents with no per-beat rank is the grid), as for order
             ("cut_on", music.get("cut_on", "") if cut_to_music and cut_on else ""),
+            ("channels", channels if cut_to_music else None),
+            ("shots", True if cut_to_music and shots else None),
         ):
             if value:
                 selection[key] = value
