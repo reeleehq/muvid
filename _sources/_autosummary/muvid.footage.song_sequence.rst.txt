@@ -1,0 +1,30 @@
+muvid.footage.song\_sequence
+============================
+
+.. automodule:: muvid.footage.song_sequence
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DFLT_CROSSFADE_S
+      DFLT_TRANSITION_CURVE
+      DFLT_AUDIO_CURVE
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      audio_filtergraph
+      plan_sequence
+      share_footage
+      song_spans
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Song
+      SongSequence
+   

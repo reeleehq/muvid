@@ -1,4 +1,4 @@
-> built 2026-12-06 17:28 UTC from 4ed156a (main) · muvid 0.0.220. Details: build_info.json
+> built 2026-12-06 19:51 UTC from 53b0b97 (main) · muvid 0.0.221. Details: build_info.json
 
 # index.html.md
 
@@ -6344,6 +6344,7 @@ Returns the normalized list of [`EdlEntry`](_autosummary/muvid.footage.html.md#m
 | [`scoring`](_autosummary/muvid.footage.scoring.html.md#module-muvid.footage.scoring)             | Footage scoring — per-clip score tracks on the shared song-time grid (thorwhalen/muvid#13).                                                                         |
 | [`select_score`](_autosummary/muvid.footage.select_score.html.md#module-muvid.footage.select_score)   | The score-driven `weighted` selection strategy: a beat-snapped semi-Markov Viterbi DP.                                                                              |
 | [`service`](_autosummary/muvid.footage.service.html.md#module-muvid.footage.service)             | The footage operations — one function per thing you can do to a music-video project.                                                                                |
+| [`song_sequence`](_autosummary/muvid.footage.song_sequence.html.md#module-muvid.footage.song_sequence) | Several songs, one after another: the plan for a footage edit cut to a playlist (muvid#136).                                                                        |
 | [`sound`](_autosummary/muvid.footage.sound.html.md#module-muvid.footage.sound)                 | The clips' own sound under the song — and the song kept removable.                                                                                                  |
 | [`strategy`](_autosummary/muvid.footage.strategy.html.md#module-muvid.footage.strategy)           | The pluggable `SelectionStrategy` registry — alignments → an EDL.                                                                                                   |
 | [`trust`](_autosummary/muvid.footage.trust.html.md#module-muvid.footage.trust)                 | The trust tiers selection ranks footage by — one ordered table (muvid#255).                                                                                         |
@@ -10400,6 +10401,164 @@ a candidate.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+
+# _autosummary/muvid.footage.song_sequence.html.md
+
+# muvid.footage.song_sequence
+
+Several songs, one after another: the plan for a footage edit cut to a playlist (muvid#136).
+
+Today a footage project has exactly one song. A longer piece (a playlist, one song per
+part of a day) is the same edit over the songs laid end to end, each blending into the
+next. This module is the pure half of that, with nothing rendered and no file written:
+
+* [`song_spans()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.song_spans): where each song sits on the joint timeline. Song `n + 1` starts
+  `crossfade_s` before song `n` ends (the two overlap while the audio crossfades);
+  the picture changes at the middle of that overlap, where the picture blend is centred.
+* [`plan_sequence()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.plan_sequence): the planner run ONCE PER SONG SPAN ([`muvid.footage.music_cut.fill_spans()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans)
+  over the part of that song the picture shows, on its own beat grid), on a share of the
+  footage that no other song uses (the shared no-reuse rule), the entries shifted onto the
+  joint timeline, a picture transition ([`muvid.footage.edl.Transition`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.Transition)) on the first
+  cut of every song after the first, and the whole edit checked by the edit gate
+  ([`muvid.footage.edl.validate_edl()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.validate_edl)); a boundary the gate refuses hard-cuts instead.
+* [`audio_filtergraph()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph): the ffmpeg `acrossfade` chain that joins the songs, as a
+  string (the render hands it to ffmpeg; nothing here runs it).
+
+The footage is shared out in the order it is given (so a chronological order survives),
+contiguous and in proportion to each song’s length, by seconds of footage (a still counts
+[`STILL_DURATION_S`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); with fewer clips than songs there is
+nothing to share, every song gets them all, and the report says so.
+
+```pycon
+>>> song_spans([10.0, 20.0], crossfade_s=2.0)
+[(0.0, 10.0), (8.0, 28.0)]
+>>> audio_filtergraph([10.0, 20.0], crossfade_s=2.0)
+'[0:a][1:a]acrossfade=d=2.000000:c1=qsin:c2=qsin[aout]'
+```
+
+### Module Attributes
+
+| [`DFLT_CROSSFADE_S`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.DFLT_CROSSFADE_S)      | How long one song blends into the next (seconds); never more than half the shorter song.                                                      |
+|------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DFLT_TRANSITION_CURVE`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.DFLT_TRANSITION_CURVE) | The picture transition on a song boundary (a [`Transition`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.Transition) curve). |
+| [`DFLT_AUDIO_CURVE`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.DFLT_AUDIO_CURVE)      | `qsin` (quarter sine) is the equal-power pair for two unrelated songs (`tri`, ffmpeg's own default, dips about 3 dB in the middle).           |
+
+### Functions
+
+| [`audio_filtergraph`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph)(durations, \*[, ...])   | The ffmpeg `-filter_complex` that joins the songs' audio, `input_offset` (default 0) the index of the first song among ffmpeg's inputs, with an `acrossfade` at each boundary, its result labelled `[aout]`.                                                                                                                   |
+|--------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`plan_sequence`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.plan_sequence)(songs, sources, \*[, ...])  | Free cuts of `sources` over `songs` played one after another.                                                                                                                                                                                                                                                                  |
+| [`share_footage`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.share_footage)(sources, durations)         | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts [`STILL_DURATION_S`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); every song keeps at least one clip. |
+| [`song_spans`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.song_spans)(durations, \*[, crossfade_s])  | `(start, end)` of each song on the joint timeline: each starts `crossfade_s` before the one before it ends.                                                                                                                                                                                                                    |
+
+### Classes
+
+| [`Song`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.Song)(path, duration_s[, analysis])     | One song of the sequence: its file, its length, and (optionally) its analysis ([`muvid.montage.analysis.analyze()`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.analyze); `None` analyses the file).   |
+|-----------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`SongSequence`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.SongSequence)([entries, spans, report]) | The sequence plan: every cut on the joint timeline, where each song sits, and an account of it (`report`: the crossfade, each song's clips, the transitions).                                                                 |
+
+### muvid.footage.song_sequence.DFLT_AUDIO_CURVE *= 'qsin'*
+
+`qsin` (quarter sine) is the equal-power
+pair for two unrelated songs (`tri`, ffmpeg’s own default, dips about 3 dB in the middle).
+
+* **Type:**
+  The ffmpeg `acrossfade` curve of both sides
+
+### muvid.footage.song_sequence.DFLT_CROSSFADE_S *= 2.0*
+
+How long one song blends into the next (seconds); never more than half the shorter song.
+
+### muvid.footage.song_sequence.DFLT_TRANSITION_CURVE *= 'fade'*
+
+The picture transition on a song boundary (a [`Transition`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.Transition) curve).
+
+### *class* muvid.footage.song_sequence.Song(path, duration_s, analysis=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One song of the sequence: its file, its length, and (optionally) its analysis
+([`muvid.montage.analysis.analyze()`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.analyze); `None` analyses the file).
+
+### *class* muvid.footage.song_sequence.SongSequence(entries=list(), spans=list(), report=dict())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The sequence plan: every cut on the joint timeline, where each song sits, and an
+account of it (`report`: the crossfade, each song’s clips, the transitions).
+
+### muvid.footage.song_sequence.audio_filtergraph(durations, , crossfade_s=2.0, curve='qsin', input_offset=0)
+
+The ffmpeg `-filter_complex` that joins the songs’ audio, `input_offset`
+(default 0) the index of the first song among ffmpeg’s inputs, with an `acrossfade`
+at each boundary, its result labelled `[aout]`. The durations are the audio FILES’
+(`acrossfade` needs each input longer than the fade).
+
+```pycon
+>>> audio_filtergraph([30.0, 30.0, 30.0], crossfade_s=3.0).count("acrossfade")
+2
+>>> audio_filtergraph([30.0])
+'[0:a]anull[aout]'
+>>> audio_filtergraph([30.0, 30.0], crossfade_s=2.0, input_offset=1)
+'[1:a][2:a]acrossfade=d=2.000000:c1=qsin:c2=qsin[aout]'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### muvid.footage.song_sequence.plan_sequence(songs, sources, \*, crossfade_s=2.0, transition_curve='fade', plan=<function fill_spans>, canvas=(1920, 1080), \*\*plan_kw)
+
+Free cuts of `sources` over `songs` played one after another.
+
+Each song is planned by `plan` (default [`fill_spans()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans),
+the seam a test or another planner replaces; `plan_kw` go to it, and `canvas`
+to it and to the gate) over the part of it the picture shows, on its own beat grid and
+its share of the footage ([`share_footage()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.share_footage)). The picture changes where the audio
+crossfade is centred, so a song’s window starts `crossfade_s / 2` in (but the first’s)
+and ends `crossfade_s / 2` early (but the last’s), and the cuts need no trimming. The
+first cut of each later song blends in with a [`Transition`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.Transition)
+of the crossfade’s length, its in-point (and the previous cut’s) kept where the clip
+has the room ([`in_point_bounds()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.in_point_bounds)). The whole edit goes through
+[`validate_edl()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.validate_edl); when the gate refuses it the transitions
+are dropped (hard cuts), and the report’s `gate` says what it said. `max_cuts` is
+shared out over the songs by length (the gate’s cap is for the whole edit).
+
+* **Return type:**
+  [`SongSequence`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.SongSequence)
+
+### muvid.footage.song_sequence.share_footage(sources, durations)
+
+`(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk
+per song, none shared, each in proportion to its song’s length by seconds of footage
+(a still counts [`STILL_DURATION_S`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); every song keeps at
+least one clip. With fewer sources than songs every song gets them all, and `note`
+says so.
+
+```pycon
+>>> from muvid.footage.music_cut import FreeSource
+>>> s = [FreeSource(f"c{i}", f"/{i}.mp4", duration_s=5.0) for i in range(6)]
+>>> [[x.clip_id for x in c] for c in share_footage(s, [10.0, 20.0])[0]]
+[['c0', 'c1'], ['c2', 'c3', 'c4', 'c5']]
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`FreeSource`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.FreeSource)]], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### muvid.footage.song_sequence.song_spans(durations, , crossfade_s=2.0)
+
+`(start, end)` of each song on the joint timeline: each starts `crossfade_s`
+before the one before it ends.
+
+```pycon
+>>> song_spans([30.0, 30.0, 30.0], crossfade_s=3.0)
+[(0.0, 30.0), (27.0, 57.0), (54.0, 84.0)]
+>>> song_spans([30.0])
+[(0.0, 30.0)]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
 
 # _autosummary/muvid.footage.sound.html.md
@@ -21770,20 +21929,18 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-06 17:28 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/4ed156ae02337ece97519f27df89bf23b6d8bd8d"><code>4ed156a</code></a> on branch <code>main</code>, for **muvid 0.0.220** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 19:51 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/53b0b97ec51b96b723d005adbcd74a196167417d"><code>53b0b97</code></a> on branch <code>main</code>, for **muvid 0.0.221** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.220) is ahead of the latest release on PyPI (0.0.219): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/4ed156ae02337ece97519f27df89bf23b6d8bd8d"><code>4ed156ae02337ece97519f27df89bf23b6d8bd8d</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/53b0b97ec51b96b723d005adbcd74a196167417d"><code>53b0b97ec51b96b723d005adbcd74a196167417d</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.220</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.221</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -21792,9 +21949,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47678009391">47678009391</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47692658431">47692658431</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>a891a91d97b7171ccae180800cbdf4404467508c</code> (in the history of the built commit) |
+| Event commit | <code>d527ae5285740f94c5da30ff2c454cdaf4dd3bbb</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -21819,13 +21976,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.219/">0.0.219</a>, older than the documented version (0.0.220).
+Latest release: <a href="https://pypi.org/project/muvid/0.0.221/">0.0.221</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 4ed156ae02337ece97519f27df89bf23b6d8bd8d
+git checkout 53b0b97ec51b96b723d005adbcd74a196167417d
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

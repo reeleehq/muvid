@@ -65,6 +65,7 @@ muvid.footage
    scoring
    select_score
    service
+   song_sequence
    sound
    strategy
    trust
