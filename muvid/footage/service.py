@@ -5303,7 +5303,14 @@ def _editor_document(fp, *, edit_id: str = "", attributed_to: str = "") -> dict:
             f"stale score lanes, shown as not measured: {', '.join(stale)} (the "
             "song, an alignment or the beat grid changed) — re-run score_footage"
         )
+    beats = None
+    try:
+        beats = song_analysis(fp)  # cached once measured; the editor's cue points
+    except (ValueError, KeyError, FfmpegError, ImportError) as e:
+        warnings.append(f"no beat lane: the song could not be analysed ({e})")
     doc = build_document(
+        beats=beats,
+        beats_declared=declared_beat_grid(fp) is not None,
         project_id=fp.project_id,
         song_asset_id=fp.song_hash(),
         song_duration=song_dur,
