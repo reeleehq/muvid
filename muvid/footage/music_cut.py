@@ -727,7 +727,9 @@ def liveliness_profile(
     )
 
 
-def _best_stretch_mismatch(values, stretch_s: float, loud: float, length_s: float) -> float:
+def _best_stretch_mismatch(
+    values, stretch_s: float, loud: float, length_s: float
+) -> float:
     """``min`` over runs of stretches as long as the slot of ``|run mean - loud|``."""
     arr = np.asarray(values, dtype=float)
     run = int(min(len(arr), max(1, round(length_s / stretch_s))))
@@ -760,7 +762,8 @@ def _affect_mismatch(sources, analysis, energy_at, *, affect_of, envelope):
     known = {
         i: float(v.mean if isinstance(v, AffectProfile) else v)
         for i, v in raw.items()
-        if v is not None and math.isfinite(v.mean if isinstance(v, AffectProfile) else v)
+        if v is not None
+        and math.isfinite(v.mean if isinstance(v, AffectProfile) else v)
     }
     band = _affect_band(list(known.values()))
     if band is None:
