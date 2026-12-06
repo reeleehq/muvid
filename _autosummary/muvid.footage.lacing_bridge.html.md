@@ -26,20 +26,33 @@ they move behind a ContentRef when they outgrow JSON — a body-schema major bum
 
 ### Module Attributes
 
-| [`TIME_RATE`](#muvid.footage.lacing_bridge.TIME_RATE)             | microseconds.                                                              |
-|------------------------------------------------------------------------|----------------------------------------------------------------------------|
-| [`CLIP_ALIGNMENT_SCHEMA`](#muvid.footage.lacing_bridge.CLIP_ALIGNMENT_SCHEMA) | Body-schema URIs this bridge emits (single source of truth for the names). |
-| [`DECISION_TIER`](#muvid.footage.lacing_bridge.DECISION_TIER)         | Tier names.                                                                |
+| [`TIME_RATE`](#muvid.footage.lacing_bridge.TIME_RATE)             | microseconds.                                                                                                                           |
+|------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| [`CLIP_ALIGNMENT_SCHEMA`](#muvid.footage.lacing_bridge.CLIP_ALIGNMENT_SCHEMA) | Body-schema URIs this bridge emits (single source of truth for the names).                                                              |
+| [`MUSIC_BEAT_SCHEMA`](#muvid.footage.lacing_bridge.MUSIC_BEAT_SCHEMA)     | `{"is_downbeat", "accent", "source"[, "declared"]}` on a zero-length interval at the beat's time.                                       |
+| [`DECISION_TIER`](#muvid.footage.lacing_bridge.DECISION_TIER)         | Tier names.                                                                                                                             |
+| [`BEAT_TIER`](#muvid.footage.lacing_bridge.BEAT_TIER)             | Every beat of the song, and the top-`ACCENT_KEEP` view of them (the beats an edit is checked against: "is this cut on the tabla hit?"). |
+| [`ACCENT_KEEP`](#muvid.footage.lacing_bridge.ACCENT_KEEP)           | The fraction of beats the accent view keeps (`Analysis.ranked_beats`).                                                                  |
 
 ### Functions
 
-| [`alignment_annotations`](#muvid.footage.lacing_bridge.alignment_annotations)(aligns, \*, ...[, ...])      | One `clip-alignment/v1` per clip, spanning the clip's coverage of the song.                               |
-|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
-| [`build_document`](#muvid.footage.lacing_bridge.build_document)(\*, project_id, song_asset_id, ...) | The lacing-native document from what the service already decided — pure, no project access, no selection. |
-| [`editor_document`](#muvid.footage.lacing_bridge.editor_document)(proj, \*[, attributed_to, ...])    | The whole project as one lacing-native document for a multitrack editor.                                  |
-| [`edl_annotations`](#muvid.footage.lacing_bridge.edl_annotations)(entries, \*, song_asset_id, ...)   | The DECISION lane: one `music-video-edl/v1` per EDL entry, gaps included.                                 |
-| [`edl_from_annotations`](#muvid.footage.lacing_bridge.edl_from_annotations)(annotations, \*[, ...])       | DECISION-tier annotations → the `edl=` argument, verbatim.                                                |
-| [`score_track_annotations`](#muvid.footage.lacing_bridge.score_track_annotations)(tensor, \*, ...)           | One `clip-score-track/v1` per (clip, metric): the whole curve as one record.                              |
+| [`alignment_annotations`](#muvid.footage.lacing_bridge.alignment_annotations)(aligns, \*, ...[, ...])      | One `clip-alignment/v1` per clip, spanning the clip's coverage of the song.                                                                                                             |
+|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`beat_annotations`](#muvid.footage.lacing_bridge.beat_annotations)(analysis, \*, song_asset_id, ...) | The song's beats as `music-beat/v1` points: one per beat on [`BEAT_TIER`](#muvid.footage.lacing_bridge.BEAT_TIER), and the `accent_keep` strongest of them again on `ACCENT_TIER`. |
+| [`build_document`](#muvid.footage.lacing_bridge.build_document)(\*, project_id, song_asset_id, ...) | The lacing-native document from what the service already decided — pure, no project access, no selection.                                                                               |
+| [`editor_document`](#muvid.footage.lacing_bridge.editor_document)(proj, \*[, attributed_to, ...])    | The whole project as one lacing-native document for a multitrack editor.                                                                                                                |
+| [`edl_annotations`](#muvid.footage.lacing_bridge.edl_annotations)(entries, \*, song_asset_id, ...)   | The DECISION lane: one `music-video-edl/v1` per EDL entry, gaps included.                                                                                                               |
+| [`edl_from_annotations`](#muvid.footage.lacing_bridge.edl_from_annotations)(annotations, \*[, ...])       | DECISION-tier annotations → the `edl=` argument, verbatim.                                                                                                                              |
+| [`score_track_annotations`](#muvid.footage.lacing_bridge.score_track_annotations)(tensor, \*, ...)           | One `clip-score-track/v1` per (clip, metric): the whole curve as one record.                                                                                                            |
+
+### muvid.footage.lacing_bridge.ACCENT_KEEP *= 0.25*
+
+The fraction of beats the accent view keeps (`Analysis.ranked_beats`).
+
+### muvid.footage.lacing_bridge.BEAT_TIER *= 'BEATS'*
+
+Every beat of the song, and the top-`ACCENT_KEEP` view of them (the beats an edit
+is checked against: “is this cut on the tabla hit?”).
 
 ### muvid.footage.lacing_bridge.CLIP_ALIGNMENT_SCHEMA *= 'annot://schema/clip-alignment/v1'*
 
@@ -48,6 +61,16 @@ Body-schema URIs this bridge emits (single source of truth for the names).
 ### muvid.footage.lacing_bridge.DECISION_TIER *= 'DECISION'*
 
 Tier names. Clip lanes are per-clip (`clip:<id>`); these are the shared ones.
+
+### muvid.footage.lacing_bridge.MUSIC_BEAT_SCHEMA *= 'annot://schema/music-beat/v1'*
+
+`{"is_downbeat", "accent", "source"[, "declared"]}`
+on a zero-length interval at the beat’s time. muvid-owned for now, like the three
+above (a bare string, nothing validates it); lacing can adopt it as a body when a
+second music tool needs it, which is why it is named for music and not for muvid.
+
+* **Type:**
+  One beat of the song (muvid#377)
 
 ### muvid.footage.lacing_bridge.TIME_RATE *= 1000000*
 
@@ -70,10 +93,27 @@ absent, which keeps a synced clip’s body exactly the shape it always had (muvi
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### muvid.footage.lacing_bridge.build_document(, project_id, song_asset_id, song_duration, placements, entries, tensor, decision_error, attributed_to, stills=(), roles=None)
+### muvid.footage.lacing_bridge.beat_annotations(analysis, , song_asset_id, attributed_to, declared=False, accent_keep=0.25)
+
+The song’s beats as `music-beat/v1` points: one per beat on [`BEAT_TIER`](#muvid.footage.lacing_bridge.BEAT_TIER),
+and the `accent_keep` strongest of them again on `ACCENT_TIER`.
+
+`accent` is the per-beat rank in 0..1 (`Analysis.cut_rank`) and is omitted where
+none was measured (a declared grid has none: it ranked the estimator’s beats, not a
+person’s). `source` says which estimator placed the beat, `declared: true` that a
+person did (`set_beat_grid`). The accent view is empty without a rank.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### muvid.footage.lacing_bridge.build_document(, project_id, song_asset_id, song_duration, placements, entries, tensor, decision_error, attributed_to, stills=(), roles=None, beats=None, beats_declared=False)
 
 The lacing-native document from what the service already decided — pure, no
 project access, no selection.
+
+`beats` is the song’s [`Analysis`](muvid.montage.analysis.html.md#muvid.montage.analysis.Analysis) when the caller has
+one: it adds the [`BEAT_TIER`](#muvid.footage.lacing_bridge.BEAT_TIER) and `ACCENT_TIER` lanes (`beats_declared`
+marks a person’s grid). Without it the document is byte-identical to before.
 
 Tiers: the DECISION lane plus one lane per placement (alignment record + its score
 sub-tracks when `tensor` is given). `entries` is the validated EDL for the

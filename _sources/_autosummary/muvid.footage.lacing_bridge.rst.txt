@@ -10,13 +10,17 @@ muvid.footage.lacing\_bridge
    
       TIME_RATE
       CLIP_ALIGNMENT_SCHEMA
+      MUSIC_BEAT_SCHEMA
       DECISION_TIER
+      BEAT_TIER
+      ACCENT_KEEP
    
    .. rubric:: Functions
 
    .. autosummary::
    
       alignment_annotations
+      beat_annotations
       build_document
       editor_document
       edl_annotations

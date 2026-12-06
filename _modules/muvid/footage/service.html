@@ -5668,572 +5668,579 @@
 </span><span id="line-5303">            <span class="sa">f</span><span class="s2">"stale score lanes, shown as not measured: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">stale</span><span class="p">)</span><span class="si">}</span><span class="s2"> (the "</span>
 </span><span id="line-5304">            <span class="s2">"song, an alignment or the beat grid changed) — re-run score_footage"</span>
 </span><span id="line-5305">        <span class="p">)</span>
-</span><span id="line-5306">    <span class="n">doc</span> <span class="o">=</span> <span class="n">build_document</span><span class="p">(</span>
-</span><span id="line-5307">        <span class="n">project_id</span><span class="o">=</span><span class="n">fp</span><span class="o">.</span><span class="n">project_id</span><span class="p">,</span>
-</span><span id="line-5308">        <span class="n">song_asset_id</span><span class="o">=</span><span class="n">fp</span><span class="o">.</span><span class="n">song_hash</span><span class="p">(),</span>
-</span><span id="line-5309">        <span class="n">song_duration</span><span class="o">=</span><span class="n">song_dur</span><span class="p">,</span>
-</span><span id="line-5310">        <span class="n">placements</span><span class="o">=</span><span class="n">placements</span><span class="p">,</span>
-</span><span id="line-5311">        <span class="n">entries</span><span class="o">=</span><span class="n">entries</span><span class="p">,</span>
-</span><span id="line-5312">        <span class="c1"># never a stale tensor: a beat grid change deletes nothing (muvid#187), so the</span>
-</span><span id="line-5313">        <span class="c1"># read path is the only thing standing between old lanes and the editor</span>
-</span><span id="line-5314">        <span class="n">tensor</span><span class="o">=</span><span class="n">_current_tensor</span><span class="p">(</span><span class="n">fp</span><span class="p">),</span>
-</span><span id="line-5315">        <span class="n">decision_error</span><span class="o">=</span><span class="n">decision_error</span><span class="p">,</span>
-</span><span id="line-5316">        <span class="n">attributed_to</span><span class="o">=</span><span class="n">attributed_to</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"user:</span><span class="si">{</span><span class="n">fp</span><span class="o">.</span><span class="n">email</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span id="line-5317">        <span class="n">stills</span><span class="o">=</span><span class="p">{</span>
-</span><span id="line-5318">            <span class="n">c</span><span class="p">[</span><span class="s2">"clip_id"</span><span class="p">]</span>
-</span><span id="line-5319">            <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">fp</span><span class="o">.</span><span class="n">manifest</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clips"</span><span class="p">,</span> <span class="p">[])</span>
-</span><span id="line-5320">            <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="n">STILL_KIND</span>
-</span><span id="line-5321">        <span class="p">},</span>
-</span><span id="line-5322">        <span class="n">roles</span><span class="o">=</span><span class="p">{</span><span class="n">cid</span><span class="p">:</span> <span class="n">r</span> <span class="k">for</span> <span class="n">cid</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">roles</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">r</span> <span class="o">==</span> <span class="n">FREE_ROLE</span><span class="p">},</span>
-</span><span id="line-5323">    <span class="p">)</span>
-</span><span id="line-5324">    <span class="c1"># Additive keys, omit-when-absent: a default-proposal reply with nothing to warn</span>
-</span><span id="line-5325">    <span class="c1"># about is byte-identical to one written before they existed.</span>
-</span><span id="line-5326">    <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5327">        <span class="n">doc</span><span class="p">[</span><span class="s2">"edit_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">record</span><span class="p">[</span><span class="s2">"edit_id"</span><span class="p">]</span>
-</span><span id="line-5328">    <span class="k">if</span> <span class="n">warnings</span><span class="p">:</span>
-</span><span id="line-5329">        <span class="n">doc</span><span class="p">[</span><span class="s2">"warnings"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">_project_relative</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">warnings</span><span class="p">]</span>
-</span><span id="line-5330">    <span class="k">return</span> <span class="n">doc</span>
-</span><span id="line-5331">
-</span><span id="line-5332">
+</span><span id="line-5306">    <span class="n">beats</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="line-5307">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-5308">        <span class="n">beats</span> <span class="o">=</span> <span class="n">song_analysis</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span>  <span class="c1"># cached once measured; the editor's cue points</span>
+</span><span id="line-5309">    <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">,</span> <span class="n">FfmpegError</span><span class="p">,</span> <span class="ne">ImportError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span id="line-5310">        <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no beat lane: the song could not be analysed (</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</span><span id="line-5311">    <span class="n">doc</span> <span class="o">=</span> <span class="n">build_document</span><span class="p">(</span>
+</span><span id="line-5312">        <span class="n">beats</span><span class="o">=</span><span class="n">beats</span><span class="p">,</span>
+</span><span id="line-5313">        <span class="n">beats_declared</span><span class="o">=</span><span class="n">declared_beat_grid</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-5314">        <span class="n">project_id</span><span class="o">=</span><span class="n">fp</span><span class="o">.</span><span class="n">project_id</span><span class="p">,</span>
+</span><span id="line-5315">        <span class="n">song_asset_id</span><span class="o">=</span><span class="n">fp</span><span class="o">.</span><span class="n">song_hash</span><span class="p">(),</span>
+</span><span id="line-5316">        <span class="n">song_duration</span><span class="o">=</span><span class="n">song_dur</span><span class="p">,</span>
+</span><span id="line-5317">        <span class="n">placements</span><span class="o">=</span><span class="n">placements</span><span class="p">,</span>
+</span><span id="line-5318">        <span class="n">entries</span><span class="o">=</span><span class="n">entries</span><span class="p">,</span>
+</span><span id="line-5319">        <span class="c1"># never a stale tensor: a beat grid change deletes nothing (muvid#187), so the</span>
+</span><span id="line-5320">        <span class="c1"># read path is the only thing standing between old lanes and the editor</span>
+</span><span id="line-5321">        <span class="n">tensor</span><span class="o">=</span><span class="n">_current_tensor</span><span class="p">(</span><span class="n">fp</span><span class="p">),</span>
+</span><span id="line-5322">        <span class="n">decision_error</span><span class="o">=</span><span class="n">decision_error</span><span class="p">,</span>
+</span><span id="line-5323">        <span class="n">attributed_to</span><span class="o">=</span><span class="n">attributed_to</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"user:</span><span class="si">{</span><span class="n">fp</span><span class="o">.</span><span class="n">email</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span id="line-5324">        <span class="n">stills</span><span class="o">=</span><span class="p">{</span>
+</span><span id="line-5325">            <span class="n">c</span><span class="p">[</span><span class="s2">"clip_id"</span><span class="p">]</span>
+</span><span id="line-5326">            <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">fp</span><span class="o">.</span><span class="n">manifest</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clips"</span><span class="p">,</span> <span class="p">[])</span>
+</span><span id="line-5327">            <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="n">STILL_KIND</span>
+</span><span id="line-5328">        <span class="p">},</span>
+</span><span id="line-5329">        <span class="n">roles</span><span class="o">=</span><span class="p">{</span><span class="n">cid</span><span class="p">:</span> <span class="n">r</span> <span class="k">for</span> <span class="n">cid</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">roles</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">r</span> <span class="o">==</span> <span class="n">FREE_ROLE</span><span class="p">},</span>
+</span><span id="line-5330">    <span class="p">)</span>
+</span><span id="line-5331">    <span class="c1"># Additive keys, omit-when-absent: a default-proposal reply with nothing to warn</span>
+</span><span id="line-5332">    <span class="c1"># about is byte-identical to one written before they existed.</span>
+</span><span id="line-5333">    <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5334">        <span class="n">doc</span><span class="p">[</span><span class="s2">"edit_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">record</span><span class="p">[</span><span class="s2">"edit_id"</span><span class="p">]</span>
+</span><span id="line-5335">    <span class="k">if</span> <span class="n">warnings</span><span class="p">:</span>
+</span><span id="line-5336">        <span class="n">doc</span><span class="p">[</span><span class="s2">"warnings"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">_project_relative</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">warnings</span><span class="p">]</span>
+</span><span id="line-5337">    <span class="k">return</span> <span class="n">doc</span>
+</span><span id="line-5338">
+</span><span id="line-5339">
 <div class="viewcode-block" id="edl_from_annotations">
 <a class="viewcode-back" href="../../../_autosummary/muvid.footage.service.html#muvid.footage.service.edl_from_annotations">[docs]</a>
-</span><span id="line-5333"><span class="k">def</span><span class="w"> </span><span class="nf">edl_from_annotations</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">annotations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-5334"><span class="w">    </span><span class="sd">"""The editor's DECISION-tier annotations turned back into a cut list (``edl``),</span>
-</span><span id="line-5335"><span class="sd">    ready for ``save_edit`` / ``replace_edit`` — a faithful read, not a re-selection.</span>
-</span><span id="line-5336"><span class="sd">    Annotations referencing another song are refused (muvid#35)."""</span>
-</span><span id="line-5337">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-5338">        <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotation</span>
-</span><span id="line-5339">
-</span><span id="line-5340">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.lacing_bridge</span><span class="w"> </span><span class="kn">import</span> <span class="n">edl_from_annotations</span> <span class="k">as</span> <span class="n">_read</span>
-</span><span id="line-5341">    <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="line-5342">        <span class="k">raise</span> <span class="n">FootageError</span><span class="p">(</span><span class="n">_EDITOR_EXTRA_HINT</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span id="line-5343">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-5344">        <span class="n">parsed</span> <span class="o">=</span> <span class="p">[</span><span class="n">Annotation</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">annotations</span><span class="p">]</span>
-</span><span id="line-5345">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 — a clean refusal, not a raw pydantic trace</span>
-</span><span id="line-5346">        <span class="k">raise</span> <span class="n">FootageError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"could not read annotations: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span id="line-5347">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-5348">        <span class="n">edl</span> <span class="o">=</span> <span class="n">_read</span><span class="p">(</span>
-</span><span id="line-5349">            <span class="n">parsed</span><span class="p">,</span>
-</span><span id="line-5350">            <span class="c1"># No song set yet — nothing to cross-check against, so stay permissive.</span>
-</span><span id="line-5351">            <span class="n">expected_song_asset_id</span><span class="o">=</span><span class="n">fp</span><span class="o">.</span><span class="n">song_hash</span><span class="p">()</span> <span class="k">if</span> <span class="n">fp</span><span class="o">.</span><span class="n">has_song</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-5352">        <span class="p">)</span>
-</span><span id="line-5353">    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="line-5354">        <span class="k">raise</span> <span class="n">FootageError</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">))</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span id="line-5355">    <span class="k">return</span> <span class="p">{</span><span class="s2">"edl"</span><span class="p">:</span> <span class="n">edl</span><span class="p">}</span></div>
+</span><span id="line-5340"><span class="k">def</span><span class="w"> </span><span class="nf">edl_from_annotations</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">annotations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-5341"><span class="w">    </span><span class="sd">"""The editor's DECISION-tier annotations turned back into a cut list (``edl``),</span>
+</span><span id="line-5342"><span class="sd">    ready for ``save_edit`` / ``replace_edit`` — a faithful read, not a re-selection.</span>
+</span><span id="line-5343"><span class="sd">    Annotations referencing another song are refused (muvid#35)."""</span>
+</span><span id="line-5344">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-5345">        <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotation</span>
+</span><span id="line-5346">
+</span><span id="line-5347">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.lacing_bridge</span><span class="w"> </span><span class="kn">import</span> <span class="n">edl_from_annotations</span> <span class="k">as</span> <span class="n">_read</span>
+</span><span id="line-5348">    <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span id="line-5349">        <span class="k">raise</span> <span class="n">FootageError</span><span class="p">(</span><span class="n">_EDITOR_EXTRA_HINT</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span id="line-5350">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-5351">        <span class="n">parsed</span> <span class="o">=</span> <span class="p">[</span><span class="n">Annotation</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">annotations</span><span class="p">]</span>
+</span><span id="line-5352">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 — a clean refusal, not a raw pydantic trace</span>
+</span><span id="line-5353">        <span class="k">raise</span> <span class="n">FootageError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"could not read annotations: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span id="line-5354">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-5355">        <span class="n">edl</span> <span class="o">=</span> <span class="n">_read</span><span class="p">(</span>
+</span><span id="line-5356">            <span class="n">parsed</span><span class="p">,</span>
+</span><span id="line-5357">            <span class="c1"># No song set yet — nothing to cross-check against, so stay permissive.</span>
+</span><span id="line-5358">            <span class="n">expected_song_asset_id</span><span class="o">=</span><span class="n">fp</span><span class="o">.</span><span class="n">song_hash</span><span class="p">()</span> <span class="k">if</span> <span class="n">fp</span><span class="o">.</span><span class="n">has_song</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-5359">        <span class="p">)</span>
+</span><span id="line-5360">    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span id="line-5361">        <span class="k">raise</span> <span class="n">FootageError</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">))</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span id="line-5362">    <span class="k">return</span> <span class="p">{</span><span class="s2">"edl"</span><span class="p">:</span> <span class="n">edl</span><span class="p">}</span></div>
 
-</span><span id="line-5356">
-</span><span id="line-5357">
-</span><span id="line-5358"><span class="c1"># =============================================================================</span>
-</span><span id="line-5359"><span class="c1"># media helpers: files, durations, the host catalog, the cover</span>
-</span><span id="line-5360"><span class="c1"># =============================================================================</span>
-</span><span id="line-5361">
-</span><span id="line-5362">
-</span><span id="line-5363"><span class="k">def</span><span class="w"> </span><span class="nf">_existing_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-</span><span id="line-5364">    <span class="n">p</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span>
-</span><span id="line-5365">    <span class="k">if</span> <span class="ow">not</span> <span class="n">p</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-</span><span id="line-5366">        <span class="k">raise</span> <span class="n">FootageError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the </span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2"> file </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> is not there to read"</span><span class="p">)</span>
-</span><span id="line-5367">    <span class="k">return</span> <span class="n">p</span>
+</span><span id="line-5363">
+</span><span id="line-5364">
+</span><span id="line-5365"><span class="c1"># =============================================================================</span>
+</span><span id="line-5366"><span class="c1"># media helpers: files, durations, the host catalog, the cover</span>
+</span><span id="line-5367"><span class="c1"># =============================================================================</span>
 </span><span id="line-5368">
 </span><span id="line-5369">
-</span><span id="line-5370"><span class="k">def</span><span class="w"> </span><span class="nf">_refuse_oversize</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">cap</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5371">    <span class="n">size</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span>
-</span><span id="line-5372">    <span class="k">if</span> <span class="n">size</span> <span class="o">&gt;</span> <span class="n">cap</span><span class="p">:</span>
-</span><span id="line-5373">        <span class="n">mb</span> <span class="o">=</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span>
-</span><span id="line-5374">        <span class="k">raise</span> <span class="n">FootageError</span><span class="p">(</span>
-</span><span id="line-5375">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2"> file is </span><span class="si">{</span><span class="n">size</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">mb</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> MB; the </span><span class="si">{</span><span class="n">cap</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">mb</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> MB limit is exceeded"</span>
-</span><span id="line-5376">        <span class="p">)</span>
-</span><span id="line-5377">
-</span><span id="line-5378">
-</span><span id="line-5379"><span class="k">def</span><span class="w"> </span><span class="nf">_ext_of</span><span class="p">(</span><span class="n">ext</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">filename</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-5380"><span class="w">    </span><span class="sd">"""The stored file's extension: explicit, else the original name's, else the path's."""</span>
-</span><span id="line-5381">    <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="p">(</span><span class="n">ext</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span><span class="o">.</span><span class="n">suffix</span> <span class="k">if</span> <span class="n">filename</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="p">):</span>
-</span><span id="line-5382">        <span class="n">e</span> <span class="o">=</span> <span class="p">(</span><span class="n">candidate</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span id="line-5383">        <span class="k">if</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="line-5384">            <span class="k">return</span> <span class="n">e</span>
-</span><span id="line-5385">    <span class="k">return</span> <span class="s2">""</span>
-</span><span id="line-5386">
-</span><span id="line-5387">
-</span><span id="line-5388"><span class="k">def</span><span class="w"> </span><span class="nf">_probe_duration</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="line-5389"><span class="w">    </span><span class="sd">"""Media duration via ffprobe; an unreadable file is a refusal, not a traceback.</span>
-</span><span id="line-5390">
-</span><span id="line-5391"><span class="sd">    The refusal names the file, never its absolute path: ffprobe's own message carries</span>
-</span><span id="line-5392"><span class="sd">    the full server path, and a hosted reply carries project-relative paths only."""</span>
-</span><span id="line-5393">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">FfmpegError</span><span class="p">,</span> <span class="n">media_duration</span>
+</span><span id="line-5370"><span class="k">def</span><span class="w"> </span><span class="nf">_existing_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+</span><span id="line-5371">    <span class="n">p</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span>
+</span><span id="line-5372">    <span class="k">if</span> <span class="ow">not</span> <span class="n">p</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+</span><span id="line-5373">        <span class="k">raise</span> <span class="n">FootageError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the </span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2"> file </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> is not there to read"</span><span class="p">)</span>
+</span><span id="line-5374">    <span class="k">return</span> <span class="n">p</span>
+</span><span id="line-5375">
+</span><span id="line-5376">
+</span><span id="line-5377"><span class="k">def</span><span class="w"> </span><span class="nf">_refuse_oversize</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">cap</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5378">    <span class="n">size</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span>
+</span><span id="line-5379">    <span class="k">if</span> <span class="n">size</span> <span class="o">&gt;</span> <span class="n">cap</span><span class="p">:</span>
+</span><span id="line-5380">        <span class="n">mb</span> <span class="o">=</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span>
+</span><span id="line-5381">        <span class="k">raise</span> <span class="n">FootageError</span><span class="p">(</span>
+</span><span id="line-5382">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2"> file is </span><span class="si">{</span><span class="n">size</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">mb</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> MB; the </span><span class="si">{</span><span class="n">cap</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">mb</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> MB limit is exceeded"</span>
+</span><span id="line-5383">        <span class="p">)</span>
+</span><span id="line-5384">
+</span><span id="line-5385">
+</span><span id="line-5386"><span class="k">def</span><span class="w"> </span><span class="nf">_ext_of</span><span class="p">(</span><span class="n">ext</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">filename</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-5387"><span class="w">    </span><span class="sd">"""The stored file's extension: explicit, else the original name's, else the path's."""</span>
+</span><span id="line-5388">    <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="p">(</span><span class="n">ext</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span><span class="o">.</span><span class="n">suffix</span> <span class="k">if</span> <span class="n">filename</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="p">):</span>
+</span><span id="line-5389">        <span class="n">e</span> <span class="o">=</span> <span class="p">(</span><span class="n">candidate</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span id="line-5390">        <span class="k">if</span> <span class="n">e</span><span class="p">:</span>
+</span><span id="line-5391">            <span class="k">return</span> <span class="n">e</span>
+</span><span id="line-5392">    <span class="k">return</span> <span class="s2">""</span>
+</span><span id="line-5393">
 </span><span id="line-5394">
-</span><span id="line-5395">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-5396">        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">media_duration</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
-</span><span id="line-5397">    <span class="k">except</span> <span class="n">FfmpegError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="line-5398">        <span class="n">why</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-</span><span id="line-5399">        <span class="k">raise</span> <span class="n">FootageError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"could not read </span><span class="si">{</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> as media: </span><span class="si">{</span><span class="n">why</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span id="line-5400">
+</span><span id="line-5395"><span class="k">def</span><span class="w"> </span><span class="nf">_probe_duration</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="line-5396"><span class="w">    </span><span class="sd">"""Media duration via ffprobe; an unreadable file is a refusal, not a traceback.</span>
+</span><span id="line-5397">
+</span><span id="line-5398"><span class="sd">    The refusal names the file, never its absolute path: ffprobe's own message carries</span>
+</span><span id="line-5399"><span class="sd">    the full server path, and a hosted reply carries project-relative paths only."""</span>
+</span><span id="line-5400">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">FfmpegError</span><span class="p">,</span> <span class="n">media_duration</span>
 </span><span id="line-5401">
-</span><span id="line-5402"><span class="k">def</span><span class="w"> </span><span class="nf">_clip_duration</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="line-5403"><span class="w">    </span><span class="sd">"""A clip's duration: recorded at add time, else measured (and then recorded)."""</span>
-</span><span id="line-5404">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.edl</span><span class="w"> </span><span class="kn">import</span> <span class="n">STILL_DURATION_S</span>
-</span><span id="line-5405">
-</span><span id="line-5406">    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">fp</span><span class="o">.</span><span class="n">manifest</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clips"</span><span class="p">,</span> <span class="p">[]):</span>
-</span><span id="line-5407">        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clip_id"</span><span class="p">)</span> <span class="o">==</span> <span class="n">clip_id</span> <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="n">STILL_KIND</span><span class="p">:</span>
-</span><span id="line-5408">            <span class="k">return</span> <span class="n">STILL_DURATION_S</span>  <span class="c1"># a photo can be held for any span</span>
-</span><span id="line-5409">        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clip_id"</span><span class="p">)</span> <span class="o">==</span> <span class="n">clip_id</span> <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"duration"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5410">            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="s2">"duration"</span><span class="p">])</span>
-</span><span id="line-5411">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.workspace</span><span class="w"> </span><span class="kn">import</span> <span class="n">file_identity</span>
+</span><span id="line-5402">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-5403">        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">media_duration</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+</span><span id="line-5404">    <span class="k">except</span> <span class="n">FfmpegError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span id="line-5405">        <span class="n">why</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+</span><span id="line-5406">        <span class="k">raise</span> <span class="n">FootageError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"could not read </span><span class="si">{</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> as media: </span><span class="si">{</span><span class="n">why</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span id="line-5407">
+</span><span id="line-5408">
+</span><span id="line-5409"><span class="k">def</span><span class="w"> </span><span class="nf">_clip_duration</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="line-5410"><span class="w">    </span><span class="sd">"""A clip's duration: recorded at add time, else measured (and then recorded)."""</span>
+</span><span id="line-5411">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.edl</span><span class="w"> </span><span class="kn">import</span> <span class="n">STILL_DURATION_S</span>
 </span><span id="line-5412">
-</span><span id="line-5413">    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">fp</span><span class="o">.</span><span class="n">clip_paths</span><span class="p">()[</span><span class="n">clip_id</span><span class="p">])</span>
-</span><span id="line-5414">    <span class="n">measured</span> <span class="o">=</span> <span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">file_identity</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>  <span class="c1"># before measuring (#254)</span>
-</span><span id="line-5415">    <span class="n">dur</span> <span class="o">=</span> <span class="n">_probe_duration</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-</span><span id="line-5416">    <span class="n">_set_clip_field</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">,</span> <span class="s2">"duration"</span><span class="p">,</span> <span class="n">dur</span><span class="p">,</span> <span class="n">measured</span><span class="o">=</span><span class="n">measured</span><span class="p">)</span>
-</span><span id="line-5417">    <span class="k">return</span> <span class="n">dur</span>
-</span><span id="line-5418">
+</span><span id="line-5413">    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">fp</span><span class="o">.</span><span class="n">manifest</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clips"</span><span class="p">,</span> <span class="p">[]):</span>
+</span><span id="line-5414">        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clip_id"</span><span class="p">)</span> <span class="o">==</span> <span class="n">clip_id</span> <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="n">STILL_KIND</span><span class="p">:</span>
+</span><span id="line-5415">            <span class="k">return</span> <span class="n">STILL_DURATION_S</span>  <span class="c1"># a photo can be held for any span</span>
+</span><span id="line-5416">        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clip_id"</span><span class="p">)</span> <span class="o">==</span> <span class="n">clip_id</span> <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"duration"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5417">            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="s2">"duration"</span><span class="p">])</span>
+</span><span id="line-5418">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.workspace</span><span class="w"> </span><span class="kn">import</span> <span class="n">file_identity</span>
 </span><span id="line-5419">
-</span><span id="line-5420"><span class="k">def</span><span class="w"> </span><span class="nf">_record_clip_hash</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-5421"><span class="w">    </span><span class="sd">"""Record a just-stored clip's content hash, so the measurements keyed on it</span>
-</span><span id="line-5422"><span class="sd">    (``beats/``) never re-hash a 400 MB file per request (``_recorded_clip_hash``), and</span>
-</span><span id="line-5423"><span class="sd">    return it: it is the clip's ``asset_id`` (muvid#22)."""</span>
-</span><span id="line-5424">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.catalog</span><span class="w"> </span><span class="kn">import</span> <span class="n">hash_file</span>
+</span><span id="line-5420">    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">fp</span><span class="o">.</span><span class="n">clip_paths</span><span class="p">()[</span><span class="n">clip_id</span><span class="p">])</span>
+</span><span id="line-5421">    <span class="n">measured</span> <span class="o">=</span> <span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">file_identity</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>  <span class="c1"># before measuring (#254)</span>
+</span><span id="line-5422">    <span class="n">dur</span> <span class="o">=</span> <span class="n">_probe_duration</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span id="line-5423">    <span class="n">_set_clip_field</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">,</span> <span class="s2">"duration"</span><span class="p">,</span> <span class="n">dur</span><span class="p">,</span> <span class="n">measured</span><span class="o">=</span><span class="n">measured</span><span class="p">)</span>
+</span><span id="line-5424">    <span class="k">return</span> <span class="n">dur</span>
 </span><span id="line-5425">
-</span><span id="line-5426">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.workspace</span><span class="w"> </span><span class="kn">import</span> <span class="n">file_identity</span>
-</span><span id="line-5427">
-</span><span id="line-5428">    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">fp</span><span class="o">.</span><span class="n">clip_paths</span><span class="p">()[</span><span class="n">clip_id</span><span class="p">])</span>
-</span><span id="line-5429">    <span class="n">measured</span> <span class="o">=</span> <span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">file_identity</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
-</span><span id="line-5430">    <span class="n">digest</span> <span class="o">=</span> <span class="n">hash_file</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-</span><span id="line-5431">    <span class="n">_set_clip_field</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">,</span> <span class="s2">"hash"</span><span class="p">,</span> <span class="n">digest</span><span class="p">,</span> <span class="n">measured</span><span class="o">=</span><span class="n">measured</span><span class="p">)</span>
-</span><span id="line-5432">    <span class="k">return</span> <span class="n">digest</span>
-</span><span id="line-5433">
+</span><span id="line-5426">
+</span><span id="line-5427"><span class="k">def</span><span class="w"> </span><span class="nf">_record_clip_hash</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-5428"><span class="w">    </span><span class="sd">"""Record a just-stored clip's content hash, so the measurements keyed on it</span>
+</span><span id="line-5429"><span class="sd">    (``beats/``) never re-hash a 400 MB file per request (``_recorded_clip_hash``), and</span>
+</span><span id="line-5430"><span class="sd">    return it: it is the clip's ``asset_id`` (muvid#22)."""</span>
+</span><span id="line-5431">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.catalog</span><span class="w"> </span><span class="kn">import</span> <span class="n">hash_file</span>
+</span><span id="line-5432">
+</span><span id="line-5433">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.workspace</span><span class="w"> </span><span class="kn">import</span> <span class="n">file_identity</span>
 </span><span id="line-5434">
-</span><span id="line-5435"><span class="k">def</span><span class="w"> </span><span class="nf">_warm_activity</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5436">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.music_cut</span><span class="w"> </span><span class="kn">import</span> <span class="n">FreeSource</span>
-</span><span id="line-5437">
-</span><span id="line-5438">    <span class="n">_activity_envelope</span><span class="p">(</span>
-</span><span id="line-5439">        <span class="n">fp</span><span class="p">,</span>
-</span><span id="line-5440">        <span class="n">FreeSource</span><span class="p">(</span>
-</span><span id="line-5441">            <span class="n">clip_id</span><span class="p">,</span> <span class="n">fp</span><span class="o">.</span><span class="n">clip_paths</span><span class="p">()[</span><span class="n">clip_id</span><span class="p">],</span> <span class="n">duration_s</span><span class="o">=</span><span class="n">_clip_duration</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">)</span>
-</span><span id="line-5442">        <span class="p">),</span>
-</span><span id="line-5443">    <span class="p">)</span>
+</span><span id="line-5435">    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">fp</span><span class="o">.</span><span class="n">clip_paths</span><span class="p">()[</span><span class="n">clip_id</span><span class="p">])</span>
+</span><span id="line-5436">    <span class="n">measured</span> <span class="o">=</span> <span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">file_identity</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+</span><span id="line-5437">    <span class="n">digest</span> <span class="o">=</span> <span class="n">hash_file</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span id="line-5438">    <span class="n">_set_clip_field</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">,</span> <span class="s2">"hash"</span><span class="p">,</span> <span class="n">digest</span><span class="p">,</span> <span class="n">measured</span><span class="o">=</span><span class="n">measured</span><span class="p">)</span>
+</span><span id="line-5439">    <span class="k">return</span> <span class="n">digest</span>
+</span><span id="line-5440">
+</span><span id="line-5441">
+</span><span id="line-5442"><span class="k">def</span><span class="w"> </span><span class="nf">_warm_activity</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5443">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.music_cut</span><span class="w"> </span><span class="kn">import</span> <span class="n">FreeSource</span>
 </span><span id="line-5444">
-</span><span id="line-5445">
-</span><span id="line-5446"><span class="k">def</span><span class="w"> </span><span class="nf">_record_clip_duration</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">duration_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5447">    <span class="n">_set_clip_field</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">,</span> <span class="s2">"duration"</span><span class="p">,</span> <span class="n">duration_s</span><span class="p">)</span>
-</span><span id="line-5448">
-</span><span id="line-5449">
-</span><span id="line-5450"><span class="k">def</span><span class="w"> </span><span class="nf">_picture_length</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"float | None"</span><span class="p">:</span>
-</span><span id="line-5451"><span class="w">    </span><span class="sd">"""A video's PICTURE length (muvid#322): recorded at add time, else measured (and</span>
-</span><span id="line-5452"><span class="sd">    then recorded) like :func:`_clip_duration`. ``None`` when the file reports none —</span>
-</span><span id="line-5453"><span class="sd">    nothing is recorded, and the clip keeps the container's duration as its bound.</span>
-</span><span id="line-5454"><span class="sd">    A caller-supplied ``duration_s`` may sit on a file ffprobe will not read; that too</span>
-</span><span id="line-5455"><span class="sd">    is ``None``, not a refusal."""</span>
-</span><span id="line-5456">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.workspace</span><span class="w"> </span><span class="kn">import</span> <span class="n">file_identity</span>
-</span><span id="line-5457">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">FfmpegError</span><span class="p">,</span> <span class="n">picture_duration</span>
-</span><span id="line-5458">
-</span><span id="line-5459">    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">fp</span><span class="o">.</span><span class="n">manifest</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clips"</span><span class="p">,</span> <span class="p">[]):</span>
-</span><span id="line-5460">        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clip_id"</span><span class="p">)</span> <span class="o">==</span> <span class="n">clip_id</span> <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="n">STILL_KIND</span><span class="p">:</span>
-</span><span id="line-5461">            <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-5462">        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clip_id"</span><span class="p">)</span> <span class="o">==</span> <span class="n">clip_id</span> <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"picture_duration"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5463">            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="s2">"picture_duration"</span><span class="p">])</span>
-</span><span id="line-5464">    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">fp</span><span class="o">.</span><span class="n">clip_paths</span><span class="p">()[</span><span class="n">clip_id</span><span class="p">])</span>
-</span><span id="line-5465">    <span class="n">measured</span> <span class="o">=</span> <span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">file_identity</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>  <span class="c1"># before measuring (#254)</span>
-</span><span id="line-5466">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-5467">        <span class="n">picture</span> <span class="o">=</span> <span class="n">picture_duration</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-</span><span id="line-5468">    <span class="k">except</span> <span class="n">FfmpegError</span><span class="p">:</span>
-</span><span id="line-5469">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-5470">    <span class="k">if</span> <span class="n">picture</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5471">        <span class="n">_set_clip_field</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">,</span> <span class="s2">"picture_duration"</span><span class="p">,</span> <span class="n">picture</span><span class="p">,</span> <span class="n">measured</span><span class="o">=</span><span class="n">measured</span><span class="p">)</span>
-</span><span id="line-5472">    <span class="k">return</span> <span class="n">picture</span>
-</span><span id="line-5473">
-</span><span id="line-5474">
-</span><span id="line-5475"><span class="k">def</span><span class="w"> </span><span class="nf">_with_recorded_pictures</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-</span><span id="line-5476"><span class="w">    </span><span class="sd">"""The manifest's clip rows, each video's ``picture_duration`` filled in (measured</span>
-</span><span id="line-5477"><span class="sd">    once and kept) — what :func:`~muvid.footage.edl.with_pictures` overlays."""</span>
-</span><span id="line-5478">    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">fp</span><span class="o">.</span><span class="n">manifest</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clips"</span><span class="p">,</span> <span class="p">[]):</span>
-</span><span id="line-5479">        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">STILL_KIND</span> <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"picture_duration"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5480">            <span class="n">_picture_length</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">c</span><span class="p">[</span><span class="s2">"clip_id"</span><span class="p">])</span>
-</span><span id="line-5481">    <span class="k">return</span> <span class="n">fp</span><span class="o">.</span><span class="n">manifest</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clips"</span><span class="p">,</span> <span class="p">[])</span>
-</span><span id="line-5482">
-</span><span id="line-5483">
-</span><span id="line-5484"><span class="k">def</span><span class="w"> </span><span class="nf">_set_clip_field</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">measured</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5485"><span class="w">    </span><span class="sd">"""Record ``value`` as clip ``clip_id``'s ``key`` in the manifest, under its lock —</span>
-</span><span id="line-5486"><span class="sd">    whatever produced it ran before, outside the lock (muvid#254).</span>
-</span><span id="line-5487">
-</span><span id="line-5488"><span class="sd">    ``measured`` is ``(path, file_identity(path))`` taken BEFORE measuring the file:</span>
-</span><span id="line-5489"><span class="sd">    the value is then recorded only if the clip still is that very file. A name is</span>
-</span><span id="line-5490"><span class="sd">    not enough — a re-upload under the same id lands under the same name (``A.mp4``,</span>
-</span><span id="line-5491"><span class="sd">    ``A.jpg``) — and absence is not enough either: a re-added photo records no hash</span>
-</span><span id="line-5492"><span class="sd">    of its own, so a late write of the OLD one's would stand forever (#254 review)."""</span>
-</span><span id="line-5493">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.workspace</span><span class="w"> </span><span class="kn">import</span> <span class="n">file_identity</span>
+</span><span id="line-5445">    <span class="n">_activity_envelope</span><span class="p">(</span>
+</span><span id="line-5446">        <span class="n">fp</span><span class="p">,</span>
+</span><span id="line-5447">        <span class="n">FreeSource</span><span class="p">(</span>
+</span><span id="line-5448">            <span class="n">clip_id</span><span class="p">,</span> <span class="n">fp</span><span class="o">.</span><span class="n">clip_paths</span><span class="p">()[</span><span class="n">clip_id</span><span class="p">],</span> <span class="n">duration_s</span><span class="o">=</span><span class="n">_clip_duration</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">)</span>
+</span><span id="line-5449">        <span class="p">),</span>
+</span><span id="line-5450">    <span class="p">)</span>
+</span><span id="line-5451">
+</span><span id="line-5452">
+</span><span id="line-5453"><span class="k">def</span><span class="w"> </span><span class="nf">_record_clip_duration</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">duration_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5454">    <span class="n">_set_clip_field</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">,</span> <span class="s2">"duration"</span><span class="p">,</span> <span class="n">duration_s</span><span class="p">)</span>
+</span><span id="line-5455">
+</span><span id="line-5456">
+</span><span id="line-5457"><span class="k">def</span><span class="w"> </span><span class="nf">_picture_length</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"float | None"</span><span class="p">:</span>
+</span><span id="line-5458"><span class="w">    </span><span class="sd">"""A video's PICTURE length (muvid#322): recorded at add time, else measured (and</span>
+</span><span id="line-5459"><span class="sd">    then recorded) like :func:`_clip_duration`. ``None`` when the file reports none —</span>
+</span><span id="line-5460"><span class="sd">    nothing is recorded, and the clip keeps the container's duration as its bound.</span>
+</span><span id="line-5461"><span class="sd">    A caller-supplied ``duration_s`` may sit on a file ffprobe will not read; that too</span>
+</span><span id="line-5462"><span class="sd">    is ``None``, not a refusal."""</span>
+</span><span id="line-5463">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.workspace</span><span class="w"> </span><span class="kn">import</span> <span class="n">file_identity</span>
+</span><span id="line-5464">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">FfmpegError</span><span class="p">,</span> <span class="n">picture_duration</span>
+</span><span id="line-5465">
+</span><span id="line-5466">    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">fp</span><span class="o">.</span><span class="n">manifest</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clips"</span><span class="p">,</span> <span class="p">[]):</span>
+</span><span id="line-5467">        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clip_id"</span><span class="p">)</span> <span class="o">==</span> <span class="n">clip_id</span> <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="n">STILL_KIND</span><span class="p">:</span>
+</span><span id="line-5468">            <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-5469">        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clip_id"</span><span class="p">)</span> <span class="o">==</span> <span class="n">clip_id</span> <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"picture_duration"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5470">            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="s2">"picture_duration"</span><span class="p">])</span>
+</span><span id="line-5471">    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">fp</span><span class="o">.</span><span class="n">clip_paths</span><span class="p">()[</span><span class="n">clip_id</span><span class="p">])</span>
+</span><span id="line-5472">    <span class="n">measured</span> <span class="o">=</span> <span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">file_identity</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>  <span class="c1"># before measuring (#254)</span>
+</span><span id="line-5473">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-5474">        <span class="n">picture</span> <span class="o">=</span> <span class="n">picture_duration</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span id="line-5475">    <span class="k">except</span> <span class="n">FfmpegError</span><span class="p">:</span>
+</span><span id="line-5476">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-5477">    <span class="k">if</span> <span class="n">picture</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5478">        <span class="n">_set_clip_field</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">,</span> <span class="s2">"picture_duration"</span><span class="p">,</span> <span class="n">picture</span><span class="p">,</span> <span class="n">measured</span><span class="o">=</span><span class="n">measured</span><span class="p">)</span>
+</span><span id="line-5479">    <span class="k">return</span> <span class="n">picture</span>
+</span><span id="line-5480">
+</span><span id="line-5481">
+</span><span id="line-5482"><span class="k">def</span><span class="w"> </span><span class="nf">_with_recorded_pictures</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+</span><span id="line-5483"><span class="w">    </span><span class="sd">"""The manifest's clip rows, each video's ``picture_duration`` filled in (measured</span>
+</span><span id="line-5484"><span class="sd">    once and kept) — what :func:`~muvid.footage.edl.with_pictures` overlays."""</span>
+</span><span id="line-5485">    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">fp</span><span class="o">.</span><span class="n">manifest</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clips"</span><span class="p">,</span> <span class="p">[]):</span>
+</span><span id="line-5486">        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">STILL_KIND</span> <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"picture_duration"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5487">            <span class="n">_picture_length</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">c</span><span class="p">[</span><span class="s2">"clip_id"</span><span class="p">])</span>
+</span><span id="line-5488">    <span class="k">return</span> <span class="n">fp</span><span class="o">.</span><span class="n">manifest</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clips"</span><span class="p">,</span> <span class="p">[])</span>
+</span><span id="line-5489">
+</span><span id="line-5490">
+</span><span id="line-5491"><span class="k">def</span><span class="w"> </span><span class="nf">_set_clip_field</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">measured</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5492"><span class="w">    </span><span class="sd">"""Record ``value`` as clip ``clip_id``'s ``key`` in the manifest, under its lock —</span>
+</span><span id="line-5493"><span class="sd">    whatever produced it ran before, outside the lock (muvid#254).</span>
 </span><span id="line-5494">
-</span><span id="line-5495">    <span class="k">def</span><span class="w"> </span><span class="nf">record</span><span class="p">(</span><span class="n">m</span><span class="p">):</span>
-</span><span id="line-5496">        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clips"</span><span class="p">,</span> <span class="p">[]):</span>
-</span><span id="line-5497">            <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clip_id"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">clip_id</span><span class="p">:</span>
-</span><span id="line-5498">                <span class="k">continue</span>
-</span><span id="line-5499">            <span class="k">if</span> <span class="n">measured</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5500">                <span class="n">path</span><span class="p">,</span> <span class="n">identity</span> <span class="o">=</span> <span class="n">measured</span>
-</span><span id="line-5501">                <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"file"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="ow">or</span> <span class="n">file_identity</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">!=</span> <span class="n">identity</span><span class="p">:</span>
-</span><span id="line-5502">                    <span class="k">continue</span>  <span class="c1"># the clip changed while it was measured</span>
-</span><span id="line-5503">            <span class="n">c</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
-</span><span id="line-5504">
-</span><span id="line-5505">    <span class="n">fp</span><span class="o">.</span><span class="n">update_manifest</span><span class="p">(</span><span class="n">record</span><span class="p">)</span>
-</span><span id="line-5506">
-</span><span id="line-5507">
-</span><span id="line-5508"><span class="k">def</span><span class="w"> </span><span class="nf">_register_media</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">meta</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="line-5509"><span class="w">    </span><span class="sd">"""Register ``path`` in the project's host catalog; ``None`` without one."""</span>
-</span><span id="line-5510">    <span class="n">catalog</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="s2">"media_catalog"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span id="line-5511">    <span class="k">if</span> <span class="n">catalog</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5512">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-5513">    <span class="k">return</span> <span class="n">catalog</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="n">kind</span><span class="p">,</span> <span class="o">**</span><span class="n">meta</span><span class="p">)</span>
+</span><span id="line-5495"><span class="sd">    ``measured`` is ``(path, file_identity(path))`` taken BEFORE measuring the file:</span>
+</span><span id="line-5496"><span class="sd">    the value is then recorded only if the clip still is that very file. A name is</span>
+</span><span id="line-5497"><span class="sd">    not enough — a re-upload under the same id lands under the same name (``A.mp4``,</span>
+</span><span id="line-5498"><span class="sd">    ``A.jpg``) — and absence is not enough either: a re-added photo records no hash</span>
+</span><span id="line-5499"><span class="sd">    of its own, so a late write of the OLD one's would stand forever (#254 review)."""</span>
+</span><span id="line-5500">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.workspace</span><span class="w"> </span><span class="kn">import</span> <span class="n">file_identity</span>
+</span><span id="line-5501">
+</span><span id="line-5502">    <span class="k">def</span><span class="w"> </span><span class="nf">record</span><span class="p">(</span><span class="n">m</span><span class="p">):</span>
+</span><span id="line-5503">        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clips"</span><span class="p">,</span> <span class="p">[]):</span>
+</span><span id="line-5504">            <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clip_id"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">clip_id</span><span class="p">:</span>
+</span><span id="line-5505">                <span class="k">continue</span>
+</span><span id="line-5506">            <span class="k">if</span> <span class="n">measured</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5507">                <span class="n">path</span><span class="p">,</span> <span class="n">identity</span> <span class="o">=</span> <span class="n">measured</span>
+</span><span id="line-5508">                <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"file"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="ow">or</span> <span class="n">file_identity</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">!=</span> <span class="n">identity</span><span class="p">:</span>
+</span><span id="line-5509">                    <span class="k">continue</span>  <span class="c1"># the clip changed while it was measured</span>
+</span><span id="line-5510">            <span class="n">c</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+</span><span id="line-5511">
+</span><span id="line-5512">    <span class="n">fp</span><span class="o">.</span><span class="n">update_manifest</span><span class="p">(</span><span class="n">record</span><span class="p">)</span>
+</span><span id="line-5513">
 </span><span id="line-5514">
-</span><span id="line-5515">
+</span><span id="line-5515"><span class="k">def</span><span class="w"> </span><span class="nf">_register_media</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">meta</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="line-5516"><span class="w">    </span><span class="sd">"""Register ``path`` in the project's host catalog; ``None`` without one."""</span>
+</span><span id="line-5517">    <span class="n">catalog</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="s2">"media_catalog"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-5518">    <span class="k">if</span> <span class="n">catalog</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5519">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-5520">    <span class="k">return</span> <span class="n">catalog</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="n">kind</span><span class="p">,</span> <span class="o">**</span><span class="n">meta</span><span class="p">)</span>
+</span><span id="line-5521">
+</span><span id="line-5522">
 <div class="viewcode-block" id="refresh_cover">
 <a class="viewcode-back" href="../../../_autosummary/muvid.footage.service.html#muvid.footage.service.refresh_cover">[docs]</a>
-</span><span id="line-5516"><span class="k">def</span><span class="w"> </span><span class="nf">refresh_cover</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="line-5517"><span class="w">    </span><span class="sd">"""Take the project's cover frame again — from the newest render, else from the</span>
-</span><span id="line-5518"><span class="sd">    first clip — and register it. Only for hosted projects (``None`` otherwise)."""</span>
-</span><span id="line-5519">    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="s2">"media_catalog"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5520">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-5521">    <span class="n">source</span> <span class="o">=</span> <span class="n">_cover_source</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span>
-</span><span id="line-5522">    <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5523">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-5524">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.workspace</span><span class="w"> </span><span class="kn">import</span> <span class="n">fresh_output</span>
-</span><span id="line-5525">
-</span><span id="line-5526">    <span class="n">path</span><span class="p">,</span> <span class="n">taken_from</span> <span class="o">=</span> <span class="n">source</span>
-</span><span id="line-5527">    <span class="k">with</span> <span class="n">fresh_output</span><span class="p">(</span><span class="n">fp</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="s2">".cover.frame.jpg"</span><span class="p">)</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
-</span><span id="line-5528">        <span class="n">grab_cover_frame</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">tmp</span><span class="p">)</span>
-</span><span id="line-5529">        <span class="c1"># set_cover puts it at cover.jpg as a NEW file (the old cover's blob stays)</span>
-</span><span id="line-5530">        <span class="k">return</span> <span class="n">fp</span><span class="o">.</span><span class="n">set_cover</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="n">taken_from</span><span class="o">=</span><span class="n">taken_from</span><span class="p">)</span></div>
-
-</span><span id="line-5531">
+</span><span id="line-5523"><span class="k">def</span><span class="w"> </span><span class="nf">refresh_cover</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="line-5524"><span class="w">    </span><span class="sd">"""Take the project's cover frame again — from the newest render, else from the</span>
+</span><span id="line-5525"><span class="sd">    first clip — and register it. Only for hosted projects (``None`` otherwise)."""</span>
+</span><span id="line-5526">    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="s2">"media_catalog"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5527">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-5528">    <span class="n">source</span> <span class="o">=</span> <span class="n">_cover_source</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span>
+</span><span id="line-5529">    <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5530">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-5531">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.workspace</span><span class="w"> </span><span class="kn">import</span> <span class="n">fresh_output</span>
 </span><span id="line-5532">
-</span><span id="line-5533"><span class="k">def</span><span class="w"> </span><span class="nf">_prepare_filmstrip</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5534"><span class="w">    </span><span class="sd">"""Make a hosted clip's filmstrip at ingest, so the Edit tab opens with it.</span>
-</span><span id="line-5535">
-</span><span id="line-5536"><span class="sd">    Only where a host will draw it (a catalog), and a clip ffmpeg cannot sample is</span>
-</span><span id="line-5537"><span class="sd">    left without one — ``filmstrips`` retries and reports it then; failing an upload</span>
-</span><span id="line-5538"><span class="sd">    over thumbnails would lose the clip for the sake of its preview.</span>
-</span><span id="line-5539"><span class="sd">    """</span>
-</span><span id="line-5540">    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="s2">"media_catalog"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5541">        <span class="k">return</span>
-</span><span id="line-5542">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.media_views</span><span class="w"> </span><span class="kn">import</span> <span class="n">clip_filmstrip</span>
-</span><span id="line-5543">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">FfmpegError</span>
-</span><span id="line-5544">
-</span><span id="line-5545">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-5546">        <span class="n">clip_filmstrip</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">)</span>
-</span><span id="line-5547">    <span class="k">except</span> <span class="p">(</span><span class="n">FfmpegError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>  <span class="c1"># retried, and reported, by `filmstrips`</span>
-</span><span id="line-5548">        <span class="k">pass</span>
-</span><span id="line-5549">
-</span><span id="line-5550">
-</span><span id="line-5551"><span class="k">def</span><span class="w"> </span><span class="nf">_ensure_cover</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5552"><span class="w">    </span><span class="sd">"""A cover as soon as there is a picture to take it from, and not replaced after."""</span>
-</span><span id="line-5553">    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="s2">"media_catalog"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">fp</span><span class="o">.</span><span class="n">cover_info</span><span class="p">()</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5554">        <span class="n">refresh_cover</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span>
-</span><span id="line-5555">
+</span><span id="line-5533">    <span class="n">path</span><span class="p">,</span> <span class="n">taken_from</span> <span class="o">=</span> <span class="n">source</span>
+</span><span id="line-5534">    <span class="k">with</span> <span class="n">fresh_output</span><span class="p">(</span><span class="n">fp</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="s2">".cover.frame.jpg"</span><span class="p">)</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
+</span><span id="line-5535">        <span class="n">grab_cover_frame</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">tmp</span><span class="p">)</span>
+</span><span id="line-5536">        <span class="c1"># set_cover puts it at cover.jpg as a NEW file (the old cover's blob stays)</span>
+</span><span id="line-5537">        <span class="k">return</span> <span class="n">fp</span><span class="o">.</span><span class="n">set_cover</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="n">taken_from</span><span class="o">=</span><span class="n">taken_from</span><span class="p">)</span></div>
+
+</span><span id="line-5538">
+</span><span id="line-5539">
+</span><span id="line-5540"><span class="k">def</span><span class="w"> </span><span class="nf">_prepare_filmstrip</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5541"><span class="w">    </span><span class="sd">"""Make a hosted clip's filmstrip at ingest, so the Edit tab opens with it.</span>
+</span><span id="line-5542">
+</span><span id="line-5543"><span class="sd">    Only where a host will draw it (a catalog), and a clip ffmpeg cannot sample is</span>
+</span><span id="line-5544"><span class="sd">    left without one — ``filmstrips`` retries and reports it then; failing an upload</span>
+</span><span id="line-5545"><span class="sd">    over thumbnails would lose the clip for the sake of its preview.</span>
+</span><span id="line-5546"><span class="sd">    """</span>
+</span><span id="line-5547">    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="s2">"media_catalog"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5548">        <span class="k">return</span>
+</span><span id="line-5549">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.media_views</span><span class="w"> </span><span class="kn">import</span> <span class="n">clip_filmstrip</span>
+</span><span id="line-5550">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">FfmpegError</span>
+</span><span id="line-5551">
+</span><span id="line-5552">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-5553">        <span class="n">clip_filmstrip</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="n">clip_id</span><span class="p">)</span>
+</span><span id="line-5554">    <span class="k">except</span> <span class="p">(</span><span class="n">FfmpegError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>  <span class="c1"># retried, and reported, by `filmstrips`</span>
+</span><span id="line-5555">        <span class="k">pass</span>
 </span><span id="line-5556">
-</span><span id="line-5557"><span class="k">def</span><span class="w"> </span><span class="nf">_cover_source</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Path</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
-</span><span id="line-5558">    <span class="k">for</span> <span class="n">meta</span> <span class="ow">in</span> <span class="n">fp</span><span class="o">.</span><span class="n">list_renders</span><span class="p">():</span>  <span class="c1"># newest first</span>
-</span><span id="line-5559">        <span class="n">video</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"video"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
-</span><span id="line-5560">        <span class="k">if</span> <span class="n">video</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-</span><span id="line-5561">            <span class="k">return</span> <span class="n">video</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"render:</span><span class="si">{</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'render_id'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-5562">    <span class="k">for</span> <span class="n">cid</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">fp</span><span class="o">.</span><span class="n">clip_paths</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="line-5563">        <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-</span><span id="line-5564">            <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="sa">f</span><span class="s2">"clip:</span><span class="si">{</span><span class="n">cid</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-5565">    <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-5566">
-</span><span id="line-5567">
+</span><span id="line-5557">
+</span><span id="line-5558"><span class="k">def</span><span class="w"> </span><span class="nf">_ensure_cover</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5559"><span class="w">    </span><span class="sd">"""A cover as soon as there is a picture to take it from, and not replaced after."""</span>
+</span><span id="line-5560">    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fp</span><span class="p">,</span> <span class="s2">"media_catalog"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">fp</span><span class="o">.</span><span class="n">cover_info</span><span class="p">()</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5561">        <span class="n">refresh_cover</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span>
+</span><span id="line-5562">
+</span><span id="line-5563">
+</span><span id="line-5564"><span class="k">def</span><span class="w"> </span><span class="nf">_cover_source</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Path</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+</span><span id="line-5565">    <span class="k">for</span> <span class="n">meta</span> <span class="ow">in</span> <span class="n">fp</span><span class="o">.</span><span class="n">list_renders</span><span class="p">():</span>  <span class="c1"># newest first</span>
+</span><span id="line-5566">        <span class="n">video</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"video"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
+</span><span id="line-5567">        <span class="k">if</span> <span class="n">video</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+</span><span id="line-5568">            <span class="k">return</span> <span class="n">video</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"render:</span><span class="si">{</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'render_id'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-5569">    <span class="k">for</span> <span class="n">cid</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">fp</span><span class="o">.</span><span class="n">clip_paths</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="line-5570">        <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+</span><span id="line-5571">            <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="sa">f</span><span class="s2">"clip:</span><span class="si">{</span><span class="n">cid</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-5572">    <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-5573">
+</span><span id="line-5574">
 <div class="viewcode-block" id="grab_cover_frame">
 <a class="viewcode-back" href="../../../_autosummary/muvid.footage.service.html#muvid.footage.service.grab_cover_frame">[docs]</a>
-</span><span id="line-5568"><span class="k">def</span><span class="w"> </span><span class="nf">grab_cover_frame</span><span class="p">(</span><span class="n">video</span><span class="p">,</span> <span class="n">dest</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-5569"><span class="w">    </span><span class="sd">"""Write one JPEG frame of ``video`` to ``dest`` — :data:`COVER_AT_FRACTION` of the</span>
-</span><span id="line-5570"><span class="sd">    way in, :data:`COVER_WIDTH` wide. The cover of every hosted muvid production."""</span>
-</span><span id="line-5571">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_ffmpeg</span>
-</span><span id="line-5572">
-</span><span id="line-5573">    <span class="n">video</span><span class="p">,</span> <span class="n">dest</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">video</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="n">dest</span><span class="p">)</span>
-</span><span id="line-5574">    <span class="c1"># a photo is its own cover: no duration to seek a fraction into, and NO `-ss` at all</span>
-</span><span id="line-5575">    <span class="c1"># — ffmpeg 9 encodes nothing for `-ss 0` before a still input and still exits 0, so</span>
-</span><span id="line-5576">    <span class="c1"># a photo-only project failed its first import with a missing cover frame</span>
-</span><span id="line-5577">    <span class="n">seek</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-5578">        <span class="p">[]</span>
-</span><span id="line-5579">        <span class="k">if</span> <span class="n">_is_still_name</span><span class="p">(</span><span class="n">video</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-</span><span id="line-5580">        <span class="k">else</span> <span class="p">[</span><span class="s2">"-ss"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="n">_probe_duration</span><span class="p">(</span><span class="n">video</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">COVER_AT_FRACTION</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span>
-</span><span id="line-5581">    <span class="p">)</span>
-</span><span id="line-5582">    <span class="n">run_ffmpeg</span><span class="p">(</span>
-</span><span id="line-5583">        <span class="p">[</span>
-</span><span id="line-5584">            <span class="o">*</span><span class="n">seek</span><span class="p">,</span>
-</span><span id="line-5585">            <span class="s2">"-i"</span><span class="p">,</span>
-</span><span id="line-5586">            <span class="nb">str</span><span class="p">(</span><span class="n">video</span><span class="p">),</span>
-</span><span id="line-5587">            <span class="s2">"-frames:v"</span><span class="p">,</span>
-</span><span id="line-5588">            <span class="s2">"1"</span><span class="p">,</span>
-</span><span id="line-5589">            <span class="s2">"-vf"</span><span class="p">,</span>
-</span><span id="line-5590">            <span class="sa">f</span><span class="s2">"scale=</span><span class="si">{</span><span class="n">COVER_WIDTH</span><span class="si">}</span><span class="s2">:-2"</span><span class="p">,</span>
-</span><span id="line-5591">            <span class="nb">str</span><span class="p">(</span><span class="n">dest</span><span class="p">),</span>
-</span><span id="line-5592">        <span class="p">]</span>
-</span><span id="line-5593">    <span class="p">)</span>
-</span><span id="line-5594">    <span class="k">if</span> <span class="ow">not</span> <span class="n">dest</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">or</span> <span class="n">dest</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="line-5595">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">FfmpegError</span>
-</span><span id="line-5596">
-</span><span id="line-5597">        <span class="k">raise</span> <span class="n">FfmpegError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ffmpeg wrote no cover frame for </span><span class="si">{</span><span class="n">video</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span></div>
-
-</span><span id="line-5598">
-</span><span id="line-5599">
-</span><span id="line-5600"><span class="c1"># =============================================================================</span>
-</span><span id="line-5601"><span class="c1"># the catalogue — one row per operation; every surface derives from this</span>
-</span><span id="line-5602"><span class="c1"># =============================================================================</span>
+</span><span id="line-5575"><span class="k">def</span><span class="w"> </span><span class="nf">grab_cover_frame</span><span class="p">(</span><span class="n">video</span><span class="p">,</span> <span class="n">dest</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-5576"><span class="w">    </span><span class="sd">"""Write one JPEG frame of ``video`` to ``dest`` — :data:`COVER_AT_FRACTION` of the</span>
+</span><span id="line-5577"><span class="sd">    way in, :data:`COVER_WIDTH` wide. The cover of every hosted muvid production."""</span>
+</span><span id="line-5578">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_ffmpeg</span>
+</span><span id="line-5579">
+</span><span id="line-5580">    <span class="n">video</span><span class="p">,</span> <span class="n">dest</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">video</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="n">dest</span><span class="p">)</span>
+</span><span id="line-5581">    <span class="c1"># a photo is its own cover: no duration to seek a fraction into, and NO `-ss` at all</span>
+</span><span id="line-5582">    <span class="c1"># — ffmpeg 9 encodes nothing for `-ss 0` before a still input and still exits 0, so</span>
+</span><span id="line-5583">    <span class="c1"># a photo-only project failed its first import with a missing cover frame</span>
+</span><span id="line-5584">    <span class="n">seek</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-5585">        <span class="p">[]</span>
+</span><span id="line-5586">        <span class="k">if</span> <span class="n">_is_still_name</span><span class="p">(</span><span class="n">video</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+</span><span id="line-5587">        <span class="k">else</span> <span class="p">[</span><span class="s2">"-ss"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="n">_probe_duration</span><span class="p">(</span><span class="n">video</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">COVER_AT_FRACTION</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span>
+</span><span id="line-5588">    <span class="p">)</span>
+</span><span id="line-5589">    <span class="n">run_ffmpeg</span><span class="p">(</span>
+</span><span id="line-5590">        <span class="p">[</span>
+</span><span id="line-5591">            <span class="o">*</span><span class="n">seek</span><span class="p">,</span>
+</span><span id="line-5592">            <span class="s2">"-i"</span><span class="p">,</span>
+</span><span id="line-5593">            <span class="nb">str</span><span class="p">(</span><span class="n">video</span><span class="p">),</span>
+</span><span id="line-5594">            <span class="s2">"-frames:v"</span><span class="p">,</span>
+</span><span id="line-5595">            <span class="s2">"1"</span><span class="p">,</span>
+</span><span id="line-5596">            <span class="s2">"-vf"</span><span class="p">,</span>
+</span><span id="line-5597">            <span class="sa">f</span><span class="s2">"scale=</span><span class="si">{</span><span class="n">COVER_WIDTH</span><span class="si">}</span><span class="s2">:-2"</span><span class="p">,</span>
+</span><span id="line-5598">            <span class="nb">str</span><span class="p">(</span><span class="n">dest</span><span class="p">),</span>
+</span><span id="line-5599">        <span class="p">]</span>
+</span><span id="line-5600">    <span class="p">)</span>
+</span><span id="line-5601">    <span class="k">if</span> <span class="ow">not</span> <span class="n">dest</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">or</span> <span class="n">dest</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="line-5602">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">FfmpegError</span>
 </span><span id="line-5603">
-</span><span id="line-5604">
+</span><span id="line-5604">        <span class="k">raise</span> <span class="n">FfmpegError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ffmpeg wrote no cover frame for </span><span class="si">{</span><span class="n">video</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span></div>
+
+</span><span id="line-5605">
+</span><span id="line-5606">
+</span><span id="line-5607"><span class="c1"># =============================================================================</span>
+</span><span id="line-5608"><span class="c1"># the catalogue — one row per operation; every surface derives from this</span>
+</span><span id="line-5609"><span class="c1"># =============================================================================</span>
+</span><span id="line-5610">
+</span><span id="line-5611">
 <div class="viewcode-block" id="OpSpec">
 <a class="viewcode-back" href="../../../_autosummary/muvid.footage.service.html#muvid.footage.service.OpSpec">[docs]</a>
-</span><span id="line-5605"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-5606"><span class="k">class</span><span class="w"> </span><span class="nc">OpSpec</span><span class="p">:</span>
-</span><span id="line-5607"><span class="w">    </span><span class="sd">"""One operation's catalogue row: the function (by ``name`` in this module), a</span>
-</span><span id="line-5608"><span class="sd">    plain-language ``title`` (it becomes a button and a command title), what it does to</span>
-</span><span id="line-5609"><span class="sd">    the project (``effect``: read | write | render | destroy) and how a host runs it</span>
-</span><span id="line-5610"><span class="sd">    (``runs``: now | job). ``hide`` names parameters a transport fills that a caller</span>
-</span><span id="line-5611"><span class="sd">    must not (``duration_s`` — a probed fact, not a claim a caller makes; ``annotate`` —</span>
-</span><span id="line-5612"><span class="sd">    a transport's hook).</span>
-</span><span id="line-5613">
-</span><span id="line-5614"><span class="sd">    Host-agnostic data: :mod:`muvid.genre_music_video` turns these into ``nw.GenreOp``</span>
-</span><span id="line-5615"><span class="sd">    rows, and :mod:`muvid.mcp` derives its footage tools from the same names.</span>
-</span><span id="line-5616"><span class="sd">    """</span>
-</span><span id="line-5617">
-</span><span id="line-5618">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
-</span><span id="line-5619">    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span>
-</span><span id="line-5620">    <span class="n">effect</span><span class="p">:</span> <span class="nb">str</span>
-</span><span id="line-5621">    <span class="n">runs</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"now"</span>
-</span><span id="line-5622">    <span class="n">hide</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
-</span><span id="line-5623">    <span class="c1">#: Parameters only the HOST supplies (``nw.GenreOp.host_params``): an upload's</span>
-</span><span id="line-5624">    <span class="c1">#: server-side ``path`` and original ``filename``. Never in a client's schema.</span>
-</span><span id="line-5625">    <span class="n">host_params</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
-</span><span id="line-5626">    <span class="c1">#: The op's own ceiling for a host-streamed upload (``nw.GenreOp.max_upload_bytes``).</span>
-</span><span id="line-5627">    <span class="n">max_upload_bytes</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="line-5628">    <span class="c1">#: Count ceilings the op enforces (``max_videos``, ``max_photos``), so a client can</span>
-</span><span id="line-5629">    <span class="c1">#: show "8 of 12" and refuse the extra files before sending a byte (muvid#170).</span>
-</span><span id="line-5630">    <span class="n">limits</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">hash</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</span><span id="line-5631">    <span class="c1">#: Whether the MCP transport serves it (:mod:`muvid.mcp._footage_ops`). ``False``</span>
-</span><span id="line-5632">    <span class="c1">#: for an op only a host that honours ``runs="job"`` should run.</span>
-</span><span id="line-5633">    <span class="n">mcp</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span id="line-5634">    <span class="c1">#: The read ops whose answer this op can make stale (``nw.GenreOp.invalidates``,</span>
-</span><span id="line-5635">    <span class="c1">#: reelee#750), so a client refreshes only those after it. ``None``: not said.</span>
-</span><span id="line-5636">    <span class="n">invalidates</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span></div>
+</span><span id="line-5612"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-5613"><span class="k">class</span><span class="w"> </span><span class="nc">OpSpec</span><span class="p">:</span>
+</span><span id="line-5614"><span class="w">    </span><span class="sd">"""One operation's catalogue row: the function (by ``name`` in this module), a</span>
+</span><span id="line-5615"><span class="sd">    plain-language ``title`` (it becomes a button and a command title), what it does to</span>
+</span><span id="line-5616"><span class="sd">    the project (``effect``: read | write | render | destroy) and how a host runs it</span>
+</span><span id="line-5617"><span class="sd">    (``runs``: now | job). ``hide`` names parameters a transport fills that a caller</span>
+</span><span id="line-5618"><span class="sd">    must not (``duration_s`` — a probed fact, not a claim a caller makes; ``annotate`` —</span>
+</span><span id="line-5619"><span class="sd">    a transport's hook).</span>
+</span><span id="line-5620">
+</span><span id="line-5621"><span class="sd">    Host-agnostic data: :mod:`muvid.genre_music_video` turns these into ``nw.GenreOp``</span>
+</span><span id="line-5622"><span class="sd">    rows, and :mod:`muvid.mcp` derives its footage tools from the same names.</span>
+</span><span id="line-5623"><span class="sd">    """</span>
+</span><span id="line-5624">
+</span><span id="line-5625">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+</span><span id="line-5626">    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span>
+</span><span id="line-5627">    <span class="n">effect</span><span class="p">:</span> <span class="nb">str</span>
+</span><span id="line-5628">    <span class="n">runs</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"now"</span>
+</span><span id="line-5629">    <span class="n">hide</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+</span><span id="line-5630">    <span class="c1">#: Parameters only the HOST supplies (``nw.GenreOp.host_params``): an upload's</span>
+</span><span id="line-5631">    <span class="c1">#: server-side ``path`` and original ``filename``. Never in a client's schema.</span>
+</span><span id="line-5632">    <span class="n">host_params</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+</span><span id="line-5633">    <span class="c1">#: The op's own ceiling for a host-streamed upload (``nw.GenreOp.max_upload_bytes``).</span>
+</span><span id="line-5634">    <span class="n">max_upload_bytes</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="line-5635">    <span class="c1">#: Count ceilings the op enforces (``max_videos``, ``max_photos``), so a client can</span>
+</span><span id="line-5636">    <span class="c1">#: show "8 of 12" and refuse the extra files before sending a byte (muvid#170).</span>
+</span><span id="line-5637">    <span class="n">limits</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">hash</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span id="line-5638">    <span class="c1">#: Whether the MCP transport serves it (:mod:`muvid.mcp._footage_ops`). ``False``</span>
+</span><span id="line-5639">    <span class="c1">#: for an op only a host that honours ``runs="job"`` should run.</span>
+</span><span id="line-5640">    <span class="n">mcp</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span id="line-5641">    <span class="c1">#: The read ops whose answer this op can make stale (``nw.GenreOp.invalidates``,</span>
+</span><span id="line-5642">    <span class="c1">#: reelee#750), so a client refreshes only those after it. ``None``: not said.</span>
+</span><span id="line-5643">    <span class="n">invalidates</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span></div>
 
-</span><span id="line-5637">
-</span><span id="line-5638">
-</span><span id="line-5639"><span class="c1">#: The reads that answer from the beat grid a person set (:func:`declared_beat_grid`):</span>
-</span><span id="line-5640"><span class="c1">#: what setting or forgetting it makes stale. ``test_beat_grid_invalidations`` derives</span>
-</span><span id="line-5641"><span class="c1">#: the same set from the code, so a read that starts using the grid must join it.</span>
-</span><span id="line-5642"><span class="n">BEAT_GRID_READS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-5643">    <span class="s2">"beat_grid"</span><span class="p">,</span>
-</span><span id="line-5644">    <span class="s2">"rank_songs"</span><span class="p">,</span>
-</span><span id="line-5645">    <span class="s2">"scores"</span><span class="p">,</span>
-</span><span id="line-5646">    <span class="s2">"score_candidates"</span><span class="p">,</span>
-</span><span id="line-5647">    <span class="s2">"explain_edit"</span><span class="p">,</span>
-</span><span id="line-5648">    <span class="s2">"editor_document"</span><span class="p">,</span>
-</span><span id="line-5649"><span class="p">)</span>
-</span><span id="line-5650">
-</span><span id="line-5651">
-</span><span id="line-5652"><span class="c1">#: The reads that answer from the score tensor or its manifest (``beat_grid`` lifts the</span>
-</span><span id="line-5653"><span class="c1">#: grid a scoring run measured): what ``score`` makes stale (muvid#286).</span>
-</span><span id="line-5654"><span class="c1">#: ``test_score_and_alignment_invalidations`` derives the same set from the code.</span>
-</span><span id="line-5655"><span class="c1">#: ``explain_edit`` is NOT here, deliberately: it reads the edit's stored selection and</span>
-</span><span id="line-5656"><span class="c1">#: the song's own beat analysis, never the scores, so a score run cannot change it.</span>
-</span><span id="line-5657"><span class="n">SCORE_READS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-5658">    <span class="s2">"beat_grid"</span><span class="p">,</span>
-</span><span id="line-5659">    <span class="s2">"editor_document"</span><span class="p">,</span>
-</span><span id="line-5660">    <span class="s2">"score_candidates"</span><span class="p">,</span>
-</span><span id="line-5661">    <span class="s2">"scores"</span><span class="p">,</span>
-</span><span id="line-5662"><span class="p">)</span>
-</span><span id="line-5663">
-</span><span id="line-5664"><span class="c1">#: The reads that answer from where the videos sit on the song (the alignments) and</span>
-</span><span id="line-5665"><span class="c1">#: are not already score reads.</span>
-</span><span id="line-5666"><span class="n">PLACEMENT_READS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-5667">    <span class="s2">"edits"</span><span class="p">,</span>
-</span><span id="line-5668">    <span class="s2">"explain_edit"</span><span class="p">,</span>
-</span><span id="line-5669">    <span class="s2">"get_edit"</span><span class="p">,</span>
-</span><span id="line-5670">    <span class="s2">"status"</span><span class="p">,</span>
-</span><span id="line-5671">    <span class="s2">"timeline"</span><span class="p">,</span>
-</span><span id="line-5672"><span class="p">)</span>
-</span><span id="line-5673">
-</span><span id="line-5674"><span class="c1">#: The reads that show a placement's measured SPANS (the unverified stretches): what</span>
-</span><span id="line-5675"><span class="c1">#: ``measure_spans`` makes stale (muvid#318). Not the score tensor's reads — spans are</span>
-</span><span id="line-5676"><span class="c1">#: not a scoring input — but ``score_candidates`` is here: the planner's trust tiers</span>
-</span><span id="line-5677"><span class="c1">#: demote a stretch the spans do not confirm (``select_score._demote_distrusted``), so</span>
-</span><span id="line-5678"><span class="c1">#: a candidate's reward moves with them. Derived from the code by</span>
-</span><span id="line-5679"><span class="c1">#: ``test_beat_grid_invalidations``.</span>
-</span><span id="line-5680"><span class="n">SPAN_READS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-5681">    <span class="s2">"editor_document"</span><span class="p">,</span>
-</span><span id="line-5682">    <span class="s2">"explain_edit"</span><span class="p">,</span>
-</span><span id="line-5683">    <span class="s2">"get_edit"</span><span class="p">,</span>
-</span><span id="line-5684">    <span class="s2">"score_candidates"</span><span class="p">,</span>
-</span><span id="line-5685"><span class="p">)</span>
-</span><span id="line-5686">
-</span><span id="line-5687"><span class="c1">#: The reads that sort the videos into synced and to-the-music (``footage_roles``): what</span>
-</span><span id="line-5688"><span class="c1">#: ``set_has_song`` makes stale (muvid#318).</span>
-</span><span id="line-5689"><span class="n">ROLE_READS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"editor_document"</span><span class="p">,</span> <span class="s2">"explain_edit"</span><span class="p">,</span> <span class="s2">"get_edit"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">)</span>
-</span><span id="line-5690">
-</span><span id="line-5691"><span class="c1">#: What ``align`` / ``set_offset`` / ``clear_offset`` make stale (muvid#286): the</span>
-</span><span id="line-5692"><span class="c1">#: placement reads, plus the score reads, since moving a video makes the scores</span>
-</span><span id="line-5693"><span class="c1">#: measured on it stale (and the score reads answer from the placements too).</span>
-</span><span id="line-5694"><span class="n">ALIGNMENT_READS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">sorted</span><span class="p">({</span><span class="o">*</span><span class="n">PLACEMENT_READS</span><span class="p">,</span> <span class="o">*</span><span class="n">SCORE_READS</span><span class="p">}))</span>
-</span><span id="line-5695">
-</span><span id="line-5696">
-</span><span id="line-5697"><span class="c1">#: The count ceilings a project is held to — the SSOT for ``add_clip``'s spec and ``status``.</span>
-</span><span id="line-5698"><span class="n">FOOTAGE_LIMITS</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-5699">    <span class="s2">"max_videos"</span><span class="p">:</span> <span class="n">MAX_CLIPS</span><span class="p">,</span>
-</span><span id="line-5700">    <span class="s2">"max_photos"</span><span class="p">:</span> <span class="n">MAX_STILLS</span><span class="p">,</span>
-</span><span id="line-5701"><span class="p">}</span>
+</span><span id="line-5644">
+</span><span id="line-5645">
+</span><span id="line-5646"><span class="c1">#: The reads that answer from the beat grid a person set (:func:`declared_beat_grid`):</span>
+</span><span id="line-5647"><span class="c1">#: what setting or forgetting it makes stale. ``test_beat_grid_invalidations`` derives</span>
+</span><span id="line-5648"><span class="c1">#: the same set from the code, so a read that starts using the grid must join it.</span>
+</span><span id="line-5649"><span class="n">BEAT_GRID_READS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-5650">    <span class="s2">"beat_grid"</span><span class="p">,</span>
+</span><span id="line-5651">    <span class="s2">"rank_songs"</span><span class="p">,</span>
+</span><span id="line-5652">    <span class="s2">"scores"</span><span class="p">,</span>
+</span><span id="line-5653">    <span class="s2">"score_candidates"</span><span class="p">,</span>
+</span><span id="line-5654">    <span class="s2">"explain_edit"</span><span class="p">,</span>
+</span><span id="line-5655">    <span class="s2">"editor_document"</span><span class="p">,</span>
+</span><span id="line-5656"><span class="p">)</span>
+</span><span id="line-5657">
+</span><span id="line-5658">
+</span><span id="line-5659"><span class="c1">#: The reads that answer from the score tensor or its manifest (``beat_grid`` lifts the</span>
+</span><span id="line-5660"><span class="c1">#: grid a scoring run measured): what ``score`` makes stale (muvid#286).</span>
+</span><span id="line-5661"><span class="c1">#: ``test_score_and_alignment_invalidations`` derives the same set from the code.</span>
+</span><span id="line-5662"><span class="c1">#: ``explain_edit`` is NOT here, deliberately: it reads the edit's stored selection and</span>
+</span><span id="line-5663"><span class="c1">#: the song's own beat analysis, never the scores, so a score run cannot change it.</span>
+</span><span id="line-5664"><span class="n">SCORE_READS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-5665">    <span class="s2">"beat_grid"</span><span class="p">,</span>
+</span><span id="line-5666">    <span class="s2">"editor_document"</span><span class="p">,</span>
+</span><span id="line-5667">    <span class="s2">"score_candidates"</span><span class="p">,</span>
+</span><span id="line-5668">    <span class="s2">"scores"</span><span class="p">,</span>
+</span><span id="line-5669"><span class="p">)</span>
+</span><span id="line-5670">
+</span><span id="line-5671"><span class="c1">#: The reads that answer from where the videos sit on the song (the alignments) and</span>
+</span><span id="line-5672"><span class="c1">#: are not already score reads.</span>
+</span><span id="line-5673"><span class="n">PLACEMENT_READS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-5674">    <span class="s2">"edits"</span><span class="p">,</span>
+</span><span id="line-5675">    <span class="s2">"explain_edit"</span><span class="p">,</span>
+</span><span id="line-5676">    <span class="s2">"get_edit"</span><span class="p">,</span>
+</span><span id="line-5677">    <span class="s2">"status"</span><span class="p">,</span>
+</span><span id="line-5678">    <span class="s2">"timeline"</span><span class="p">,</span>
+</span><span id="line-5679"><span class="p">)</span>
+</span><span id="line-5680">
+</span><span id="line-5681"><span class="c1">#: The reads that show a placement's measured SPANS (the unverified stretches): what</span>
+</span><span id="line-5682"><span class="c1">#: ``measure_spans`` makes stale (muvid#318). Not the score tensor's reads — spans are</span>
+</span><span id="line-5683"><span class="c1">#: not a scoring input — but ``score_candidates`` is here: the planner's trust tiers</span>
+</span><span id="line-5684"><span class="c1">#: demote a stretch the spans do not confirm (``select_score._demote_distrusted``), so</span>
+</span><span id="line-5685"><span class="c1">#: a candidate's reward moves with them. Derived from the code by</span>
+</span><span id="line-5686"><span class="c1">#: ``test_beat_grid_invalidations``.</span>
+</span><span id="line-5687"><span class="n">SPAN_READS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-5688">    <span class="s2">"editor_document"</span><span class="p">,</span>
+</span><span id="line-5689">    <span class="s2">"explain_edit"</span><span class="p">,</span>
+</span><span id="line-5690">    <span class="s2">"get_edit"</span><span class="p">,</span>
+</span><span id="line-5691">    <span class="s2">"score_candidates"</span><span class="p">,</span>
+</span><span id="line-5692"><span class="p">)</span>
+</span><span id="line-5693">
+</span><span id="line-5694"><span class="c1">#: The reads that sort the videos into synced and to-the-music (``footage_roles``): what</span>
+</span><span id="line-5695"><span class="c1">#: ``set_has_song`` makes stale (muvid#318).</span>
+</span><span id="line-5696"><span class="n">ROLE_READS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"editor_document"</span><span class="p">,</span> <span class="s2">"explain_edit"</span><span class="p">,</span> <span class="s2">"get_edit"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">)</span>
+</span><span id="line-5697">
+</span><span id="line-5698"><span class="c1">#: What ``align`` / ``set_offset`` / ``clear_offset`` make stale (muvid#286): the</span>
+</span><span id="line-5699"><span class="c1">#: placement reads, plus the score reads, since moving a video makes the scores</span>
+</span><span id="line-5700"><span class="c1">#: measured on it stale (and the score reads answer from the placements too).</span>
+</span><span id="line-5701"><span class="n">ALIGNMENT_READS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">sorted</span><span class="p">({</span><span class="o">*</span><span class="n">PLACEMENT_READS</span><span class="p">,</span> <span class="o">*</span><span class="n">SCORE_READS</span><span class="p">}))</span>
 </span><span id="line-5702">
-</span><span id="line-5703"><span class="n">FOOTAGE_OP_SPECS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">OpSpec</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-5704">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="s2">"Show where the video stands"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5705">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5706">        <span class="s2">"set_song"</span><span class="p">,</span>
-</span><span id="line-5707">        <span class="s2">"Set the song"</span><span class="p">,</span>
-</span><span id="line-5708">        <span class="s2">"destroy"</span><span class="p">,</span>
-</span><span id="line-5709">        <span class="n">hide</span><span class="o">=</span><span class="p">(</span><span class="s2">"duration_s"</span><span class="p">,</span> <span class="s2">"ext"</span><span class="p">),</span>
-</span><span id="line-5710">        <span class="c1"># ``notice`` is the host's: a page link's copyright notice (muvid#274) is</span>
-</span><span id="line-5711">        <span class="c1"># stated by whoever fetched the page, never by the client.</span>
-</span><span id="line-5712">        <span class="n">host_params</span><span class="o">=</span><span class="p">(</span><span class="s2">"path"</span><span class="p">,</span> <span class="s2">"filename"</span><span class="p">,</span> <span class="s2">"notice"</span><span class="p">,</span> <span class="s2">"link"</span><span class="p">,</span> <span class="s2">"source_url"</span><span class="p">),</span>
-</span><span id="line-5713">        <span class="n">max_upload_bytes</span><span class="o">=</span><span class="n">SONG_MAX_BYTES</span><span class="p">,</span>
-</span><span id="line-5714">    <span class="p">),</span>
-</span><span id="line-5715">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5716">        <span class="s2">"add_clip"</span><span class="p">,</span>
-</span><span id="line-5717">        <span class="s2">"Add a video or photo"</span><span class="p">,</span>
-</span><span id="line-5718">        <span class="s2">"write"</span><span class="p">,</span>
-</span><span id="line-5719">        <span class="n">hide</span><span class="o">=</span><span class="p">(</span><span class="s2">"duration_s"</span><span class="p">,</span> <span class="s2">"ext"</span><span class="p">),</span>
-</span><span id="line-5720">        <span class="n">host_params</span><span class="o">=</span><span class="p">(</span><span class="s2">"path"</span><span class="p">,</span> <span class="s2">"filename"</span><span class="p">,</span> <span class="s2">"link"</span><span class="p">),</span>
-</span><span id="line-5721">        <span class="n">max_upload_bytes</span><span class="o">=</span><span class="n">CLIP_MAX_BYTES</span><span class="p">,</span>
-</span><span id="line-5722">        <span class="n">limits</span><span class="o">=</span><span class="n">FOOTAGE_LIMITS</span><span class="p">,</span>
-</span><span id="line-5723">    <span class="p">),</span>
-</span><span id="line-5724">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"remove_clip"</span><span class="p">,</span> <span class="s2">"Remove a video"</span><span class="p">,</span> <span class="s2">"destroy"</span><span class="p">),</span>
-</span><span id="line-5725">    <span class="c1"># song candidates (muvid#135): a host's upload and job runner serve them; the MCP</span>
-</span><span id="line-5726">    <span class="c1"># transport has neither an upload path for them nor a job for the ranking yet</span>
-</span><span id="line-5727">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5728">        <span class="s2">"add_song_candidate"</span><span class="p">,</span>
-</span><span id="line-5729">        <span class="s2">"Add a song to choose from"</span><span class="p">,</span>
-</span><span id="line-5730">        <span class="s2">"write"</span><span class="p">,</span>
-</span><span id="line-5731">        <span class="n">hide</span><span class="o">=</span><span class="p">(</span><span class="s2">"duration_s"</span><span class="p">,</span> <span class="s2">"ext"</span><span class="p">),</span>
-</span><span id="line-5732">        <span class="n">host_params</span><span class="o">=</span><span class="p">(</span><span class="s2">"path"</span><span class="p">,</span> <span class="s2">"filename"</span><span class="p">),</span>
-</span><span id="line-5733">        <span class="n">max_upload_bytes</span><span class="o">=</span><span class="n">SONG_MAX_BYTES</span><span class="p">,</span>
-</span><span id="line-5734">        <span class="n">mcp</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="line-5735">    <span class="p">),</span>
-</span><span id="line-5736">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5737">        <span class="s2">"remove_song_candidate"</span><span class="p">,</span> <span class="s2">"Remove a song to choose from"</span><span class="p">,</span> <span class="s2">"destroy"</span><span class="p">,</span> <span class="n">mcp</span><span class="o">=</span><span class="kc">False</span>
-</span><span id="line-5738">    <span class="p">),</span>
-</span><span id="line-5739">    <span class="c1"># replaces the song (as set_song does): its offsets and scores go with it</span>
-</span><span id="line-5740">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"use_song_candidate"</span><span class="p">,</span> <span class="s2">"Use this song"</span><span class="p">,</span> <span class="s2">"destroy"</span><span class="p">,</span> <span class="n">mcp</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
-</span><span id="line-5741">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5742">        <span class="s2">"rank_songs"</span><span class="p">,</span> <span class="s2">"Find the song the videos fit best"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">,</span> <span class="n">runs</span><span class="o">=</span><span class="s2">"job"</span><span class="p">,</span> <span class="n">mcp</span><span class="o">=</span><span class="kc">False</span>
-</span><span id="line-5743">    <span class="p">),</span>
-</span><span id="line-5744">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5745">        <span class="s2">"align"</span><span class="p">,</span>
-</span><span id="line-5746">        <span class="s2">"Listen to the videos"</span><span class="p">,</span>
-</span><span id="line-5747">        <span class="s2">"write"</span><span class="p">,</span>
-</span><span id="line-5748">        <span class="n">runs</span><span class="o">=</span><span class="s2">"job"</span><span class="p">,</span>
-</span><span id="line-5749">        <span class="n">invalidates</span><span class="o">=</span><span class="n">ALIGNMENT_READS</span><span class="p">,</span>
+</span><span id="line-5703">
+</span><span id="line-5704"><span class="c1">#: The count ceilings a project is held to — the SSOT for ``add_clip``'s spec and ``status``.</span>
+</span><span id="line-5705"><span class="n">FOOTAGE_LIMITS</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-5706">    <span class="s2">"max_videos"</span><span class="p">:</span> <span class="n">MAX_CLIPS</span><span class="p">,</span>
+</span><span id="line-5707">    <span class="s2">"max_photos"</span><span class="p">:</span> <span class="n">MAX_STILLS</span><span class="p">,</span>
+</span><span id="line-5708"><span class="p">}</span>
+</span><span id="line-5709">
+</span><span id="line-5710"><span class="n">FOOTAGE_OP_SPECS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">OpSpec</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-5711">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="s2">"Show where the video stands"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5712">    <span class="n">OpSpec</span><span class="p">(</span>
+</span><span id="line-5713">        <span class="s2">"set_song"</span><span class="p">,</span>
+</span><span id="line-5714">        <span class="s2">"Set the song"</span><span class="p">,</span>
+</span><span id="line-5715">        <span class="s2">"destroy"</span><span class="p">,</span>
+</span><span id="line-5716">        <span class="n">hide</span><span class="o">=</span><span class="p">(</span><span class="s2">"duration_s"</span><span class="p">,</span> <span class="s2">"ext"</span><span class="p">),</span>
+</span><span id="line-5717">        <span class="c1"># ``notice`` is the host's: a page link's copyright notice (muvid#274) is</span>
+</span><span id="line-5718">        <span class="c1"># stated by whoever fetched the page, never by the client.</span>
+</span><span id="line-5719">        <span class="n">host_params</span><span class="o">=</span><span class="p">(</span><span class="s2">"path"</span><span class="p">,</span> <span class="s2">"filename"</span><span class="p">,</span> <span class="s2">"notice"</span><span class="p">,</span> <span class="s2">"link"</span><span class="p">,</span> <span class="s2">"source_url"</span><span class="p">),</span>
+</span><span id="line-5720">        <span class="n">max_upload_bytes</span><span class="o">=</span><span class="n">SONG_MAX_BYTES</span><span class="p">,</span>
+</span><span id="line-5721">    <span class="p">),</span>
+</span><span id="line-5722">    <span class="n">OpSpec</span><span class="p">(</span>
+</span><span id="line-5723">        <span class="s2">"add_clip"</span><span class="p">,</span>
+</span><span id="line-5724">        <span class="s2">"Add a video or photo"</span><span class="p">,</span>
+</span><span id="line-5725">        <span class="s2">"write"</span><span class="p">,</span>
+</span><span id="line-5726">        <span class="n">hide</span><span class="o">=</span><span class="p">(</span><span class="s2">"duration_s"</span><span class="p">,</span> <span class="s2">"ext"</span><span class="p">),</span>
+</span><span id="line-5727">        <span class="n">host_params</span><span class="o">=</span><span class="p">(</span><span class="s2">"path"</span><span class="p">,</span> <span class="s2">"filename"</span><span class="p">,</span> <span class="s2">"link"</span><span class="p">),</span>
+</span><span id="line-5728">        <span class="n">max_upload_bytes</span><span class="o">=</span><span class="n">CLIP_MAX_BYTES</span><span class="p">,</span>
+</span><span id="line-5729">        <span class="n">limits</span><span class="o">=</span><span class="n">FOOTAGE_LIMITS</span><span class="p">,</span>
+</span><span id="line-5730">    <span class="p">),</span>
+</span><span id="line-5731">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"remove_clip"</span><span class="p">,</span> <span class="s2">"Remove a video"</span><span class="p">,</span> <span class="s2">"destroy"</span><span class="p">),</span>
+</span><span id="line-5732">    <span class="c1"># song candidates (muvid#135): a host's upload and job runner serve them; the MCP</span>
+</span><span id="line-5733">    <span class="c1"># transport has neither an upload path for them nor a job for the ranking yet</span>
+</span><span id="line-5734">    <span class="n">OpSpec</span><span class="p">(</span>
+</span><span id="line-5735">        <span class="s2">"add_song_candidate"</span><span class="p">,</span>
+</span><span id="line-5736">        <span class="s2">"Add a song to choose from"</span><span class="p">,</span>
+</span><span id="line-5737">        <span class="s2">"write"</span><span class="p">,</span>
+</span><span id="line-5738">        <span class="n">hide</span><span class="o">=</span><span class="p">(</span><span class="s2">"duration_s"</span><span class="p">,</span> <span class="s2">"ext"</span><span class="p">),</span>
+</span><span id="line-5739">        <span class="n">host_params</span><span class="o">=</span><span class="p">(</span><span class="s2">"path"</span><span class="p">,</span> <span class="s2">"filename"</span><span class="p">),</span>
+</span><span id="line-5740">        <span class="n">max_upload_bytes</span><span class="o">=</span><span class="n">SONG_MAX_BYTES</span><span class="p">,</span>
+</span><span id="line-5741">        <span class="n">mcp</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="line-5742">    <span class="p">),</span>
+</span><span id="line-5743">    <span class="n">OpSpec</span><span class="p">(</span>
+</span><span id="line-5744">        <span class="s2">"remove_song_candidate"</span><span class="p">,</span> <span class="s2">"Remove a song to choose from"</span><span class="p">,</span> <span class="s2">"destroy"</span><span class="p">,</span> <span class="n">mcp</span><span class="o">=</span><span class="kc">False</span>
+</span><span id="line-5745">    <span class="p">),</span>
+</span><span id="line-5746">    <span class="c1"># replaces the song (as set_song does): its offsets and scores go with it</span>
+</span><span id="line-5747">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"use_song_candidate"</span><span class="p">,</span> <span class="s2">"Use this song"</span><span class="p">,</span> <span class="s2">"destroy"</span><span class="p">,</span> <span class="n">mcp</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+</span><span id="line-5748">    <span class="n">OpSpec</span><span class="p">(</span>
+</span><span id="line-5749">        <span class="s2">"rank_songs"</span><span class="p">,</span> <span class="s2">"Find the song the videos fit best"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">,</span> <span class="n">runs</span><span class="o">=</span><span class="s2">"job"</span><span class="p">,</span> <span class="n">mcp</span><span class="o">=</span><span class="kc">False</span>
 </span><span id="line-5750">    <span class="p">),</span>
 </span><span id="line-5751">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5752">        <span class="s2">"set_offset"</span><span class="p">,</span>
-</span><span id="line-5753">        <span class="s2">"Place a video on the song by hand"</span><span class="p">,</span>
+</span><span id="line-5752">        <span class="s2">"align"</span><span class="p">,</span>
+</span><span id="line-5753">        <span class="s2">"Listen to the videos"</span><span class="p">,</span>
 </span><span id="line-5754">        <span class="s2">"write"</span><span class="p">,</span>
-</span><span id="line-5755">        <span class="n">invalidates</span><span class="o">=</span><span class="n">ALIGNMENT_READS</span><span class="p">,</span>
-</span><span id="line-5756">    <span class="p">),</span>
-</span><span id="line-5757">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5758">        <span class="s2">"clear_offset"</span><span class="p">,</span>
-</span><span id="line-5759">        <span class="s2">"Forget where I placed this video"</span><span class="p">,</span>
-</span><span id="line-5760">        <span class="s2">"destroy"</span><span class="p">,</span>
-</span><span id="line-5761">        <span class="n">invalidates</span><span class="o">=</span><span class="n">ALIGNMENT_READS</span><span class="p">,</span>
-</span><span id="line-5762">    <span class="p">),</span>
-</span><span id="line-5763">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5764">        <span class="s2">"measure_spans"</span><span class="p">,</span>
-</span><span id="line-5765">        <span class="s2">"Check which parts of each video match the song"</span><span class="p">,</span>
-</span><span id="line-5766">        <span class="s2">"write"</span><span class="p">,</span>
-</span><span id="line-5767">        <span class="n">runs</span><span class="o">=</span><span class="s2">"job"</span><span class="p">,</span>
-</span><span id="line-5768">        <span class="n">invalidates</span><span class="o">=</span><span class="n">SPAN_READS</span><span class="p">,</span>
-</span><span id="line-5769">        <span class="c1"># minutes per project (about align's cost): a host runs it as a job; the MCP</span>
-</span><span id="line-5770">        <span class="c1"># transport would block a request on it, so it waits for a job-backed tool</span>
-</span><span id="line-5771">        <span class="c1"># (muvid#16's latency decision)</span>
-</span><span id="line-5772">        <span class="n">mcp</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="line-5773">    <span class="p">),</span>
-</span><span id="line-5774">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5775">        <span class="s2">"set_has_song"</span><span class="p">,</span>
-</span><span id="line-5776">        <span class="s2">"Say whether a video has the song in it"</span><span class="p">,</span>
-</span><span id="line-5777">        <span class="s2">"write"</span><span class="p">,</span>
-</span><span id="line-5778">        <span class="n">invalidates</span><span class="o">=</span><span class="n">ROLE_READS</span><span class="p">,</span>
-</span><span id="line-5779">    <span class="p">),</span>
-</span><span id="line-5780">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"timeline"</span><span class="p">,</span> <span class="s2">"Show which videos cover which parts of the song"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5781">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"beat_grid"</span><span class="p">,</span> <span class="s2">"Find the beat"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">,</span> <span class="n">hide</span><span class="o">=</span><span class="p">(</span><span class="s2">"shape"</span><span class="p">,)),</span>
-</span><span id="line-5782">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5783">        <span class="s2">"set_beat_grid"</span><span class="p">,</span> <span class="s2">"Set the beat by hand"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">,</span> <span class="n">invalidates</span><span class="o">=</span><span class="n">BEAT_GRID_READS</span>
-</span><span id="line-5784">    <span class="p">),</span>
-</span><span id="line-5785">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5786">        <span class="s2">"clear_beat_grid"</span><span class="p">,</span>
-</span><span id="line-5787">        <span class="s2">"Forget the beat I set"</span><span class="p">,</span>
-</span><span id="line-5788">        <span class="s2">"destroy"</span><span class="p">,</span>
-</span><span id="line-5789">        <span class="n">invalidates</span><span class="o">=</span><span class="n">BEAT_GRID_READS</span><span class="p">,</span>
-</span><span id="line-5790">    <span class="p">),</span>
-</span><span id="line-5791">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"peaks"</span><span class="p">,</span> <span class="s2">"Show the song's waveform"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5792">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"beat_signals"</span><span class="p">,</span> <span class="s2">"Show where the beat is in the song or a video"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5793">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"filmstrips"</span><span class="p">,</span> <span class="s2">"Show the videos' filmstrips"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5794">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"filmstrip"</span><span class="p">,</span> <span class="s2">"Show one video's filmstrip"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5795">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5796">        <span class="s2">"score"</span><span class="p">,</span>
-</span><span id="line-5797">        <span class="s2">"Look at the footage"</span><span class="p">,</span>
-</span><span id="line-5798">        <span class="s2">"write"</span><span class="p">,</span>
-</span><span id="line-5799">        <span class="n">runs</span><span class="o">=</span><span class="s2">"job"</span><span class="p">,</span>
-</span><span id="line-5800">        <span class="n">host_params</span><span class="o">=</span><span class="p">(</span><span class="s2">"should_cancel"</span><span class="p">,),</span>
-</span><span id="line-5801">        <span class="n">invalidates</span><span class="o">=</span><span class="n">SCORE_READS</span><span class="p">,</span>
-</span><span id="line-5802">    <span class="p">),</span>
-</span><span id="line-5803">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"scores"</span><span class="p">,</span> <span class="s2">"Show how each video scores over the song"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5804">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"score_candidates"</span><span class="p">,</span> <span class="s2">"Compare how stretches of the videos score"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5805">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"strategies"</span><span class="p">,</span> <span class="s2">"List the ways to cut"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5806">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"propose_edit"</span><span class="p">,</span> <span class="s2">"Cut it for me"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
-</span><span id="line-5807">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"propose_promo"</span><span class="p">,</span> <span class="s2">"Cut a promo from chosen shots"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
-</span><span id="line-5808">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"save_edit"</span><span class="p">,</span> <span class="s2">"Save a cut list as a new edit"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
-</span><span id="line-5809">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"edits"</span><span class="p">,</span> <span class="s2">"List the edits"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5810">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"explain_edit"</span><span class="p">,</span> <span class="s2">"Explain the cuts"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5811">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"get_edit"</span><span class="p">,</span> <span class="s2">"Open an edit"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5812">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"replace_edit"</span><span class="p">,</span> <span class="s2">"Replace an edit's whole cut list"</span><span class="p">,</span> <span class="s2">"destroy"</span><span class="p">),</span>
-</span><span id="line-5813">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"set_cut"</span><span class="p">,</span> <span class="s2">"Change a cut"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
-</span><span id="line-5814">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"split_cut"</span><span class="p">,</span> <span class="s2">"Split a cut here"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
-</span><span id="line-5815">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"merge_cut"</span><span class="p">,</span> <span class="s2">"Join a cut to its neighbour"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
-</span><span id="line-5816">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"fit_to_beat"</span><span class="p">,</span> <span class="s2">"Fit the moves to the beat"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
-</span><span id="line-5817">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"set_span"</span><span class="p">,</span> <span class="s2">"Choose which part of the song the video covers"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
-</span><span id="line-5818">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"rename_edit"</span><span class="p">,</span> <span class="s2">"Rename an edit"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
-</span><span id="line-5819">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"looks"</span><span class="p">,</span> <span class="s2">"List the looks"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5820">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"luts"</span><span class="p">,</span> <span class="s2">"List the colour LUTs"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5821">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"undo_edit"</span><span class="p">,</span> <span class="s2">"Undo"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
-</span><span id="line-5822">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"redo_edit"</span><span class="p">,</span> <span class="s2">"Redo"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
-</span><span id="line-5823">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"delete_edit"</span><span class="p">,</span> <span class="s2">"Delete an edit"</span><span class="p">,</span> <span class="s2">"destroy"</span><span class="p">),</span>
-</span><span id="line-5824">    <span class="n">OpSpec</span><span class="p">(</span>
-</span><span id="line-5825">        <span class="s2">"render"</span><span class="p">,</span>
-</span><span id="line-5826">        <span class="s2">"Make the video"</span><span class="p">,</span>
-</span><span id="line-5827">        <span class="s2">"render"</span><span class="p">,</span>
-</span><span id="line-5828">        <span class="n">runs</span><span class="o">=</span><span class="s2">"job"</span><span class="p">,</span>
-</span><span id="line-5829">        <span class="n">hide</span><span class="o">=</span><span class="p">(</span><span class="s2">"annotate"</span><span class="p">,),</span>
-</span><span id="line-5830">        <span class="n">host_params</span><span class="o">=</span><span class="p">(</span><span class="s2">"should_cancel"</span><span class="p">,),</span>
-</span><span id="line-5831">    <span class="p">),</span>
-</span><span id="line-5832">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"renders"</span><span class="p">,</span> <span class="s2">"List the finished videos"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5833">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"editor_document"</span><span class="p">,</span> <span class="s2">"Open the project in the timeline editor"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
-</span><span id="line-5834"><span class="p">)</span>
-</span><span id="line-5835">
-</span><span id="line-5836">
-</span><span id="line-5837"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="n">spec</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">FOOTAGE_OP_SPECS</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span>
-</span><span id="line-5838">    <span class="s2">"FOOTAGE_OP_SPECS"</span><span class="p">,</span>
-</span><span id="line-5839">    <span class="s2">"OpSpec"</span><span class="p">,</span>
-</span><span id="line-5840">    <span class="s2">"FootageError"</span><span class="p">,</span>
-</span><span id="line-5841">    <span class="s2">"FootageCancelled"</span><span class="p">,</span>
-</span><span id="line-5842">    <span class="s2">"assemble"</span><span class="p">,</span>
-</span><span id="line-5843">    <span class="s2">"declared_alignment"</span><span class="p">,</span>
-</span><span id="line-5844">    <span class="s2">"edl_from_annotations"</span><span class="p">,</span>
-</span><span id="line-5845">    <span class="s2">"edl_json"</span><span class="p">,</span>
-</span><span id="line-5846">    <span class="s2">"coverage_report"</span><span class="p">,</span>
-</span><span id="line-5847">    <span class="s2">"exclusion_note"</span><span class="p">,</span>
-</span><span id="line-5848">    <span class="s2">"assemble_refusal"</span><span class="p">,</span>
-</span><span id="line-5849">    <span class="s2">"resolve_canvas"</span><span class="p">,</span>
-</span><span id="line-5850">    <span class="s2">"refresh_cover"</span><span class="p">,</span>
-</span><span id="line-5851">    <span class="s2">"grab_cover_frame"</span><span class="p">,</span>
-</span><span id="line-5852">    <span class="s2">"import_render"</span><span class="p">,</span>
-</span><span id="line-5853">    <span class="s2">"frame_size"</span><span class="p">,</span>
-</span><span id="line-5854">    <span class="s2">"frame_rate"</span><span class="p">,</span>
-</span><span id="line-5855">    <span class="s2">"public_render"</span><span class="p">,</span>
-</span><span id="line-5856">    <span class="s2">"require_scorable"</span><span class="p">,</span>
-</span><span id="line-5857">    <span class="s2">"run_scoring"</span><span class="p">,</span>
-</span><span id="line-5858">    <span class="s2">"EDL_OPTIONAL_FIELDS"</span><span class="p">,</span>
-</span><span id="line-5859"><span class="p">]</span>
+</span><span id="line-5755">        <span class="n">runs</span><span class="o">=</span><span class="s2">"job"</span><span class="p">,</span>
+</span><span id="line-5756">        <span class="n">invalidates</span><span class="o">=</span><span class="n">ALIGNMENT_READS</span><span class="p">,</span>
+</span><span id="line-5757">    <span class="p">),</span>
+</span><span id="line-5758">    <span class="n">OpSpec</span><span class="p">(</span>
+</span><span id="line-5759">        <span class="s2">"set_offset"</span><span class="p">,</span>
+</span><span id="line-5760">        <span class="s2">"Place a video on the song by hand"</span><span class="p">,</span>
+</span><span id="line-5761">        <span class="s2">"write"</span><span class="p">,</span>
+</span><span id="line-5762">        <span class="n">invalidates</span><span class="o">=</span><span class="n">ALIGNMENT_READS</span><span class="p">,</span>
+</span><span id="line-5763">    <span class="p">),</span>
+</span><span id="line-5764">    <span class="n">OpSpec</span><span class="p">(</span>
+</span><span id="line-5765">        <span class="s2">"clear_offset"</span><span class="p">,</span>
+</span><span id="line-5766">        <span class="s2">"Forget where I placed this video"</span><span class="p">,</span>
+</span><span id="line-5767">        <span class="s2">"destroy"</span><span class="p">,</span>
+</span><span id="line-5768">        <span class="n">invalidates</span><span class="o">=</span><span class="n">ALIGNMENT_READS</span><span class="p">,</span>
+</span><span id="line-5769">    <span class="p">),</span>
+</span><span id="line-5770">    <span class="n">OpSpec</span><span class="p">(</span>
+</span><span id="line-5771">        <span class="s2">"measure_spans"</span><span class="p">,</span>
+</span><span id="line-5772">        <span class="s2">"Check which parts of each video match the song"</span><span class="p">,</span>
+</span><span id="line-5773">        <span class="s2">"write"</span><span class="p">,</span>
+</span><span id="line-5774">        <span class="n">runs</span><span class="o">=</span><span class="s2">"job"</span><span class="p">,</span>
+</span><span id="line-5775">        <span class="n">invalidates</span><span class="o">=</span><span class="n">SPAN_READS</span><span class="p">,</span>
+</span><span id="line-5776">        <span class="c1"># minutes per project (about align's cost): a host runs it as a job; the MCP</span>
+</span><span id="line-5777">        <span class="c1"># transport would block a request on it, so it waits for a job-backed tool</span>
+</span><span id="line-5778">        <span class="c1"># (muvid#16's latency decision)</span>
+</span><span id="line-5779">        <span class="n">mcp</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="line-5780">    <span class="p">),</span>
+</span><span id="line-5781">    <span class="n">OpSpec</span><span class="p">(</span>
+</span><span id="line-5782">        <span class="s2">"set_has_song"</span><span class="p">,</span>
+</span><span id="line-5783">        <span class="s2">"Say whether a video has the song in it"</span><span class="p">,</span>
+</span><span id="line-5784">        <span class="s2">"write"</span><span class="p">,</span>
+</span><span id="line-5785">        <span class="n">invalidates</span><span class="o">=</span><span class="n">ROLE_READS</span><span class="p">,</span>
+</span><span id="line-5786">    <span class="p">),</span>
+</span><span id="line-5787">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"timeline"</span><span class="p">,</span> <span class="s2">"Show which videos cover which parts of the song"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5788">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"beat_grid"</span><span class="p">,</span> <span class="s2">"Find the beat"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">,</span> <span class="n">hide</span><span class="o">=</span><span class="p">(</span><span class="s2">"shape"</span><span class="p">,)),</span>
+</span><span id="line-5789">    <span class="n">OpSpec</span><span class="p">(</span>
+</span><span id="line-5790">        <span class="s2">"set_beat_grid"</span><span class="p">,</span> <span class="s2">"Set the beat by hand"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">,</span> <span class="n">invalidates</span><span class="o">=</span><span class="n">BEAT_GRID_READS</span>
+</span><span id="line-5791">    <span class="p">),</span>
+</span><span id="line-5792">    <span class="n">OpSpec</span><span class="p">(</span>
+</span><span id="line-5793">        <span class="s2">"clear_beat_grid"</span><span class="p">,</span>
+</span><span id="line-5794">        <span class="s2">"Forget the beat I set"</span><span class="p">,</span>
+</span><span id="line-5795">        <span class="s2">"destroy"</span><span class="p">,</span>
+</span><span id="line-5796">        <span class="n">invalidates</span><span class="o">=</span><span class="n">BEAT_GRID_READS</span><span class="p">,</span>
+</span><span id="line-5797">    <span class="p">),</span>
+</span><span id="line-5798">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"peaks"</span><span class="p">,</span> <span class="s2">"Show the song's waveform"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5799">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"beat_signals"</span><span class="p">,</span> <span class="s2">"Show where the beat is in the song or a video"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5800">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"filmstrips"</span><span class="p">,</span> <span class="s2">"Show the videos' filmstrips"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5801">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"filmstrip"</span><span class="p">,</span> <span class="s2">"Show one video's filmstrip"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5802">    <span class="n">OpSpec</span><span class="p">(</span>
+</span><span id="line-5803">        <span class="s2">"score"</span><span class="p">,</span>
+</span><span id="line-5804">        <span class="s2">"Look at the footage"</span><span class="p">,</span>
+</span><span id="line-5805">        <span class="s2">"write"</span><span class="p">,</span>
+</span><span id="line-5806">        <span class="n">runs</span><span class="o">=</span><span class="s2">"job"</span><span class="p">,</span>
+</span><span id="line-5807">        <span class="n">host_params</span><span class="o">=</span><span class="p">(</span><span class="s2">"should_cancel"</span><span class="p">,),</span>
+</span><span id="line-5808">        <span class="n">invalidates</span><span class="o">=</span><span class="n">SCORE_READS</span><span class="p">,</span>
+</span><span id="line-5809">    <span class="p">),</span>
+</span><span id="line-5810">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"scores"</span><span class="p">,</span> <span class="s2">"Show how each video scores over the song"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5811">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"score_candidates"</span><span class="p">,</span> <span class="s2">"Compare how stretches of the videos score"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5812">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"strategies"</span><span class="p">,</span> <span class="s2">"List the ways to cut"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5813">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"propose_edit"</span><span class="p">,</span> <span class="s2">"Cut it for me"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
+</span><span id="line-5814">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"propose_promo"</span><span class="p">,</span> <span class="s2">"Cut a promo from chosen shots"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
+</span><span id="line-5815">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"save_edit"</span><span class="p">,</span> <span class="s2">"Save a cut list as a new edit"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
+</span><span id="line-5816">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"edits"</span><span class="p">,</span> <span class="s2">"List the edits"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5817">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"explain_edit"</span><span class="p">,</span> <span class="s2">"Explain the cuts"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5818">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"get_edit"</span><span class="p">,</span> <span class="s2">"Open an edit"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5819">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"replace_edit"</span><span class="p">,</span> <span class="s2">"Replace an edit's whole cut list"</span><span class="p">,</span> <span class="s2">"destroy"</span><span class="p">),</span>
+</span><span id="line-5820">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"set_cut"</span><span class="p">,</span> <span class="s2">"Change a cut"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
+</span><span id="line-5821">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"split_cut"</span><span class="p">,</span> <span class="s2">"Split a cut here"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
+</span><span id="line-5822">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"merge_cut"</span><span class="p">,</span> <span class="s2">"Join a cut to its neighbour"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
+</span><span id="line-5823">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"fit_to_beat"</span><span class="p">,</span> <span class="s2">"Fit the moves to the beat"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
+</span><span id="line-5824">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"set_span"</span><span class="p">,</span> <span class="s2">"Choose which part of the song the video covers"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
+</span><span id="line-5825">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"rename_edit"</span><span class="p">,</span> <span class="s2">"Rename an edit"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
+</span><span id="line-5826">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"looks"</span><span class="p">,</span> <span class="s2">"List the looks"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5827">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"luts"</span><span class="p">,</span> <span class="s2">"List the colour LUTs"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5828">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"undo_edit"</span><span class="p">,</span> <span class="s2">"Undo"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
+</span><span id="line-5829">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"redo_edit"</span><span class="p">,</span> <span class="s2">"Redo"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">),</span>
+</span><span id="line-5830">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"delete_edit"</span><span class="p">,</span> <span class="s2">"Delete an edit"</span><span class="p">,</span> <span class="s2">"destroy"</span><span class="p">),</span>
+</span><span id="line-5831">    <span class="n">OpSpec</span><span class="p">(</span>
+</span><span id="line-5832">        <span class="s2">"render"</span><span class="p">,</span>
+</span><span id="line-5833">        <span class="s2">"Make the video"</span><span class="p">,</span>
+</span><span id="line-5834">        <span class="s2">"render"</span><span class="p">,</span>
+</span><span id="line-5835">        <span class="n">runs</span><span class="o">=</span><span class="s2">"job"</span><span class="p">,</span>
+</span><span id="line-5836">        <span class="n">hide</span><span class="o">=</span><span class="p">(</span><span class="s2">"annotate"</span><span class="p">,),</span>
+</span><span id="line-5837">        <span class="n">host_params</span><span class="o">=</span><span class="p">(</span><span class="s2">"should_cancel"</span><span class="p">,),</span>
+</span><span id="line-5838">    <span class="p">),</span>
+</span><span id="line-5839">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"renders"</span><span class="p">,</span> <span class="s2">"List the finished videos"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5840">    <span class="n">OpSpec</span><span class="p">(</span><span class="s2">"editor_document"</span><span class="p">,</span> <span class="s2">"Open the project in the timeline editor"</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">),</span>
+</span><span id="line-5841"><span class="p">)</span>
+</span><span id="line-5842">
+</span><span id="line-5843">
+</span><span id="line-5844"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="n">spec</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">FOOTAGE_OP_SPECS</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span>
+</span><span id="line-5845">    <span class="s2">"FOOTAGE_OP_SPECS"</span><span class="p">,</span>
+</span><span id="line-5846">    <span class="s2">"OpSpec"</span><span class="p">,</span>
+</span><span id="line-5847">    <span class="s2">"FootageError"</span><span class="p">,</span>
+</span><span id="line-5848">    <span class="s2">"FootageCancelled"</span><span class="p">,</span>
+</span><span id="line-5849">    <span class="s2">"assemble"</span><span class="p">,</span>
+</span><span id="line-5850">    <span class="s2">"declared_alignment"</span><span class="p">,</span>
+</span><span id="line-5851">    <span class="s2">"edl_from_annotations"</span><span class="p">,</span>
+</span><span id="line-5852">    <span class="s2">"edl_json"</span><span class="p">,</span>
+</span><span id="line-5853">    <span class="s2">"coverage_report"</span><span class="p">,</span>
+</span><span id="line-5854">    <span class="s2">"exclusion_note"</span><span class="p">,</span>
+</span><span id="line-5855">    <span class="s2">"assemble_refusal"</span><span class="p">,</span>
+</span><span id="line-5856">    <span class="s2">"resolve_canvas"</span><span class="p">,</span>
+</span><span id="line-5857">    <span class="s2">"refresh_cover"</span><span class="p">,</span>
+</span><span id="line-5858">    <span class="s2">"grab_cover_frame"</span><span class="p">,</span>
+</span><span id="line-5859">    <span class="s2">"import_render"</span><span class="p">,</span>
+</span><span id="line-5860">    <span class="s2">"frame_size"</span><span class="p">,</span>
+</span><span id="line-5861">    <span class="s2">"frame_rate"</span><span class="p">,</span>
+</span><span id="line-5862">    <span class="s2">"public_render"</span><span class="p">,</span>
+</span><span id="line-5863">    <span class="s2">"require_scorable"</span><span class="p">,</span>
+</span><span id="line-5864">    <span class="s2">"run_scoring"</span><span class="p">,</span>
+</span><span id="line-5865">    <span class="s2">"EDL_OPTIONAL_FIELDS"</span><span class="p">,</span>
+</span><span id="line-5866"><span class="p">]</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -6247,7 +6254,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=750e80c9"></script>
+    <script src="../../../_static/documentation_options.js?v=d17604d0"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
