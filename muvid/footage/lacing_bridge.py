@@ -37,9 +37,20 @@ TIME_RATE = 1_000_000
 CLIP_ALIGNMENT_SCHEMA = "annot://schema/clip-alignment/v1"
 CLIP_SCORE_TRACK_SCHEMA = "annot://schema/clip-score-track/v1"
 MUSIC_VIDEO_EDL_SCHEMA = "annot://schema/music-video-edl/v1"
+#: One beat of the song (muvid#377): ``{"is_downbeat", "accent", "source"[, "declared"]}``
+#: on a zero-length interval at the beat's time. muvid-owned for now, like the three
+#: above (a bare string, nothing validates it); lacing can adopt it as a body when a
+#: second music tool needs it, which is why it is named for music and not for muvid.
+MUSIC_BEAT_SCHEMA = "annot://schema/music-beat/v1"
 
 #: Tier names. Clip lanes are per-clip (``clip:<id>``); these are the shared ones.
 DECISION_TIER = "DECISION"
+#: Every beat of the song, and the top-``ACCENT_KEEP`` view of them (the beats an edit
+#: is checked against: "is this cut on the tabla hit?").
+BEAT_TIER = "BEATS"
+ACCENT_TIER = "ACCENTS"
+#: The fraction of beats the accent view keeps (``Analysis.ranked_beats``).
+ACCENT_KEEP = 0.25
 _PROVENANCE_AGENT = "processor:muvid.footage.lacing_bridge"
 
 
@@ -162,6 +173,52 @@ def score_track_annotations(tensor, *, song_asset_id: str, attributed_to: str) -
                     attributed_to=attributed_to,
                 )
             )
+    return out
+
+
+def beat_annotations(
+    analysis,
+    *,
+    song_asset_id: str,
+    attributed_to: str,
+    declared: bool = False,
+    accent_keep: float = ACCENT_KEEP,
+) -> list:
+    """The song's beats as ``music-beat/v1`` points: one per beat on :data:`BEAT_TIER`,
+    and the ``accent_keep`` strongest of them again on :data:`ACCENT_TIER`.
+
+    ``accent`` is the per-beat rank in 0..1 (``Analysis.cut_rank``) and is omitted where
+    none was measured (a declared grid has none: it ranked the estimator's beats, not a
+    person's). ``source`` says which estimator placed the beat, ``declared: true`` that a
+    person did (``set_beat_grid``). The accent view is empty without a rank.
+    """
+    beats = list(analysis.beats)
+    ranked = len(analysis.cut_rank) == len(beats)
+    downbeats = {round(t, 6) for t in analysis.downbeats}
+
+    def point(i: int, tier: str):
+        body = {
+            "is_downbeat": round(beats[i], 6) in downbeats,
+            "source": analysis.beat_source or "unknown",
+        }
+        if ranked:
+            body["accent"] = float(analysis.cut_rank[i])
+        if declared:
+            body["declared"] = True
+        return _annotation(
+            tier=tier,
+            song_asset_id=song_asset_id,
+            start_s=beats[i],
+            end_s=beats[i],
+            body=body,
+            schema=MUSIC_BEAT_SCHEMA,
+            attributed_to=attributed_to,
+        )
+
+    out = [point(i, BEAT_TIER) for i in range(len(beats))]
+    if ranked and beats:
+        kept = set(analysis.ranked_beats(accent_keep))
+        out += [point(i, ACCENT_TIER) for i, t in enumerate(beats) if t in kept]
     return out
 
 
@@ -404,9 +461,15 @@ def build_document(
     attributed_to: str,
     stills: Collection[str] = (),
     roles: Mapping[str, str] | None = None,
+    beats=None,
+    beats_declared: bool = False,
 ) -> dict:
     """The lacing-native document from what the service already decided — pure, no
     project access, no selection.
+
+    ``beats`` is the song's :class:`~muvid.montage.analysis.Analysis` when the caller has
+    one: it adds the :data:`BEAT_TIER` and :data:`ACCENT_TIER` lanes (``beats_declared``
+    marks a person's grid). Without it the document is byte-identical to before.
 
     Tiers: the DECISION lane plus one lane per placement (alignment record + its score
     sub-tracks when ``tensor`` is given). ``entries`` is the validated EDL for the
@@ -429,6 +492,16 @@ def build_document(
     tiers = [{"name": DECISION_TIER, "stereotype": "NONE"}] + [
         {"name": f"clip:{a.clip_id}", "stereotype": "NONE"} for a in placements
     ]
+    if beats is not None and len(beats.beats):
+        annotations += beat_annotations(
+            beats,
+            song_asset_id=song_asset_id,
+            attributed_to=attributed_to,
+            declared=beats_declared,
+        )
+        tiers += [{"name": BEAT_TIER, "stereotype": "NONE"}]
+        if len(beats.cut_rank) == len(beats.beats):
+            tiers += [{"name": ACCENT_TIER, "stereotype": "NONE"}]
     return {
         "project_id": project_id,
         "song_asset_id": song_asset_id,

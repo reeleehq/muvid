@@ -402,6 +402,8 @@ comment both mis-scoped a one-day change as a federation migration:**
    serialises `{"clip_id": ...}` and nothing else — `song_start`/`song_end` live on the
    `MediaRef` interval. A field reaches the body only if someone puts it there.
 
+A fourth, `MUSIC_BEAT_SCHEMA = "annot://schema/music-beat/v1"` (muvid#377), carries the song's cue points on the `BEATS` tier (one point per beat: `is_downbeat`, `accent` 0..1 when ranked, `source`, `declared: true` for a person's `set_beat_grid`) and its top-quarter view on `ACCENTS`. It is muvid-owned and named for music so lacing can adopt it; the document gains the lanes only when the song's analysis is at hand, and a song that cannot be analysed costs the lanes (with a warning), never the document.
+
 So the compatibility surface is **not** a schema version. It is two concrete things:
 
 - **`renders/{render_id}/meta.json["edl"]`** — the only place an EDL is persisted

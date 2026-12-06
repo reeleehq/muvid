@@ -585,7 +585,7 @@ def test_every_clip_gets_a_lane_and_a_photo_is_not_a_position_on_the_song(
 ):
     bath, photo = bath_with_photo
     doc = service.editor_document(bath)
-    assert {t["name"] for t in doc["tiers"]} == {
+    assert {t["name"] for t in doc["tiers"]} - _BEAT_LANES == {
         "DECISION",
         "clip:abbey",
         "clip:dog",
@@ -642,7 +642,7 @@ def test_one_unreadable_clip_does_not_cost_the_others_their_lanes(bath_with_phot
     saved = service.propose_edit(bath)["edit_id"]
     broken = _add_unreadable_clip(bath)
     doc = service.editor_document(bath)
-    assert {t["name"] for t in doc["tiers"]} == {
+    assert {t["name"] for t in doc["tiers"]} - _BEAT_LANES == {
         "DECISION", "clip:abbey", "clip:dog", f"clip:{photo}", f"clip:{broken}",
     }
     assert repr(broken) in doc["decision_error"]
@@ -657,11 +657,14 @@ def test_one_unreadable_clip_does_not_cost_the_others_their_lanes(bath_with_phot
     assert not any(str(bath.root) in w for w in doc["warnings"])
 
 
+_BEAT_LANES = {"BEATS", "ACCENTS"}  # the song's cue lanes (muvid#377), beside the editing ones
+
+
 def test_an_unlistened_video_degrades_the_decision_tier_not_the_document(bath):
     bath.save_alignments([_heard("abbey", 12.0, support=0.2)])  # dog: never listened to
     doc = service.editor_document(bath)
     assert "not been listened to" in doc["decision_error"]
-    assert {t["name"] for t in doc["tiers"]} == {"DECISION", "clip:abbey", "clip:dog"}
+    assert {t["name"] for t in doc["tiers"]} - _BEAT_LANES == {"DECISION", "clip:abbey", "clip:dog"}
     assert not [a for a in doc["annotations"] if a["tier"] == "DECISION"]
 
 
@@ -679,7 +682,7 @@ def test_a_song_ffprobe_cannot_read_degrades_the_decision_tier_without_a_path(
     doc = service.editor_document(bath)
     assert doc["decision_error"] and "ffprobe could not read" in doc["decision_error"]
     assert str(bath.root) not in doc["decision_error"]
-    assert {t["name"] for t in doc["tiers"]} == {"DECISION", "clip:abbey", "clip:dog"}
+    assert {t["name"] for t in doc["tiers"]} - _BEAT_LANES == {"DECISION", "clip:abbey", "clip:dog"}
 
 
 def test_a_saved_edit_is_echoed_by_its_stored_id(bath_with_photo):

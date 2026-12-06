@@ -383,7 +383,12 @@ def test_editor_document_without_scores(tmp_path, monkeypatch):
 def test_a_synced_clips_alignment_body_keeps_its_legacy_shape(tmp_path, monkeypatch):
     # muvid#138 added `still` and `role`, omit-when-absent: a synced clip's body must
     # stay byte-identical to what every document before it carried.
-    doc = editor_document(_fake_project(tmp_path, monkeypatch))
+    from muvid.footage import service
+
+    # a healthy song: the beat lane needs an analysis, and its absence is a warning (#377)
+    proj = _fake_project(tmp_path, monkeypatch)
+    monkeypatch.setattr(service, "song_analysis", lambda fp: _analysis())
+    doc = editor_document(proj)
     bodies = [
         a["body"]
         for a in doc["annotations"]
@@ -548,3 +553,105 @@ def test_the_cutters_in_point_provenance_round_trips_and_excludes_by_hand():
             2.0,
             allow_unreliable=True,
         )
+
+
+# -- the beat and accent lanes (muvid#377) ---------------------------------------
+
+
+def _analysis(*, ranked=True, source="librosa"):
+    from muvid.montage.analysis import Analysis
+
+    beats = tuple(i * 0.5 for i in range(8))
+    return Analysis(
+        duration=4.0,
+        tempo_bpm=120.0,
+        beats=beats,
+        downbeats=(0.0, 2.0),
+        beat_source=source,
+        cut_rank=(0.9, 0.1, 0.2, 0.1, 0.8, 0.1, 0.3, 0.2) if ranked else (),
+    )
+
+
+def test_beat_annotations_are_points_with_downbeat_accent_and_source():
+    from muvid.footage.lacing_bridge import (
+        ACCENT_TIER,
+        BEAT_TIER,
+        MUSIC_BEAT_SCHEMA,
+        beat_annotations,
+    )
+
+    anns = beat_annotations(
+        _analysis(), song_asset_id=SONG_HASH, attributed_to="u:x", accent_keep=0.25
+    )
+    beats = [a for a in anns if a.tier == BEAT_TIER]
+    accents = [a for a in anns if a.tier == ACCENT_TIER]
+    assert len(beats) == 8 and all(a.body_schema_uri == MUSIC_BEAT_SCHEMA for a in anns)
+    first = beats[0]
+    assert first.reference.interval.start == first.reference.interval.end
+    assert first.body == {"is_downbeat": True, "source": "librosa", "accent": 0.9}
+    assert [a.body["is_downbeat"] for a in beats] == [
+        True, False, False, False, True, False, False, False,
+    ]
+    # the accent view: the top quarter of 8 beats, as the same bodies
+    assert [a.reference.interval.start.to_seconds() for a in accents] == [0.0, 2.0]
+    assert all("declared" not in a.body for a in anns)
+
+
+def test_a_declared_grid_is_marked_and_has_no_accent_view():
+    from muvid.footage.lacing_bridge import ACCENT_TIER, beat_annotations
+
+    anns = beat_annotations(
+        _analysis(ranked=False, source="declared"),
+        song_asset_id=SONG_HASH,
+        attributed_to="u:x",
+        declared=True,
+    )
+    assert len(anns) == 8 and not [a for a in anns if a.tier == ACCENT_TIER]
+    assert all(a.body["declared"] is True and "accent" not in a.body for a in anns)
+
+
+def test_build_document_gains_the_lanes_only_when_given_beats():
+    from muvid.footage.lacing_bridge import ACCENT_TIER, BEAT_TIER, build_document
+
+    common = dict(
+        project_id="p", song_asset_id=SONG_HASH, song_duration=4.0, placements=[],
+        entries=[], tensor=None, decision_error=None, attributed_to="u:x",
+    )
+    plain = build_document(**common)
+    assert {t["name"] for t in plain["tiers"]} == {DECISION_TIER}  # as before
+    doc = build_document(**common, beats=_analysis())
+    assert {t["name"] for t in doc["tiers"]} == {DECISION_TIER, BEAT_TIER, ACCENT_TIER}
+    unranked = build_document(**common, beats=_analysis(ranked=False))
+    assert {t["name"] for t in unranked["tiers"]} == {DECISION_TIER, BEAT_TIER}
+
+
+def test_the_editor_document_carries_the_beat_lanes(tmp_path, monkeypatch):
+    import json
+
+    from muvid.footage import service
+    from muvid.footage.lacing_bridge import BEAT_TIER
+
+    proj = _fake_project(tmp_path, monkeypatch)
+    monkeypatch.setattr(service, "song_analysis", lambda fp: _analysis())
+    doc = editor_document(proj)
+    assert BEAT_TIER in {t["name"] for t in doc["tiers"]}
+    assert sum(a["tier"] == BEAT_TIER for a in doc["annotations"]) == 8
+    assert not any(
+        a["tier"] == BEAT_TIER and a["body"].get("declared") for a in doc["annotations"]
+    )
+    json.dumps(doc)  # beats included, the document is still plain JSON
+
+
+def test_an_unanalysable_song_costs_the_beat_lane_not_the_document(tmp_path, monkeypatch):
+    from muvid.footage import service
+    from muvid.footage.lacing_bridge import BEAT_TIER
+
+    proj = _fake_project(tmp_path, monkeypatch)
+
+    def boom(fp):
+        raise ValueError("no beats here")
+
+    monkeypatch.setattr(service, "song_analysis", boom)
+    doc = editor_document(proj)
+    assert BEAT_TIER not in {t["name"] for t in doc["tiers"]}
+    assert any("no beat lane" in w for w in doc["warnings"])
