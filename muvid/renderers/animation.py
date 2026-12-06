@@ -413,6 +413,19 @@ def render_animation(ctx: RenderContext, *, quality: str = "balanced") -> Path:
             fallback="still",
         ) from e
 
+    absent = absent_entity_kinds(ctx.shot)
+    if absent:
+        # A kind the scene names whose providing genre is not installed is an
+        # ABSENT capability, the same split as a missing `an` (muvid#306): the
+        # dispatcher degrades to `still` and journals it. Left to `an` it would
+        # come back as a refusal, which reads as a bug in what muvid synthesized.
+        raise RendererUnavailable(
+            f"shot {ctx.shot.id!r} needs entity kind(s) no installed `an` genre "
+            f"provides: {_describe_absent(absent)}.",
+            strategy="animation",
+            fallback="still",
+        )
+
     scene_dir = ctx.shot_dir / "an_scene"
     scene_dir.mkdir(parents=True, exist_ok=True)
     md = _build_an_scene_md(ctx)
@@ -507,6 +520,52 @@ def _word_timings_for_shot(
 AN_CHARACTER_KIND = "character"
 AN_ENVIRONMENT_KIND = "environment"
 AN_ENTITY_KINDS = (AN_CHARACTER_KIND, AN_ENVIRONMENT_KIND)
+
+
+def shot_entity_kinds(shot) -> tuple[str, ...]:
+    """The ``an`` entity kinds the scene synthesized for ``shot`` names."""
+    kinds = []
+    if shot.environment:
+        kinds.append(AN_ENVIRONMENT_KIND)
+    if shot.characters:
+        kinds.append(AN_CHARACTER_KIND)
+    return tuple(kinds)
+
+
+def absent_entity_kinds(shot) -> dict[str, tuple[str, ...]]:
+    """``{kind: providers}`` for each kind ``shot``'s scene needs that no installed
+    genre registers (``providers`` names the genres that would, possibly empty).
+
+    Asks ``an`` rather than naming ``cutan``: it loads the genres (idempotent,
+    what ``an.orchestrate`` does before it validates) and reads the registry, so a
+    kind that moves to another genre, or a ``cutan`` that is present, is followed
+    without a change here. An ``an`` that cannot be imported answers ``{}``: that
+    is the other absence, which the callers already handle.
+    """
+    kinds = shot_entity_kinds(shot)
+    if not kinds:
+        return {}
+    try:
+        import an.genres
+        from an.genres.registry import entity_kind_names
+    except ImportError:
+        return {}
+    an.genres.load()
+    registered = set(entity_kind_names())
+    return {
+        k: an.genres.providers_of(k, registry="entity kinds")
+        for k in kinds
+        if k not in registered
+    }
+
+
+def _describe_absent(absent: dict[str, tuple[str, ...]]) -> str:
+    return "; ".join(
+        f"{k!r} (provided by {', '.join(p)}, not installed)"
+        if p
+        else f"{k!r} (no known provider)"
+        for k, p in absent.items()
+    )
 
 
 def _build_an_scene_md(ctx: RenderContext) -> str:
