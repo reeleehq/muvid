@@ -350,7 +350,9 @@ def _resolve_font_for_scene(
     if not needed or covers(family, needed) is not False:
         return family, substituted
     for candidate in (*FONT_FALLBACKS, *COVERAGE_FALLBACKS):
-        installed = (_fontconfig_family(candidate) or "").casefold() == candidate.casefold()
+        installed = (
+            _fontconfig_family(candidate) or ""
+        ).casefold() == candidate.casefold()
         if candidate != family and installed and covers(candidate, needed):
             return candidate, requested
     missing = "".join(chr(c) for c in sorted(needed)[:12])
