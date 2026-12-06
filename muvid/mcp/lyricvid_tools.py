@@ -70,7 +70,14 @@ def _project(project_id: str):
     The fallback keeps every project made before muvid#103 — and every visualizer
     project a caller already rendered a lyric video into — working in place.
     """
-    return open_subgenre_project(_LYRIC_VIDEO_SLUG, current_email(), project_id)
+    email = current_email()
+    try:
+        return open_subgenre_project(_LYRIC_VIDEO_SLUG, email, project_id)
+    except FileNotFoundError:
+        # Last: a lyric video a HOST placed in the caller's own tree (muvid#310).
+        from muvid.mcp.host_workspace import HostDrawer
+
+        return HostDrawer(_LYRIC_VIDEO_SLUG).for_email(email).open_project(project_id)
 
 
 def _fetch_inputs(
@@ -235,12 +242,12 @@ def render_lyric_video(
 
     proj, inputs = _fetch_inputs(project_id, audio, lyrics, subtitles)
     render_id = uuid.uuid4().hex[:12]
-    # The workspace's own layout: renders/<id>/video.mp4 + meta.json beside it.
+    # The workspace's own layout: renders/<id>/<render_stem>.mp4 + meta.json beside it.
     # That is what downloads.resolve() and list_renders() read; writing
     # renders/<id>.mp4 rendered fine and was then unreachable by the claim
     # this tool returned.
     render_dir = proj.new_render_dir(render_id)
-    out = render_dir / "video.mp4"
+    out = render_dir / f"{proj.render_stem}.mp4"
 
     try:
         result = _lv.render_lyric_video(

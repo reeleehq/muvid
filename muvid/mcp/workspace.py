@@ -34,6 +34,7 @@ from __future__ import annotations
 import json
 import time
 from dataclasses import dataclass, field
+from typing import ClassVar
 from pathlib import Path
 
 from muvid.paths import (
@@ -84,6 +85,11 @@ class VisualizerProject:
     #: What :meth:`manifest` reads before anything is written (a host-placed project's
     #: title comes from its nw project, so reading it creates nothing).
     defaults: dict = field(default_factory=dict, compare=False, repr=False)
+
+    #: The stem of a render's video file (``renders/<id>/<stem>.mp4``); the tools write
+    #: and the downloads read it through the project, so a layout that names it
+    #: differently (a host-placed lyric video's ``final``, muvid#310) says so here.
+    render_stem: ClassVar[str] = "video"
 
     @property
     def renders_dir(self) -> Path:
@@ -201,6 +207,27 @@ class VisualizerProject:
             rows.append(row)
         rows.sort(key=lambda r: r.pop("_mtime"), reverse=True)
         return rows
+
+
+@dataclass(frozen=True)
+class LyricVideoBucket(VisualizerProject):
+    """The lyric tools' bucket shape over a host-placed
+    :class:`~muvid.production.LyricVideoProduction` (muvid#310).
+
+    Renders already live where the production keeps them (``renders/<id>/final.mp4``),
+    and its ``manifest.json`` and cover are the ones :class:`VisualizerProject` reads,
+    so the bucket IS the production's directory. What it adds is the ``final`` stem and
+    the manifest record of each finished render, which the tools never write themselves.
+    """
+
+    production: object = field(default=None, compare=False, repr=False)
+    render_stem: ClassVar[str] = "final"
+
+    def write_render_meta(self, render_id: str, meta: dict) -> None:
+        super().write_render_meta(render_id, meta)
+        video = self.renders_dir / render_id / f"{self.render_stem}.mp4"
+        if video.is_file():  # a render that produced nothing records nothing
+            self.production.add_render(video, render_id=render_id)
 
 
 @dataclass(frozen=True)

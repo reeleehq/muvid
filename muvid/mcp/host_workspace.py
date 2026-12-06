@@ -33,6 +33,7 @@ listing and "no such project", exactly the behaviour before. Imports are lazy, s
 from __future__ import annotations
 
 import dataclasses
+import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
@@ -79,10 +80,24 @@ def _visualizer_of(project, email: str):
     return dataclasses.replace(project.visualizer, email=email)
 
 
+def _lyric_of(project, email: str):
+    from muvid.mcp.workspace import LyricVideoBucket
+
+    production = project.lyric
+    return LyricVideoBucket(
+        email=email,
+        project_id=project.root.name,
+        root=production.root,
+        media_catalog=production.media_catalog,
+        production=production,
+    )
+
+
 #: How each genre's production is taken from a host-placed :class:`muvid.Project`.
 PRODUCTIONS: "dict[str, Callable]" = {
     "music_video": _footage_of,
     "music_visualizer": _visualizer_of,
+    "lyric-video": _lyric_of,
 }
 
 
@@ -132,7 +147,14 @@ class HostWorkspace:
 
     def open_project(self, project_id: str):
         """The caller's production in the host-placed project ``project_id``."""
-        return PRODUCTIONS[self.genre](self._project(project_id), self.email)
+        project = self._project(project_id)
+        try:
+            return PRODUCTIONS[self.genre](project, self.email)
+        except sqlite3.Error as e:
+            # A production that reads the project's graph (the lyric video's media
+            # catalog) can meet the unreadable one `_project` already refuses to serve;
+            # it is "no such project", not a failed listing of the caller's others.
+            raise FileNotFoundError(f"no project {project_id!r} for {self.email}") from e
 
     def list_projects(self) -> list[dict]:
         """``[{project_id, title, created, modified}]`` of this genre, newest first."""
@@ -143,12 +165,13 @@ class HostWorkspace:
             try:
                 project = self._project(child.name)
                 modified = child.stat().st_mtime
-            except (ValueError, OSError):  # FileNotFoundError is an OSError
+                title = project.title  # reads the graph: inside, so a bad one is skipped
+            except (ValueError, OSError, sqlite3.Error):  # FileNotFoundError is an OSError
                 continue  # not one of ours, unreadable, or vanished mid-scan
             rows.append(
                 {
                     "project_id": child.name,
-                    "title": project.title,
+                    "title": title,
                     "created": None,
                     "modified": modified,
                 }

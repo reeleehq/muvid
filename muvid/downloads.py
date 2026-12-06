@@ -140,6 +140,9 @@ def _sources():
         # own drawers win an id both hold, so every existing record resolves as before.
         ("footage", HostDrawer("music_video"), _render_stem("footage")),
         ("visualizer", HostDrawer("music_visualizer"), _render_stem("visualizer")),
+        # A host-placed lyric video (muvid#310): its renders are `final.mp4`, the
+        # production's own layout, which the project reports as `render_stem`.
+        ("lyric-video", HostDrawer("lyric-video"), "final"),
     )
 
 
@@ -229,7 +232,8 @@ def _open(email: str, project_id: str):
 
 def _render_file(proj, kind: str, render_id: str, *, thumbnail: bool = False):
     """The video (or poster) for one render, or ``None``."""
-    stem = _render_stem(kind)
+    # A project that names its own render file wins (a host-placed lyric video, muvid#310).
+    stem = getattr(proj, "render_stem", None) or _render_stem(kind)
     render_dir = proj.renders_dir / render_id
     if thumbnail:
         for ext in (".jpg", ".png"):

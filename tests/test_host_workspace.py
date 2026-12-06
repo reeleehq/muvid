@@ -353,3 +353,75 @@ def test_a_project_whose_mirror_is_unknown_is_still_classified_by_its_graph(
     assert open_caller_project(A, "mv", kind="footage").email == A
     with pytest.raises(FileNotFoundError):
         open_caller_project(A, "mv", kind="visualizer")
+
+
+# -- a host-placed lyric video (muvid#310) -------------------------------------
+
+
+def _lyric_tools_with_fake_render(monkeypatch):
+    """The lyric tools' render, with the renderer replaced by one that writes a file."""
+    import muvid.mcp.lyricvid_tools as lt
+
+    def fake_render(audio, out, **kw):
+        from pathlib import Path
+
+        Path(out).write_bytes(b"fake-mp4")
+        return {"output": str(out), "duration_s": 1.0, "meta": {"renderer": "ass"}}
+
+    def fake_fetch(project_id, audio, lyrics, subtitles):
+        return lt._project(project_id), {"audio": audio}
+
+    monkeypatch.setattr(lt._lv, "render_lyric_video", fake_render)
+    monkeypatch.setattr(lt, "_fetch_inputs", fake_fetch)
+    return lt
+
+
+def test_a_host_placed_lyric_video_opens_in_the_lyric_tools(host, monkeypatch):
+    from muvid.mcp import identity
+    from muvid.mcp.workspace import LyricVideoBucket
+
+    root = _place(host, A, "lv", "lyric-video")
+    lt = _lyric_tools_with_fake_render(monkeypatch)
+    with identity.use_email(A):
+        proj = lt._project("lv")
+        assert isinstance(proj, LyricVideoBucket)
+        assert proj.root == root / "lyric" and proj.render_stem == "final"
+        with pytest.raises(FileNotFoundError):
+            lt._project("absent")
+    with identity.use_email(B), pytest.raises(FileNotFoundError):
+        lt._project("lv")
+
+
+def test_a_lyric_render_lands_in_the_production_and_resolves(host, monkeypatch):
+    import muvid
+    from muvid.mcp import identity
+
+    root = _place(host, A, "lv", "lyric-video")
+    lt = _lyric_tools_with_fake_render(monkeypatch)
+    with identity.use_email(A):
+        meta = lt.render_lyric_video("lv", audio="song.wav")
+    rid = meta["render_id"]
+    final = root / "lyric" / "renders" / rid / "final.mp4"
+    assert final.read_bytes() == b"fake-mp4"
+    # recorded in the production's own manifest, as add_render does
+    recorded = muvid.Project(root, auto_migrate=False).lyric.manifest()["renders"]
+    assert [r["render_id"] for r in recorded] == [rid]
+    assert recorded[0]["file"] == f"renders/{rid}/final.mp4"
+    # and the download authority finds it, through the host drawer
+    assert downloads.resolve(A, "lv", rid).path == final
+    row = {p.project_id: p for p in downloads.list_projects(A)}["lv"]
+    assert row.deliverable_count == 1
+    assert row.meta["muvid_genre"] == "lyric-video"
+
+
+def test_a_lyric_render_that_produced_nothing_records_nothing(host):
+    import muvid
+
+    root = _place(host, A, "lv", "lyric-video")
+    production = muvid.Project(root, auto_migrate=False).lyric
+    from muvid.mcp.host_workspace import HostDrawer
+
+    bucket = HostDrawer("lyric-video").for_email(A).open_project("lv")
+    bucket.new_render_dir("r1")
+    bucket.write_render_meta("r1", {"render_id": "r1"})
+    assert production.manifest()["renders"] == []
