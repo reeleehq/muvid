@@ -11,6 +11,7 @@ muvid.lyricvid.render\_ass
       RENDERER_NAME
       STYLE_NAME
       FONT_FALLBACKS
+      COVERAGE_FALLBACKS
       MOTION_FNS
    
    .. rubric:: Functions
@@ -21,4 +22,10 @@ muvid.lyricvid.render\_ass
       list_motions
       scene_to_ass
       render
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      FontCoverageError
    

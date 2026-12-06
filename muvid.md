@@ -1,4 +1,4 @@
-> built 2026-12-06 11:22 UTC from 6a66c5c (main) · muvid 0.0.213. Details: build_info.json
+> built 2026-12-06 11:34 UTC from e3ae036 (main) · muvid 0.0.214. Details: build_info.json
 
 # index.html.md
 
@@ -13827,11 +13827,12 @@ need them, so importing this module costs a caller nothing.
 
 ### Module Attributes
 
-| [`RENDERER_NAME`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.RENDERER_NAME)   | What the result's `meta` reports as the renderer that made the file.     |
-|------------------------------------------------------------------|--------------------------------------------------------------------------|
-| [`STYLE_NAME`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.STYLE_NAME)      | The single ASS style every event references.                             |
-| [`FONT_FALLBACKS`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.FONT_FALLBACKS)  | Families to try, in order, when the treatment's family is not installed. |
-| [`MOTION_FNS`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.MOTION_FNS)      | `motion` name -> the events it draws.                                    |
+| [`RENDERER_NAME`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.RENDERER_NAME)      | What the result's `meta` reports as the renderer that made the file.                                                                                                |
+|---------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`STYLE_NAME`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.STYLE_NAME)         | The single ASS style every event references.                                                                                                                        |
+| [`FONT_FALLBACKS`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.FONT_FALLBACKS)     | Families to try, in order, when the treatment's family is not installed.                                                                                            |
+| [`COVERAGE_FALLBACKS`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.COVERAGE_FALLBACKS) | Families tried, after [`FONT_FALLBACKS`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.FONT_FALLBACKS), when the resolved family does not carry the glyphs the cues use (CJK, kana). |
+| [`MOTION_FNS`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.MOTION_FNS)         | `motion` name -> the events it draws.                                                                                                                               |
 
 ### Functions
 
@@ -13841,10 +13842,33 @@ need them, so importing this module costs a caller nothing.
 | [`scene_to_ass`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.scene_to_ass)(scene, \*[, font])                  | Render a Scene as an ASS (Advanced SubStation Alpha) document. |
 | [`render`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.render)(scene, \*, audio, output, workdir[, ...]) | Burn the scene over a solid background and mux the song.       |
 
+### Exceptions
+
+| [`FontCoverageError`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.FontCoverageError)   | The font a render would use does not cover the characters its cues contain.   |
+|----------------------------------------------------------------------|-------------------------------------------------------------------------------|
+
+### muvid.lyricvid.render_ass.COVERAGE_FALLBACKS *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]* *= ('Noto Sans CJK SC', 'Noto Sans CJK JP', 'Noto Sans CJK KR', 'Source Han Sans', 'WenQuanYi Zen Hei', 'Heiti SC', 'Hiragino Sans GB', 'PingFang SC', 'Arial Unicode MS')*
+
+Families tried, after [`FONT_FALLBACKS`](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.FONT_FALLBACKS), when the resolved family does not
+carry the glyphs the cues use (CJK, kana). Each is used only when fontconfig
+lists it AND it covers the cue characters, so a name absent from a machine costs
+nothing. Linux names first, then macOS’s.
+
 ### muvid.lyricvid.render_ass.FONT_FALLBACKS *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]* *= ('DejaVu Sans', 'Liberation Sans', 'Noto Sans', 'Arial', 'Helvetica', 'sans-serif')*
 
 Families to try, in order, when the treatment’s family is not installed.
 DejaVu first because it is what a Linux render box actually has.
+
+### *exception* muvid.lyricvid.render_ass.FontCoverageError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+The font a render would use does not cover the characters its cues contain.
+
+A family that lacks a glyph draws a box (tofu) in its place, and nothing
+downstream notices: `verify_video` measures size, duration and loudness, not
+glyphs (muvid#405). So the render refuses *before* encoding, naming both the
+family the treatment asked for and the one fontconfig resolved it to.
 
 ### muvid.lyricvid.render_ass.MOTION_FNS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)[[\_Placed], [list](https://docs.python.org/3/builtins/stdtypes.html#list)[\_Event]]]* *= {'cut': <function \_motion_cut>, 'fade': <function \_motion_fade>, 'pop': <function \_motion_pop>, 'rise': <function \_motion_rise>, 'typewriter': <function \_motion_typewriter>, 'wipe': <function \_motion_wipe>}*
 
@@ -13895,7 +13919,7 @@ True
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`_Placed`], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[`_Event`]]], [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`_Placed`], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[`_Event`]]]
 
-### muvid.lyricvid.render_ass.render(scene, , audio, output, workdir, ass_path=None, crf=18)
+### muvid.lyricvid.render_ass.render(scene, , audio, output, workdir, ass_path=None, crf=18, covers=None)
 
 Burn the scene over a solid background and mux the song.
 
@@ -13918,6 +13942,8 @@ against, and it is run here on the finished file.
     `workdir/<output stem>.ass`). It is a deliverable, not a temp file.
   * **crf** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – x264 quality, lower is better. 18 is visually lossless for flat
     colour and text.
+  * **covers** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]], [`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]]) – Glyph-coverage lister (default `fc-list`); see
+    `_resolve_font_for_scene()`. Injectable so a test needs no fonts.
 * **Return type:**
   [`RenderResult`](_autosummary/muvid.subgenres.html.md#muvid.subgenres.RenderResult)
 * **Returns:**
@@ -13926,9 +13952,11 @@ against, and it is run here on the finished file.
   recording the renderer, the font actually used (and what was asked for,
   when they differ), the cue/event counts and any verification failure.
 * **Raises:**
-  [**FfmpegError**](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.FfmpegError) – This ffmpeg has no `subtitles`
-      filter (it is a libass build option, so a working ffmpeg is not
-      enough), or the burn failed.
+  * [**FontCoverageError**](_autosummary/muvid.lyricvid.render_ass.html.md#muvid.lyricvid.render_ass.FontCoverageError) – The resolved font lacks glyphs the cues use and no
+        installed fallback has them; raised before anything is encoded.
+  * [**FfmpegError**](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.FfmpegError) – This ffmpeg has no `subtitles`
+        filter (it is a libass build option, so a working ffmpeg is not
+        enough), or the burn failed.
 
 ### muvid.lyricvid.render_ass.scene_to_ass(scene, , font=None)
 
@@ -21615,7 +21643,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-06 11:22 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/6a66c5cb99c519489dc526dc47396b5c395376db"><code>6a66c5c</code></a> on branch <code>main</code>, for **muvid 0.0.213** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 11:34 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/e3ae036e173b5caf9f34dc0bed92fdc4dbbef186"><code>e3ae036</code></a> on branch <code>main</code>, for **muvid 0.0.214** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -21624,9 +21652,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/6a66c5cb99c519489dc526dc47396b5c395376db"><code>6a66c5cb99c519489dc526dc47396b5c395376db</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/e3ae036e173b5caf9f34dc0bed92fdc4dbbef186"><code>e3ae036e173b5caf9f34dc0bed92fdc4dbbef186</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.213</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.214</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -21635,9 +21663,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47642276285">47642276285</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47643558261">47643558261</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>8d7b6201270bf91b7d291da57e771a40ac784cb6</code> (in the history of the built commit) |
+| Event commit | <code>dd2d9636977e53b5ec7ce01d045c1f9e4db07d43</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -21662,13 +21690,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.213/">0.0.213</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.214/">0.0.214</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 6a66c5cb99c519489dc526dc47396b5c395376db
+git checkout e3ae036e173b5caf9f34dc0bed92fdc4dbbef186
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
