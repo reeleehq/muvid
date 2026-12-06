@@ -5,21 +5,21 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-06 21:21 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/58e247b8425917ce0c22c1160be7f5b98ba47cc5"><code>58e247b</code></a> on branch <code>main</code>, for **muvid 0.0.223** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 21:34 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/384b843a93c837222f824e1cdad8cdc660c65fb3"><code>384b843</code></a> on branch <code>main</code>, for **muvid 0.0.224** (from <code>pyproject.toml</code>).
 
 :::{warning}
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.223) is ahead of the latest release on PyPI (0.0.222): these docs describe unreleased code.
+- The documented version (0.0.224) is ahead of the latest release on PyPI (0.0.223): these docs describe unreleased code.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/reeleehq/muvid/commit/58e247b8425917ce0c22c1160be7f5b98ba47cc5"><code>58e247b8425917ce0c22c1160be7f5b98ba47cc5</code></a> |
+| Commit | <a href="https://github.com/reeleehq/muvid/commit/384b843a93c837222f824e1cdad8cdc660c65fb3"><code>384b843a93c837222f824e1cdad8cdc660c65fb3</code></a> |
 | Branch | <code>main</code> |
-| Tags at this commit | <code>0.0.223</code> |
+| Tags at this commit | <code>0.0.224</code> |
 | Working tree | clean |
 | Remote | <code>https://github.com/reeleehq/muvid</code> |
 
@@ -28,9 +28,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>reeleehq/muvid</code> |
-| Run | <a href="https://github.com/reeleehq/muvid/actions/runs/47702141486">47702141486</a> |
+| Run | <a href="https://github.com/reeleehq/muvid/actions/runs/47703527812">47703527812</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>aaf633d7863a2641a9e408ceddd261cfcf6cf69c</code> (in the history of the built commit) |
+| Event commit | <code>47373ec9ec3120a898341aa036cd478574d4ff20</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,13 +55,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.222/">0.0.222</a>, older than the documented version (0.0.223).
+Latest release: <a href="https://pypi.org/project/muvid/0.0.223/">0.0.223</a>, older than the documented version (0.0.224).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 58e247b8425917ce0c22c1160be7f5b98ba47cc5
+git checkout 384b843a93c837222f824e1cdad8cdc660c65fb3
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

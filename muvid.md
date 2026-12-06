@@ -1,4 +1,4 @@
-> built 2026-12-06 21:21 UTC from 58e247b (main) · muvid 0.0.223. Details: build_info.json
+> built 2026-12-06 21:34 UTC from 384b843 (main) · muvid 0.0.224. Details: build_info.json
 
 # index.html.md
 
@@ -9991,7 +9991,7 @@ Returns `{duration_s, n, peaks: [0..1, ...]}`; slice `i` covers song time
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.propose_edit(fp, , strategy='', preset='', weights=None, config=None, save=True, name='', span=None, pace='', style='auto', order='', cut_on='')
+### muvid.footage.service.propose_edit(fp, , strategy='', preset='', weights=None, config=None, save=True, name='', span=None, pace='', style='auto', order='', cut_on='', channels=None, shots=False)
 
 Cut it for me: build an edit of the whole song — or of `span` (`[start_s,
 end_s]`, the part of the song the video covers) — from the placed videos, and (by
@@ -10028,6 +10028,13 @@ pictures in the loud parts; `music.affect` says when it applied, muvid#134).
 on the bar) or `accents` — the same number of cuts, each moved onto the most
 accented beat near it (a drum hit, a tabla phrase; muvid#275), for a song whose
 accents are what the picture should lock to.
+`channels` (muvid#132, default none) weighs more of what the picture does when a
+cut picks where in a video to start: `{"subject": w, "camera": w}` with weights
+>= 0 (`subject`: a person moving, the part of the change the camera’s move does
+not explain; `camera`: a pan or a whip arriving); `shots` (default false) holds
+every cut to its video’s shot boundaries, so none crosses one (measured once per
+video, needs the `scoring-shots` extra; without it no cut is held, and `music`
+reports no shot boundaries). Both act only on spans cut to the music.
 `explain_edit` says why
 each cut is where it is.
 
@@ -22065,20 +22072,20 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-06 21:21 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/58e247b8425917ce0c22c1160be7f5b98ba47cc5"><code>58e247b</code></a> on branch <code>main</code>, for **muvid 0.0.223** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 21:34 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/384b843a93c837222f824e1cdad8cdc660c65fb3"><code>384b843</code></a> on branch <code>main</code>, for **muvid 0.0.224** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.223) is ahead of the latest release on PyPI (0.0.222): these docs describe unreleased code.
+- The documented version (0.0.224) is ahead of the latest release on PyPI (0.0.223): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/58e247b8425917ce0c22c1160be7f5b98ba47cc5"><code>58e247b8425917ce0c22c1160be7f5b98ba47cc5</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/384b843a93c837222f824e1cdad8cdc660c65fb3"><code>384b843a93c837222f824e1cdad8cdc660c65fb3</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.223</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.224</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22087,9 +22094,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47702141486">47702141486</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47703527812">47703527812</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>aaf633d7863a2641a9e408ceddd261cfcf6cf69c</code> (in the history of the built commit) |
+| Event commit | <code>47373ec9ec3120a898341aa036cd478574d4ff20</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -22114,13 +22121,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.222/">0.0.222</a>, older than the documented version (0.0.223).
+Latest release: <a href="https://pypi.org/project/muvid/0.0.223/">0.0.223</a>, older than the documented version (0.0.224).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 58e247b8425917ce0c22c1160be7f5b98ba47cc5
+git checkout 384b843a93c837222f824e1cdad8cdc660c65fb3
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

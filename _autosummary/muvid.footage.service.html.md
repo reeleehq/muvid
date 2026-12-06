@@ -674,7 +674,7 @@ Returns `{duration_s, n, peaks: [0..1, ...]}`; slice `i` covers song time
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.propose_edit(fp, , strategy='', preset='', weights=None, config=None, save=True, name='', span=None, pace='', style='auto', order='', cut_on='')
+### muvid.footage.service.propose_edit(fp, , strategy='', preset='', weights=None, config=None, save=True, name='', span=None, pace='', style='auto', order='', cut_on='', channels=None, shots=False)
 
 Cut it for me: build an edit of the whole song — or of `span` (`[start_s,
 end_s]`, the part of the song the video covers) — from the placed videos, and (by
@@ -711,6 +711,13 @@ pictures in the loud parts; `music.affect` says when it applied, muvid#134).
 on the bar) or `accents` — the same number of cuts, each moved onto the most
 accented beat near it (a drum hit, a tabla phrase; muvid#275), for a song whose
 accents are what the picture should lock to.
+`channels` (muvid#132, default none) weighs more of what the picture does when a
+cut picks where in a video to start: `{"subject": w, "camera": w}` with weights
+>= 0 (`subject`: a person moving, the part of the change the camera’s move does
+not explain; `camera`: a pan or a whip arriving); `shots` (default false) holds
+every cut to its video’s shot boundaries, so none crosses one (measured once per
+video, needs the `scoring-shots` extra; without it no cut is held, and `music`
+reports no shot boundaries). Both act only on spans cut to the music.
 `explain_edit` says why
 each cut is where it is.
 
