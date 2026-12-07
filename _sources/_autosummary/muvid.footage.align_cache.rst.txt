@@ -1,0 +1,23 @@
+muvid.footage.align\_cache
+==========================
+
+.. automodule:: muvid.footage.align_cache
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      CACHE_VERSION
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      alignments_digest
+      file_digests
+      is_hit
+      params_hash
+      record_run
+      run_key
+   

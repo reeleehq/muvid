@@ -46,6 +46,7 @@ muvid.footage
    :recursive:
 
    align
+   align_cache
    assemble
    assets
    beat_fit

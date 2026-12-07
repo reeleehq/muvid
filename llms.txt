@@ -28,6 +28,7 @@
 - [muvid.facade](_autosummary/muvid.facade.html.md): Top-level facade — the verbs the CLI / skill / UI all call.
 - [muvid.footage](_autosummary/muvid.footage.html.md): Footage-aligned music video — align several device recordings of one song, assemble.
 - [muvid.footage.align](_autosummary/muvid.footage.align.html.md): Align a set of footage clips to the song — a thin wrapper over &#96;mixing.audio&#96;.
+- [muvid.footage.align_cache](_autosummary/muvid.footage.align_cache.html.md): Remember what an alignment run was computed from, so an unchanged re-run is free (muvid#17).
 - [muvid.footage.assemble](_autosummary/muvid.footage.assemble.html.md): Assemble validated cuts into a music video, in BOUNDED memory.
 - [muvid.footage.assets](_autosummary/muvid.footage.assets.html.md): Bind an asset that is already in one of the caller’s projects into another (muvid#22).
 - [muvid.footage.beat_fit](_autosummary/muvid.footage.beat_fit.html.md): Fitting a cut’s timing to the beat — the pure numerics behind &#96;service.fit_to_beat&#96;.
@@ -112,7 +113,7 @@
 - [muvid.visualize.video](_autosummary/muvid.visualize.video.html.md): Render an audio file into a video: pick a visual, mux, normalize, encode.
 - [muvid.visualize.visuals](_autosummary/muvid.visualize.visuals.html.md): Visual strategies: how the &#42;picture&#42; of an audio-driven video is produced.
 - [For AI agents](ai-agents.html.md): &#96;muvid&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-07 08:24 UTC&#42;&#42; from commit &lt;a href="https://github.com/ree...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-07 08:51 UTC&#42;&#42; from commit &lt;a href="https://github.com/ree...
 
 ## Optional
 

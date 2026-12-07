@@ -266,6 +266,10 @@ as declared and now have no place on the song — run align again to measure the
 
 Run this after adding/removing clips and before cutting.
 
+Re-running with the song, the clips’ bytes and the aligner’s thresholds all unchanged
+(and `alignments.json` untouched since) measures nothing and says `"cached": true`
+(muvid#17); (the private `_align_run(force=True)` measures anyway).
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
