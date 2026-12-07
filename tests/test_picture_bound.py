@@ -213,3 +213,29 @@ def test_a_clamped_coverage_that_leaves_nothing_is_not_an_overlap():
     b = FootageAlignment("B", 2.0, 0.9, 20.0, (2.0, 12.0))
     [out] = with_pictures([b], [{"clip_id": "B", "picture_duration": 5.0}])
     assert out.coverage == (2.0, 7.0) and out.overlaps is True
+
+
+def _aligned(picture_s, audio_s=8.0):
+    from muvid.footage.edl import FootageAlignment
+
+    return FootageAlignment(
+        clip_id="c", offset_s=0.0, confidence=1.0, duration_s=audio_s,
+        coverage=(0.0, audio_s), picture_s=picture_s,
+    )
+
+
+def test_a_synced_cut_past_the_picture_is_refused_naming_both_lengths():
+    """Video ends at 2.0 s, audio runs to 8.0 s: a span to 6 s would freeze (muvid#10)."""
+    from muvid.footage.edl import EdlEntry, validate_edl
+
+    edl = [EdlEntry(0.0, 6.0, "c")]
+    with pytest.raises(ValueError, match=r"picture ends at 2\.000 s.*audio runs to 8\.000"):
+        validate_edl(edl, [_aligned(2.0)], 20.0, allow_unreliable=True)
+
+
+@pytest.mark.parametrize("picture_s", [None, 8.0])
+def test_equal_or_unknown_picture_length_changes_nothing(picture_s):
+    from muvid.footage.edl import EdlEntry, validate_edl
+
+    edl = [EdlEntry(0.0, 6.0, "c")]
+    assert validate_edl(edl, [_aligned(picture_s)], 6.0, allow_unreliable=True)
