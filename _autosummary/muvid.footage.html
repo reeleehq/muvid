@@ -1170,32 +1170,38 @@ the loosest bound rather than an absent one.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="muvid.footage.align_cache.html#module-muvid.footage.align_cache" title="muvid.footage.align_cache"><code class="xref py py-obj docutils literal notranslate"><span class="pre">align_cache</span></code></a></p></td>
 <td><p>Remember what an alignment run was computed from, so an unchanged re-run is free (muvid#17).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="muvid.footage.assemble.html#module-muvid.footage.assemble" title="muvid.footage.assemble"><code class="xref py py-obj docutils literal notranslate"><span class="pre">assemble</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="muvid.footage.alignment_graph.html#module-muvid.footage.alignment_graph" title="muvid.footage.alignment_graph"><code class="xref py py-obj docutils literal notranslate"><span class="pre">alignment_graph</span></code></a></p></td>
+<td><p>The alignments of a project as one queryable thing (muvid#17 item 2).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="muvid.footage.assemble.html#module-muvid.footage.assemble" title="muvid.footage.assemble"><code class="xref py py-obj docutils literal notranslate"><span class="pre">assemble</span></code></a></p></td>
 <td><p>Assemble validated cuts into a music video, in BOUNDED memory.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="muvid.footage.assets.html#module-muvid.footage.assets" title="muvid.footage.assets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">assets</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="muvid.footage.assets.html#module-muvid.footage.assets" title="muvid.footage.assets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">assets</span></code></a></p></td>
 <td><p>Bind an asset that is already in one of the caller's projects into another (muvid#22).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="muvid.footage.beat_fit.html#module-muvid.footage.beat_fit" title="muvid.footage.beat_fit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">beat_fit</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="muvid.footage.beat_fit.html#module-muvid.footage.beat_fit" title="muvid.footage.beat_fit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">beat_fit</span></code></a></p></td>
 <td><p>Fitting a cut's timing to the beat — the pure numerics behind <code class="docutils literal notranslate"><span class="pre">service.fit_to_beat</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="muvid.footage.beats.html#module-muvid.footage.beats" title="muvid.footage.beats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">beats</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="muvid.footage.beats.html#module-muvid.footage.beats" title="muvid.footage.beats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">beats</span></code></a></p></td>
 <td><p>Beat signals — continuous envelopes of where the beat is, in the song and in each video.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="muvid.footage.capture_time.html#module-muvid.footage.capture_time" title="muvid.footage.capture_time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">capture_time</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="muvid.footage.capture_time.html#module-muvid.footage.capture_time" title="muvid.footage.capture_time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">capture_time</span></code></a></p></td>
 <td><p>When a photo or a video was taken, read from the file itself (muvid#137).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="muvid.footage.colour.html#module-muvid.footage.colour" title="muvid.footage.colour"><code class="xref py py-obj docutils literal notranslate"><span class="pre">colour</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="muvid.footage.colour.html#module-muvid.footage.colour" title="muvid.footage.colour"><code class="xref py py-obj docutils literal notranslate"><span class="pre">colour</span></code></a></p></td>
 <td><p>The colour every assembled video is delivered in, and how a source's colour is read.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="muvid.footage.edl.html#module-muvid.footage.edl" title="muvid.footage.edl"><code class="xref py py-obj docutils literal notranslate"><span class="pre">edl</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="muvid.footage.edl.html#module-muvid.footage.edl" title="muvid.footage.edl"><code class="xref py py-obj docutils literal notranslate"><span class="pre">edl</span></code></a></p></td>
 <td><p>EDL data types + the <code class="docutils literal notranslate"><span class="pre">validate_edl</span></code> single-source-of-truth gate.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="muvid.footage.errors.html#module-muvid.footage.errors" title="muvid.footage.errors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">errors</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="muvid.footage.errors.html#module-muvid.footage.errors" title="muvid.footage.errors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">errors</span></code></a></p></td>
 <td><p>The refusal and cancellation types of the footage operations (<a class="reference internal" href="muvid.footage.service.html#module-muvid.footage.service" title="muvid.footage.service"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.footage.service</span></code></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="muvid.footage.explain.html#module-muvid.footage.explain" title="muvid.footage.explain"><code class="xref py py-obj docutils literal notranslate"><span class="pre">explain</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="muvid.footage.explain.html#module-muvid.footage.explain" title="muvid.footage.explain"><code class="xref py py-obj docutils literal notranslate"><span class="pre">explain</span></code></a></p></td>
 <td><p>Why each cut is where it is — the post-mortem of an edit, in plain words.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="muvid.footage.intervals.html#module-muvid.footage.intervals" title="muvid.footage.intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">intervals</span></code></a></p></td>
+<td><p>Song time and clip time as two types that cannot be mixed up (muvid#18 items 1 and 2).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="muvid.footage.lacing_bridge.html#module-muvid.footage.lacing_bridge" title="muvid.footage.lacing_bridge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lacing_bridge</span></code></a></p></td>
 <td><p>muvid project → lacing standoff records, and the DECISION tier back to an EDL.</p></td>
@@ -1317,7 +1323,7 @@ the loosest bound rather than an absent one.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=7c26741c"></script>
+<script src="../_static/documentation_options.js?v=9f02134e"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

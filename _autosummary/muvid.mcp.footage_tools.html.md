@@ -45,6 +45,7 @@ alignment, exactly as `set_song` does.
 | [`footage_filmstrip`](#muvid.mcp.footage_tools.footage_filmstrip)(project_id, \*, clip_id)           | One video's filmstrip (the same record `footage_filmstrips` gives per clip, with its `clip_id` and `fps`).                                                                                                                                                                                                                                                                                                                                             |
 | [`footage_filmstrips`](#muvid.mcp.footage_tools.footage_filmstrips)(project_id)                       | Every video's filmstrip — thumbnails to draw each camera's lane.                                                                                                                                                                                                                                                                                                                                                                                       |
 | [`footage_fit_to_beat`](#muvid.mcp.footage_tools.footage_fit_to_beat)(project_id, \*, edit_id)         | Fit the moves to the beat: for each cut that shows a video in the part of the song the edit covers (its span) — or the cuts at `indices` — find the slip and speed that put its video's movement accents on the song's beat, and apply it where the evidence is strong.                                                                                                                                                                                |
+| [`footage_get_alignment`](#muvid.mcp.footage_tools.footage_get_alignment)(project_id)                    | Where each video sits on the song, and what part of the song no video covers.                                                                                                                                                                                                                                                                                                                                                                          |
 | [`footage_get_edit`](#muvid.mcp.footage_tools.footage_get_edit)(project_id, \*, edit_id)            | One saved edit: its cut list (`edl`, every span of the song, gaps as `clip_id: null`), its name and history, and a `coverage` report.                                                                                                                                                                                                                                                                                                                  |
 | [`footage_looks`](#muvid.mcp.footage_tools.footage_looks)(project_id)                            | The looks a cut can take — camera moves (punch in, slow push, slow pull, pans) and grades (vivid, black and white, posterize, cartoon) — each with its `params_schema`.                                                                                                                                                                                                                                                                                |
 | [`footage_luts`](#muvid.mcp.footage_tools.footage_luts)(project_id)                             | The colour LUTs a look can load, each by the name a look gives it — `footage_set_cut(look="lut3d=file=<name>")` — with its size (`LUT_3D_SIZE`) and whether it can be used (`usable`; `problem` says why not), and `total` (the list is capped).                                                                                                                                                                                                       |
@@ -65,6 +66,7 @@ alignment, exactly as `set_song` does.
 | [`footage_set_span`](#muvid.mcp.footage_tools.footage_set_span)(project_id, \*, edit_id, ...)       | Choose which part of the song the video covers — where it starts and ends.                                                                                                                                                                                                                                                                                                                                                                             |
 | [`footage_split_cut`](#muvid.mcp.footage_tools.footage_split_cut)(project_id, \*, edit_id, at_s)     | Split the cut playing at song time `at_s` into two cuts of the same video.                                                                                                                                                                                                                                                                                                                                                                             |
 | [`footage_status`](#muvid.mcp.footage_tools.footage_status)(project_id)                           | Your project's song, clips, alignment summary, and renders.                                                                                                                                                                                                                                                                                                                                                                                            |
+| [`footage_subsegment`](#muvid.mcp.footage_tools.footage_subsegment)(project_id, \*, clip_id, ...)     | Which part of one video plays under a stretch of the song.                                                                                                                                                                                                                                                                                                                                                                                             |
 | [`footage_timeline`](#muvid.mcp.footage_tools.footage_timeline)(project_id)                         | The coverage map: which clips cover which spans of the song (overlaps shown).                                                                                                                                                                                                                                                                                                                                                                          |
 | [`footage_undo_edit`](#muvid.mcp.footage_tools.footage_undo_edit)(project_id, \*, edit_id)           | Undo the last change to a saved edit (a cut changed, split, joined, the span, a whole replacement — by a person or by the assistant).                                                                                                                                                                                                                                                                                                                  |
 | [`list_music_video_projects`](#muvid.mcp.footage_tools.list_music_video_projects)()                          | List YOUR music_video (footage) projects, newest-modified first.                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -469,6 +471,20 @@ seconds a video; kept for next time). Returns the edit (`footage_get_edit`’s s
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### muvid.mcp.footage_tools.footage_get_alignment(project_id)
+
+Where each video sits on the song, and what part of the song no video covers.
+
+The saved alignment (run `align_footage` first) with a compact summary: per video its
+offset, how it was placed (`source`), its coverage, the number of measured
+`spans` and the `unverified` stretches of its clip no span confirms (both
+`null` until `measure_spans` has run); then `coverage` — the song’s
+`covered` intervals and its `gaps`, each with an explicit `start` and `end` in
+song seconds, which together tile the song exactly. Reads only.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 ### muvid.mcp.footage_tools.footage_get_edit(project_id, , edit_id)
 
 One saved edit: its cut list (`edl`, every span of the song, gaps as
@@ -772,6 +788,22 @@ Also: each clip’s offset and whether it was measured or declared (`alignments`
 the saved `edits`, the `song_candidates` (songs it could be cut to instead,
 added and chosen in the studio), and `next_step` — the operation that moves the
 project on.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### muvid.mcp.footage_tools.footage_subsegment(project_id, , clip_id, song_start, song_end)
+
+Which part of one video plays under a stretch of the song. Reads only.
+
+Give the `clip_id` and the song time you care about (`song_start` to `song_end`,
+seconds); the answer is that stretch in the video’s OWN time (`clip`), so a caller
+can look at, trim or re-measure just that part. Both come back labelled
+(`song` / `clip`, each `{start, end}`) so the two clocks are never confused.
+It uses the saved alignment (run `align_footage` first) and is a pure translation
+by the video’s offset: it refuses, naming the requested and the valid interval, a
+stretch the video does not cover. It says nothing about how well the video matches
+the song there (see `reliable` and `support` on the alignment).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

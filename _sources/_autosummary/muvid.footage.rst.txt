@@ -47,6 +47,7 @@ muvid.footage
 
    align
    align_cache
+   alignment_graph
    assemble
    assets
    beat_fit
@@ -56,6 +57,7 @@ muvid.footage
    edl
    errors
    explain
+   intervals
    lacing_bridge
    look
    luts

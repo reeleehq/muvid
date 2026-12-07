@@ -24,6 +24,7 @@ muvid.mcp.footage\_tools
       footage_filmstrip
       footage_filmstrips
       footage_fit_to_beat
+      footage_get_alignment
       footage_get_edit
       footage_looks
       footage_luts
@@ -44,6 +45,7 @@ muvid.mcp.footage\_tools
       footage_set_span
       footage_split_cut
       footage_status
+      footage_subsegment
       footage_timeline
       footage_undo_edit
       list_music_video_projects

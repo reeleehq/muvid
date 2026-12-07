@@ -415,6 +415,22 @@ implicitly, so spans stay one-per-song-span and nothing about reading an EDL cha
 <p>A validated cut ready to render: the EDL span + the derived in-point + clip path.</p>
 <dl class="field-list simple">
 </dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="muvid.footage.edl.AssemblyCut.clip_interval">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">clip_interval</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="muvid.footage.intervals.html#muvid.footage.intervals.ClipInterval" title="muvid.footage.intervals.ClipInterval"><span class="pre">ClipInterval</span></a></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.edl.AssemblyCut.clip_interval" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.edl.AssemblyCut.clip_interval'">¶</a></dt>
+<dd><p>What this cut reads of its clip, as a labelled clip-time interval.</p>
+</dd></dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="muvid.footage.edl.AssemblyCut.clip_out">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">clip_out</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">float</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.edl.AssemblyCut.clip_out" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.edl.AssemblyCut.clip_out'">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">clip_in</span></code> plus the source it
+reads (<code class="docutils literal notranslate"><span class="pre">duration</span> <span class="pre">*</span> <span class="pre">rate</span></code>). Derived, so it cannot disagree with <code class="docutils literal notranslate"><span class="pre">clip_in</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Seconds into the clip where this span ends</p>
+</dd>
+</dl>
+</dd></dl>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="muvid.footage.edl.AssemblyCut.crop">
 <span class="sig-name descname"><span class="pre">crop</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#muvid.footage.edl.CropWindow" title="muvid.footage.edl.CropWindow"><span class="pre">CropWindow</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">None</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.edl.AssemblyCut.crop" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.edl.AssemblyCut.crop'">¶</a></dt>
@@ -2267,6 +2283,8 @@ render-time window that is never stored.</p>
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
 <li><a :data-current="activeSection === '#muvid.footage.edl.AssemblyCut'" class="reference internal" href="#muvid.footage.edl.AssemblyCut"><code class="docutils literal notranslate"><span class="pre">AssemblyCut</span></code></a><ul>
+<li><a :data-current="activeSection === '#muvid.footage.edl.AssemblyCut.clip_interval'" class="reference internal" href="#muvid.footage.edl.AssemblyCut.clip_interval"><code class="docutils literal notranslate"><span class="pre">AssemblyCut.clip_interval</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.footage.edl.AssemblyCut.clip_out'" class="reference internal" href="#muvid.footage.edl.AssemblyCut.clip_out"><code class="docutils literal notranslate"><span class="pre">AssemblyCut.clip_out</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.edl.AssemblyCut.crop'" class="reference internal" href="#muvid.footage.edl.AssemblyCut.crop"><code class="docutils literal notranslate"><span class="pre">AssemblyCut.crop</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.edl.AssemblyCut.look'" class="reference internal" href="#muvid.footage.edl.AssemblyCut.look"><code class="docutils literal notranslate"><span class="pre">AssemblyCut.look</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.edl.AssemblyCut.look_time_varying'" class="reference internal" href="#muvid.footage.edl.AssemblyCut.look_time_varying"><code class="docutils literal notranslate"><span class="pre">AssemblyCut.look_time_varying</span></code></a></li>
@@ -2401,7 +2419,7 @@ render-time window that is never stored.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=7c26741c"></script>
+<script src="../_static/documentation_options.js?v=9f02134e"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

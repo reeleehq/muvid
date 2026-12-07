@@ -126,6 +126,18 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A validated cut ready to render: the EDL span + the derived in-point + clip path.
 
+#### *property* clip_interval *: [ClipInterval](muvid.footage.intervals.html.md#muvid.footage.intervals.ClipInterval)*
+
+What this cut reads of its clip, as a labelled clip-time interval.
+
+#### *property* clip_out *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+`clip_in` plus the source it
+reads (`duration * rate`). Derived, so it cannot disagree with `clip_in`.
+
+* **Type:**
+  Seconds into the clip where this span ends
+
 #### crop *: [CropWindow](#muvid.footage.edl.CropWindow) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
 Carried through from the EDL entry, unchanged — the assembler compiles these

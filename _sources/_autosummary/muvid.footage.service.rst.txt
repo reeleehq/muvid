@@ -30,6 +30,8 @@ muvid.footage.service
       measure_spans
       set_has_song
       timeline
+      get_alignment
+      subsegment
       beat_grid
       set_beat_grid
       clear_beat_grid

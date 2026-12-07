@@ -29,6 +29,7 @@
 - [muvid.footage](_autosummary/muvid.footage.html.md): Footage-aligned music video — align several device recordings of one song, assemble.
 - [muvid.footage.align](_autosummary/muvid.footage.align.html.md): Align a set of footage clips to the song — a thin wrapper over &#96;mixing.audio&#96;.
 - [muvid.footage.align_cache](_autosummary/muvid.footage.align_cache.html.md): Remember what an alignment run was computed from, so an unchanged re-run is free (muvid#17).
+- [muvid.footage.alignment_graph](_autosummary/muvid.footage.alignment_graph.html.md): The alignments of a project as one queryable thing (muvid#17 item 2).
 - [muvid.footage.assemble](_autosummary/muvid.footage.assemble.html.md): Assemble validated cuts into a music video, in BOUNDED memory.
 - [muvid.footage.assets](_autosummary/muvid.footage.assets.html.md): Bind an asset that is already in one of the caller’s projects into another (muvid#22).
 - [muvid.footage.beat_fit](_autosummary/muvid.footage.beat_fit.html.md): Fitting a cut’s timing to the beat — the pure numerics behind &#96;service.fit_to_beat&#96;.
@@ -38,6 +39,7 @@
 - [muvid.footage.edl](_autosummary/muvid.footage.edl.html.md): EDL data types + the &#96;validate_edl&#96; single-source-of-truth gate.
 - [muvid.footage.errors](_autosummary/muvid.footage.errors.html.md): The refusal and cancellation types of the footage operations (&#96;muvid.footage.service&#96;).
 - [muvid.footage.explain](_autosummary/muvid.footage.explain.html.md): Why each cut is where it is — the post-mortem of an edit, in plain words.
+- [muvid.footage.intervals](_autosummary/muvid.footage.intervals.html.md): Song time and clip time as two types that cannot be mixed up (muvid#18 items 1 and 2).
 - [muvid.footage.lacing_bridge](_autosummary/muvid.footage.lacing_bridge.html.md): muvid project → lacing standoff records, and the DECISION tier back to an EDL.
 - [muvid.footage.look](_autosummary/muvid.footage.look.html.md): Compile a &#96;looks&#96; artifact into the fragment the assembler splices.
 - [muvid.footage.luts](_autosummary/muvid.footage.luts.html.md): The LUTs a look’s &#96;lut3d&#96; may load: named in the EDL, found at render (muvid#252).
@@ -113,7 +115,7 @@
 - [muvid.visualize.video](_autosummary/muvid.visualize.video.html.md): Render an audio file into a video: pick a visual, mux, normalize, encode.
 - [muvid.visualize.visuals](_autosummary/muvid.visualize.visuals.html.md): Visual strategies: how the &#42;picture&#42; of an audio-driven video is produced.
 - [For AI agents](ai-agents.html.md): &#96;muvid&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-07 08:51 UTC&#42;&#42; from commit &lt;a href="https://github.com/ree...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-07 09:36 UTC&#42;&#42; from commit &lt;a href="https://github.com/ree...
 
 ## Optional
 

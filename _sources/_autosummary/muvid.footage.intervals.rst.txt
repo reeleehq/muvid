@@ -1,0 +1,22 @@
+muvid.footage.intervals
+=======================
+
+.. automodule:: muvid.footage.intervals
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      clip_extent
+      song_extent
+      subsegment
+      to_clip_time
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      ClipInterval
+      SongInterval
+   

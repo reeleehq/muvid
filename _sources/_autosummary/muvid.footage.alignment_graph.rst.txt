@@ -1,0 +1,12 @@
+muvid.footage.alignment\_graph
+==============================
+
+.. automodule:: muvid.footage.alignment_graph
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      AlignmentGraph
+   
