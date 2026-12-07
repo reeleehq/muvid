@@ -227,8 +227,9 @@ class TestContentKindGuard:
             def __init__(self):
                 self._chunks = [SIGNIN_PAGE, b"more"]
 
-            def read(self, _n):
-                return self._chunks.pop(0) if self._chunks else b""
+            def iter_chunks(self, _n=None):
+                while self._chunks:
+                    yield self._chunks.pop(0)
 
             def __enter__(self):
                 return self
@@ -237,7 +238,7 @@ class TestContentKindGuard:
                 return False
 
         monkeypatch.setattr(
-            fetch_mod, "_open_following_redirects", lambda u, d: _Resp()
+            fetch_mod, "_open_following_redirects", lambda u, m: _Resp()
         )
         dest = tmp_path / "song.mp3"
         with pytest.raises(FetchError, match="anyone-with-the-link"):
@@ -257,8 +258,9 @@ class TestContentKindGuard:
             def __init__(self):
                 self._chunks = [FAKE_MP4]
 
-            def read(self, _n):
-                return self._chunks.pop(0) if self._chunks else b""
+            def iter_chunks(self, _n=None):
+                while self._chunks:
+                    yield self._chunks.pop(0)
 
             def __enter__(self):
                 return self
@@ -267,7 +269,7 @@ class TestContentKindGuard:
                 return False
 
         monkeypatch.setattr(
-            fetch_mod, "_open_following_redirects", lambda u, d: _Resp()
+            fetch_mod, "_open_following_redirects", lambda u, m: _Resp()
         )
         dest = tmp_path / "clip.mp4"
         fetch_to_file_streaming(

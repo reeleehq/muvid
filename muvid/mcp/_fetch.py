@@ -2,18 +2,20 @@
 
 The ``music_visualizer`` tools fetch a user-given audio (and optional cover) URL on the
 server, so an unguarded fetch is a server-side request forgery hole: a URL could point
-at localhost, cloud metadata (169.254.169.254), or a private/link-local address. This
-module is the guard — a deliberately minimal, dependency-free mirror of braidio's
-``braidio.mcp._docs`` (which muvid must not import — wrong dependency direction). It is
-no weaker than that guard:
+at localhost, cloud metadata (169.254.169.254), or a private/link-local address. The
+guard is graze's (:func:`graze.guarded.guarded_open`, muvid#7): the host is resolved once,
+every address checked, and the socket opened to exactly the address that was checked (no
+DNS rebinding window); redirects are never followed by a library and every hop goes back
+through the same check; the whole fetch, body included, is bounded by a wall-clock
+deadline, a redirect cap and a total-bytes cap. What this module adds is muvid's own
+vocabulary and knobs:
 
-- **scheme** must be ``http``/``https`` on ports {80, 443};
-- the **host must resolve to a public address** (:pyattr:`ipaddress.is_global`), which
-  rejects loopback/private/link-local/reserved/carrier-grade-NAT, IPv4-mapped IPv6 too;
-- **redirects are NOT auto-followed** — every hop's ``Location`` is re-validated, so a
-  public URL can't 302 into an internal one;
-- the whole fetch is bounded by a wall-clock deadline, a redirect cap, and a total-bytes
-  cap (chunked read), so a slow-loris or redirect loop can't pin a worker.
+- the byte cap and the deadline are env-tunable (``MUVID_FETCH_*``), the deadline derived
+  from the cap (:func:`deadline_for`);
+- graze's refusals become :class:`FetchError` (a ``ValueError``), and a 401/403 becomes
+  :class:`PermissionDeniedError`, so every caller's ``except FetchError`` is unchanged;
+- the payload kind (``PK`` archive, media, sign-in page) is asserted before the first
+  chunk reaches the disk.
 
 Because audio is legitimately tens of MB, the byte cap is larger than a document cap and
 env-tunable. A per-*duration* cap (a long song is cheap to download but expensive to
@@ -22,21 +24,23 @@ render) is enforced separately, on the render path, via ``muvid.visualize.media_
 Every single-file intake goes through :func:`fetch_media` (muvid#293); a folder of clips
 through :func:`resolve_share_link` + :func:`extract_media_members`.
 
-A shared, zero-dep safe-fetch util (folding braidio's and this one together) is a filed
-follow-up; until then each connector keeps its own guard rather than sharing a weaker one.
+braidio keeps its own copy (``braidio.mcp._docs``); folding it onto graze is its own change.
 """
 
 from __future__ import annotations
 
-import ipaddress
 import os
-import socket
-import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
-from urllib.parse import urlparse
+
+from graze.guarded import (
+    FetchFailed,
+    FetchLimitExceeded,
+    GuardedFetchError,
+    HTTPStatusError,
+    UnsafeTarget,
+    check_target,
+    guarded_open,
+)
 
 #: Total-bytes cap for a media fetch (env ``MUVID_FETCH_MAX_BYTES``; default 60 MB —
 #: audio is legitimately large, matching braidio's audio-download cap intent).
@@ -67,8 +71,14 @@ def deadline_for(max_bytes: int) -> float:
 
 #: Chunk size for the bounded read.
 _CHUNK = 64 * 1024
-_ALLOWED_SCHEMES = ("http", "https")
-_ALLOWED_PORTS = (80, 443)
+
+#: Keyword arguments passed to graze's guard (``resolver``, ``is_allowed_address``,
+#: ``connector``, ``ssl_context``: its seams). Empty in production, which gets graze's
+#: defaults (public addresses only, ports 80/443, system DNS). A test or a self-hosted
+#: deployment that must reach a LAN host puts its seams here.
+GUARD_SEAMS: dict = {}
+#: Seams :func:`check_target` takes (it never connects, so no connector).
+_CHECK_SEAMS = ("resolver", "is_allowed_address")
 
 
 class FetchError(ValueError):
@@ -93,87 +103,85 @@ class PermissionDeniedError(FetchError):
     """
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """Never auto-follow a redirect — the caller re-validates every hop by hand."""
-
-    def redirect_request(self, *args, **kwargs):  # noqa: D401, ARG002
-        return None
+def _refusal(e: GuardedFetchError) -> FetchError:
+    """graze's refusal as muvid's: same words (graze redacts URLs and addresses)."""
+    return FetchError(str(e))
 
 
-def _host_is_public(host: str) -> bool:
-    """True iff EVERY address ``host`` resolves to is globally routable."""
-    try:
-        infos = socket.getaddrinfo(host, None)
-    except socket.gaierror:
-        return False
-    if not infos:
-        return False
-    for info in infos:
-        raw = info[4][0]
-        try:
-            ip = ipaddress.ip_address(raw)
-        except ValueError:
-            return False
-        # Canonicalize IPv4-mapped IPv6 (::ffff:127.0.0.1) before the is_global check.
-        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
-            ip = ip.ipv4_mapped
-        if not ip.is_global:  # rejects private/loopback/link-local/reserved/CGNAT
-            return False
-    return True
+#: What a caller is told of a first-hop target the guard did not let through. One
+#: message for "not allowed" and "does not resolve", so a remote caller cannot probe which
+#: internal names exist (graze collapses redirect hops itself; the first hop is the
+#: surface's to collapse, per its docstring).
+_FIRST_HOP_REFUSAL = (
+    "the link does not point to a public http(s) address (scheme, port or host)"
+)
+
+#: Sent with every fetch: ``http.client`` sends none, and some hosts answer a request
+#: without one with a 403 that would read as a private link.
+USER_AGENT = "muvid-fetch"
 
 
 def _validate_target(uri: str) -> None:
-    """Raise :class:`FetchError` unless ``uri`` is a safe http(s) public target."""
-    parts = urlparse(uri)
-    if parts.scheme not in _ALLOWED_SCHEMES:
-        raise FetchError(f"unsupported URL scheme {parts.scheme!r} (http/https only)")
-    host = parts.hostname
-    if not host:
-        raise FetchError(f"URL has no host: {uri!r}")
-    port = parts.port or (443 if parts.scheme == "https" else 80)
-    if port not in _ALLOWED_PORTS:
-        raise FetchError(f"port {port} not allowed (80/443 only)")
-    if not _host_is_public(host):
-        raise FetchError(f"host {host!r} does not resolve to a public address")
+    """Raise :class:`FetchError` unless ``uri`` is a safe http(s) public target.
 
-
-def _opener() -> urllib.request.OpenerDirector:
-    return urllib.request.build_opener(_NoRedirect)
-
-
-def _open_following_redirects(uri: str, deadline: float):
-    """Open ``uri``, re-validating scheme/host/port at EVERY hop; return the response.
-
-    Redirects are not auto-followed (``_NoRedirect``); each ``Location`` is re-validated,
-    so a public URL can't 302 into an internal one. The caller consumes + closes the body.
+    graze's check without connecting (:func:`graze.guarded.check_target`), for a fetcher
+    that cannot pin (yb's page-link download receives this as its ``validate_target``),
+    and the first step of every fetch. Every refusal carries the same words.
     """
-    current = uri
-    opener = _opener()
-    for _ in range(MAX_REDIRECTS + 1):
-        _validate_target(current)
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            raise FetchError("fetch exceeded the time budget")
-        try:
-            return opener.open(current, timeout=remaining)
-        except urllib.error.HTTPError as e:
-            if e.code in (301, 302, 303, 307, 308):  # surfaced by _NoRedirect
-                loc = e.headers.get("Location")
-                if not loc:
-                    raise FetchError("redirect without a Location") from e
-                current = urllib.parse.urljoin(current, loc)
-                continue  # re-validate the redirect target on the next iteration
-            if e.code in (401, 403):
-                # Not transient, and not something a different URL form fixes.
-                raise PermissionDeniedError(
-                    f"the link is private or not shared (HTTP {e.code}). Set it to "
-                    "anyone-with-the-link in the provider's UI, or use a "
-                    "direct-download URL. Retrying will not help."
-                ) from e
-            raise FetchError(f"fetch failed: HTTP {e.code}") from e
-        except (urllib.error.URLError, OSError) as e:
-            raise FetchError(f"fetch failed: {e}") from e
-    raise FetchError(f"too many redirects (>{MAX_REDIRECTS})")
+    seams = {k: v for k, v in GUARD_SEAMS.items() if k in _CHECK_SEAMS}
+    try:
+        check_target(uri, **seams)
+    except (UnsafeTarget, FetchFailed, FetchLimitExceeded) as e:
+        raise FetchError(_FIRST_HOP_REFUSAL) from e
+    except GuardedFetchError as e:
+        raise _refusal(e) from e
+
+
+def _open_following_redirects(uri: str, max_bytes: int):
+    """Open ``uri`` through graze's guard; return the response (body not yet read).
+
+    The first hop is checked by :func:`_validate_target` (one refusal message), then
+    every hop is checked again as graze connects: the socket is pinned to the checked
+    address, and the deadline (:func:`deadline_for`) and ``max_bytes`` are graze's to
+    enforce while the body is read. The caller consumes the body with ``iter_chunks``
+    and closes it.
+    """
+    _validate_target(uri)
+    try:
+        resp = guarded_open(
+            uri,
+            headers={"User-Agent": USER_AGENT},
+            timeout=deadline_for(max_bytes),
+            max_bytes=max_bytes,
+            max_redirects=MAX_REDIRECTS,
+            **GUARD_SEAMS,
+        )
+    except HTTPStatusError as e:
+        if e.status in (401, 403):
+            # Not transient, and not something a different URL form fixes.
+            raise PermissionDeniedError(
+                f"the link is private or not shared (HTTP {e.status}). Set it to "
+                "anyone-with-the-link in the provider's UI, or use a "
+                "direct-download URL. Retrying will not help."
+            ) from e
+        raise FetchError(f"fetch failed: HTTP {e.status}") from e
+    except UnsafeTarget as e:
+        # A redirect hop (the first was checked above): graze already gives it one message.
+        raise _refusal(e) from e
+    except GuardedFetchError as e:
+        raise _refusal(e) from e
+    if resp.status >= 300:  # a 3xx that is no redirect (304, 305...): not a body to keep
+        resp.close()
+        raise FetchError(f"fetch failed: HTTP {resp.status}")
+    return resp
+
+
+def _guarded_chunks(resp):
+    """The body in chunks, a graze refusal mid-stream (time, size) raised as :class:`FetchError`."""
+    try:
+        yield from resp.iter_chunks(_CHUNK)
+    except GuardedFetchError as e:
+        raise _refusal(e) from e
 
 
 def fetch_to_file_streaming(
@@ -194,7 +202,6 @@ def fetch_to_file_streaming(
     """
     import tempfile
 
-    deadline = time.monotonic() + deadline_for(max_bytes)
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     # Into a temp sibling, then one rename: a failed fetch never truncates or removes a
@@ -205,8 +212,8 @@ def fetch_to_file_streaming(
     )
     total = 0
     try:
-        with os.fdopen(fd, "wb") as f, _open_following_redirects(uri, deadline) as resp:
-            for chunk in _kind_guarded(_iter_chunks(resp, deadline), expect_kind, uri):
+        with os.fdopen(fd, "wb") as f, _open_following_redirects(uri, max_bytes) as resp:
+            for chunk in _kind_guarded(_guarded_chunks(resp), expect_kind, uri):
                 total += len(chunk)
                 if total > max_bytes:
                     raise FetchError(f"resource exceeds the {max_bytes}-byte limit")
@@ -249,17 +256,6 @@ def fetch_media(
         max_bytes=MAX_BYTES if max_bytes is None else max_bytes,
         expect_kind=kind,
     )
-
-
-def _iter_chunks(resp, deadline: float):
-    """Yield the response body in chunks, enforcing the wall-clock deadline."""
-    while True:
-        if time.monotonic() > deadline:
-            raise FetchError("fetch exceeded the time budget")
-        chunk = resp.read(_CHUNK)
-        if not chunk:
-            return
-        yield chunk
 
 
 def _kind_guarded(chunks, expect_kind: str, uri: str):

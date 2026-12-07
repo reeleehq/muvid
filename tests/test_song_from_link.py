@@ -76,6 +76,15 @@ def _fake_yb(calls):
     return download
 
 
+def _public_dns(monkeypatch):
+    """Every host resolves to a public address (graze's ``resolver`` seam): no real DNS."""
+    import muvid.mcp._fetch as fetch_mod
+
+    monkeypatch.setitem(
+        fetch_mod.GUARD_SEAMS, "resolver", lambda host, port: ["93.184.216.34"]
+    )
+
+
 def test_a_page_link_becomes_the_song_through_yb_with_its_notice(
     project, page_answers_html, monkeypatch
 ):
@@ -89,7 +98,7 @@ def test_a_page_link_becomes_the_song_through_yb_with_its_notice(
     monkeypatch.setattr(
         AL, "song_from_page_link", lambda url, **kw: real(url, download=_fake_yb(calls), **kw)
     )
-    monkeypatch.setattr("muvid.mcp._fetch._host_is_public", lambda host: True)
+    _public_dns(monkeypatch)
     with use_email("u@x.com"):
         out = ft.set_song("p", url=PAGE)
     [call] = calls
@@ -227,7 +236,7 @@ def test_whitespace_around_a_page_link_is_not_passed_to_yb(
     monkeypatch.setattr(
         AL, "song_from_page_link", lambda url, **kw: real(url, download=_fake_yb(calls), **kw)
     )
-    monkeypatch.setattr("muvid.mcp._fetch._host_is_public", lambda host: True)
+    _public_dns(monkeypatch)
     with use_email("u@x.com"):
         ft.set_song("p", url=f"  {PAGE}\n")
     assert calls[0]["url"] == PAGE
@@ -259,7 +268,7 @@ def host_refuses_plain_fetch(monkeypatch):
 
     monkeypatch.setattr(fetch_mod, "fetch_to_file_streaming", fetch)
     monkeypatch.setattr(ft, "_duration", lambda p: 12.0)
-    monkeypatch.setattr("muvid.mcp._fetch._host_is_public", lambda host: True)
+    _public_dns(monkeypatch)
 
 
 def test_a_403_on_a_page_link_falls_through_to_yb(
