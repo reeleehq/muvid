@@ -1,4 +1,4 @@
-> built 2026-12-07 09:36 UTC from ba8b51d (main) · muvid 0.0.230. Details: build_info.json
+> built 2026-12-07 10:31 UTC from 9108606 (main) · muvid 0.0.231. Details: build_info.json
 
 # index.html.md
 
@@ -9432,8 +9432,9 @@ numpy only (no cv2/torch): registered LAZILY in [`muvid.footage.strategy`](_auto
 
 ### Functions
 
-| [`composite_lane`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.composite_lane)(tensor, weights, clip_id)          | One clip's weighted composite, frame by frame on the song grid — what the `weighted` strategy ranks it by — with `NaN` where no weighted metric was measured (muvid#184).                                                                                                                                                                                                                                                                                                          |
+| [`candidates_from`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.candidates_from)(alignments, context, \*[, ...])   | Every segment the `weighted` DP could choose, as an enumerable list (muvid#18).                                                                                                                                                                                                                                                                                                                                                                                                    |
 |----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`composite_lane`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.composite_lane)(tensor, weights, clip_id)          | One clip's weighted composite, frame by frame on the song grid — what the `weighted` strategy ranks it by — with `NaN` where no weighted metric was measured (muvid#184).                                                                                                                                                                                                                                                                                                          |
 | [`dp_composite`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.dp_composite)(tensor, aligns, \*, config)          | THE per-frame reward the `weighted` DP integrates, one row per alignment: the composite under `config`'s weights (0 where nothing is measured) with the unvouched-clip demotion ([`UNVOUCHED_REWARD_PENALTY`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.UNVOUCHED_REWARD_PENALTY)) and the unverified- stretch one ([`UNVERIFIED_REWARD_PENALTY`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.UNVERIFIED_REWARD_PENALTY), muvid#16); and the total weight, `0` when no weighted metric is in the tensor (the DP then does not run). |
 | [`explain_entries`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.explain_entries)(entries, aligns, tensor, cfg)     | `entries` with why each cut was chosen (muvid#20 item 3), by the DP's own arithmetic ([`dp_composite()`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.dp_composite)), so the numbers cannot drift from the choice.                                                                                                                                                                                                                                                                               |
 | [`resolve_config`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.resolve_config)(\*[, preset, weights, config])     | Build a [`WeightedSelectionConfig`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.WeightedSelectionConfig) from an optional preset + overrides.                                                                                                                                                                                                                                                                                                                                                              |
@@ -9445,9 +9446,38 @@ numpy only (no cv2/torch): registered LAZILY in [`muvid.footage.strategy`](_auto
 
 ### Classes
 
-| [`SelectionContext`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.SelectionContext)(tensor[, beat_times, ...])   | Everything the score-driven strategy needs beyond `(alignments, song_duration)`.   |
-|------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| [`WeightedSelectionConfig`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.WeightedSelectionConfig)([weights, ...])       | The score-driven "strategy" as a pure config object (open-closed).                 |
+| [`Candidate`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.Candidate)(id, clip_id, song_start, song_end, ...)   | One segment the `weighted` DP may choose: a clip held over a stretch of the song, with the reward the DP would earn for it (no switch cost: that belongs to a cut between segments).   |
+|------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`SelectionContext`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.SelectionContext)(tensor[, beat_times, ...])         | Everything the score-driven strategy needs beyond `(alignments, song_duration)`.                                                                                                       |
+| [`WeightedSelectionConfig`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.WeightedSelectionConfig)([weights, ...])             | The score-driven "strategy" as a pure config object (open-closed).                                                                                                                     |
+
+### *class* muvid.footage.select_score.Candidate(id, clip_id, song_start, song_end, reward)
+
+Bases: [`NamedTuple`](https://docs.python.org/3/library/typing.html#typing.NamedTuple)
+
+One segment the `weighted` DP may choose: a clip held over a stretch of the
+song, with the reward the DP would earn for it (no switch cost: that belongs to a
+cut between segments). `id` is stable for the same clip and stretch.
+
+#### clip_id *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+Alias for field number 1
+
+#### id *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+Alias for field number 0
+
+#### reward *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+Alias for field number 4
+
+#### song_end *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+Alias for field number 3
+
+#### song_start *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+Alias for field number 2
 
 ### muvid.footage.select_score.DEFAULT_WEIGHTS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]* *= {'exposure': 0.3, 'face_framing': 0.4, 'lip_sync_lse_c': 1.0, 'motion_beat_bas': 0.8, 'motion_onset_xcorr': 0.5, 'sharpness': 0.4, 'stability_shake': 0.3}*
 
@@ -9580,6 +9610,21 @@ unbroken take. `k >= 2` lets up to `k` neighbouring entries stay on one clip, an
 `None` removes the limit: the entries are then NOT coalesced, so a later look or
 punch-in can make each one a jump cut on the same take. Each extra cut still pays
 `lambda_switch`.
+
+### muvid.footage.select_score.candidates_from(alignments, context, , stride_s=None, top=None)
+
+Every segment the `weighted` DP could choose, as an enumerable list (muvid#18).
+
+The boundary set, the feasibility rule and the reward are the DP’s own
+(`_boundary_set()`, `_segment_predicates()`, `_seg_reward()`), lifted
+out so a caller can see, rank and score the options instead of only the winning
+path. `stride_s` replaces the cut grid by a regular one of that step (never finer
+than the score hop; item 4) in place of the beats; `top` keeps the best that many
+by reward. Sorted by reward, best first, ties by song time. Empty when the scores
+hold no weighted metric or nothing is aligned.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Candidate`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.Candidate)]
 
 ### muvid.footage.select_score.composite_lane(tensor, weights, clip_id)
 
@@ -9769,6 +9814,7 @@ trust refusal belongs where the encode does, in [`render()`](_autosummary/muvid.
 | [`score`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.score)(fp, \*[, hop_s, metrics, should_cancel])    | Look at the footage: score every placed video, on the song's own timeline — picture quality and how its movement sits on the beat — and save the curves.                                                                                                                                                                                                                                                                                               |
 | [`scores`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.scores)(fp, \*[, clip_id, metrics, ...])           | The saved footage curves — for the lanes under each video, and for inspection.                                                                                                                                                                                                                                                                                                                                                                         |
 | [`score_candidates`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.score_candidates)(fp, \*, candidates[, ...])       | How well each candidate stretch of a video scores — to choose between takes.                                                                                                                                                                                                                                                                                                                                                                           |
+| [`list_candidates`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.list_candidates)(fp, \*[, stride_s, limit, ...])   | The stretches the `weighted` cut could choose, best first (muvid#18 item 3).                                                                                                                                                                                                                                                                                                                                                                           |
 | [`strategies`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.strategies)([fp])                                  | The ways to cut on offer — the selection strategies `propose_edit` accepts (`weighted` reads the footage scores; the rest use only the alignment), with `titles`: each one's name in words, for a screen to label it with; and the `presets` (`{name: {title, description}}`, in order) that `propose_edit(preset=…)` and `scores(preset=…)` accept — a feel, so the cut and the scores a person reads rank the same way.                              |
 | [`propose_edit`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.propose_edit)(fp, \*[, strategy, preset, ...])     | Cut it for me: build an edit of the whole song — or of `span` (`[start_s, end_s]`, the part of the song the video covers) — from the placed videos, and (by default) save it as a named edit, without rendering anything.                                                                                                                                                                                                                              |
 | [`propose_promo`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.propose_promo)(fp, \*, shots[, length_s, ...])     | Cut a promo: the shots you chose, in your order, each held for a phrase of the music (a class, a studio, an event — not a music video).                                                                                                                                                                                                                                                                                                                |
@@ -10321,6 +10367,22 @@ Copied to `renders/<render_id>/final.mp4` with a meta that says it was imported:
 Idempotent: the same bytes under the same id change nothing. A re-import (even of
 different bytes) keeps what a caller set on the render — `organise`’s title, tags
 and note — and its ref, `cut N` (muvid#299).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### muvid.footage.service.list_candidates(fp, , stride_s=None, limit=50, weights=None, preset='')
+
+The stretches the `weighted` cut could choose, best first (muvid#18 item 3).
+
+Each candidate is a video held over a stretch of the song, with a stable `id`
+(`clip@start-end`), its span (`clip_id`, `song_start`, `song_end`) and the
+`reward` the cut would earn for it: the same numbers [`score_candidates()`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.score_candidates)
+returns for that span. The cut points are the beats, or, with `stride_s`, a regular
+grid of that many seconds (never finer than the scores’ own step). `limit` keeps the
+best that many (at most as many as an edit may have cuts). Needs current scores
+(`score` first) and placed videos. `total` says how many there were before
+`limit`.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -12551,7 +12613,7 @@ tags. Returns the path to the lyrics markdown.
 | [`mcp`](_autosummary/muvid.mcp.html.md#module-muvid.mcp)                   | muvid MCP server — the `music_visualizer` tool surface for a remote connector.       |
 | [`montage`](_autosummary/muvid.montage.html.md#module-muvid.montage)           | Montage — a beat-cut video from a pool of stills and clips (subgenre plugin).        |
 | [`paths`](_autosummary/muvid.paths.html.md#module-muvid.paths)               | The ONE place muvid decides where its data lives.                                    |
-| [`project`](_autosummary/muvid.project.html.md#module-muvid.project)           | Project facade — folder layout, persistence, and a small `dol`-backed mall.          |
+| [`project`](_autosummary/muvid.project.html.md#module-muvid.project)           | Project facade — folder layout and persistence.                                      |
 | [`renderers`](_autosummary/muvid.renderers.html.md#module-muvid.renderers)       | Render dispatch — turn a single ShotSpec into `shots/<id>/output.mp4`.               |
 | [`schema`](_autosummary/muvid.schema.html.md#module-muvid.schema)             | Schema for an muvid project — the SSOT data shapes.                                  |
 | [`script`](_autosummary/muvid.script.html.md#module-muvid.script)             | Script (screenplay) markdown ↔ ShotSpec list.                                        |
@@ -16198,6 +16260,7 @@ alignment, exactly as `set_song` does.
 | [`footage_fit_to_beat`](_autosummary/muvid.mcp.footage_tools.html.md#muvid.mcp.footage_tools.footage_fit_to_beat)(project_id, \*, edit_id)         | Fit the moves to the beat: for each cut that shows a video in the part of the song the edit covers (its span) — or the cuts at `indices` — find the slip and speed that put its video's movement accents on the song's beat, and apply it where the evidence is strong.                                                                                                                                                                                |
 | [`footage_get_alignment`](_autosummary/muvid.mcp.footage_tools.html.md#muvid.mcp.footage_tools.footage_get_alignment)(project_id)                    | Where each video sits on the song, and what part of the song no video covers.                                                                                                                                                                                                                                                                                                                                                                          |
 | [`footage_get_edit`](_autosummary/muvid.mcp.footage_tools.html.md#muvid.mcp.footage_tools.footage_get_edit)(project_id, \*, edit_id)            | One saved edit: its cut list (`edl`, every span of the song, gaps as `clip_id: null`), its name and history, and a `coverage` report.                                                                                                                                                                                                                                                                                                                  |
+| [`footage_list_candidates`](_autosummary/muvid.mcp.footage_tools.html.md#muvid.mcp.footage_tools.footage_list_candidates)(project_id, \*[, ...])       | The stretches the `weighted` cut could choose, best first (muvid#18 item 3).                                                                                                                                                                                                                                                                                                                                                                           |
 | [`footage_looks`](_autosummary/muvid.mcp.footage_tools.html.md#muvid.mcp.footage_tools.footage_looks)(project_id)                            | The looks a cut can take — camera moves (punch in, slow push, slow pull, pans) and grades (vivid, black and white, posterize, cartoon) — each with its `params_schema`.                                                                                                                                                                                                                                                                                |
 | [`footage_luts`](_autosummary/muvid.mcp.footage_tools.html.md#muvid.mcp.footage_tools.footage_luts)(project_id)                             | The colour LUTs a look can load, each by the name a look gives it — `footage_set_cut(look="lut3d=file=<name>")` — with its size (`LUT_3D_SIZE`) and whether it can be used (`usable`; `problem` says why not), and `total` (the list is capped).                                                                                                                                                                                                       |
 | [`footage_merge_cut`](_autosummary/muvid.mcp.footage_tools.html.md#muvid.mcp.footage_tools.footage_merge_cut)(project_id, \*, edit_id, index)    | Join cut `index` to its neighbour: the neighbour (`into` "previous" or "next") takes over its span, so the neighbour's video must cover it.                                                                                                                                                                                                                                                                                                            |
@@ -16641,6 +16704,22 @@ song seconds, which together tile the song exactly. Reads only.
 One saved edit: its cut list (`edl`, every span of the song, gaps as
 `clip_id: null`), its name and history, and a `coverage` report. Cut indexes in
 `footage_set_cut`/`footage_merge_cut` refer to positions in this `edl`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### muvid.mcp.footage_tools.footage_list_candidates(project_id, , stride_s=None, limit=50, weights=None, preset='')
+
+The stretches the `weighted` cut could choose, best first (muvid#18 item 3).
+
+Each candidate is a video held over a stretch of the song, with a stable `id`
+(`clip@start-end`), its span (`clip_id`, `song_start`, `song_end`) and the
+`reward` the cut would earn for it: the same numbers [`footage_score_candidates()`](_autosummary/muvid.mcp.footage_tools.html.md#muvid.mcp.footage_tools.footage_score_candidates)
+returns for that span. The cut points are the beats, or, with `stride_s`, a regular
+grid of that many seconds (never finer than the scores’ own step). `limit` keeps the
+best that many (at most as many as an edit may have cuts). Needs current scores
+(`score_footage` first) and placed videos. `total` says how many there were before
+`limit`.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -17218,15 +17297,15 @@ an unpriced call must force approval (muvid#47).
 | [`VisualizerWorkspace`](_autosummary/muvid.mcp.html.md#muvid.mcp.VisualizerWorkspace)(email, root)   | A single caller's private visualizer area, addressed by `email`.   |
 |-------------------------------------------------------------------------------------|--------------------------------------------------------------------|
 
-### muvid.mcp.FREE_TOOLS *= ['list_visuals', 'list_projects', 'project_status', 'render_visualizer', 'footage_status', 'set_song', 'add_footage', 'remove_footage', 'align_footage', 'footage_set_offset', 'footage_clear_offset', 'footage_set_has_song', 'footage_timeline', 'footage_get_alignment', 'footage_subsegment', 'beat_grid', 'footage_set_beat_grid', 'footage_clear_beat_grid', 'footage_peaks', 'footage_beat_signals', 'footage_filmstrips', 'footage_filmstrip', 'footage_score_candidates', 'list_strategies', 'propose_edit', 'footage_propose_promo', 'footage_save_edit', 'footage_edits', 'footage_explain_edit', 'footage_get_edit', 'footage_replace_edit', 'footage_set_cut', 'footage_split_cut', 'footage_merge_cut', 'footage_fit_to_beat', 'footage_set_span', 'footage_rename_edit', 'footage_looks', 'footage_luts', 'footage_undo_edit', 'footage_redo_edit', 'footage_delete_edit', 'footage_render', 'footage_renders', 'footage_editor_document', 'add_footage_folder', 'assemble_music_video', 'list_music_video_projects', 'footage_edl_from_annotations', 'score_footage', 'footage_scores', 'footage_score_status', 'list_archetypes', 'analyze_song_lyrics', 'propose_lyric_treatments', 'validate_lyric_treatment', 'render_lyric_video', 'list_subgenres', 'render_subgenre']*
+### muvid.mcp.FREE_TOOLS *= ['list_visuals', 'list_projects', 'project_status', 'render_visualizer', 'footage_status', 'set_song', 'add_footage', 'remove_footage', 'align_footage', 'footage_set_offset', 'footage_clear_offset', 'footage_set_has_song', 'footage_timeline', 'footage_get_alignment', 'footage_subsegment', 'beat_grid', 'footage_set_beat_grid', 'footage_clear_beat_grid', 'footage_peaks', 'footage_beat_signals', 'footage_filmstrips', 'footage_filmstrip', 'footage_score_candidates', 'footage_list_candidates', 'list_strategies', 'propose_edit', 'footage_propose_promo', 'footage_save_edit', 'footage_edits', 'footage_explain_edit', 'footage_get_edit', 'footage_replace_edit', 'footage_set_cut', 'footage_split_cut', 'footage_merge_cut', 'footage_fit_to_beat', 'footage_set_span', 'footage_rename_edit', 'footage_looks', 'footage_luts', 'footage_undo_edit', 'footage_redo_edit', 'footage_delete_edit', 'footage_render', 'footage_renders', 'footage_editor_document', 'add_footage_folder', 'assemble_music_video', 'list_music_video_projects', 'footage_edl_from_annotations', 'score_footage', 'footage_scores', 'footage_score_status', 'list_archetypes', 'analyze_song_lyrics', 'propose_lyric_treatments', 'validate_lyric_treatment', 'render_lyric_video', 'list_subgenres', 'render_subgenre']*
 
 Alias — muvid has no costed tools.
 
-### muvid.mcp.TOOL_NAMES *= ['list_visuals', 'list_projects', 'project_status', 'render_visualizer', 'footage_status', 'set_song', 'add_footage', 'remove_footage', 'align_footage', 'footage_set_offset', 'footage_clear_offset', 'footage_set_has_song', 'footage_timeline', 'footage_get_alignment', 'footage_subsegment', 'beat_grid', 'footage_set_beat_grid', 'footage_clear_beat_grid', 'footage_peaks', 'footage_beat_signals', 'footage_filmstrips', 'footage_filmstrip', 'footage_score_candidates', 'list_strategies', 'propose_edit', 'footage_propose_promo', 'footage_save_edit', 'footage_edits', 'footage_explain_edit', 'footage_get_edit', 'footage_replace_edit', 'footage_set_cut', 'footage_split_cut', 'footage_merge_cut', 'footage_fit_to_beat', 'footage_set_span', 'footage_rename_edit', 'footage_looks', 'footage_luts', 'footage_undo_edit', 'footage_redo_edit', 'footage_delete_edit', 'footage_render', 'footage_renders', 'footage_editor_document', 'add_footage_folder', 'assemble_music_video', 'list_music_video_projects', 'footage_edl_from_annotations', 'score_footage', 'footage_scores', 'footage_score_status', 'list_archetypes', 'analyze_song_lyrics', 'propose_lyric_treatments', 'propose_lyric_treatments_ai', 'validate_lyric_treatment', 'render_lyric_video', 'list_subgenres', 'render_subgenre']*
+### muvid.mcp.TOOL_NAMES *= ['list_visuals', 'list_projects', 'project_status', 'render_visualizer', 'footage_status', 'set_song', 'add_footage', 'remove_footage', 'align_footage', 'footage_set_offset', 'footage_clear_offset', 'footage_set_has_song', 'footage_timeline', 'footage_get_alignment', 'footage_subsegment', 'beat_grid', 'footage_set_beat_grid', 'footage_clear_beat_grid', 'footage_peaks', 'footage_beat_signals', 'footage_filmstrips', 'footage_filmstrip', 'footage_score_candidates', 'footage_list_candidates', 'list_strategies', 'propose_edit', 'footage_propose_promo', 'footage_save_edit', 'footage_edits', 'footage_explain_edit', 'footage_get_edit', 'footage_replace_edit', 'footage_set_cut', 'footage_split_cut', 'footage_merge_cut', 'footage_fit_to_beat', 'footage_set_span', 'footage_rename_edit', 'footage_looks', 'footage_luts', 'footage_undo_edit', 'footage_redo_edit', 'footage_delete_edit', 'footage_render', 'footage_renders', 'footage_editor_document', 'add_footage_folder', 'assemble_music_video', 'list_music_video_projects', 'footage_edl_from_annotations', 'score_footage', 'footage_scores', 'footage_score_status', 'list_archetypes', 'analyze_song_lyrics', 'propose_lyric_treatments', 'propose_lyric_treatments_ai', 'validate_lyric_treatment', 'render_lyric_video', 'list_subgenres', 'render_subgenre']*
 
 All tools this package exposes (all free). Bare names; a host may prefix them.
 
-### muvid.mcp.TOOL_REFS *= {'add_footage': 'muvid.mcp.footage_tools:add_footage', 'add_footage_folder': 'muvid.mcp.footage_tools:add_footage_folder', 'align_footage': 'muvid.mcp.footage_tools:align_footage', 'analyze_song_lyrics': 'muvid.mcp.lyricvid_tools:analyze_song_lyrics', 'assemble_music_video': 'muvid.mcp.footage_tools:assemble_music_video', 'beat_grid': 'muvid.mcp.footage_tools:beat_grid', 'footage_beat_signals': 'muvid.mcp.footage_tools:footage_beat_signals', 'footage_clear_beat_grid': 'muvid.mcp.footage_tools:footage_clear_beat_grid', 'footage_clear_offset': 'muvid.mcp.footage_tools:footage_clear_offset', 'footage_delete_edit': 'muvid.mcp.footage_tools:footage_delete_edit', 'footage_editor_document': 'muvid.mcp.footage_tools:footage_editor_document', 'footage_edits': 'muvid.mcp.footage_tools:footage_edits', 'footage_edl_from_annotations': 'muvid.mcp.footage_tools:footage_edl_from_annotations', 'footage_explain_edit': 'muvid.mcp.footage_tools:footage_explain_edit', 'footage_filmstrip': 'muvid.mcp.footage_tools:footage_filmstrip', 'footage_filmstrips': 'muvid.mcp.footage_tools:footage_filmstrips', 'footage_fit_to_beat': 'muvid.mcp.footage_tools:footage_fit_to_beat', 'footage_get_alignment': 'muvid.mcp.footage_tools:footage_get_alignment', 'footage_get_edit': 'muvid.mcp.footage_tools:footage_get_edit', 'footage_looks': 'muvid.mcp.footage_tools:footage_looks', 'footage_luts': 'muvid.mcp.footage_tools:footage_luts', 'footage_merge_cut': 'muvid.mcp.footage_tools:footage_merge_cut', 'footage_peaks': 'muvid.mcp.footage_tools:footage_peaks', 'footage_propose_promo': 'muvid.mcp.footage_tools:footage_propose_promo', 'footage_redo_edit': 'muvid.mcp.footage_tools:footage_redo_edit', 'footage_rename_edit': 'muvid.mcp.footage_tools:footage_rename_edit', 'footage_render': 'muvid.mcp.footage_tools:footage_render', 'footage_renders': 'muvid.mcp.footage_tools:footage_renders', 'footage_replace_edit': 'muvid.mcp.footage_tools:footage_replace_edit', 'footage_save_edit': 'muvid.mcp.footage_tools:footage_save_edit', 'footage_score_candidates': 'muvid.mcp.footage_tools:footage_score_candidates', 'footage_score_status': 'muvid.mcp.scoring_tools:footage_score_status', 'footage_scores': 'muvid.mcp.scoring_tools:footage_scores', 'footage_set_beat_grid': 'muvid.mcp.footage_tools:footage_set_beat_grid', 'footage_set_cut': 'muvid.mcp.footage_tools:footage_set_cut', 'footage_set_has_song': 'muvid.mcp.footage_tools:footage_set_has_song', 'footage_set_offset': 'muvid.mcp.footage_tools:footage_set_offset', 'footage_set_span': 'muvid.mcp.footage_tools:footage_set_span', 'footage_split_cut': 'muvid.mcp.footage_tools:footage_split_cut', 'footage_status': 'muvid.mcp.footage_tools:footage_status', 'footage_subsegment': 'muvid.mcp.footage_tools:footage_subsegment', 'footage_timeline': 'muvid.mcp.footage_tools:footage_timeline', 'footage_undo_edit': 'muvid.mcp.footage_tools:footage_undo_edit', 'list_archetypes': 'muvid.mcp.lyricvid_tools:list_archetypes', 'list_music_video_projects': 'muvid.mcp.footage_tools:list_music_video_projects', 'list_projects': 'muvid.mcp.tools:list_projects', 'list_strategies': 'muvid.mcp.footage_tools:list_strategies', 'list_subgenres': 'muvid.mcp.subgenre_tools:list_subgenres', 'list_visuals': 'muvid.mcp.tools:list_visuals', 'project_status': 'muvid.mcp.tools:project_status', 'propose_edit': 'muvid.mcp.footage_tools:propose_edit', 'propose_lyric_treatments': 'muvid.mcp.lyricvid_tools:propose_lyric_treatments', 'propose_lyric_treatments_ai': 'muvid.mcp.lyricvid_tools:propose_lyric_treatments_ai', 'remove_footage': 'muvid.mcp.footage_tools:remove_footage', 'render_lyric_video': 'muvid.mcp.lyricvid_tools:render_lyric_video', 'render_subgenre': 'muvid.mcp.subgenre_tools:render_subgenre', 'render_visualizer': 'muvid.mcp.tools:render_visualizer', 'score_footage': 'muvid.mcp.scoring_tools:score_footage', 'set_song': 'muvid.mcp.footage_tools:set_song', 'validate_lyric_treatment': 'muvid.mcp.lyricvid_tools:validate_lyric_treatment'}*
+### muvid.mcp.TOOL_REFS *= {'add_footage': 'muvid.mcp.footage_tools:add_footage', 'add_footage_folder': 'muvid.mcp.footage_tools:add_footage_folder', 'align_footage': 'muvid.mcp.footage_tools:align_footage', 'analyze_song_lyrics': 'muvid.mcp.lyricvid_tools:analyze_song_lyrics', 'assemble_music_video': 'muvid.mcp.footage_tools:assemble_music_video', 'beat_grid': 'muvid.mcp.footage_tools:beat_grid', 'footage_beat_signals': 'muvid.mcp.footage_tools:footage_beat_signals', 'footage_clear_beat_grid': 'muvid.mcp.footage_tools:footage_clear_beat_grid', 'footage_clear_offset': 'muvid.mcp.footage_tools:footage_clear_offset', 'footage_delete_edit': 'muvid.mcp.footage_tools:footage_delete_edit', 'footage_editor_document': 'muvid.mcp.footage_tools:footage_editor_document', 'footage_edits': 'muvid.mcp.footage_tools:footage_edits', 'footage_edl_from_annotations': 'muvid.mcp.footage_tools:footage_edl_from_annotations', 'footage_explain_edit': 'muvid.mcp.footage_tools:footage_explain_edit', 'footage_filmstrip': 'muvid.mcp.footage_tools:footage_filmstrip', 'footage_filmstrips': 'muvid.mcp.footage_tools:footage_filmstrips', 'footage_fit_to_beat': 'muvid.mcp.footage_tools:footage_fit_to_beat', 'footage_get_alignment': 'muvid.mcp.footage_tools:footage_get_alignment', 'footage_get_edit': 'muvid.mcp.footage_tools:footage_get_edit', 'footage_list_candidates': 'muvid.mcp.footage_tools:footage_list_candidates', 'footage_looks': 'muvid.mcp.footage_tools:footage_looks', 'footage_luts': 'muvid.mcp.footage_tools:footage_luts', 'footage_merge_cut': 'muvid.mcp.footage_tools:footage_merge_cut', 'footage_peaks': 'muvid.mcp.footage_tools:footage_peaks', 'footage_propose_promo': 'muvid.mcp.footage_tools:footage_propose_promo', 'footage_redo_edit': 'muvid.mcp.footage_tools:footage_redo_edit', 'footage_rename_edit': 'muvid.mcp.footage_tools:footage_rename_edit', 'footage_render': 'muvid.mcp.footage_tools:footage_render', 'footage_renders': 'muvid.mcp.footage_tools:footage_renders', 'footage_replace_edit': 'muvid.mcp.footage_tools:footage_replace_edit', 'footage_save_edit': 'muvid.mcp.footage_tools:footage_save_edit', 'footage_score_candidates': 'muvid.mcp.footage_tools:footage_score_candidates', 'footage_score_status': 'muvid.mcp.scoring_tools:footage_score_status', 'footage_scores': 'muvid.mcp.scoring_tools:footage_scores', 'footage_set_beat_grid': 'muvid.mcp.footage_tools:footage_set_beat_grid', 'footage_set_cut': 'muvid.mcp.footage_tools:footage_set_cut', 'footage_set_has_song': 'muvid.mcp.footage_tools:footage_set_has_song', 'footage_set_offset': 'muvid.mcp.footage_tools:footage_set_offset', 'footage_set_span': 'muvid.mcp.footage_tools:footage_set_span', 'footage_split_cut': 'muvid.mcp.footage_tools:footage_split_cut', 'footage_status': 'muvid.mcp.footage_tools:footage_status', 'footage_subsegment': 'muvid.mcp.footage_tools:footage_subsegment', 'footage_timeline': 'muvid.mcp.footage_tools:footage_timeline', 'footage_undo_edit': 'muvid.mcp.footage_tools:footage_undo_edit', 'list_archetypes': 'muvid.mcp.lyricvid_tools:list_archetypes', 'list_music_video_projects': 'muvid.mcp.footage_tools:list_music_video_projects', 'list_projects': 'muvid.mcp.tools:list_projects', 'list_strategies': 'muvid.mcp.footage_tools:list_strategies', 'list_subgenres': 'muvid.mcp.subgenre_tools:list_subgenres', 'list_visuals': 'muvid.mcp.tools:list_visuals', 'project_status': 'muvid.mcp.tools:project_status', 'propose_edit': 'muvid.mcp.footage_tools:propose_edit', 'propose_lyric_treatments': 'muvid.mcp.lyricvid_tools:propose_lyric_treatments', 'propose_lyric_treatments_ai': 'muvid.mcp.lyricvid_tools:propose_lyric_treatments_ai', 'remove_footage': 'muvid.mcp.footage_tools:remove_footage', 'render_lyric_video': 'muvid.mcp.lyricvid_tools:render_lyric_video', 'render_subgenre': 'muvid.mcp.subgenre_tools:render_subgenre', 'render_visualizer': 'muvid.mcp.tools:render_visualizer', 'score_footage': 'muvid.mcp.scoring_tools:score_footage', 'set_song': 'muvid.mcp.footage_tools:set_song', 'validate_lyric_treatment': 'muvid.mcp.lyricvid_tools:validate_lyric_treatment'}*
 
 Bare tool name → its `module:function` reference (tools live in three modules).
 
@@ -19260,16 +19339,18 @@ is the core’s one door for a caller-supplied name. The two stay in step by tes
 
 # muvid.project
 
-Project facade — folder layout, persistence, and a small `dol`-backed mall.
+Project facade — folder layout and persistence.
 
 A `MusicVideoProject` is just a directory with a `project.json`. Everything
 else (lyrics, characters, environments, shots) lives in a predictable
 sub-folder so external tools (`lookbook`, `lacing`, `mixing`, `an`)
 can address slices of it directly.
 
-The mall is a `MutableMapping` view over the same folders: useful when
-called from a notebook or agent that wants to write a single character card
-without learning the full schema.
+This module reads and writes those folders with plain `pathlib`; it has no
+`MutableMapping` view of them (muvid#17 item 5: an earlier docstring promised a
+`dol`-backed mall that was never written). `dol` is used where it earns its place:
+the cross-process file lock every footage-project write takes
+([`muvid.footage.workspace`](_autosummary/muvid.footage.workspace.html.md#module-muvid.footage.workspace)).
 
 ### Classes
 
@@ -22567,20 +22648,20 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-07 09:36 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/ba8b51dffeb1ce9893571d017ad381d08422fe47"><code>ba8b51d</code></a> on branch <code>main</code>, for **muvid 0.0.230** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-07 10:31 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/910860674748dc51c0f29f543e8c59b5d94332d0"><code>9108606</code></a> on branch <code>main</code>, for **muvid 0.0.231** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.230) is ahead of the latest release on PyPI (0.0.229): these docs describe unreleased code.
+- The documented version (0.0.231) is ahead of the latest release on PyPI (0.0.230): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/ba8b51dffeb1ce9893571d017ad381d08422fe47"><code>ba8b51dffeb1ce9893571d017ad381d08422fe47</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/910860674748dc51c0f29f543e8c59b5d94332d0"><code>910860674748dc51c0f29f543e8c59b5d94332d0</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.230</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.231</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22589,9 +22670,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47789417044">47789417044</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47799265998">47799265998</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>d54499a5651e6154db413b32ea0654c5735e67cb</code> (in the history of the built commit) |
+| Event commit | <code>48d74bff1d3b8fe1bf7617f5e95e254fe11adf6b</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -22616,13 +22697,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.229/">0.0.229</a>, older than the documented version (0.0.230).
+Latest release: <a href="https://pypi.org/project/muvid/0.0.230/">0.0.230</a>, older than the documented version (0.0.231).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout ba8b51dffeb1ce9893571d017ad381d08422fe47
+git checkout 910860674748dc51c0f29f543e8c59b5d94332d0
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

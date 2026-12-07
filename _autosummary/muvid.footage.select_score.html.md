@@ -49,8 +49,9 @@ numpy only (no cv2/torch): registered LAZILY in [`muvid.footage.strategy`](muvid
 
 ### Functions
 
-| [`composite_lane`](#muvid.footage.select_score.composite_lane)(tensor, weights, clip_id)          | One clip's weighted composite, frame by frame on the song grid — what the `weighted` strategy ranks it by — with `NaN` where no weighted metric was measured (muvid#184).                                                                                                                                                                                                                                                                                                          |
+| [`candidates_from`](#muvid.footage.select_score.candidates_from)(alignments, context, \*[, ...])   | Every segment the `weighted` DP could choose, as an enumerable list (muvid#18).                                                                                                                                                                                                                                                                                                                                                                                                    |
 |----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`composite_lane`](#muvid.footage.select_score.composite_lane)(tensor, weights, clip_id)          | One clip's weighted composite, frame by frame on the song grid — what the `weighted` strategy ranks it by — with `NaN` where no weighted metric was measured (muvid#184).                                                                                                                                                                                                                                                                                                          |
 | [`dp_composite`](#muvid.footage.select_score.dp_composite)(tensor, aligns, \*, config)          | THE per-frame reward the `weighted` DP integrates, one row per alignment: the composite under `config`'s weights (0 where nothing is measured) with the unvouched-clip demotion ([`UNVOUCHED_REWARD_PENALTY`](#muvid.footage.select_score.UNVOUCHED_REWARD_PENALTY)) and the unverified- stretch one ([`UNVERIFIED_REWARD_PENALTY`](#muvid.footage.select_score.UNVERIFIED_REWARD_PENALTY), muvid#16); and the total weight, `0` when no weighted metric is in the tensor (the DP then does not run). |
 | [`explain_entries`](#muvid.footage.select_score.explain_entries)(entries, aligns, tensor, cfg)     | `entries` with why each cut was chosen (muvid#20 item 3), by the DP's own arithmetic ([`dp_composite()`](#muvid.footage.select_score.dp_composite)), so the numbers cannot drift from the choice.                                                                                                                                                                                                                                                                               |
 | [`resolve_config`](#muvid.footage.select_score.resolve_config)(\*[, preset, weights, config])     | Build a [`WeightedSelectionConfig`](#muvid.footage.select_score.WeightedSelectionConfig) from an optional preset + overrides.                                                                                                                                                                                                                                                                                                                                                              |
@@ -62,9 +63,38 @@ numpy only (no cv2/torch): registered LAZILY in [`muvid.footage.strategy`](muvid
 
 ### Classes
 
-| [`SelectionContext`](#muvid.footage.select_score.SelectionContext)(tensor[, beat_times, ...])   | Everything the score-driven strategy needs beyond `(alignments, song_duration)`.   |
-|------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| [`WeightedSelectionConfig`](#muvid.footage.select_score.WeightedSelectionConfig)([weights, ...])       | The score-driven "strategy" as a pure config object (open-closed).                 |
+| [`Candidate`](#muvid.footage.select_score.Candidate)(id, clip_id, song_start, song_end, ...)   | One segment the `weighted` DP may choose: a clip held over a stretch of the song, with the reward the DP would earn for it (no switch cost: that belongs to a cut between segments).   |
+|------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`SelectionContext`](#muvid.footage.select_score.SelectionContext)(tensor[, beat_times, ...])         | Everything the score-driven strategy needs beyond `(alignments, song_duration)`.                                                                                                       |
+| [`WeightedSelectionConfig`](#muvid.footage.select_score.WeightedSelectionConfig)([weights, ...])             | The score-driven "strategy" as a pure config object (open-closed).                                                                                                                     |
+
+### *class* muvid.footage.select_score.Candidate(id, clip_id, song_start, song_end, reward)
+
+Bases: [`NamedTuple`](https://docs.python.org/3/library/typing.html#typing.NamedTuple)
+
+One segment the `weighted` DP may choose: a clip held over a stretch of the
+song, with the reward the DP would earn for it (no switch cost: that belongs to a
+cut between segments). `id` is stable for the same clip and stretch.
+
+#### clip_id *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+Alias for field number 1
+
+#### id *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+Alias for field number 0
+
+#### reward *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+Alias for field number 4
+
+#### song_end *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+Alias for field number 3
+
+#### song_start *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+Alias for field number 2
 
 ### muvid.footage.select_score.DEFAULT_WEIGHTS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]* *= {'exposure': 0.3, 'face_framing': 0.4, 'lip_sync_lse_c': 1.0, 'motion_beat_bas': 0.8, 'motion_onset_xcorr': 0.5, 'sharpness': 0.4, 'stability_shake': 0.3}*
 
@@ -197,6 +227,21 @@ unbroken take. `k >= 2` lets up to `k` neighbouring entries stay on one clip, an
 `None` removes the limit: the entries are then NOT coalesced, so a later look or
 punch-in can make each one a jump cut on the same take. Each extra cut still pays
 `lambda_switch`.
+
+### muvid.footage.select_score.candidates_from(alignments, context, , stride_s=None, top=None)
+
+Every segment the `weighted` DP could choose, as an enumerable list (muvid#18).
+
+The boundary set, the feasibility rule and the reward are the DP’s own
+(`_boundary_set()`, `_segment_predicates()`, `_seg_reward()`), lifted
+out so a caller can see, rank and score the options instead of only the winning
+path. `stride_s` replaces the cut grid by a regular one of that step (never finer
+than the score hop; item 4) in place of the beats; `top` keeps the best that many
+by reward. Sorted by reward, best first, ties by song time. Empty when the scores
+hold no weighted metric or nothing is aligned.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Candidate`](#muvid.footage.select_score.Candidate)]
 
 ### muvid.footage.select_score.composite_lane(tensor, weights, clip_id)
 

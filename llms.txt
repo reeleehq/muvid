@@ -95,7 +95,7 @@
 - [muvid.montage.spec](_autosummary/muvid.montage.spec.html.md): The montage treatment spec — what a director (human or model) decides, as data.
 - [muvid.montage.tools](_autosummary/muvid.montage.tools.html.md): The SSOT verbs for the montage subgenre: analyze, plan, render.
 - [muvid.paths](_autosummary/muvid.paths.html.md): The ONE place muvid decides where its data lives.
-- [muvid.project](_autosummary/muvid.project.html.md): Project facade — folder layout, persistence, and a small &#96;dol&#96;-backed mall.
+- [muvid.project](_autosummary/muvid.project.html.md): Project facade — folder layout and persistence.
 - [muvid.renderers](_autosummary/muvid.renderers.html.md): Render dispatch — turn a single ShotSpec into &#96;shots/&lt;id&gt;/output.mp4&#96;.
 - [muvid.renderers.animation](_autosummary/muvid.renderers.animation.html.md): Render strategy: animation — handoff to the &#96;an&#96; package.
 - [muvid.renderers.image_to_video](_autosummary/muvid.renderers.image_to_video.html.md): Render strategy: image_to_video.
@@ -115,7 +115,7 @@
 - [muvid.visualize.video](_autosummary/muvid.visualize.video.html.md): Render an audio file into a video: pick a visual, mux, normalize, encode.
 - [muvid.visualize.visuals](_autosummary/muvid.visualize.visuals.html.md): Visual strategies: how the &#42;picture&#42; of an audio-driven video is produced.
 - [For AI agents](ai-agents.html.md): &#96;muvid&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-07 09:36 UTC&#42;&#42; from commit &lt;a href="https://github.com/ree...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-07 10:31 UTC&#42;&#42; from commit &lt;a href="https://github.com/ree...
 
 ## Optional
 

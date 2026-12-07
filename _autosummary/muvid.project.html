@@ -140,14 +140,16 @@
 <div id="content" role="main">
 <section id="module-muvid.project">
 <span id="muvid-project"></span><h1>muvid.project<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#module-muvid.project">¶</a></h1>
-<p>Project facade — folder layout, persistence, and a small <code class="docutils literal notranslate"><span class="pre">dol</span></code>-backed mall.</p>
+<p>Project facade — folder layout and persistence.</p>
 <p>A <code class="docutils literal notranslate"><span class="pre">MusicVideoProject</span></code> is just a directory with a <code class="docutils literal notranslate"><span class="pre">project.json</span></code>. Everything
 else (lyrics, characters, environments, shots) lives in a predictable
 sub-folder so external tools (<code class="docutils literal notranslate"><span class="pre">lookbook</span></code>, <code class="docutils literal notranslate"><span class="pre">lacing</span></code>, <code class="docutils literal notranslate"><span class="pre">mixing</span></code>, <code class="docutils literal notranslate"><span class="pre">an</span></code>)
 can address slices of it directly.</p>
-<p>The mall is a <code class="docutils literal notranslate"><span class="pre">MutableMapping</span></code> view over the same folders: useful when
-called from a notebook or agent that wants to write a single character card
-without learning the full schema.</p>
+<p>This module reads and writes those folders with plain <code class="docutils literal notranslate"><span class="pre">pathlib</span></code>; it has no
+<code class="docutils literal notranslate"><span class="pre">MutableMapping</span></code> view of them (muvid#17 item 5: an earlier docstring promised a
+<code class="docutils literal notranslate"><span class="pre">dol</span></code>-backed mall that was never written). <code class="docutils literal notranslate"><span class="pre">dol</span></code> is used where it earns its place:
+the cross-process file lock every footage-project write takes
+(<a class="reference internal" href="muvid.footage.workspace.html#module-muvid.footage.workspace" title="muvid.footage.workspace"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.footage.workspace</span></code></a>).</p>
 <p class="rubric">Classes</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
@@ -235,7 +237,7 @@ with ffprobe, and recorded in <code class="docutils literal notranslate"><span c
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=9f02134e"></script>
+<script src="../_static/documentation_options.js?v=3b7a9757"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

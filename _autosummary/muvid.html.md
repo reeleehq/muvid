@@ -265,7 +265,7 @@ tags. Returns the path to the lyrics markdown.
 | [`mcp`](muvid.mcp.html.md#module-muvid.mcp)                   | muvid MCP server — the `music_visualizer` tool surface for a remote connector.       |
 | [`montage`](muvid.montage.html.md#module-muvid.montage)           | Montage — a beat-cut video from a pool of stills and clips (subgenre plugin).        |
 | [`paths`](muvid.paths.html.md#module-muvid.paths)               | The ONE place muvid decides where its data lives.                                    |
-| [`project`](muvid.project.html.md#module-muvid.project)           | Project facade — folder layout, persistence, and a small `dol`-backed mall.          |
+| [`project`](muvid.project.html.md#module-muvid.project)           | Project facade — folder layout and persistence.                                      |
 | [`renderers`](muvid.renderers.html.md#module-muvid.renderers)       | Render dispatch — turn a single ShotSpec into `shots/<id>/output.mp4`.               |
 | [`schema`](muvid.schema.html.md#module-muvid.schema)             | Schema for an muvid project — the SSOT data shapes.                                  |
 | [`script`](muvid.script.html.md#module-muvid.script)             | Script (screenplay) markdown ↔ ShotSpec list.                                        |

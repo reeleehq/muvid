@@ -42,6 +42,7 @@ muvid.footage.service
       score
       scores
       score_candidates
+      list_candidates
       strategies
       propose_edit
       propose_promo

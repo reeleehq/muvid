@@ -77,6 +77,7 @@ trust refusal belongs where the encode does, in [`render()`](#muvid.footage.serv
 | [`score`](#muvid.footage.service.score)(fp, \*[, hop_s, metrics, should_cancel])    | Look at the footage: score every placed video, on the song's own timeline — picture quality and how its movement sits on the beat — and save the curves.                                                                                                                                                                                                                                                                                               |
 | [`scores`](#muvid.footage.service.scores)(fp, \*[, clip_id, metrics, ...])           | The saved footage curves — for the lanes under each video, and for inspection.                                                                                                                                                                                                                                                                                                                                                                         |
 | [`score_candidates`](#muvid.footage.service.score_candidates)(fp, \*, candidates[, ...])       | How well each candidate stretch of a video scores — to choose between takes.                                                                                                                                                                                                                                                                                                                                                                           |
+| [`list_candidates`](#muvid.footage.service.list_candidates)(fp, \*[, stride_s, limit, ...])   | The stretches the `weighted` cut could choose, best first (muvid#18 item 3).                                                                                                                                                                                                                                                                                                                                                                           |
 | [`strategies`](#muvid.footage.service.strategies)([fp])                                  | The ways to cut on offer — the selection strategies `propose_edit` accepts (`weighted` reads the footage scores; the rest use only the alignment), with `titles`: each one's name in words, for a screen to label it with; and the `presets` (`{name: {title, description}}`, in order) that `propose_edit(preset=…)` and `scores(preset=…)` accept — a feel, so the cut and the scores a person reads rank the same way.                              |
 | [`propose_edit`](#muvid.footage.service.propose_edit)(fp, \*[, strategy, preset, ...])     | Cut it for me: build an edit of the whole song — or of `span` (`[start_s, end_s]`, the part of the song the video covers) — from the placed videos, and (by default) save it as a named edit, without rendering anything.                                                                                                                                                                                                                              |
 | [`propose_promo`](#muvid.footage.service.propose_promo)(fp, \*, shots[, length_s, ...])     | Cut a promo: the shots you chose, in your order, each held for a phrase of the music (a class, a studio, an event — not a music video).                                                                                                                                                                                                                                                                                                                |
@@ -629,6 +630,22 @@ Copied to `renders/<render_id>/final.mp4` with a meta that says it was imported:
 Idempotent: the same bytes under the same id change nothing. A re-import (even of
 different bytes) keeps what a caller set on the render — `organise`’s title, tags
 and note — and its ref, `cut N` (muvid#299).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### muvid.footage.service.list_candidates(fp, , stride_s=None, limit=50, weights=None, preset='')
+
+The stretches the `weighted` cut could choose, best first (muvid#18 item 3).
+
+Each candidate is a video held over a stretch of the song, with a stable `id`
+(`clip@start-end`), its span (`clip_id`, `song_start`, `song_end`) and the
+`reward` the cut would earn for it: the same numbers [`score_candidates()`](#muvid.footage.service.score_candidates)
+returns for that span. The cut points are the beats, or, with `stride_s`, a regular
+grid of that many seconds (never finer than the scores’ own step). `limit` keeps the
+best that many (at most as many as an edit may have cuts). Needs current scores
+(`score` first) and placed videos. `total` says how many there were before
+`limit`.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

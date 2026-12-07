@@ -47,6 +47,7 @@ alignment, exactly as `set_song` does.
 | [`footage_fit_to_beat`](#muvid.mcp.footage_tools.footage_fit_to_beat)(project_id, \*, edit_id)         | Fit the moves to the beat: for each cut that shows a video in the part of the song the edit covers (its span) — or the cuts at `indices` — find the slip and speed that put its video's movement accents on the song's beat, and apply it where the evidence is strong.                                                                                                                                                                                |
 | [`footage_get_alignment`](#muvid.mcp.footage_tools.footage_get_alignment)(project_id)                    | Where each video sits on the song, and what part of the song no video covers.                                                                                                                                                                                                                                                                                                                                                                          |
 | [`footage_get_edit`](#muvid.mcp.footage_tools.footage_get_edit)(project_id, \*, edit_id)            | One saved edit: its cut list (`edl`, every span of the song, gaps as `clip_id: null`), its name and history, and a `coverage` report.                                                                                                                                                                                                                                                                                                                  |
+| [`footage_list_candidates`](#muvid.mcp.footage_tools.footage_list_candidates)(project_id, \*[, ...])       | The stretches the `weighted` cut could choose, best first (muvid#18 item 3).                                                                                                                                                                                                                                                                                                                                                                           |
 | [`footage_looks`](#muvid.mcp.footage_tools.footage_looks)(project_id)                            | The looks a cut can take — camera moves (punch in, slow push, slow pull, pans) and grades (vivid, black and white, posterize, cartoon) — each with its `params_schema`.                                                                                                                                                                                                                                                                                |
 | [`footage_luts`](#muvid.mcp.footage_tools.footage_luts)(project_id)                             | The colour LUTs a look can load, each by the name a look gives it — `footage_set_cut(look="lut3d=file=<name>")` — with its size (`LUT_3D_SIZE`) and whether it can be used (`usable`; `problem` says why not), and `total` (the list is capped).                                                                                                                                                                                                       |
 | [`footage_merge_cut`](#muvid.mcp.footage_tools.footage_merge_cut)(project_id, \*, edit_id, index)    | Join cut `index` to its neighbour: the neighbour (`into` "previous" or "next") takes over its span, so the neighbour's video must cover it.                                                                                                                                                                                                                                                                                                            |
@@ -490,6 +491,22 @@ song seconds, which together tile the song exactly. Reads only.
 One saved edit: its cut list (`edl`, every span of the song, gaps as
 `clip_id: null`), its name and history, and a `coverage` report. Cut indexes in
 `footage_set_cut`/`footage_merge_cut` refer to positions in this `edl`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### muvid.mcp.footage_tools.footage_list_candidates(project_id, , stride_s=None, limit=50, weights=None, preset='')
+
+The stretches the `weighted` cut could choose, best first (muvid#18 item 3).
+
+Each candidate is a video held over a stretch of the song, with a stable `id`
+(`clip@start-end`), its span (`clip_id`, `song_start`, `song_end`) and the
+`reward` the cut would earn for it: the same numbers [`footage_score_candidates()`](#muvid.mcp.footage_tools.footage_score_candidates)
+returns for that span. The cut points are the beats, or, with `stride_s`, a regular
+grid of that many seconds (never finer than the scores’ own step). `limit` keeps the
+best that many (at most as many as an edit may have cuts). Needs current scores
+(`score_footage` first) and placed videos. `total` says how many there were before
+`limit`.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
