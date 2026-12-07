@@ -2075,7 +2075,8 @@ def validate_edl(
                 raise ValueError(
                     f"EDL entry {i}: clip {e.clip_id!r} does not contain song span "
                     f"[{e.song_start:.3f}, {e.song_end:.3f}] (its coverage is "
-                    f"[{a.coverage[0]:.3f}, {a.coverage[1]:.3f}]){slipped}."
+                    f"[{a.coverage[0]:.3f}, {a.coverage[1]:.3f}]){slipped}"
+                    f"{_picture_note(a)}."
                 )
         if e.transition is not None:
             _validate_transition(i, e, prev, by_id)
@@ -2261,6 +2262,23 @@ def exclude_unvouched(
     if not any(not e.is_gap for e in kept):
         return entries, []
     return _coalesce_absorbed(kept), excluded
+
+
+def _picture_note(a: "FootageAlignment") -> str:
+    """Say so when the PICTURE, not the audio, is what ends the clip (muvid#344): the
+    refusal then names both lengths instead of an audio figure that looks long enough.
+
+    >>> _picture_note(replace(unplaced('c1', 8.0), picture_s=2.0))
+    ' (its picture ends at 2.000 s although its audio runs to 8.000 s)'
+    >>> _picture_note(unplaced('c1', 8.0))
+    ''
+    """
+    if a.picture_s is None or a.picture_s >= a.duration_s - _EPS:
+        return ""
+    return (
+        f" (its picture ends at {a.picture_s:.3f} s although its audio runs to "
+        f"{a.duration_s:.3f} s)"
+    )
 
 
 def _clip_contains(
