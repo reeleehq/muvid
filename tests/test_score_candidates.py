@@ -189,3 +189,25 @@ def test_span_reward_demotes_an_unvouched_clip_and_charges_the_overrun():
         config=replace(none_weighed, weights={"zz": 1.0}),
     )
     assert no_w == [None]
+
+
+def test_list_candidates_agrees_with_score_candidates(ramp_scores):
+    """muvid#18 item 3: what the cut could choose, each with the reward ``score_candidates``
+    gives the same span; a stride replaces the beats; bad arguments are refused."""
+    weights = {"ramp": 1.0}
+    out = service.list_candidates(ramp_scores, weights=weights, limit=5)
+    assert out["total"] >= len(out["candidates"]) == 5
+    rewards = [c["reward"] for c in out["candidates"]]
+    assert rewards == sorted(rewards, reverse=True)
+    spans = [
+        {k: c[k] for k in ("clip_id", "song_start", "song_end")}
+        for c in out["candidates"]
+    ]
+    scored = service.score_candidates(ramp_scores, candidates=spans, weights=weights)
+    for c, s in zip(out["candidates"], scored["candidates"]):
+        assert s["reward"] == pytest.approx(c["reward"], abs=1e-3)
+    strided = service.list_candidates(ramp_scores, weights=weights, stride_s=2.5)
+    assert strided["total"] > 0
+    for bad in ({"limit": 0}, {"stride_s": -1.0}):
+        with pytest.raises(FootageError):
+            service.list_candidates(ramp_scores, **bad)

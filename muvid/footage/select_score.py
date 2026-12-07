@@ -476,18 +476,20 @@ def _cover_span(aligns: Sequence[FootageAlignment]) -> tuple[float, float]:
     )
 
 
-def _boundary_set(aligns, tensor, context: SelectionContext, cfg) -> list[float]:
+def _boundary_set(
+    aligns, tensor, context: SelectionContext, cfg, *, stride_s: float | None = None
+) -> list[float]:
     cover_start, cover_end = _cover_span(aligns)
     beats = context.beat_times
     if cfg.beat_unit == "downbeat" and len(context.downbeat_times):
         beats = context.downbeat_times
     pts = {round(cover_start, 6), round(cover_end, 6)}
-    if cfg.cut_on_beat:
+    if cfg.cut_on_beat and stride_s is None:
         for b in beats:
             if cover_start - _EPS <= b <= cover_end + _EPS:
                 pts.add(round(float(b), 6))
     else:  # a cut may land anywhere on a regular grid (never finer than the score hop)
-        step = max(cfg.free_cut_step_s, tensor.hop_s)
+        step = max(stride_s or cfg.free_cut_step_s, tensor.hop_s)
         t = cover_start + step
         while t < cover_end - _EPS:
             pts.add(round(t, 6))
@@ -511,6 +513,93 @@ def _boundary_set(aligns, tensor, context: SelectionContext, cfg) -> list[float]
         B[0] = round(cover_start, 6)
         B[-1] = round(cover_end, 6)
     return B
+
+
+def _segment_predicates(aligns, B, *, l_min: float):
+    """``(contains, feasible)`` over segment ``[B_i, B_j)`` on clip index ``c`` — THE
+    rule for which segments exist, shared by the DP and :func:`candidates_from` so the
+    two cannot drift (muvid#18 item 3)."""
+    m = len(B) - 1
+
+    def contains(c, i, j):
+        a = aligns[c]
+        return (
+            B[i] >= a.offset_s - _EPS and B[j] <= a.offset_s + synced_length(a) + _EPS
+        )
+
+    def feasible(c, i, j):
+        length = B[j] - B[i]
+        if length <= _EPS:  # l_max is SOFT (penalized in seg_reward), not a hard cap
+            return False
+        l_min_eff = 0.0 if (i == 0 or j == m) else l_min
+        if length < l_min_eff - _EPS:
+            return False
+        return contains(c, i, j)
+
+    return contains, feasible
+
+
+class Candidate(NamedTuple):
+    """One segment the ``weighted`` DP may choose: a clip held over a stretch of the
+    song, with the reward the DP would earn for it (no switch cost: that belongs to a
+    cut between segments). ``id`` is stable for the same clip and stretch."""
+
+    id: str
+    clip_id: str
+    song_start: float
+    song_end: float
+    reward: float
+
+
+def candidates_from(
+    alignments: Sequence[FootageAlignment],
+    context: SelectionContext,
+    *,
+    stride_s: float | None = None,
+    top: int | None = None,
+) -> list[Candidate]:
+    """Every segment the ``weighted`` DP could choose, as an enumerable list (muvid#18).
+
+    The boundary set, the feasibility rule and the reward are the DP's own
+    (:func:`_boundary_set`, :func:`_segment_predicates`, :func:`_seg_reward`), lifted
+    out so a caller can see, rank and score the options instead of only the winning
+    path. ``stride_s`` replaces the cut grid by a regular one of that step (never finer
+    than the score hop; item 4) in place of the beats; ``top`` keeps the best that many
+    by reward. Sorted by reward, best first, ties by song time. Empty when the scores
+    hold no weighted metric or nothing is aligned.
+    """
+    aligns = list(alignments)
+    tensor = context.tensor
+    if not aligns or tensor is None:
+        return []
+    if stride_s is not None and not stride_s > 0:
+        raise ValueError(f"stride_s must be above zero: {stride_s!r}")
+    cfg = context.config
+    composite, total = dp_composite(tensor, aligns, config=cfg)
+    if total <= 0:
+        return []
+    B = _boundary_set(aligns, tensor, context, cfg, stride_s=stride_s)
+    _contains, feasible = _segment_predicates(aligns, B, l_min=cfg.l_min_s)
+    prefixes = [_prefix(row) for row in composite]
+    hop, n, t0 = tensor.hop_s, tensor.n, tensor.t0
+    kap = [_kappa(b, hop, n, t0) for b in B]
+    max_seg_s = max(4.0 * cfg.l_max_s, cfg.l_max_s + 8.0)  # the DP's transition window
+    out: list[Candidate] = []
+    for i in range(len(B) - 1):
+        for j in range(i + 1, len(B)):
+            if B[j] - B[i] > max_seg_s + _EPS and i > 0:
+                break
+            for c, a in enumerate(aligns):
+                if feasible(c, i, j):
+                    r = _seg_reward(
+                        prefixes[c], kap[i], kap[j], B[j] - B[i], hop=hop, cfg=cfg
+                    )
+                    cid = a.clip_id
+                    out.append(
+                        Candidate(f"{cid}@{B[i]:.3f}-{B[j]:.3f}", cid, B[i], B[j], r)
+                    )
+    out.sort(key=lambda x: (-x.reward, x.song_start, x.clip_id))
+    return out if top is None else out[: max(0, top)]
 
 
 def _dedup(xs: Sequence[float], *, tol: float) -> list[float]:
@@ -780,20 +869,7 @@ def _viterbi(aligns, boundaries, composite, tensor, cfg) -> _Solved:
     def seg_reward(c, i, j):
         return _seg_reward(prefixes[c], kap[i], kap[j], B[j] - B[i], hop=hop, cfg=cfg)
 
-    def contains(c, i, j):
-        a = aligns[c]
-        return (
-            B[i] >= a.offset_s - _EPS and B[j] <= a.offset_s + synced_length(a) + _EPS
-        )
-
-    def feasible(c, i, j):
-        length = B[j] - B[i]
-        if length <= _EPS:  # l_max is SOFT (penalized in seg_reward), not a hard cap
-            return False
-        l_min_eff = 0.0 if (i == 0 or j == m) else l_min
-        if length < l_min_eff - _EPS:
-            return False
-        return contains(c, i, j)
+    contains, feasible = _segment_predicates(aligns, B, l_min=l_min)
 
     # coverage-gap classification: an interval no clip continuously contains.
     for p in range(m):

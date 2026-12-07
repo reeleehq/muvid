@@ -2714,6 +2714,53 @@ def _span_frames(tensor, start: float, end: float) -> "tuple[int, int]":
     return at, at + 1
 
 
+def list_candidates(
+    fp,
+    *,
+    stride_s: Optional[float] = None,
+    limit: int = 50,
+    weights: Optional[dict[str, float]] = None,
+    preset: str = "",
+) -> dict:
+    """The stretches the ``weighted`` cut could choose, best first (muvid#18 item 3).
+
+    Each candidate is a video held over a stretch of the song, with a stable ``id``
+    (``clip@start-end``), its span (``clip_id``, ``song_start``, ``song_end``) and the
+    ``reward`` the cut would earn for it: the same numbers :func:`score_candidates`
+    returns for that span. The cut points are the beats, or, with ``stride_s``, a regular
+    grid of that many seconds (never finer than the scores' own step). ``limit`` keeps the
+    best that many (at most as many as an edit may have cuts). Needs current scores
+    (``score`` first) and placed videos. ``total`` says how many there were before
+    ``limit``.
+    """
+    from muvid.footage.edl import MAX_EDL_ENTRIES
+    from muvid.footage.select_score import candidates_from
+
+    if not isinstance(limit, int) or isinstance(limit, bool) or not 0 < limit:
+        raise FootageError(f"limit must be a positive whole number: {limit!r}")
+    if stride_s is not None and not (
+        isinstance(stride_s, (int, float)) and math.isfinite(stride_s) and stride_s > 0
+    ):
+        raise FootageError(f"stride_s must be above zero: {stride_s!r}")
+    _current_scores(fp)  # refuse with the next step when scores are absent or stale
+    context = _selection_context(fp, "weighted", preset, weights, None)
+    placed = [a for a in _aligned(fp) if a.overlaps]
+    found = candidates_from(placed, context, stride_s=stride_s)
+    return {
+        "total": len(found),
+        "candidates": [
+            {
+                "id": c.id,
+                "clip_id": c.clip_id,
+                "song_start": c.song_start,
+                "song_end": c.song_end,
+                "reward": round(c.reward, 4),
+            }
+            for c in found[: min(limit, MAX_EDL_ENTRIES)]
+        ],
+    }
+
+
 def _candidate(c, i: int, *, song_end: float) -> "tuple[str, float, float]":
     """``(clip_id, song_start, song_end)`` of candidate ``i``, checked, or a refusal."""
     if not isinstance(c, dict):
@@ -5914,6 +5961,7 @@ BEAT_GRID_READS: tuple[str, ...] = (
     "beat_grid",
     "rank_songs",
     "scores",
+    "list_candidates",
     "score_candidates",
     "explain_edit",
     "editor_document",
@@ -5928,6 +5976,7 @@ BEAT_GRID_READS: tuple[str, ...] = (
 SCORE_READS: tuple[str, ...] = (
     "beat_grid",
     "editor_document",
+    "list_candidates",
     "score_candidates",
     "scores",
 )
@@ -5955,6 +6004,7 @@ SPAN_READS: tuple[str, ...] = (
     "explain_edit",
     "get_alignment",
     "get_edit",
+    "list_candidates",
     "score_candidates",
 )
 
@@ -6080,6 +6130,7 @@ FOOTAGE_OP_SPECS: tuple[OpSpec, ...] = (
     ),
     OpSpec("scores", "Show how each video scores over the song", "read"),
     OpSpec("score_candidates", "Compare how stretches of the videos score", "read"),
+    OpSpec("list_candidates", "List the stretches a cut could choose", "read"),
     OpSpec("strategies", "List the ways to cut", "read"),
     OpSpec("propose_edit", "Cut it for me", "write"),
     OpSpec("propose_promo", "Cut a promo from chosen shots", "write"),
