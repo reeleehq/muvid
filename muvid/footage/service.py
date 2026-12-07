@@ -757,17 +757,13 @@ def _aligned(fp) -> list:
     return with_pictures(fp.load_alignments(), fp.manifest().get("clips", []))
 
 
-def _alignment_graph(fp):
+def _alignment_graph(fp, *, song_duration: "float | None" = None):
     """The saved alignments as an :class:`~muvid.footage.alignment_graph.AlignmentGraph`
-    (the index every reader of a placement used to build by hand, muvid#17)."""
+    (the index every reader of a placement used to build by hand, muvid#17). Give
+    ``song_duration`` to also ask it for the coverage."""
     from muvid.footage.alignment_graph import AlignmentGraph
 
-    return AlignmentGraph(fp.load_alignments(), song_duration=_song_duration_or_zero(fp))
-
-
-def _song_duration_or_zero(fp) -> float:
-    """The song's length, or 0 with no song (a reader of placements needs no song)."""
-    return fp.song_duration() if fp.has_song() else 0.0
+    return AlignmentGraph(fp.load_alignments(), song_duration=song_duration)
 
 
 def get_alignment(fp) -> dict:
@@ -780,7 +776,7 @@ def get_alignment(fp) -> dict:
     ``covered`` intervals and its ``gaps``, each with an explicit ``start`` and ``end`` in
     song seconds, which together tile the song exactly. Reads only.
     """
-    graph = _alignment_graph(fp)
+    graph = _alignment_graph(fp, song_duration=fp.song_duration() if fp.has_song() else 0.0)
     if not len(graph):
         raise FootageError("no alignment yet — call align_footage first")
     cov = graph.coverage()

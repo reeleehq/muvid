@@ -115,3 +115,10 @@ def test_get_alignment_names_the_unverified_stretches_once_spans_are_measured():
     out = service.get_alignment(_FP([_a("a", 0, 10, spans=sp), _a("b", 0, 4)]))
     assert out["clips"][0]["unverified"] == [{"start": 6.0, "end": 10.0}]
     assert out["clips"][1]["unverified"] is None
+
+
+def test_a_graph_without_a_song_is_an_index_and_refuses_coverage():
+    g = AlignmentGraph([_a("a", 0, 5)])
+    assert g["a"].offset_s == 0
+    with pytest.raises(ValueError, match="song_duration"):
+        g.coverage()

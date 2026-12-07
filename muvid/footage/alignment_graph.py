@@ -58,10 +58,14 @@ class AlignmentGraph(Mapping):
     """
 
     def __init__(
-        self, alignments: Iterable[FootageAlignment], *, song_duration: float
+        self,
+        alignments: Iterable[FootageAlignment],
+        *,
+        song_duration: "float | None" = None,
     ) -> None:
         self._by_clip = {a.clip_id: a for a in alignments}
-        self.song_duration = float(song_duration)
+        #: needed by :meth:`coverage` only; a graph read as an index needs no song
+        self.song_duration = None if song_duration is None else float(song_duration)
 
     # -- Mapping ----------------------------------------------------------------------
     def __getitem__(self, clip_id: str) -> FootageAlignment:
@@ -94,6 +98,8 @@ class AlignmentGraph(Mapping):
         remains of ``[0, song_duration]``, and together they tile it exactly:
         ``sum(durations of both) == song_duration``.
         """
+        if self.song_duration is None:
+            raise ValueError("coverage() needs the graph built with song_duration=")
         covered: list[Interval] = []
         for lo, hi in sorted(
             (max(0.0, a.coverage[0]), min(self.song_duration, a.coverage[1]))
