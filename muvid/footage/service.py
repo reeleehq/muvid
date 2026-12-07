@@ -1353,8 +1353,13 @@ def _align_run(fp, *, force: bool) -> dict:
         on_disk = {a.clip_id: a for a in fp.load_alignments()}
         if all(cid in on_disk for cid, _ in clips):
             aligns = [on_disk[cid] for cid, _ in clips]
-            report = _align_report(aligns, clips, set(), [], {
-                a.clip_id: a for a in aligns if a.source == DECLARED})
+            report = _align_report(
+                aligns,
+                clips,
+                set(),
+                [],
+                {a.clip_id: a for a in aligns if a.source == DECLARED},
+            )
             return {**report, "cached": True}
     declared_before = {a.clip_id for a in fp.load_alignments() if a.source == DECLARED}
     to_measure = [(cid, p) for cid, p in clips if cid not in declared_before]
