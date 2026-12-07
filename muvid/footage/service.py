@@ -776,7 +776,9 @@ def get_alignment(fp) -> dict:
     ``covered`` intervals and its ``gaps``, each with an explicit ``start`` and ``end`` in
     song seconds, which together tile the song exactly. Reads only.
     """
-    graph = _alignment_graph(fp, song_duration=fp.song_duration() if fp.has_song() else 0.0)
+    graph = _alignment_graph(
+        fp, song_duration=fp.song_duration() if fp.has_song() else 0.0
+    )
     if not len(graph):
         raise FootageError("no alignment yet — call align_footage first")
     cov = graph.coverage()
@@ -823,7 +825,11 @@ def subsegment(fp, *, clip_id: str, song_start: float, song_end: float) -> dict:
     if clip_id not in by_id:
         raise FootageError(
             f"no alignment for clip {clip_id!r}"
-            + (f" (aligned: {sorted(by_id)})" if by_id else " — call align_footage first")
+            + (
+                f" (aligned: {sorted(by_id)})"
+                if by_id
+                else " — call align_footage first"
+            )
         )
     try:
         song, clip = _subsegment(by_id[clip_id], song_start, song_end)

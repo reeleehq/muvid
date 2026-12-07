@@ -28,7 +28,9 @@ class _Interval:
 
     def __post_init__(self) -> None:
         if self.end < self.start:
-            raise ValueError(f"{type(self).__name__}: end {self.end} precedes start {self.start}")
+            raise ValueError(
+                f"{type(self).__name__}: end {self.end} precedes start {self.start}"
+            )
 
     @property
     def duration_s(self) -> float:
