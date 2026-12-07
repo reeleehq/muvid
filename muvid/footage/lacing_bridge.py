@@ -278,6 +278,15 @@ def _edl_body(e) -> dict:
     for name in ("sound_lead_s", "sound_tail_s"):
         if getattr(e, name, 0.0):
             body[name] = float(getattr(e, name))
+    # The selection's explanation (muvid#20 item 3): omit-when-unset, like the rest.
+    if getattr(e, "scores", None):
+        body["scores"] = dict(e.scores)
+    if getattr(e, "reason", ""):
+        body["reason"] = str(e.reason)
+    if getattr(e, "coverage_forced", False):
+        body["coverage_forced"] = True
+    if getattr(e, "forced_margin", None) is not None:
+        body["forced_margin"] = float(e.forced_margin)
     return body
 
 
@@ -445,6 +454,11 @@ def edl_from_annotations(
                 and 0.0 < raw <= SOUND_OVERLAP_MAX_S
             ):
                 entry[name] = float(raw)
+        # The selection's explanation travels both ways as-is; `_as_entry` reads each
+        # defensively, so they are forwarded without a shape test of their own.
+        for name in ("scores", "reason", "coverage_forced", "forced_margin"):
+            if name in a.body:
+                entry[name] = a.body[name]
         out.append(entry)
     return sorted(out, key=lambda e: e["song_start"])
 

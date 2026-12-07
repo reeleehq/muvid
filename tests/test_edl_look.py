@@ -1296,6 +1296,10 @@ def test_every_optional_edl_field_is_carried_by_the_returned_edl():
         "sound_db",
         "sound_lead_s",
         "sound_tail_s",
+        "scores",
+        "reason",
+        "coverage_forced",
+        "forced_margin",
     ], (
         f"EdlEntry grew or lost an optional field ({optional}). Decide whether it "
         "belongs in the returned/persisted edit, add it to "
@@ -1327,6 +1331,11 @@ def test_every_optional_edl_field_is_carried_by_the_returned_edl():
         # a J/L overlap's ABSENT value is 0.0, so the value that has to survive is non-zero
         "sound_lead_s": 0.8,
         "sound_tail_s": 0.8,
+        # why the weighted selection chose the clip (muvid#20 item 3); ABSENT is None / "" / False / None
+        "scores": {"energy": 0.71},
+        "reason": "highest-scoring video here",
+        "coverage_forced": True,
+        "forced_margin": 0.08,
     }
     for field in optional:
         kwargs = {field: values[field]}

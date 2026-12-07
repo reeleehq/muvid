@@ -2790,6 +2790,11 @@ EDL_OPTIONAL_FIELDS = (
     ("sound_db", float, None),
     ("sound_lead_s", float, 0.0),
     ("sound_tail_s", float, 0.0),
+    # why the weighted selection chose the clip (muvid#20 item 3); descriptive
+    ("scores", dict, None),
+    ("reason", str, ""),
+    ("coverage_forced", bool, False),
+    ("forced_margin", float, None),
 )
 
 
