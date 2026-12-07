@@ -70,8 +70,12 @@ dependencies = [
     # needs both halves: normalise a pasted share link before fetching, then assert the
     # bytes are media rather than a sign-in page (muvid#23). 0.1.49: the sniffed
     # family on `ContentKindMismatch` (graze#17), which muvid reads instead of the
-    # message text (muvid#333).
-    "graze>=0.1.49",
+    # message text (muvid#333). 0.1.45 is where `graze.guarded.guarded_open` first shipped
+    # (the pinned-transport SSRF guard `muvid.mcp._fetch` now fetches through, muvid#7);
+    # 0.1.57 is where its refusals redact the URL and the address from their messages
+    # (graze#40, 0.1.56) AND an unresolvable redirect hop reads as a refused one
+    # (graze#42): `_fetch` passes both to callers, so that is the floor.
+    "graze>=0.1.57",
     # 0.3.100 is where `dol.atomic.file_lock` exists (dol#164), the lock every project
     # read-modify-write takes (muvid#254): it polls on Windows instead of raising after
     # ~10 s of contention. dol already arrived through graze; now it is declared.

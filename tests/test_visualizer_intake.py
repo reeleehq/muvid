@@ -20,8 +20,9 @@ class _Resp:
     def __init__(self, body):
         self._chunks = [body]
 
-    def read(self, _n):
-        return self._chunks.pop(0) if self._chunks else b""
+    def iter_chunks(self, _n=None):
+        while self._chunks:
+            yield self._chunks.pop(0)
 
     def __enter__(self):
         return self
@@ -37,7 +38,7 @@ def serve(monkeypatch):
     seen = []
 
     def serve(body):
-        def opener(uri, deadline):
+        def opener(uri, max_bytes):
             seen.append(uri)
             return _Resp(body)
 
