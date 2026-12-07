@@ -22,6 +22,7 @@ muvid.footage.select\_score
    
       composite_lane
       dp_composite
+      explain_entries
       resolve_config
       run_weighted
       selection_margin

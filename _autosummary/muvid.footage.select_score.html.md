@@ -52,6 +52,7 @@ numpy only (no cv2/torch): registered LAZILY in [`muvid.footage.strategy`](muvid
 | [`composite_lane`](#muvid.footage.select_score.composite_lane)(tensor, weights, clip_id)          | One clip's weighted composite, frame by frame on the song grid — what the `weighted` strategy ranks it by — with `NaN` where no weighted metric was measured (muvid#184).                                                                                                                                                                                                                                                                                                          |
 |----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`dp_composite`](#muvid.footage.select_score.dp_composite)(tensor, aligns, \*, config)          | THE per-frame reward the `weighted` DP integrates, one row per alignment: the composite under `config`'s weights (0 where nothing is measured) with the unvouched-clip demotion ([`UNVOUCHED_REWARD_PENALTY`](#muvid.footage.select_score.UNVOUCHED_REWARD_PENALTY)) and the unverified- stretch one ([`UNVERIFIED_REWARD_PENALTY`](#muvid.footage.select_score.UNVERIFIED_REWARD_PENALTY), muvid#16); and the total weight, `0` when no weighted metric is in the tensor (the DP then does not run). |
+| [`explain_entries`](#muvid.footage.select_score.explain_entries)(entries, aligns, tensor, cfg)     | `entries` with why each cut was chosen (muvid#20 item 3), by the DP's own arithmetic ([`dp_composite()`](#muvid.footage.select_score.dp_composite)), so the numbers cannot drift from the choice.                                                                                                                                                                                                                                                                               |
 | [`resolve_config`](#muvid.footage.select_score.resolve_config)(\*[, preset, weights, config])     | Build a [`WeightedSelectionConfig`](#muvid.footage.select_score.WeightedSelectionConfig) from an optional preset + overrides.                                                                                                                                                                                                                                                                                                                                                              |
 | [`run_weighted`](#muvid.footage.select_score.run_weighted)(alignments, song_duration, context)  | Run the DP and return `(edl, meta)`; `meta` carries any fallback + its cause.                                                                                                                                                                                                                                                                                                                                                                                                      |
 | [`selection_margin`](#muvid.footage.select_score.selection_margin)(alignments, tensor, \*[, ...])   | Per-frame `best_composite − 2nd_best_composite` over clips COVERING that frame and MEASURED there.                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -222,6 +223,19 @@ stretch one ([`UNVERIFIED_REWARD_PENALTY`](#muvid.footage.select_score.UNVERIFIE
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[`ndarray`, [`float`](https://docs.python.org/3/builtins/functions.html#float)]
+
+### muvid.footage.select_score.explain_entries(entries, aligns, tensor, cfg)
+
+`entries` with why each cut was chosen (muvid#20 item 3), by the DP’s own
+arithmetic ([`dp_composite()`](#muvid.footage.select_score.dp_composite)), so the numbers cannot drift from the choice.
+
+Per entry: `scores` (each measured metric’s mean normalised score over the span for
+the chosen clip), `reason` (one sentence), and, when another clip that covers the
+whole span scored higher, `coverage_forced` with `forced_margin` (the mean composite
+it lost by). A gap entry, or a span holding no grid frame, is returned as it was.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)]
 
 ### muvid.footage.select_score.resolve_config(, preset=None, weights=None, config=None)
 

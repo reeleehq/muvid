@@ -1,4 +1,4 @@
-> built 2026-12-07 00:04 UTC from 3d5a0a6 (main) · muvid 0.0.225. Details: build_info.json
+> built 2026-12-07 07:02 UTC from dd977a1 (main) · muvid 0.0.226. Details: build_info.json
 
 # index.html.md
 
@@ -171,7 +171,9 @@ assemble_music_video(cuts, song, "out.mp4", canvas=(1920, 1080))
   covers; a key may carry a parameter (`register_parameterised_strategy`). `weighted` takes
   `max_consecutive_from_same_clip` (default 1: every cut switches camera; `None`: no limit)
   and `cut_on_beat=False` (cuts on a free grid of `free_cut_step_s`). Add your own with
-  `register_selection_strategy`.
+  `register_selection_strategy`. The `weighted` edit says why it chose each cut: every EDL
+  entry carries `scores` (mean per metric), a one-sentence `reason`, and `coverage_forced` with
+  `forced_margin` when it kept a clip over a higher-scoring one (all omitted when unset).
 
 **Scoring** (`pip install 'muvid[scoring]'`) resolves every clip’s every metric onto that
 one song-time grid, so the same numbers drive both the automatic cut and a human editor’s
@@ -3879,7 +3881,7 @@ so the genre can publish all three without importing the cutter (numpy).
 
 Every reason [`exclude_unvouched()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.exclude_unvouched) can give, for a caller matching on the value.
 
-### *class* muvid.footage.edl.EdlEntry(song_start, song_end, clip_id, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, look_spec=None, slip_s=0.0, rate=1.0, source_in=None, source_in_by_hand=False, source_in_by_cutter=False, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
+### *class* muvid.footage.edl.EdlEntry(song_start, song_end, clip_id, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, look_spec=None, slip_s=0.0, rate=1.0, source_in=None, source_in_by_hand=False, source_in_by_cutter=False, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0, scores=None, reason='', coverage_forced=False, forced_margin=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -3889,6 +3891,13 @@ One cut: show `clip_id` over the song span `[song_start, song_end]`.
 fills it (black in v1). Gaps are explicit entries rather than absences so that an EDL
 is always contiguous over its span, every span of the song is accounted for by
 exactly one entry, and “no clip here” survives a JSON round trip (`clip_id: null`).
+
+#### coverage_forced *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= False*
+
+`True` when the selection took this clip although another covering clip scored
+higher over the span (a minimum shot length, a switching cost or the run limit
+held it), and `forced_margin` is by how much (composite, `0..1`) it lost
+to that best alternative. Omit-when-False / omit-when-None.
 
 #### crop *: [CropWindow](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.CropWindow) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -3998,6 +4007,23 @@ short cuts, each with its own, make a piecewise-linear time-warp. Bounded to
 
 * **Type:**
   **Speed**
+
+#### reason *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)* *= ''*
+
+the best-scoring video here, the only one covering the
+stretch, or kept over a higher-scoring one and why. `""` = none given.
+
+* **Type:**
+  One sentence in words
+
+#### scores *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+**Why this cut** (muvid#20 item 3) — what the `weighted` selection knew when it
+chose this clip, so a screen can say why and a person can overrule it. Descriptive
+only and absent from equality and the hash (they describe how a cut was chosen,
+not the cut); every one omits when unset, so an old EDL and an old reader are
+unaffected. [`scores`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry.scores): the mean normalised score of each measured metric over
+the span, `{metric: 0..1}`.
 
 #### slip_s *: [float](https://docs.python.org/3/builtins/functions.html#float)* *= 0.0*
 
@@ -5551,7 +5577,7 @@ editorial — on a real 478x850 clip of dancers a whole body does not fit in a
 full-width 16:9 window at all (315-380px of subject into 269px), so “heads or
 feet” is a decision per cut, not a default.
 
-### *class* muvid.footage.EdlEntry(song_start, song_end, clip_id, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, look_spec=None, slip_s=0.0, rate=1.0, source_in=None, source_in_by_hand=False, source_in_by_cutter=False, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
+### *class* muvid.footage.EdlEntry(song_start, song_end, clip_id, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, look_spec=None, slip_s=0.0, rate=1.0, source_in=None, source_in_by_hand=False, source_in_by_cutter=False, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0, scores=None, reason='', coverage_forced=False, forced_margin=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -5561,6 +5587,13 @@ One cut: show `clip_id` over the song span `[song_start, song_end]`.
 fills it (black in v1). Gaps are explicit entries rather than absences so that an EDL
 is always contiguous over its span, every span of the song is accounted for by
 exactly one entry, and “no clip here” survives a JSON round trip (`clip_id: null`).
+
+#### coverage_forced *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= False*
+
+`True` when the selection took this clip although another covering clip scored
+higher over the span (a minimum shot length, a switching cost or the run limit
+held it), and `forced_margin` is by how much (composite, `0..1`) it lost
+to that best alternative. Omit-when-False / omit-when-None.
 
 #### crop *: [CropWindow](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.CropWindow) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -5670,6 +5703,23 @@ short cuts, each with its own, make a piecewise-linear time-warp. Bounded to
 
 * **Type:**
   **Speed**
+
+#### reason *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)* *= ''*
+
+the best-scoring video here, the only one covering the
+stretch, or kept over a higher-scoring one and why. `""` = none given.
+
+* **Type:**
+  One sentence in words
+
+#### scores *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+**Why this cut** (muvid#20 item 3) — what the `weighted` selection knew when it
+chose this clip, so a screen can say why and a person can overrule it. Descriptive
+only and absent from equality and the hash (they describe how a cut was chosen,
+not the cut); every one omits when unset, so an old EDL and an old reader are
+unaffected. [`scores`](_autosummary/muvid.footage.html.md#muvid.footage.EdlEntry.scores): the mean normalised score of each measured metric over
+the span, `{metric: 0..1}`.
 
 #### slip_s *: [float](https://docs.python.org/3/builtins/functions.html#float)* *= 0.0*
 
@@ -9093,6 +9143,7 @@ numpy only (no cv2/torch): registered LAZILY in [`muvid.footage.strategy`](_auto
 | [`composite_lane`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.composite_lane)(tensor, weights, clip_id)          | One clip's weighted composite, frame by frame on the song grid — what the `weighted` strategy ranks it by — with `NaN` where no weighted metric was measured (muvid#184).                                                                                                                                                                                                                                                                                                          |
 |----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`dp_composite`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.dp_composite)(tensor, aligns, \*, config)          | THE per-frame reward the `weighted` DP integrates, one row per alignment: the composite under `config`'s weights (0 where nothing is measured) with the unvouched-clip demotion ([`UNVOUCHED_REWARD_PENALTY`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.UNVOUCHED_REWARD_PENALTY)) and the unverified- stretch one ([`UNVERIFIED_REWARD_PENALTY`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.UNVERIFIED_REWARD_PENALTY), muvid#16); and the total weight, `0` when no weighted metric is in the tensor (the DP then does not run). |
+| [`explain_entries`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.explain_entries)(entries, aligns, tensor, cfg)     | `entries` with why each cut was chosen (muvid#20 item 3), by the DP's own arithmetic ([`dp_composite()`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.dp_composite)), so the numbers cannot drift from the choice.                                                                                                                                                                                                                                                                               |
 | [`resolve_config`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.resolve_config)(\*[, preset, weights, config])     | Build a [`WeightedSelectionConfig`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.WeightedSelectionConfig) from an optional preset + overrides.                                                                                                                                                                                                                                                                                                                                                              |
 | [`run_weighted`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.run_weighted)(alignments, song_duration, context)  | Run the DP and return `(edl, meta)`; `meta` carries any fallback + its cause.                                                                                                                                                                                                                                                                                                                                                                                                      |
 | [`selection_margin`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.selection_margin)(alignments, tensor, \*[, ...])   | Per-frame `best_composite − 2nd_best_composite` over clips COVERING that frame and MEASURED there.                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -9263,6 +9314,19 @@ stretch one ([`UNVERIFIED_REWARD_PENALTY`](_autosummary/muvid.footage.select_sco
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[`ndarray`, [`float`](https://docs.python.org/3/builtins/functions.html#float)]
+
+### muvid.footage.select_score.explain_entries(entries, aligns, tensor, cfg)
+
+`entries` with why each cut was chosen (muvid#20 item 3), by the DP’s own
+arithmetic ([`dp_composite()`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.dp_composite)), so the numbers cannot drift from the choice.
+
+Per entry: `scores` (each measured metric’s mean normalised score over the span for
+the chosen clip), `reason` (one sentence), and, when another clip that covers the
+whole span scored higher, `coverage_forced` with `forced_margin` (the mean composite
+it lost by). A gap entry, or a span holding no grid frame, is returned as it was.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)]
 
 ### muvid.footage.select_score.resolve_config(, preset=None, weights=None, config=None)
 
@@ -9461,7 +9525,7 @@ trust refusal belongs where the encode does, in [`render()`](_autosummary/muvid.
 |-------------------------------------------------------------------|--------------------------------------------------------------------|
 | [`FootageCancelled`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.FootageCancelled) | An operation stopped between steps because its host asked it to.   |
 
-### muvid.footage.service.EDL_OPTIONAL_FIELDS *= (('transition', <function <lambda>>, None), ('crop', <function <lambda>>, None), ('crop_end', <function <lambda>>, None), ('look', <class 'str'>, None), ('look_time_varying', <class 'bool'>, False), ('look_spec', <class 'dict'>, None), ('slip_s', <class 'float'>, 0.0), ('rate', <class 'float'>, 1.0), ('source_in', <class 'float'>, None), ('source_in_by_hand', <class 'bool'>, False), ('source_in_by_cutter', <class 'bool'>, False), ('sound_db', <class 'float'>, None), ('sound_lead_s', <class 'float'>, 0.0), ('sound_tail_s', <class 'float'>, 0.0))*
+### muvid.footage.service.EDL_OPTIONAL_FIELDS *= (('transition', <function <lambda>>, None), ('crop', <function <lambda>>, None), ('crop_end', <function <lambda>>, None), ('look', <class 'str'>, None), ('look_time_varying', <class 'bool'>, False), ('look_spec', <class 'dict'>, None), ('slip_s', <class 'float'>, 0.0), ('rate', <class 'float'>, 1.0), ('source_in', <class 'float'>, None), ('source_in_by_hand', <class 'bool'>, False), ('source_in_by_cutter', <class 'bool'>, False), ('sound_db', <class 'float'>, None), ('sound_lead_s', <class 'float'>, 0.0), ('sound_tail_s', <class 'float'>, 0.0), ('scores', <class 'dict'>, None), ('reason', <class 'str'>, ''), ('coverage_forced', <class 'bool'>, False), ('forced_margin', <class 'float'>, None))*
 
 Every optional [`EdlEntry`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry) field [`edl_json()`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.edl_json) carries,
 and how to render it. **The list is the round trip.** `_as_entry` reads all of
@@ -22143,7 +22207,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-07 00:04 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/3d5a0a6f5f6aa773d5c733625af25e8166d28273"><code>3d5a0a6</code></a> on branch <code>main</code>, for **muvid 0.0.225** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-07 07:02 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/dd977a10d933cbc3614a74a5ba883e5a771623dc"><code>dd977a1</code></a> on branch <code>main</code>, for **muvid 0.0.226** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -22152,9 +22216,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/3d5a0a6f5f6aa773d5c733625af25e8166d28273"><code>3d5a0a6f5f6aa773d5c733625af25e8166d28273</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/dd977a10d933cbc3614a74a5ba883e5a771623dc"><code>dd977a10d933cbc3614a74a5ba883e5a771623dc</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.225</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.226</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22163,9 +22227,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47718984412">47718984412</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47767019856">47767019856</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>d288d7e03ab86b5bd47be289d7d0920d543e06d9</code> (in the history of the built commit) |
+| Event commit | <code>fbc9a31c26ac36b5569601ec5f57526ce33a8f2e</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -22190,13 +22254,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.225/">0.0.225</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.226/">0.0.226</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 3d5a0a6f5f6aa773d5c733625af25e8166d28273
+git checkout dd977a10d933cbc3614a74a5ba883e5a771623dc
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

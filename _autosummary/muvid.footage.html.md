@@ -74,7 +74,7 @@ editorial — on a real 478x850 clip of dancers a whole body does not fit in a
 full-width 16:9 window at all (315-380px of subject into 269px), so “heads or
 feet” is a decision per cut, not a default.
 
-### *class* muvid.footage.EdlEntry(song_start, song_end, clip_id, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, look_spec=None, slip_s=0.0, rate=1.0, source_in=None, source_in_by_hand=False, source_in_by_cutter=False, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
+### *class* muvid.footage.EdlEntry(song_start, song_end, clip_id, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, look_spec=None, slip_s=0.0, rate=1.0, source_in=None, source_in_by_hand=False, source_in_by_cutter=False, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0, scores=None, reason='', coverage_forced=False, forced_margin=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -84,6 +84,13 @@ One cut: show `clip_id` over the song span `[song_start, song_end]`.
 fills it (black in v1). Gaps are explicit entries rather than absences so that an EDL
 is always contiguous over its span, every span of the song is accounted for by
 exactly one entry, and “no clip here” survives a JSON round trip (`clip_id: null`).
+
+#### coverage_forced *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= False*
+
+`True` when the selection took this clip although another covering clip scored
+higher over the span (a minimum shot length, a switching cost or the run limit
+held it), and `forced_margin` is by how much (composite, `0..1`) it lost
+to that best alternative. Omit-when-False / omit-when-None.
 
 #### crop *: [CropWindow](muvid.footage.edl.html.md#muvid.footage.edl.CropWindow) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -193,6 +200,23 @@ short cuts, each with its own, make a piecewise-linear time-warp. Bounded to
 
 * **Type:**
   **Speed**
+
+#### reason *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)* *= ''*
+
+the best-scoring video here, the only one covering the
+stretch, or kept over a higher-scoring one and why. `""` = none given.
+
+* **Type:**
+  One sentence in words
+
+#### scores *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+**Why this cut** (muvid#20 item 3) — what the `weighted` selection knew when it
+chose this clip, so a screen can say why and a person can overrule it. Descriptive
+only and absent from equality and the hash (they describe how a cut was chosen,
+not the cut); every one omits when unset, so an old EDL and an old reader are
+unaffected. [`scores`](#muvid.footage.EdlEntry.scores): the mean normalised score of each measured metric over
+the span, `{metric: 0..1}`.
 
 #### slip_s *: [float](https://docs.python.org/3/builtins/functions.html#float)* *= 0.0*
 

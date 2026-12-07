@@ -167,7 +167,9 @@ assemble_music_video(cuts, song, "out.mp4", canvas=(1920, 1080))
   covers; a key may carry a parameter (`register_parameterised_strategy`). `weighted` takes
   `max_consecutive_from_same_clip` (default 1: every cut switches camera; `None`: no limit)
   and `cut_on_beat=False` (cuts on a free grid of `free_cut_step_s`). Add your own with
-  `register_selection_strategy`.
+  `register_selection_strategy`. The `weighted` edit says why it chose each cut: every EDL
+  entry carries `scores` (mean per metric), a one-sentence `reason`, and `coverage_forced` with
+  `forced_margin` when it kept a clip over a higher-scoring one (all omitted when unset).
 
 **Scoring** (`pip install 'muvid[scoring]'`) resolves every clip’s every metric onto that
 one song-time grid, so the same numbers drive both the automatic cut and a human editor’s
