@@ -49,6 +49,7 @@ __all__ = [
     "Song",
     "SongSequence",
     "audio_filtergraph",
+    "mux_sequence_audio",
     "plan_sequence",
     "share_footage",
     "song_spans",
@@ -149,6 +150,45 @@ def audio_filtergraph(
         )
         left = out
     return ";".join(parts)
+
+
+def mux_sequence_audio(
+    songs: Sequence[Any],
+    out: Any,
+    *,
+    crossfade_s: float = DFLT_CROSSFADE_S,
+    curve: str = DFLT_AUDIO_CURVE,
+    durations: Optional[Sequence[float]] = None,
+    run: Optional[Callable[[list[str]], Any]] = None,
+) -> float:
+    """Join the song FILES ``songs`` into one audio file ``out`` (an ffmpeg run of
+    :func:`audio_filtergraph`) and return the joint length in seconds: the songs'
+    lengths less one crossfade per boundary, the blend clamped as :func:`song_spans`
+    clamps it.
+
+    ``durations`` (default: probed from the files) are the audio files' own lengths.
+    ``run`` (default :func:`muvid.visualize.ffmpeg.run_ffmpeg`) takes the argument list
+    after ffmpeg's global flags, so a caller or a test can see or replace the run. The
+    output's format is its extension's. Raises ``ValueError`` for no songs, or for
+    ``durations`` that do not match them.
+    """
+    paths = [str(p) for p in songs]
+    if not paths:
+        raise ValueError("no songs")
+    if run is None or durations is None:
+        from muvid.visualize.ffmpeg import media_duration, run_ffmpeg
+
+        run = run or run_ffmpeg
+        durations = durations or [media_duration(p) for p in paths]
+    if len(durations) != len(paths):
+        raise ValueError(f"{len(durations)} durations for {len(paths)} songs")
+    graph = audio_filtergraph(durations, crossfade_s=crossfade_s, curve=curve)
+    args: list[str] = []
+    for p in paths:
+        args += ["-i", p]
+    args += ["-filter_complex", graph, "-map", f"[{AUDIO_OUT}]", str(out)]
+    run(args)
+    return song_spans(durations, crossfade_s=crossfade_s)[-1][1]
 
 
 def _seconds(src: FreeSource) -> float:
