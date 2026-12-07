@@ -1318,7 +1318,17 @@ def align(fp) -> dict:
     as declared and now have no place on the song — run align again to measure them.
 
     Run this after adding/removing clips and before cutting.
+
+    Re-running with the song, the clips' bytes and the aligner's thresholds all unchanged
+    (and ``alignments.json`` untouched since) measures nothing and says ``"cached": true``
+    (muvid#17); (the private ``_align_run(force=True)`` measures anyway).
     """
+    return _align_run(fp, force=False)
+
+
+def _align_run(fp, *, force: bool) -> dict:
+    """:func:`align`, with ``force`` to measure even when the cache holds (muvid#17)."""
+    from muvid.footage import align_cache
     from muvid.footage.align import align_footage as _align
 
     if not fp.has_song():
@@ -1330,6 +1340,22 @@ def align(fp) -> dict:
             "no videos to listen to — add a video (photos have no sound to place them by)"
         )
     song_hash = fp.song_hash()
+    key = align_cache.run_key(
+        song_hash,
+        align_cache.file_digests(fp.root, dict(clips)),
+        {
+            "min_support": MIN_SUPPORT,
+            "min_margin": MIN_MARGIN,
+            "song_thresholds": dict(SONG_THRESHOLDS),
+        },
+    )
+    if not force and align_cache.is_hit(fp.root, key):
+        on_disk = {a.clip_id: a for a in fp.load_alignments()}
+        if all(cid in on_disk for cid, _ in clips):
+            aligns = [on_disk[cid] for cid, _ in clips]
+            report = _align_report(aligns, clips, set(), [], {
+                a.clip_id: a for a in aligns if a.source == DECLARED})
+            return {**report, "cached": True}
     declared_before = {a.clip_id for a in fp.load_alignments() if a.source == DECLARED}
     to_measure = [(cid, p) for cid, p in clips if cid not in declared_before]
     measured = (
@@ -1353,6 +1379,7 @@ def align(fp) -> dict:
         by_id = {a.clip_id: a for a in measured} | declared
         aligns = [by_id[cid] for cid, _ in clips if cid in by_id]
         commit(aligns)
+        align_cache.record_run(fp.root, key)
     # Every clip has a record now, so "did not overlap" is a REPORTED PROPERTY of a clip
     # that is still there, not an inference from something missing. A clip is never removed
     # from the project or from the alignment artifact by anything but an explicit request.
@@ -1361,6 +1388,15 @@ def align(fp) -> dict:
     cleared_meanwhile = sorted(
         cid for cid, _ in clips if cid in declared_before and cid not in aligned_ids
     )
+    return {
+        **_align_report(aligns, clips, declared_before, cleared_meanwhile, declared),
+        "cached": False,
+    }
+
+
+def _align_report(aligns, clips, declared_before, cleared_meanwhile, declared) -> dict:
+    """The reply of :func:`align`, from the records it settled on (a fresh run or a hit)."""
+    aligned_ids = {a.clip_id for a in aligns}
     return {
         "alignments": [a.to_dict() for a in aligns],
         "low_confidence": [

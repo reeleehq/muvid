@@ -528,6 +528,9 @@ def test_realign_with_unchanged_offsets_keeps_the_scores(tmp_path, monkeypatch):
 
     moved = [FootageAlignment("A", 1.5, 0.9, 30.0, (1.5, 30.0))]
     monkeypatch.setattr(AL, "align_footage", lambda *a, **k: moved)
+    # an unchanged re-align is now answered from the cache (muvid#17), so the clip's
+    # bytes change for the aligner to run again
+    (proj.root / "clips" / "A.mp4").write_bytes(b"xy")
     with use_email("u@x.com"):
         ft.align_footage("p")
     assert not sentinel.exists(), "offsets moved — stale scores must be invalidated"
