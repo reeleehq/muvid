@@ -681,7 +681,7 @@ def set_has_song(fp, *, clip_id: str, has_song: Literal["auto", "yes", "no"]) ->
         return row
 
     row = fp.update_manifest(choose)
-    placements = {a.clip_id: a for a in fp.load_alignments()}
+    placements = _alignment_graph(fp)
     return {
         "clip_id": cid,
         "has_song": has_song,
@@ -757,6 +757,63 @@ def _aligned(fp) -> list:
     return with_pictures(fp.load_alignments(), fp.manifest().get("clips", []))
 
 
+def _alignment_graph(fp):
+    """The saved alignments as an :class:`~muvid.footage.alignment_graph.AlignmentGraph`
+    (the index every reader of a placement used to build by hand, muvid#17)."""
+    from muvid.footage.alignment_graph import AlignmentGraph
+
+    return AlignmentGraph(fp.load_alignments(), song_duration=_song_duration_or_zero(fp))
+
+
+def _song_duration_or_zero(fp) -> float:
+    """The song's length, or 0 with no song (a reader of placements needs no song)."""
+    return fp.song_duration() if fp.has_song() else 0.0
+
+
+def get_alignment(fp) -> dict:
+    """Where each video sits on the song, and what part of the song no video covers.
+
+    The saved alignment (run ``align`` first) with a compact summary: per video its
+    offset, how it was placed (``source``), its coverage, the number of measured
+    ``spans`` and the ``unverified`` stretches of its clip no span confirms (both
+    ``null`` until ``measure_spans`` has run); then ``coverage`` — the song's
+    ``covered`` intervals and its ``gaps``, each with an explicit ``start`` and ``end`` in
+    song seconds, which together tile the song exactly. Reads only.
+    """
+    graph = _alignment_graph(fp)
+    if not len(graph):
+        raise FootageError("no alignment yet — call align_footage first")
+    cov = graph.coverage()
+    return {
+        "alignments": [a.to_dict() for a in graph.values()],
+        "clips": [
+            {
+                "clip_id": a.clip_id,
+                "offset_s": a.offset_s,
+                "source": a.source,
+                "overlaps": a.overlaps,
+                "coverage": list(a.coverage),
+                "n_spans": None if a.spans is None else len(a.spans),
+                # clip-time stretches of its placement no span confirms (None: not measured)
+                "unverified": _unverified_rows(a),
+            }
+            for a in graph.values()
+        ],
+        "coverage": {
+            "song_duration": cov["song_duration"],
+            "covered": [i.to_dict() for i in cov["covered"]],
+            "gaps": [i.to_dict() for i in cov["gaps"]],
+            "covered_s": round(cov["covered_s"], 3),
+            "gap_s": round(cov["gap_s"], 3),
+        },
+    }
+
+
+def _unverified_rows(a) -> "list[dict] | None":
+    gaps = unverified_stretches(a)
+    return None if gaps is None else [{"start": lo, "end": hi} for lo, hi in gaps]
+
+
 def _placements(fp, *, on_unreadable=None) -> list:
     """A placement for EVERY clip: its alignment where it has one, else an UNPLACED
     record (never persisted) carrying its duration — what a free cut needs to be
@@ -791,7 +848,7 @@ def _placements(fp, *, on_unreadable=None) -> list:
 
 def footage_roles(fp) -> dict:
     """``{clip_id: "synced" | "to_the_music"}`` — how ``propose_edit`` will use each clip."""
-    by_id = {a.clip_id: a for a in fp.load_alignments()}
+    by_id = _alignment_graph(fp)
     return {
         c["clip_id"]: _role_of(c, by_id.get(c["clip_id"]))
         for c in fp.manifest().get("clips", [])
@@ -810,7 +867,7 @@ def _free_sources(fp, placements) -> list:
     from muvid.footage.edl import free_length
     from muvid.footage.music_cut import STILL, VIDEO, FreeSource
 
-    by_id = {a.clip_id: a for a in fp.load_alignments()}
+    by_id = _alignment_graph(fp)
     placed = {a.clip_id: a for a in placements}
     paths = fp.clip_paths()
     out = []
@@ -3871,7 +3928,7 @@ def _in_point_room(fp, clip_id: str, e, following=None, *, edge_s: float):
     )
     if row is None:
         return "unknown", None
-    aligns = {a.clip_id: a for a in fp.load_alignments()}
+    aligns = _alignment_graph(fp)
     if _role_of(row, aligns.get(clip_id)) == SYNCED:
         return "synced", None
     if row.get("kind") == STILL_KIND:
@@ -5847,6 +5904,7 @@ PLACEMENT_READS: tuple[str, ...] = (
     "edits",
     "explain_edit",
     "get_edit",
+    "get_alignment",
     "status",
     "timeline",
 )
@@ -5860,6 +5918,7 @@ PLACEMENT_READS: tuple[str, ...] = (
 SPAN_READS: tuple[str, ...] = (
     "editor_document",
     "explain_edit",
+    "get_alignment",
     "get_edit",
     "score_candidates",
 )
@@ -5960,6 +6019,7 @@ FOOTAGE_OP_SPECS: tuple[OpSpec, ...] = (
         invalidates=ROLE_READS,
     ),
     OpSpec("timeline", "Show which videos cover which parts of the song", "read"),
+    OpSpec("get_alignment", "Show where each video sits on the song", "read"),
     OpSpec("beat_grid", "Find the beat", "read", hide=("shape",)),
     OpSpec(
         "set_beat_grid", "Set the beat by hand", "write", invalidates=BEAT_GRID_READS
