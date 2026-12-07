@@ -805,6 +805,33 @@ def get_alignment(fp) -> dict:
     }
 
 
+def subsegment(fp, *, clip_id: str, song_start: float, song_end: float) -> dict:
+    """Which part of one video plays under a stretch of the song. Reads only.
+
+    Give the ``clip_id`` and the song time you care about (``song_start`` to ``song_end``,
+    seconds); the answer is that stretch in the video's OWN time (``clip``), so a caller
+    can look at, trim or re-measure just that part. Both come back labelled
+    (``song`` / ``clip``, each ``{start, end}``) so the two clocks are never confused.
+    It uses the saved alignment (run ``align_footage`` first) and is a pure translation
+    by the video's offset: it refuses, naming the requested and the valid interval, a
+    stretch the video does not cover. It says nothing about how well the video matches
+    the song there (see ``reliable`` and ``support`` on the alignment).
+    """
+    from muvid.footage.intervals import subsegment as _subsegment
+
+    by_id = {a.clip_id: a for a in _aligned(fp)}
+    if clip_id not in by_id:
+        raise FootageError(
+            f"no alignment for clip {clip_id!r}"
+            + (f" (aligned: {sorted(by_id)})" if by_id else " — call align_footage first")
+        )
+    try:
+        song, clip = _subsegment(by_id[clip_id], song_start, song_end)
+    except ValueError as e:
+        raise FootageError(str(e)) from e
+    return {"clip_id": clip_id, "song": song.to_dict(), "clip": clip.to_dict()}
+
+
 def _unverified_rows(a) -> "list[dict] | None":
     gaps = unverified_stretches(a)
     return None if gaps is None else [{"start": lo, "end": hi} for lo, hi in gaps]
@@ -5907,6 +5934,7 @@ PLACEMENT_READS: tuple[str, ...] = (
     "get_edit",
     "get_alignment",
     "status",
+    "subsegment",
     "timeline",
 )
 
@@ -6021,6 +6049,7 @@ FOOTAGE_OP_SPECS: tuple[OpSpec, ...] = (
     ),
     OpSpec("timeline", "Show which videos cover which parts of the song", "read"),
     OpSpec("get_alignment", "Show where each video sits on the song", "read"),
+    OpSpec("subsegment", "Find which part of a video plays at a song time", "read"),
     OpSpec("beat_grid", "Find the beat", "read", hide=("shape",)),
     OpSpec(
         "set_beat_grid", "Set the beat by hand", "write", invalidates=BEAT_GRID_READS

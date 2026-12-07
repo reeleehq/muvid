@@ -41,6 +41,7 @@ from looks import fflex
 
 if TYPE_CHECKING:  # pragma: no cover
     from muvid.footage.colour import ToneMap
+    from muvid.footage.intervals import ClipInterval
 
 #: Spans shorter than this (seconds) are treated as coincident / zero — guards float
 #: noise. Public because a planner must agree with the gate on which two moments are
@@ -1436,6 +1437,19 @@ class AssemblyCut:
     @property
     def duration(self) -> float:
         return self.song_end - self.song_start
+
+    @property
+    def clip_out(self) -> float:
+        """Seconds into the clip where this span ends: ``clip_in`` plus the source it
+        reads (``duration * rate``). Derived, so it cannot disagree with ``clip_in``."""
+        return self.clip_in + self.duration * self.rate
+
+    @property
+    def clip_interval(self) -> "ClipInterval":
+        """What this cut reads of its clip, as a labelled clip-time interval."""
+        from muvid.footage.intervals import ClipInterval
+
+        return ClipInterval(self.clip_in, self.clip_out)
 
     @property
     def source_duration(self) -> float:

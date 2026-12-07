@@ -19,28 +19,14 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Mapping
 from types import MappingProxyType
-from typing import NamedTuple
 
 from muvid.footage.edl import FootageAlignment, MeasuredSpan
+from muvid.footage.intervals import SongInterval
 
 #: Interval ends this close count as touching (the tolerance ``timeline`` already uses).
 _EPS = 1e-6
 
 SpanKey = tuple[str, int]
-
-
-class Interval(NamedTuple):
-    """A stretch of SONG time, ``start`` to ``end`` seconds."""
-
-    start: float
-    end: float
-
-    @property
-    def duration_s(self) -> float:
-        return self.end - self.start
-
-    def to_dict(self) -> dict:
-        return {"start": self.start, "end": self.end}
 
 
 class AlignmentGraph(Mapping):
@@ -54,7 +40,7 @@ class AlignmentGraph(Mapping):
     >>> [a.clip_id for a in g.covering(5.0)], g.covering(11.0)
     (['a', 'b'], [])
     >>> g.coverage()['gaps']
-    [Interval(start=10.0, end=12.0)]
+    [SongInterval(start=10.0, end=12.0)]
     """
 
     def __init__(
@@ -100,7 +86,7 @@ class AlignmentGraph(Mapping):
         """
         if self.song_duration is None:
             raise ValueError("coverage() needs the graph built with song_duration=")
-        covered: list[Interval] = []
+        covered: list[SongInterval] = []
         for lo, hi in sorted(
             (max(0.0, a.coverage[0]), min(self.song_duration, a.coverage[1]))
             for a in self._by_clip.values()
@@ -109,16 +95,16 @@ class AlignmentGraph(Mapping):
             if hi - lo <= _EPS:
                 continue
             if covered and lo <= covered[-1].end + _EPS:
-                covered[-1] = Interval(covered[-1].start, max(covered[-1].end, hi))
+                covered[-1] = SongInterval(covered[-1].start, max(covered[-1].end, hi))
             else:
-                covered.append(Interval(lo, hi))
+                covered.append(SongInterval(lo, hi))
         gaps, cursor = [], 0.0
         for iv in covered:
             if iv.start - cursor > _EPS:
-                gaps.append(Interval(cursor, iv.start))
+                gaps.append(SongInterval(cursor, iv.start))
             cursor = iv.end
         if self.song_duration - cursor > _EPS:
-            gaps.append(Interval(cursor, self.song_duration))
+            gaps.append(SongInterval(cursor, self.song_duration))
         return {
             "song_duration": self.song_duration,
             "covered": covered,
