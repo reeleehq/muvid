@@ -1,13 +1,15 @@
-"""Project facade — folder layout, persistence, and a small ``dol``-backed mall.
+"""Project facade — folder layout and persistence.
 
 A ``MusicVideoProject`` is just a directory with a ``project.json``. Everything
 else (lyrics, characters, environments, shots) lives in a predictable
 sub-folder so external tools (``lookbook``, ``lacing``, ``mixing``, ``an``)
 can address slices of it directly.
 
-The mall is a ``MutableMapping`` view over the same folders: useful when
-called from a notebook or agent that wants to write a single character card
-without learning the full schema.
+This module reads and writes those folders with plain ``pathlib``; it has no
+``MutableMapping`` view of them (muvid#17 item 5: an earlier docstring promised a
+``dol``-backed mall that was never written). ``dol`` is used where it earns its place:
+the cross-process file lock every footage-project write takes
+(:mod:`muvid.footage.workspace`).
 """
 
 from __future__ import annotations
