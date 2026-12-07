@@ -1280,7 +1280,7 @@ def _alignments_merge(
         yield previous, commit
 
 
-def align(fp, *, force: bool = False) -> dict:
+def align(fp) -> dict:
     """Find where each video sits on the song by listening to its own audio, and save it.
 
     Returns each clip's offset, a confidence in [0,1], its ``support`` (the fraction of
@@ -1321,8 +1321,13 @@ def align(fp, *, force: bool = False) -> dict:
 
     Re-running with the song, the clips' bytes and the aligner's thresholds all unchanged
     (and ``alignments.json`` untouched since) measures nothing and says ``"cached": true``
-    (muvid#17); ``force=True`` measures anyway.
+    (muvid#17); (the private ``_align_run(force=True)`` measures anyway).
     """
+    return _align_run(fp, force=False)
+
+
+def _align_run(fp, *, force: bool) -> dict:
+    """:func:`align`, with ``force`` to measure even when the cache holds (muvid#17)."""
     from muvid.footage import align_cache
     from muvid.footage.align import align_footage as _align
 

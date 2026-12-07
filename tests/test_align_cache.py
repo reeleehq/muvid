@@ -55,7 +55,7 @@ def test_an_unchanged_second_call_measures_nothing_and_says_so(proj, aligner):
 
 def test_force_measures_anyway(proj, aligner):
     service.align(proj)
-    assert service.align(proj, force=True)["cached"] is False
+    assert service._align_run(proj, force=True)["cached"] is False
     assert len(aligner) == 2
 
 
