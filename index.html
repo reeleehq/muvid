@@ -324,7 +324,11 @@ frame rates are unified — so a portrait iPhone clip and a 29.97 fps camera cut
 without drift.</p></li>
 <li><p><strong>The strategy is a config object, not a branch.</strong> <code class="docutils literal notranslate"><span class="pre">best_confidence</span></code> (default),
 <code class="docutils literal notranslate"><span class="pre">longest_take</span></code> and <code class="docutils literal notranslate"><span class="pre">fewest_cuts</span></code> work from the alignments alone; <code class="docutils literal notranslate"><span class="pre">weighted</span></code> runs a
-beat-snapped Viterbi over the score tensor. Add your own with
+beat-snapped Viterbi over the score tensor. <code class="docutils literal notranslate"><span class="pre">round_robin</span></code> (or <code class="docutils literal notranslate"><span class="pre">round_robin:3</span></code>, seconds
+per shot) rotates the cameras and <code class="docutils literal notranslate"><span class="pre">prefer_clip:&lt;clip_id&gt;</span></code> shows one camera wherever it
+covers; a key may carry a parameter (<code class="docutils literal notranslate"><span class="pre">register_parameterised_strategy</span></code>). <code class="docutils literal notranslate"><span class="pre">weighted</span></code> takes
+<code class="docutils literal notranslate"><span class="pre">max_consecutive_from_same_clip</span></code> (default 1: every cut switches camera; <code class="docutils literal notranslate"><span class="pre">None</span></code>: no limit)
+and <code class="docutils literal notranslate"><span class="pre">cut_on_beat=False</span></code> (cuts on a free grid of <code class="docutils literal notranslate"><span class="pre">free_cut_step_s</span></code>). Add your own with
 <code class="docutils literal notranslate"><span class="pre">register_selection_strategy</span></code>.</p></li>
 </ul>
 <p><strong>Scoring</strong> (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'muvid[scoring]'</span></code>) resolves every clip’s every metric onto that
@@ -686,7 +690,7 @@ Claude Code skills) through the eight stages. It will:</p>
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 21:34 UTC from <a href="https://github.com/reeleehq/muvid/commit/384b843a93c837222f824e1cdad8cdc660c65fb3">384b843</a> (main) · muvid 0.0.224 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-07 00:04 UTC from <a href="https://github.com/reeleehq/muvid/commit/3d5a0a6f5f6aa773d5c733625af25e8166d28273">3d5a0a6</a> (main) · muvid 0.0.225 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -719,7 +723,7 @@ Claude Code skills) through the eight stages. It will:</p>
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=07bcd9ad"></script>
+<script src="_static/documentation_options.js?v=a3c45db4"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

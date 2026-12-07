@@ -1,4 +1,4 @@
-> built 2026-12-06 21:34 UTC from 384b843 (main) · muvid 0.0.224. Details: build_info.json
+> built 2026-12-07 00:04 UTC from 3d5a0a6 (main) · muvid 0.0.225. Details: build_info.json
 
 # index.html.md
 
@@ -166,7 +166,11 @@ assemble_music_video(cuts, song, "out.mp4", canvas=(1920, 1080))
   without drift.
 - **The strategy is a config object, not a branch.** `best_confidence` (default),
   `longest_take` and `fewest_cuts` work from the alignments alone; `weighted` runs a
-  beat-snapped Viterbi over the score tensor. Add your own with
+  beat-snapped Viterbi over the score tensor. `round_robin` (or `round_robin:3`, seconds
+  per shot) rotates the cameras and `prefer_clip:<clip_id>` shows one camera wherever it
+  covers; a key may carry a parameter (`register_parameterised_strategy`). `weighted` takes
+  `max_consecutive_from_same_clip` (default 1: every cut switches camera; `None`: no limit)
+  and `cut_on_beat=False` (cuts on a free grid of `free_cut_step_s`). Add your own with
   `register_selection_strategy`.
 
 **Scoring** (`pip install 'muvid[scoring]'`) resolves every clip’s every metric onto that
@@ -9116,7 +9120,7 @@ code that emits them so a new cause is worded where it is written (muvid#217).
 `tests/test_scoring_select.py` reads this module’s source for every cause literal
 it emits and fails on one that is in neither this table nor [`RUN_CAUSES`](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.RUN_CAUSES).
 
-### muvid.footage.select_score.PRESETS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [WeightedSelectionConfig](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.WeightedSelectionConfig)]* *= {'contemplative': WeightedSelectionConfig(weights={'lip_sync_lse_c': 1.0, 'motion_beat_bas': 0.8, 'motion_onset_xcorr': 0.5, 'sharpness': 0.6, 'exposure': 0.3, 'face_framing': 0.6, 'stability_shake': 0.3}, lambda_switch=0.6, l_min_s=3.0, l_max_s=12.0, l_max_overrun_penalty=0.05, boundary_mode='beats', beat_unit='beat'), 'energetic': WeightedSelectionConfig(weights={'lip_sync_lse_c': 1.0, 'motion_beat_bas': 1.0, 'motion_onset_xcorr': 0.8, 'sharpness': 0.4, 'exposure': 0.3, 'face_framing': 0.4, 'stability_shake': 0.3}, lambda_switch=0.2, l_min_s=0.8, l_max_s=4.0, l_max_overrun_penalty=0.25, boundary_mode='beats', beat_unit='beat')}*
+### muvid.footage.select_score.PRESETS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [WeightedSelectionConfig](_autosummary/muvid.footage.select_score.html.md#muvid.footage.select_score.WeightedSelectionConfig)]* *= {'contemplative': WeightedSelectionConfig(weights={'lip_sync_lse_c': 1.0, 'motion_beat_bas': 0.8, 'motion_onset_xcorr': 0.5, 'sharpness': 0.6, 'exposure': 0.3, 'face_framing': 0.6, 'stability_shake': 0.3}, lambda_switch=0.6, l_min_s=3.0, l_max_s=12.0, l_max_overrun_penalty=0.05, boundary_mode='beats', beat_unit='beat', max_consecutive_from_same_clip=1, cut_on_beat=True, free_cut_step_s=0.25), 'energetic': WeightedSelectionConfig(weights={'lip_sync_lse_c': 1.0, 'motion_beat_bas': 1.0, 'motion_onset_xcorr': 0.8, 'sharpness': 0.4, 'exposure': 0.3, 'face_framing': 0.4, 'stability_shake': 0.3}, lambda_switch=0.2, l_min_s=0.8, l_max_s=4.0, l_max_overrun_penalty=0.25, boundary_mode='beats', beat_unit='beat', max_consecutive_from_same_clip=1, cut_on_beat=True, free_cut_step_s=0.25)}*
 
 Named presets — a filled-in config. “energetic” = many short cuts; “contemplative” = long
 dwells, few cuts.
@@ -9205,7 +9209,7 @@ clip over a vouched one on the strength of the vouched one’s unverified stretc
 #16 slice-2 review measured exactly that with equal penalties). Raised from 2.0 to
 make room for the tier below it; a test pins the ordering.
 
-### *class* muvid.footage.select_score.WeightedSelectionConfig(weights=<factory>, lambda_switch=0.35, l_min_s=1.2, l_max_s=8.0, l_max_overrun_penalty=0.15, boundary_mode='beats', beat_unit='beat')
+### *class* muvid.footage.select_score.WeightedSelectionConfig(weights=<factory>, lambda_switch=0.35, l_min_s=1.2, l_max_s=8.0, l_max_overrun_penalty=0.15, boundary_mode='beats', beat_unit='beat', max_consecutive_from_same_clip=1, cut_on_beat=True, free_cut_step_s=0.25)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -9218,6 +9222,21 @@ second of overrun (in the same “reward-seconds” units as `lambda_switch`), r
 being forbidden. So a lone/best clip rolls past `l_max_s` when the only alternative is
 materially worse (no forced cutaway to bad footage), yet comparable clips still cut around
 `l_max_s` for variety. Segments are always different-clip (each = one shot).
+
+#### cut_on_beat *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= True*
+
+`True` (the default) puts cuts only on beats (and shot or pin boundaries, see
+`boundary_mode`); `False` lets a cut land anywhere on a regular grid of
+`free_cut_step_s` seconds instead (muvid#20).
+
+#### max_consecutive_from_same_clip *: [int](https://docs.python.org/3/builtins/functions.html#int) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= 1*
+
+How many CONSECUTIVE entries may show the same clip (muvid#20). `1` (the default,
+and what the DP always did) means every cut switches camera, so a shot is one
+unbroken take. `k >= 2` lets up to `k` neighbouring entries stay on one clip, and
+`None` removes the limit: the entries are then NOT coalesced, so a later look or
+punch-in can make each one a jump cut on the same take. Each extra cut still pays
+`lambda_switch`.
 
 ### muvid.footage.select_score.composite_lane(tensor, weights, clip_id)
 
@@ -10932,28 +10951,44 @@ Registry idiom mirrors `mixing.audio.segmentation` (a `strategy: str | callable`
 
 Register your own with [`register_selection_strategy()`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.register_selection_strategy).
 
+**A key may carry a parameter** (muvid#20): `"prefer_clip:cam2"` is the strategy that
+shows clip `cam2` wherever it covers, `"round_robin:3"` rotates the cameras every 3
+seconds. The registry’s exact-match lookup is untouched; a key with a colon whose prefix
+was registered with [`register_parameterised_strategy()`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.register_parameterised_strategy) is built on resolution by the
+prefix’s factory (`factory(argument) -> SelectionStrategy`, which raises `ValueError`
+for an argument it refuses). [`list_parameterised_strategies()`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.list_parameterised_strategies) names the forms on offer.
+
 ### Module Attributes
 
 | [`SelectionStrategy`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.SelectionStrategy)   | alignments + song duration → an EDL (built-ins ignore song_duration but it is passed so a strategy MAY reason about the full timeline).   |
 |----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| [`ROUND_ROBIN_SHOT_S`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.ROUND_ROBIN_SHOT_S)  | How long `round_robin` stays on one camera before the next (seconds, env-tunable).                                                        |
 | [`DEFAULT_STRATEGY`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.DEFAULT_STRATEGY)    | The default auto-strategy when none is chosen.                                                                                            |
 
 ### Functions
 
-| [`best_confidence`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.best_confidence)(alignments, song_duration)         | For each covered span, show the highest-confidence clip (ties: longest coverage).                                                           |
-|-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
-| [`fewest_cuts`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.fewest_cuts)(alignments, song_duration)             | Stay on the current clip as long as it covers; only switch when it runs out (then to the clip extending furthest).                          |
-| [`list_strategies`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.list_strategies)()                                  | All strategy slugs (eager + lazy), sorted.                                                                                                  |
-| [`longest_take`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.longest_take)(alignments, song_duration)            | Prefer the clip that keeps rolling longest — pick the one whose coverage extends furthest forward (ties: higher confidence).                |
-| [`register_lazy_strategy`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.register_lazy_strategy)(slug, target_ref, \*)       | Register a strategy by a `"module:func"` reference, imported only on first use.                                                             |
-| [`register_selection_strategy`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.register_selection_strategy)(slug, fn, \*[, title]) | Register a selection strategy under `slug` (returns it, for inline use).                                                                    |
-| [`resolve_strategy`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.resolve_strategy)(strategy)                         | Resolve a strategy name OR a bare callable to a [`SelectionStrategy`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.SelectionStrategy).                         |
-| [`select_edl`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.select_edl)(strategy, alignments, ...[, context])   | Run `strategy` (name or callable) to produce an EDL from `alignments`.                                                                      |
-| [`strategy_title`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.strategy_title)(slug)                               | `slug`'s name in words: its registered `title`, else the slug made readable (`"my_rule"` -> `"My rule"`), so every listed strategy has one. |
+| [`best_confidence`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.best_confidence)(alignments, song_duration)         | For each covered span, show the highest-confidence clip (ties: longest coverage).                                                                                    |
+|-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`fewest_cuts`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.fewest_cuts)(alignments, song_duration)             | Stay on the current clip as long as it covers; only switch when it runs out (then to the clip extending furthest).                                                   |
+| [`list_parameterised_strategies`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.list_parameterised_strategies)()                    | The keys that take a parameter, as `{prefix: "prefix:<parameter>"}`, sorted.                                                                                         |
+| [`list_strategies`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.list_strategies)()                                  | All strategy slugs (eager + lazy), sorted.                                                                                                                           |
+| [`longest_take`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.longest_take)(alignments, song_duration)            | Prefer the clip that keeps rolling longest — pick the one whose coverage extends furthest forward (ties: higher confidence).                                         |
+| [`prefer_clip_strategy`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.prefer_clip_strategy)(clip_id)                      | A strategy that shows `clip_id` wherever it covers (trusted, else where no trusted clip does) and the best-aligned clip elsewhere.                                   |
+| [`register_lazy_strategy`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.register_lazy_strategy)(slug, target_ref, \*)       | Register a strategy by a `"module:func"` reference, imported only on first use.                                                                                      |
+| [`register_parameterised_strategy`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.register_parameterised_strategy)(prefix, ...)       | Register `"<prefix>:<argument>"` keys: `factory(argument)` builds the strategy.                                                                                      |
+| [`register_selection_strategy`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.register_selection_strategy)(slug, fn, \*[, title]) | Register a selection strategy under `slug` (returns it, for inline use).                                                                                             |
+| [`resolve_strategy`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.resolve_strategy)(strategy)                         | Resolve a strategy name OR a bare callable to a [`SelectionStrategy`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.SelectionStrategy).                                                  |
+| [`round_robin_strategy`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.round_robin_strategy)([shot_s])                     | A strategy that rotates through the clips that cover each moment, `shot_s` seconds at a time, in clip-id order: the camera after the one just shown, else the first. |
+| [`select_edl`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.select_edl)(strategy, alignments, ...[, context])   | Run `strategy` (name or callable) to produce an EDL from `alignments`.                                                                                               |
+| [`strategy_title`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.strategy_title)(slug)                               | `slug`'s name in words: its registered `title`, else the slug made readable (`"my_rule"` -> `"My rule"`), so every listed strategy has one.                          |
 
 ### muvid.footage.strategy.DEFAULT_STRATEGY *= 'best_confidence'*
 
 The default auto-strategy when none is chosen.
+
+### muvid.footage.strategy.ROUND_ROBIN_SHOT_S *= 4.0*
+
+How long `round_robin` stays on one camera before the next (seconds, env-tunable).
 
 ### muvid.footage.strategy.SelectionStrategy
 
@@ -10988,6 +11023,13 @@ Stay on the current clip as long as it covers; only switch when it runs out
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)]
 
+### muvid.footage.strategy.list_parameterised_strategies()
+
+The keys that take a parameter, as `{prefix: "prefix:<parameter>"}`, sorted.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
 ### muvid.footage.strategy.list_strategies()
 
 All strategy slugs (eager + lazy), sorted. Lazy slugs are NOT imported to list them.
@@ -11003,12 +11045,32 @@ furthest forward (ties: higher confidence). Yields long, continuous takes.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)]
 
+### muvid.footage.strategy.prefer_clip_strategy(clip_id)
+
+A strategy that shows `clip_id` wherever it covers (trusted, else where no
+trusted clip does) and the best-aligned clip elsewhere. Raises `ValueError`, naming
+the clips there are, when no alignment is `clip_id`: a typo must not read as
+“preferred nothing”.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)]]
+
 ### muvid.footage.strategy.register_lazy_strategy(slug, target_ref, , title=None)
 
 Register a strategy by a `"module:func"` reference, imported only on first use.
 
 Lets a heavy strategy (numpy DP, cv2, …) be *listed* and *named* without importing its
 module at registration time — the import happens in [`resolve_strategy()`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.resolve_strategy).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### muvid.footage.strategy.register_parameterised_strategy(prefix, factory, , parameter, title=None)
+
+Register `"<prefix>:<argument>"` keys: `factory(argument)` builds the strategy.
+
+`parameter` is the argument’s placeholder in words (`"<clip_id>"`), what
+[`list_parameterised_strategies()`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.list_parameterised_strategies) shows; `title` may use `{argument}`.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -11027,6 +11089,15 @@ Register a selection strategy under `slug` (returns it, for inline use).
 Resolve a strategy name OR a bare callable to a [`SelectionStrategy`](_autosummary/muvid.footage.strategy.html.md#muvid.footage.strategy.SelectionStrategy).
 
 A lazy slug is imported here (and cached into the eager table) on first resolution.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)]]
+
+### muvid.footage.strategy.round_robin_strategy(shot_s=4.0)
+
+A strategy that rotates through the clips that cover each moment, `shot_s`
+seconds at a time, in clip-id order: the camera after the one just shown, else the
+first. Deterministic, no scores; trust still ranks first (`_build()`).
 
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)]]
@@ -22072,20 +22143,18 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-06 21:34 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/384b843a93c837222f824e1cdad8cdc660c65fb3"><code>384b843</code></a> on branch <code>main</code>, for **muvid 0.0.224** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-07 00:04 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/3d5a0a6f5f6aa773d5c733625af25e8166d28273"><code>3d5a0a6</code></a> on branch <code>main</code>, for **muvid 0.0.225** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.224) is ahead of the latest release on PyPI (0.0.223): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/384b843a93c837222f824e1cdad8cdc660c65fb3"><code>384b843a93c837222f824e1cdad8cdc660c65fb3</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/3d5a0a6f5f6aa773d5c733625af25e8166d28273"><code>3d5a0a6f5f6aa773d5c733625af25e8166d28273</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.224</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.225</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22094,9 +22163,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47703527812">47703527812</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47718984412">47718984412</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>47373ec9ec3120a898341aa036cd478574d4ff20</code> (in the history of the built commit) |
+| Event commit | <code>d288d7e03ab86b5bd47be289d7d0920d543e06d9</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -22121,13 +22190,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.223/">0.0.223</a>, older than the documented version (0.0.224).
+Latest release: <a href="https://pypi.org/project/muvid/0.0.225/">0.0.225</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 384b843a93c837222f824e1cdad8cdc660c65fb3
+git checkout 3d5a0a6f5f6aa773d5c733625af25e8166d28273
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

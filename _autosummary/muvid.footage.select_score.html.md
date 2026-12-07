@@ -79,7 +79,7 @@ code that emits them so a new cause is worded where it is written (muvid#217).
 `tests/test_scoring_select.py` reads this module’s source for every cause literal
 it emits and fails on one that is in neither this table nor [`RUN_CAUSES`](#muvid.footage.select_score.RUN_CAUSES).
 
-### muvid.footage.select_score.PRESETS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [WeightedSelectionConfig](#muvid.footage.select_score.WeightedSelectionConfig)]* *= {'contemplative': WeightedSelectionConfig(weights={'lip_sync_lse_c': 1.0, 'motion_beat_bas': 0.8, 'motion_onset_xcorr': 0.5, 'sharpness': 0.6, 'exposure': 0.3, 'face_framing': 0.6, 'stability_shake': 0.3}, lambda_switch=0.6, l_min_s=3.0, l_max_s=12.0, l_max_overrun_penalty=0.05, boundary_mode='beats', beat_unit='beat'), 'energetic': WeightedSelectionConfig(weights={'lip_sync_lse_c': 1.0, 'motion_beat_bas': 1.0, 'motion_onset_xcorr': 0.8, 'sharpness': 0.4, 'exposure': 0.3, 'face_framing': 0.4, 'stability_shake': 0.3}, lambda_switch=0.2, l_min_s=0.8, l_max_s=4.0, l_max_overrun_penalty=0.25, boundary_mode='beats', beat_unit='beat')}*
+### muvid.footage.select_score.PRESETS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [WeightedSelectionConfig](#muvid.footage.select_score.WeightedSelectionConfig)]* *= {'contemplative': WeightedSelectionConfig(weights={'lip_sync_lse_c': 1.0, 'motion_beat_bas': 0.8, 'motion_onset_xcorr': 0.5, 'sharpness': 0.6, 'exposure': 0.3, 'face_framing': 0.6, 'stability_shake': 0.3}, lambda_switch=0.6, l_min_s=3.0, l_max_s=12.0, l_max_overrun_penalty=0.05, boundary_mode='beats', beat_unit='beat', max_consecutive_from_same_clip=1, cut_on_beat=True, free_cut_step_s=0.25), 'energetic': WeightedSelectionConfig(weights={'lip_sync_lse_c': 1.0, 'motion_beat_bas': 1.0, 'motion_onset_xcorr': 0.8, 'sharpness': 0.4, 'exposure': 0.3, 'face_framing': 0.4, 'stability_shake': 0.3}, lambda_switch=0.2, l_min_s=0.8, l_max_s=4.0, l_max_overrun_penalty=0.25, boundary_mode='beats', beat_unit='beat', max_consecutive_from_same_clip=1, cut_on_beat=True, free_cut_step_s=0.25)}*
 
 Named presets — a filled-in config. “energetic” = many short cuts; “contemplative” = long
 dwells, few cuts.
@@ -168,7 +168,7 @@ clip over a vouched one on the strength of the vouched one’s unverified stretc
 #16 slice-2 review measured exactly that with equal penalties). Raised from 2.0 to
 make room for the tier below it; a test pins the ordering.
 
-### *class* muvid.footage.select_score.WeightedSelectionConfig(weights=<factory>, lambda_switch=0.35, l_min_s=1.2, l_max_s=8.0, l_max_overrun_penalty=0.15, boundary_mode='beats', beat_unit='beat')
+### *class* muvid.footage.select_score.WeightedSelectionConfig(weights=<factory>, lambda_switch=0.35, l_min_s=1.2, l_max_s=8.0, l_max_overrun_penalty=0.15, boundary_mode='beats', beat_unit='beat', max_consecutive_from_same_clip=1, cut_on_beat=True, free_cut_step_s=0.25)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -181,6 +181,21 @@ second of overrun (in the same “reward-seconds” units as `lambda_switch`), r
 being forbidden. So a lone/best clip rolls past `l_max_s` when the only alternative is
 materially worse (no forced cutaway to bad footage), yet comparable clips still cut around
 `l_max_s` for variety. Segments are always different-clip (each = one shot).
+
+#### cut_on_beat *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= True*
+
+`True` (the default) puts cuts only on beats (and shot or pin boundaries, see
+`boundary_mode`); `False` lets a cut land anywhere on a regular grid of
+`free_cut_step_s` seconds instead (muvid#20).
+
+#### max_consecutive_from_same_clip *: [int](https://docs.python.org/3/builtins/functions.html#int) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= 1*
+
+How many CONSECUTIVE entries may show the same clip (muvid#20). `1` (the default,
+and what the DP always did) means every cut switches camera, so a shot is one
+unbroken take. `k >= 2` lets up to `k` neighbouring entries stay on one clip, and
+`None` removes the limit: the entries are then NOT coalesced, so a later look or
+punch-in can make each one a jump cut on the same take. Each extra cut still pays
+`lambda_switch`.
 
 ### muvid.footage.select_score.composite_lane(tensor, weights, clip_id)
 

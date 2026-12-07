@@ -162,7 +162,11 @@ assemble_music_video(cuts, song, "out.mp4", canvas=(1920, 1080))
   without drift.
 - **The strategy is a config object, not a branch.** `best_confidence` (default),
   `longest_take` and `fewest_cuts` work from the alignments alone; `weighted` runs a
-  beat-snapped Viterbi over the score tensor. Add your own with
+  beat-snapped Viterbi over the score tensor. `round_robin` (or `round_robin:3`, seconds
+  per shot) rotates the cameras and `prefer_clip:<clip_id>` shows one camera wherever it
+  covers; a key may carry a parameter (`register_parameterised_strategy`). `weighted` takes
+  `max_consecutive_from_same_clip` (default 1: every cut switches camera; `None`: no limit)
+  and `cut_on_beat=False` (cuts on a free grid of `free_cut_step_s`). Add your own with
   `register_selection_strategy`.
 
 **Scoring** (`pip install 'muvid[scoring]'`) resolves every clip’s every metric onto that

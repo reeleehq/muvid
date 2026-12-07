@@ -9,6 +9,7 @@ muvid.footage.strategy
    .. autosummary::
    
       SelectionStrategy
+      ROUND_ROBIN_SHOT_S
       DEFAULT_STRATEGY
    
    .. rubric:: Functions
@@ -17,11 +18,15 @@ muvid.footage.strategy
    
       best_confidence
       fewest_cuts
+      list_parameterised_strategies
       list_strategies
       longest_take
+      prefer_clip_strategy
       register_lazy_strategy
+      register_parameterised_strategy
       register_selection_strategy
       resolve_strategy
+      round_robin_strategy
       select_edl
       strategy_title
    
