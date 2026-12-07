@@ -893,7 +893,9 @@ def test_default_limit_is_one_and_changes_nothing():
     aligns, song, ctx = _alternating_fixture()
     edl, _ = run_weighted(aligns, song, ctx)
     assert [(e.song_start, e.song_end, e.clip_id) for e in edl] == [
-        (0.0, 4.0, "A"), (4.0, 8.0, "B"), (8.0, 12.0, "A"),
+        (0.0, 4.0, "A"),
+        (4.0, 8.0, "B"),
+        (8.0, 12.0, "A"),
     ]
 
 
@@ -901,23 +903,35 @@ def test_a_limit_above_one_lets_neighbours_stay_on_a_clip_and_does_not_merge_the
     """When the score is flat and one clip is best, a switching penalty of 0 plus an
     l_max overrun penalty can split a long take: with the limit at 2 two neighbours may
     show clip A, and the entries are not coalesced into one."""
-    from muvid.footage.select_score import SelectionContext, WeightedSelectionConfig, run_weighted
+    from muvid.footage.select_score import (
+        SelectionContext,
+        WeightedSelectionConfig,
+        run_weighted,
+    )
 
     song, hop = 12.0, 0.1
     n = int(song / hop) + 1
     aligns = [_align("A", 0.0, song, song), _align("B", 0.0, song, song)]
-    tensor = make_tensor(aligns, {"A": np.full(n, 0.9), "B": np.full(n, 0.1)}, hop=hop, n=n)
+    tensor = make_tensor(
+        aligns, {"A": np.full(n, 0.9), "B": np.full(n, 0.1)}, hop=hop, n=n
+    )
     beats = list(np.arange(0.5, song, 0.5))
 
     def solve(k):
         cfg = WeightedSelectionConfig(
-            weights={"m": 1.0}, l_min_s=0.5, l_max_s=3.0, lambda_switch=0.0,
-            l_max_overrun_penalty=0.5, max_consecutive_from_same_clip=k,
+            weights={"m": 1.0},
+            l_min_s=0.5,
+            l_max_s=3.0,
+            lambda_switch=0.0,
+            l_max_overrun_penalty=0.5,
+            max_consecutive_from_same_clip=k,
         )
         ctx = SelectionContext(tensor=tensor, beat_times=beats, config=cfg)
         return run_weighted(aligns, song, ctx)[0]
 
-    with_one = solve(1)  # never the same clip twice in a row: A, B, A ... around the overrun
+    with_one = solve(
+        1
+    )  # never the same clip twice in a row: A, B, A ... around the overrun
     assert all(x.clip_id != y.clip_id for x, y in zip(with_one, with_one[1:]))
     with_none = solve(None)
     assert {e.clip_id for e in with_none} == {"A"} and len(with_none) > 1  # not merged
@@ -944,19 +958,27 @@ def test_a_bad_limit_is_refused(bad):
 def test_the_limit_and_cut_on_beat_come_through_config_and_the_dict():
     from muvid.footage.select_score import resolve_config
 
-    cfg = resolve_config(config={"max_consecutive_from_same_clip": None, "cut_on_beat": False})
+    cfg = resolve_config(
+        config={"max_consecutive_from_same_clip": None, "cut_on_beat": False}
+    )
     assert cfg.max_consecutive_from_same_clip is None and cfg.cut_on_beat is False
     d = cfg.to_dict()
     assert d["max_consecutive_from_same_clip"] is None and d["cut_on_beat"] is False
 
 
 def test_cut_on_beat_off_lets_a_cut_land_off_the_beat_grid():
-    from muvid.footage.select_score import SelectionContext, WeightedSelectionConfig, run_weighted
+    from muvid.footage.select_score import (
+        SelectionContext,
+        WeightedSelectionConfig,
+        run_weighted,
+    )
 
     song, hop = 12.0, 0.1
     n = int(song / hop) + 1
     t = np.arange(n) * hop
-    a = np.where(t < 3.3, 0.9, 0.1)  # A is best until 3.3 s, which is not a beat of 0.5 s
+    a = np.where(
+        t < 3.3, 0.9, 0.1
+    )  # A is best until 3.3 s, which is not a beat of 0.5 s
     b = np.where(t < 3.3, 0.1, 0.9)
     aligns = [_align("A", 0.0, song, song), _align("B", 0.0, song, song)]
     tensor = make_tensor(aligns, {"A": a, "B": b}, hop=hop, n=n)
@@ -964,11 +986,146 @@ def test_cut_on_beat_off_lets_a_cut_land_off_the_beat_grid():
 
     def first_cut(on_beat):
         cfg = WeightedSelectionConfig(
-            weights={"m": 1.0}, l_min_s=0.5, lambda_switch=0.05,
-            cut_on_beat=on_beat, free_cut_step_s=0.1,
+            weights={"m": 1.0},
+            l_min_s=0.5,
+            lambda_switch=0.05,
+            cut_on_beat=on_beat,
+            free_cut_step_s=0.1,
         )
-        edl, _ = run_weighted(aligns, song, SelectionContext(tensor=tensor, beat_times=beats, config=cfg))
+        edl, _ = run_weighted(
+            aligns, song, SelectionContext(tensor=tensor, beat_times=beats, config=cfg)
+        )
         return edl[0].song_end
 
     assert first_cut(True) in (3.0, 3.5)  # snapped to a beat
     assert abs(first_cut(False) - 3.3) < 0.051  # on the free grid, at the true change
+
+
+# ---------------------------------------------------------------------------
+# muvid#20 item 3: why each cut was chosen
+# ---------------------------------------------------------------------------
+
+
+def test_each_entry_says_why_it_was_chosen_and_the_edl_carries_it():
+    from muvid.footage.select_score import run_weighted
+    from muvid.mcp.footage_tools import _edl_json
+
+    aligns, song, ctx = _alternating_fixture()
+    edl, _ = run_weighted(aligns, song, ctx)
+    a1, b, a2 = edl
+    assert a1.scores == {"m": pytest.approx(0.9)} and b.scores == {
+        "m": pytest.approx(0.9)
+    }
+    assert a1.reason.startswith("highest-scoring video here (0.90; next B 0.20)")
+    assert not a1.coverage_forced and a1.forced_margin is None
+    # the explanation survives the returned JSON and reads back to the same entry
+    from muvid.footage.edl import _as_entry
+
+    back = _as_entry(_edl_json(b))
+    assert back.scores == b.scores and back.reason == b.reason
+
+
+def test_a_clip_kept_over_a_higher_scoring_one_says_so_with_the_margin():
+    """An edit that holds A over a span where B (also covering it) scores higher on average,
+    as a person's edit or a held minimum shot does: coverage_forced, by the margin lost."""
+    from muvid.footage.edl import EdlEntry
+    from muvid.footage.select_score import WeightedSelectionConfig, explain_entries
+
+    song, hop = 12.0, 0.1
+    n = int(song / hop) + 1
+    aligns = [_align("A", 0.0, song, song), _align("B", 0.0, song, song)]
+    tensor = make_tensor(
+        aligns, {"A": np.full(n, 0.5), "B": np.full(n, 0.8)}, hop=hop, n=n
+    )
+    cfg = WeightedSelectionConfig(weights={"m": 1.0})
+    (e,) = explain_entries([EdlEntry(0.0, 12.0, "A")], aligns, tensor, cfg)
+    assert e.coverage_forced and e.forced_margin == pytest.approx(0.3)
+    assert e.reason.startswith("kept over higher-scoring B (0.80 vs 0.50)")
+    (gap,) = explain_entries([EdlEntry(0.0, 12.0, "")], aligns, tensor, cfg)
+    assert gap.reason == "" and gap.scores is None  # a gap has nothing to explain
+
+
+def test_the_only_clip_covering_a_stretch_says_so():
+    from muvid.footage.select_score import (
+        SelectionContext,
+        WeightedSelectionConfig,
+        run_weighted,
+    )
+
+    song, hop = 6.0, 0.1
+    n = int(song / hop) + 1
+    aligns = [_align("A", 0.0, song, song)]
+    tensor = make_tensor(aligns, {"A": np.full(n, 0.5)}, hop=hop, n=n)
+    cfg = WeightedSelectionConfig(weights={"m": 1.0}, l_min_s=0.5)
+    (e,), _ = run_weighted(
+        aligns, song, SelectionContext(tensor=tensor, beat_times=[2.0, 4.0], config=cfg)
+    )
+    assert e.reason == "the only video covering this stretch" and not e.coverage_forced
+
+
+def test_the_explanation_is_not_part_of_a_cuts_identity_and_an_old_edl_reads_unchanged():
+    from muvid.footage.edl import EdlEntry, _as_entry
+
+    plain = EdlEntry(0.0, 4.0, "A")
+    explained = EdlEntry(
+        0.0,
+        4.0,
+        "A",
+        scores={"m": 0.5},
+        reason="why",
+        coverage_forced=True,
+        forced_margin=0.1,
+    )
+    assert plain == explained and hash(plain) == hash(explained)
+    old = _as_entry({"song_start": 0.0, "song_end": 4.0, "clip_id": "A"})
+    assert (old.scores, old.reason, old.coverage_forced, old.forced_margin) == (
+        None,
+        "",
+        False,
+        None,
+    )
+    junk = _as_entry(
+        {
+            "song_start": 0.0,
+            "song_end": 4.0,
+            "clip_id": "A",
+            "scores": "x",
+            "reason": 3,
+            "coverage_forced": "yes",
+            "forced_margin": -1,
+        }
+    )
+    assert (junk.scores, junk.reason, junk.coverage_forced, junk.forced_margin) == (
+        None,
+        "",
+        False,
+        None,
+    )
+
+
+def test_the_explanation_rides_the_editor_round_trip():
+    from muvid.footage.edl import EdlEntry
+    from muvid.footage.lacing_bridge import edl_annotations, edl_from_annotations
+
+    e = EdlEntry(
+        0.0,
+        4.0,
+        "A",
+        scores={"m": 0.5},
+        reason="why",
+        coverage_forced=True,
+        forced_margin=0.1,
+    )
+    anns = edl_annotations([e], song_asset_id="song", attributed_to="t")
+    (back,) = edl_from_annotations(anns)  # entry dicts, as _as_entry reads them
+    assert (
+        back["scores"],
+        back["reason"],
+        back["coverage_forced"],
+        back["forced_margin"],
+    ) == (
+        {"m": 0.5},
+        "why",
+        True,
+        0.1,
+    )

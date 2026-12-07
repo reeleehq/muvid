@@ -374,6 +374,7 @@ def run_weighted(
     # strategy behave differently from every other one, which all return their proposal
     # and are gated by the caller.
     validated = validate_edl(entries, aligns, song_duration, allow_unreliable=True)
+    validated = explain_entries(validated, aligns, tensor, solved_cfg)
     meta = {
         "strategy": "weighted",
         "cuts": len(validated),
@@ -386,6 +387,81 @@ def run_weighted(
         "objective": objective,
     }
     return validated, meta
+
+
+def explain_entries(entries, aligns, tensor, cfg) -> list[EdlEntry]:
+    """``entries`` with why each cut was chosen (muvid#20 item 3), by the DP's own
+    arithmetic (:func:`dp_composite`), so the numbers cannot drift from the choice.
+
+    Per entry: ``scores`` (each measured metric's mean normalised score over the span for
+    the chosen clip), ``reason`` (one sentence), and, when another clip that covers the
+    whole span scored higher, ``coverage_forced`` with ``forced_margin`` (the mean composite
+    it lost by). A gap entry, or a span holding no grid frame, is returned as it was.
+    """
+    rows, total = dp_composite(tensor, aligns, config=cfg)
+    if total <= 0:
+        return list(entries)
+    by_id = {a.clip_id: (i, a) for i, a in enumerate(aligns)}
+    weights = {m: w for m, w in cfg.weights.items() if w > 0 and m in tensor.metrics}
+    out = []
+    for e in entries:
+        ki = _kappa(e.song_start, tensor.hop_s, tensor.n, tensor.t0)
+        kj = _kappa(e.song_end, tensor.hop_s, tensor.n, tensor.t0)
+        if e.is_gap or e.clip_id not in by_id or kj <= ki:
+            out.append(e)
+            continue
+        ci, _ = by_id[e.clip_id]
+        mean = lambda row: float(np.mean(row[ki:kj]))  # noqa: E731
+        chosen = mean(rows[ci])
+        rivals = [
+            (mean(rows[i]), a.clip_id)
+            for i, a in enumerate(aligns)
+            if a.clip_id != e.clip_id
+            and e.song_start >= a.offset_s - _EPS
+            and e.song_end <= a.offset_s + synced_length(a) + _EPS
+        ]
+        best_rival, rival_id = max(rivals, default=(None, None))
+        scores = _mean_scores(tensor, e.clip_id, ki, kj, weights)
+        forced = best_rival is not None and best_rival > chosen + 1e-9
+        if best_rival is None:
+            reason = "the only video covering this stretch"
+        elif forced:
+            reason = (
+                f"kept over higher-scoring {rival_id} ({best_rival:.2f} vs {chosen:.2f}): "
+                "the minimum shot length, the cost of a cut or the run limit held it"
+            )
+        else:
+            reason = (
+                f"highest-scoring video here ({chosen:.2f}; next {rival_id} "
+                f"{best_rival:.2f})"
+            )
+        out.append(
+            replace(
+                e,
+                scores=scores or None,
+                reason=reason,
+                coverage_forced=forced,
+                forced_margin=round(best_rival - chosen, 4) if forced else None,
+            )
+        )
+    return out
+
+
+def _mean_scores(tensor, clip_id, ki, kj, weights) -> dict:
+    """Each weighted metric's mean normalised score for ``clip_id`` over frames
+    ``[ki, kj)`` where it was measured; a metric never measured there is left out."""
+    ci = tensor.clip_ids.index(clip_id) if clip_id in tensor.clip_ids else None
+    if ci is None:
+        return {}
+    out = {}
+    for m in weights:
+        mi = tensor.metric_index(m)
+        valid = np.asarray(tensor.M[ci, ki:kj, mi], dtype=bool)
+        if valid.any():
+            out[m] = round(
+                float(np.mean(np.asarray(tensor.S[ci, ki:kj, mi])[valid])), 4
+            )
+    return out
 
 
 # ---------------------------------------------------------------------------

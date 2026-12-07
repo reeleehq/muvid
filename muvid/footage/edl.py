@@ -1356,6 +1356,22 @@ class EdlEntry:
     #: clips' sound hears it. Within ``0..SOUND_OVERLAP_MAX_S``; omit-when-0.
     sound_lead_s: float = 0.0
     sound_tail_s: float = 0.0
+    #: **Why this cut** (muvid#20 item 3) — what the ``weighted`` selection knew when it
+    #: chose this clip, so a screen can say why and a person can overrule it. Descriptive
+    #: only and absent from equality and the hash (they describe how a cut was chosen,
+    #: not the cut); every one omits when unset, so an old EDL and an old reader are
+    #: unaffected. :attr:`scores`: the mean normalised score of each measured metric over
+    #: the span, ``{metric: 0..1}``.
+    scores: "dict | None" = field(default=None, hash=False, compare=False)
+    #: One sentence in words: the best-scoring video here, the only one covering the
+    #: stretch, or kept over a higher-scoring one and why. ``""`` = none given.
+    reason: str = field(default="", compare=False)
+    #: ``True`` when the selection took this clip although another covering clip scored
+    #: higher over the span (a minimum shot length, a switching cost or the run limit
+    #: held it), and :attr:`forced_margin` is by how much (composite, ``0..1``) it lost
+    #: to that best alternative. Omit-when-False / omit-when-None.
+    coverage_forced: bool = field(default=False, compare=False)
+    forced_margin: "float | None" = field(default=None, compare=False)
 
     @property
     def is_gap(self) -> bool:
@@ -1726,7 +1742,31 @@ def _as_entry(e) -> EdlEntry:
         sound_db=_as_sound_db(e.get("sound_db")),
         sound_lead_s=_as_sound_overlap(e.get("sound_lead_s"), "sound_lead_s"),
         sound_tail_s=_as_sound_overlap(e.get("sound_tail_s"), "sound_tail_s"),
+        scores=_read_scores(e.get("scores")),
+        reason=e["reason"] if isinstance(e.get("reason"), str) else "",
+        coverage_forced=e.get("coverage_forced") is True,
+        forced_margin=_read_margin(e.get("forced_margin")),
     )
+
+
+def _read_scores(raw) -> "dict | None":
+    """The explanation fields describe a cut and never decide one, so unlike the request
+    fields a malformed value reads as absent instead of refusing the whole edit."""
+    if not isinstance(raw, dict):
+        return None
+    out = {
+        k: float(v)
+        for k, v in raw.items()
+        if isinstance(k, str)
+        and isinstance(v, (int, float))
+        and not isinstance(v, bool)
+    }
+    return out or None
+
+
+def _read_margin(raw) -> "float | None":
+    ok = isinstance(raw, (int, float)) and not isinstance(raw, bool)
+    return float(raw) if ok and raw >= 0 else None
 
 
 #: The levels a cut's own sound may be set to (dB): from silent to a modest boost.
