@@ -100,7 +100,9 @@ class WeightedSelectionConfig:
     #: ``boundary_mode``); ``False`` lets a cut land anywhere on a regular grid of
     #: ``free_cut_step_s`` seconds instead (muvid#20).
     cut_on_beat: bool = True
-    free_cut_step_s: float = 0.25  # the grid a cut may land on when ``cut_on_beat`` is off
+    free_cut_step_s: float = (
+        0.25  # the grid a cut may land on when ``cut_on_beat`` is off
+    )
 
     def __post_init__(self):
         k = self.max_consecutive_from_same_clip
@@ -112,7 +114,9 @@ class WeightedSelectionConfig:
         if not isinstance(self.cut_on_beat, bool):
             raise ValueError(f"cut_on_beat must be true or false: {self.cut_on_beat!r}")
         if not self.free_cut_step_s > 0:
-            raise ValueError(f"free_cut_step_s must be above zero: {self.free_cut_step_s!r}")
+            raise ValueError(
+                f"free_cut_step_s must be above zero: {self.free_cut_step_s!r}"
+            )
 
     def to_dict(self) -> dict:
         return {
