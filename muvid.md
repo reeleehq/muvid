@@ -1,4 +1,4 @@
-> built 2026-12-07 10:32 UTC from 0de69dc (main) · muvid 0.0.232. Details: build_info.json
+> built 2026-12-07 10:44 UTC from c137059 (main) · muvid 0.0.233. Details: build_info.json
 
 # index.html.md
 
@@ -11039,11 +11039,12 @@ nothing to share, every song gets them all, and the report says so.
 
 ### Functions
 
-| [`audio_filtergraph`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph)(durations, \*[, ...])   | The ffmpeg `-filter_complex` that joins the songs' audio, `input_offset` (default 0) the index of the first song among ffmpeg's inputs, with an `acrossfade` at each boundary, its result labelled `[aout]`.                                                                                                                   |
-|--------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`plan_sequence`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.plan_sequence)(songs, sources, \*[, ...])  | Free cuts of `sources` over `songs` played one after another.                                                                                                                                                                                                                                                                  |
-| [`share_footage`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.share_footage)(sources, durations)         | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts [`STILL_DURATION_S`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); every song keeps at least one clip. |
-| [`song_spans`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.song_spans)(durations, \*[, crossfade_s])  | `(start, end)` of each song on the joint timeline: each starts `crossfade_s` before the one before it ends.                                                                                                                                                                                                                    |
+| [`audio_filtergraph`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph)(durations, \*[, ...])   | The ffmpeg `-filter_complex` that joins the songs' audio, `input_offset` (default 0) the index of the first song among ffmpeg's inputs, with an `acrossfade` at each boundary, its result labelled `[aout]`.                                                                                                                            |
+|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`mux_sequence_audio`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.mux_sequence_audio)(songs, out, \*[, ...]) | Join the song FILES `songs` into one audio file `out` (an ffmpeg run of [`audio_filtergraph()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph)) and return the joint length in seconds: the songs' lengths less one crossfade per boundary, the blend clamped as [`song_spans()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.song_spans) clamps it. |
+| [`plan_sequence`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.plan_sequence)(songs, sources, \*[, ...])  | Free cuts of `sources` over `songs` played one after another.                                                                                                                                                                                                                                                                           |
+| [`share_footage`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.share_footage)(sources, durations)         | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts [`STILL_DURATION_S`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); every song keeps at least one clip.          |
+| [`song_spans`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.song_spans)(durations, \*[, crossfade_s])  | `(start, end)` of each song on the joint timeline: each starts `crossfade_s` before the one before it ends.                                                                                                                                                                                                                             |
 
 ### Classes
 
@@ -11099,6 +11100,22 @@ at each boundary, its result labelled `[aout]`. The durations are the audio FILE
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### muvid.footage.song_sequence.mux_sequence_audio(songs, out, , crossfade_s=2.0, curve='qsin', durations=None, run=None)
+
+Join the song FILES `songs` into one audio file `out` (an ffmpeg run of
+[`audio_filtergraph()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph)) and return the joint length in seconds: the songs’
+lengths less one crossfade per boundary, the blend clamped as [`song_spans()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.song_spans)
+clamps it.
+
+`durations` (default: probed from the files) are the audio files’ own lengths.
+`run` (default [`muvid.visualize.ffmpeg.run_ffmpeg()`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.run_ffmpeg)) takes the argument list
+after ffmpeg’s global flags, so a caller or a test can see or replace the run. The
+output’s format is its extension’s. Raises `ValueError` for no songs, or for
+`durations` that do not match them.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
 ### muvid.footage.song_sequence.plan_sequence(songs, sources, \*, crossfade_s=2.0, transition_curve='fade', plan=<function fill_spans>, canvas=(1920, 1080), \*\*plan_kw)
 
@@ -22648,7 +22665,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-07 10:32 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/0de69dc77e041a2a8cdaa03a6f962225eaf5dc76"><code>0de69dc</code></a> on branch <code>main</code>, for **muvid 0.0.232** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-07 10:44 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/c137059677aba4e1edee77030595e9ab73ef1419"><code>c137059</code></a> on branch <code>main</code>, for **muvid 0.0.233** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -22657,9 +22674,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/0de69dc77e041a2a8cdaa03a6f962225eaf5dc76"><code>0de69dc77e041a2a8cdaa03a6f962225eaf5dc76</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/c137059677aba4e1edee77030595e9ab73ef1419"><code>c137059677aba4e1edee77030595e9ab73ef1419</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.232</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.233</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22668,9 +22685,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47798918732">47798918732</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47801305735">47801305735</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>9f88ccbe5501d42ce797f67665331cb8339779f3</code> (in the history of the built commit) |
+| Event commit | <code>c1b8562e7b540620a5cfae0494c0432e78866b3c</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -22695,13 +22712,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.232/">0.0.232</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.233/">0.0.233</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 0de69dc77e041a2a8cdaa03a6f962225eaf5dc76
+git checkout c137059677aba4e1edee77030595e9ab73ef1419
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

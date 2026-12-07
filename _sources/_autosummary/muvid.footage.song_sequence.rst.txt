@@ -17,6 +17,7 @@ muvid.footage.song\_sequence
    .. autosummary::
    
       audio_filtergraph
+      mux_sequence_audio
       plan_sequence
       share_footage
       song_spans

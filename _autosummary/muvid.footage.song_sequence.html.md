@@ -39,11 +39,12 @@ nothing to share, every song gets them all, and the report says so.
 
 ### Functions
 
-| [`audio_filtergraph`](#muvid.footage.song_sequence.audio_filtergraph)(durations, \*[, ...])   | The ffmpeg `-filter_complex` that joins the songs' audio, `input_offset` (default 0) the index of the first song among ffmpeg's inputs, with an `acrossfade` at each boundary, its result labelled `[aout]`.                                                                                                                   |
-|--------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`plan_sequence`](#muvid.footage.song_sequence.plan_sequence)(songs, sources, \*[, ...])  | Free cuts of `sources` over `songs` played one after another.                                                                                                                                                                                                                                                                  |
-| [`share_footage`](#muvid.footage.song_sequence.share_footage)(sources, durations)         | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts [`STILL_DURATION_S`](muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); every song keeps at least one clip. |
-| [`song_spans`](#muvid.footage.song_sequence.song_spans)(durations, \*[, crossfade_s])  | `(start, end)` of each song on the joint timeline: each starts `crossfade_s` before the one before it ends.                                                                                                                                                                                                                    |
+| [`audio_filtergraph`](#muvid.footage.song_sequence.audio_filtergraph)(durations, \*[, ...])   | The ffmpeg `-filter_complex` that joins the songs' audio, `input_offset` (default 0) the index of the first song among ffmpeg's inputs, with an `acrossfade` at each boundary, its result labelled `[aout]`.                                                                                                                            |
+|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`mux_sequence_audio`](#muvid.footage.song_sequence.mux_sequence_audio)(songs, out, \*[, ...]) | Join the song FILES `songs` into one audio file `out` (an ffmpeg run of [`audio_filtergraph()`](#muvid.footage.song_sequence.audio_filtergraph)) and return the joint length in seconds: the songs' lengths less one crossfade per boundary, the blend clamped as [`song_spans()`](#muvid.footage.song_sequence.song_spans) clamps it. |
+| [`plan_sequence`](#muvid.footage.song_sequence.plan_sequence)(songs, sources, \*[, ...])  | Free cuts of `sources` over `songs` played one after another.                                                                                                                                                                                                                                                                           |
+| [`share_footage`](#muvid.footage.song_sequence.share_footage)(sources, durations)         | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts [`STILL_DURATION_S`](muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); every song keeps at least one clip.          |
+| [`song_spans`](#muvid.footage.song_sequence.song_spans)(durations, \*[, crossfade_s])  | `(start, end)` of each song on the joint timeline: each starts `crossfade_s` before the one before it ends.                                                                                                                                                                                                                             |
 
 ### Classes
 
@@ -99,6 +100,22 @@ at each boundary, its result labelled `[aout]`. The durations are the audio FILE
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### muvid.footage.song_sequence.mux_sequence_audio(songs, out, , crossfade_s=2.0, curve='qsin', durations=None, run=None)
+
+Join the song FILES `songs` into one audio file `out` (an ffmpeg run of
+[`audio_filtergraph()`](#muvid.footage.song_sequence.audio_filtergraph)) and return the joint length in seconds: the songs’
+lengths less one crossfade per boundary, the blend clamped as [`song_spans()`](#muvid.footage.song_sequence.song_spans)
+clamps it.
+
+`durations` (default: probed from the files) are the audio files’ own lengths.
+`run` (default [`muvid.visualize.ffmpeg.run_ffmpeg()`](muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.run_ffmpeg)) takes the argument list
+after ffmpeg’s global flags, so a caller or a test can see or replace the run. The
+output’s format is its extension’s. Raises `ValueError` for no songs, or for
+`durations` that do not match them.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
 ### muvid.footage.song_sequence.plan_sequence(songs, sources, \*, crossfade_s=2.0, transition_curve='fade', plan=<function fill_spans>, canvas=(1920, 1080), \*\*plan_kw)
 
