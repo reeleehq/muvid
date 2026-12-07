@@ -170,7 +170,9 @@ def _open_following_redirects(uri: str, max_bytes: int):
         raise _refusal(e) from e
     except GuardedFetchError as e:
         raise _refusal(e) from e
-    if resp.status >= 300:  # a 3xx that is no redirect (304, 305...): not a body to keep
+    if (
+        resp.status >= 300
+    ):  # a 3xx that is no redirect (304, 305...): not a body to keep
         resp.close()
         raise FetchError(f"fetch failed: HTTP {resp.status}")
     return resp
@@ -212,7 +214,10 @@ def fetch_to_file_streaming(
     )
     total = 0
     try:
-        with os.fdopen(fd, "wb") as f, _open_following_redirects(uri, max_bytes) as resp:
+        with (
+            os.fdopen(fd, "wb") as f,
+            _open_following_redirects(uri, max_bytes) as resp,
+        ):
             for chunk in _kind_guarded(_guarded_chunks(resp), expect_kind, uri):
                 total += len(chunk)
                 if total > max_bytes:
