@@ -1090,6 +1090,7 @@ def _activity_envelope(
         except bs.EmbedderError as e:  # asked for and cannot run: say so, and how
             raise FootageError(str(e)) from e
         except Exception:  # noqa: BLE001 — this video's decoder: it alone is unmeasured
+            # (variety_signal raises everything else as EmbedderError, above)
             pass
     return Envelope.from_signals(signals)
 

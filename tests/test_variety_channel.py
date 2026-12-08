@@ -458,3 +458,41 @@ def test_the_default_model_is_loaded_once_for_every_video(monkeypatch):
         bs._loaded_siglip.cache_clear()
     assert first is again and len(loads) == 2  # one model, one processor
     assert all(kw == {"local_files_only": True} for _, _, kw in loads)
+
+
+def test_a_broken_torch_install_refuses_the_channel_instead_of_measuring_nothing(
+    tmp_path, monkeypatch
+):
+    import builtins
+    from types import SimpleNamespace
+
+    pytest.importorskip("nw")
+    from muvid.footage import service
+    from muvid.footage.errors import FootageError
+
+    real_import = builtins.__import__
+
+    def broken_import(name, *a, **k):
+        if name == "torch" or name.startswith("torch."):
+            raise OSError("dlopen(libtorch_cpu.dylib): image not found")
+        return real_import(name, *a, **k)
+
+    monkeypatch.setattr(bs, "variety_embedder_missing", lambda **kw: None)
+    monkeypatch.setattr(builtins, "__import__", broken_import)
+    bs._loaded_siglip.cache_clear()
+    try:
+        with pytest.raises(bs.EmbedderError, match="dlopen"):
+            bs.siglip_embedder()
+        act = {"n": 50, "hop_s": 0.1, "t0": 0.0, "values": [0.1] * 50}
+        monkeypatch.setattr(service, "_recorded_clip_hash", lambda fp, c, p: "h4")
+        monkeypatch.setattr(
+            bs,
+            "activity_signal",
+            lambda path: {"signals": {bs.ACTIVITY: act, bs.ACTIVITY_HITS: act}},
+        )
+        fp = SimpleNamespace(root=tmp_path)
+        src = FreeSource("c", "/c/c.mp4", duration_s=5.0)
+        with pytest.raises(FootageError, match="dlopen"):
+            service._activity_envelope(fp, src, variety=True)
+    finally:
+        bs._loaded_siglip.cache_clear()

@@ -64,6 +64,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Optional, Sequence
@@ -877,15 +878,17 @@ def _allowed_download(allow_download: bool) -> bool:
 def _version_tuple(text: str) -> tuple:
     """The leading numbers of a version string.
 
-    >>> _version_tuple("4.37.0.dev0"), _version_tuple("4.9")
-    ((4, 37, 0), (4, 9))
+    >>> _version_tuple("4.37.0.dev0"), _version_tuple("4.9"), _version_tuple("4.36rc1")
+    ((4, 37, 0), (4, 9), (4, 36))
     """
     out = []
     for part in text.split("."):
-        digits = "".join(c for c in part if c.isdigit()) if part[:1].isdigit() else ""
-        if not digits:
+        lead = re.match(r"\d+", part)
+        if not lead:
             break
-        out.append(int(digits))
+        out.append(int(lead.group()))
+        if lead.end() < len(part):  # "36rc1": a pre-release of 36, nothing after it
+            break
     return tuple(out)
 
 
@@ -949,9 +952,13 @@ def _loaded_siglip(model: str, allow: bool) -> Embedder:
     reason = variety_embedder_missing(model=model, allow_download=allow)
     if reason:
         raise EmbedderUnavailable(reason)
-    import torch  # lazy: the 'variety' extra
-    from transformers import AutoImageProcessor, AutoModel
-
+    try:
+        # lazy: the 'variety' extra; a broken install can raise anything on import
+        # (a missing shared library is an OSError), and that is the embedder's failure
+        import torch
+        from transformers import AutoImageProcessor, AutoModel
+    except Exception as e:  # noqa: BLE001
+        raise EmbedderError(f"cannot import torch/transformers for SigLIP: {e}") from e
     try:
         processor = AutoImageProcessor.from_pretrained(
             model, local_files_only=not allow
@@ -1007,7 +1014,13 @@ def variety_signal(
     one that caches its output needs its own record kind, since ``VARIETY`` names the
     default's. Anything the embedder raises comes back as :class:`EmbedderError` (the
     channel cannot be measured); a video that cannot be decoded raises as it did."""
-    embedder = embedder or siglip_embedder()
+    if embedder is None:
+        try:
+            embedder = siglip_embedder()
+        except EmbedderError:
+            raise
+        except Exception as e:  # noqa: BLE001 — the model's, not the video's
+            raise EmbedderError(f"cannot build the default embedder: {e}") from e
     hop = 1.0 / float(sample_fps)
     times, rows, pending = [], [], []
 
