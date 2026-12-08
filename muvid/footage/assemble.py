@@ -1039,6 +1039,7 @@ def assemble_music_video(
     # would interleave part files and delete each other's work.
     parts_dir = Path(tempfile.mkdtemp(dir=out.parent, prefix=".parts-"))
     try:
+
         def stop_if_asked(where: str) -> None:
             if should_cancel is not None and should_cancel():
                 from muvid.footage.errors import FootageCancelled
