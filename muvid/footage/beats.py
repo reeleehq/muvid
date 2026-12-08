@@ -102,6 +102,7 @@ ACTIVITY = "activity"
 ACTIVITY_HITS = "activity_hits"
 SHARPNESS = "sharpness"
 SHOT_CUTS = "shot_cuts"
+FACE_PRESENCE = "face_presence"
 
 #: What each signal is, in the words a screen can use.
 SIGNAL_LABELS = {
@@ -712,6 +713,92 @@ def shot_signal(path, *, detector: "Optional[ShotDetector]" = None) -> dict:
     }
 
 
+#: How often a frame is looked at for faces: a face does not come and go between frames,
+#: and detection costs far more than a frame difference.
+FACE_FPS = 2.0
+#: The width frames are shrunk to before detection (a face under about a tenth of it is
+#: background, not a subject).
+FACE_WIDTH = 320
+#: The record kind (and cache name) of face presence.
+FACES = "faces"
+#: Looks at one frame (BGR or grey array): how many faces it shows.
+FaceDetector = Callable[[Any], int]
+
+
+def haar_face_detector() -> FaceDetector:
+    """The frontal-face Haar cascade that ships INSIDE OpenCV (nothing to download):
+    coarse (it misses profiles and small or tilted faces) but free. ``ImportError`` or
+    ``ValueError`` when this OpenCV has no cascade, which the caller reads as "this
+    channel is off"."""
+    import cv2  # lazy: the 'scoring' extra
+
+    if not hasattr(cv2, "CascadeClassifier"):
+        raise ValueError("this OpenCV build has no cascade classifier")
+    path = Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml"
+    cascade = cv2.CascadeClassifier(str(path))
+    if cascade.empty():
+        raise ValueError(f"cannot load the face cascade: {path}")
+
+    def count(frame) -> int:
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY) if frame.ndim == 3 else frame
+        found = cascade.detectMultiScale(
+            cv2.equalizeHist(gray), scaleFactor=1.1, minNeighbors=5, minSize=(32, 32)
+        )
+        return len(found)
+
+    return count
+
+
+def face_signal(
+    path,
+    *,
+    detector: "Optional[FaceDetector]" = None,
+    sample_fps: float = FACE_FPS,
+    width: int = FACE_WIDTH,
+    max_seconds: float = VISUAL_MAX_SECONDS,
+) -> dict:
+    """``{signals: {face_presence}}``: 1.0 where a frame shows a face, else 0.0, on a
+    regular grid of ``1 / sample_fps`` seconds. ``detector`` (default
+    :func:`haar_face_detector`) is the seam another model replaces."""
+    import cv2  # lazy: the 'scoring' extra
+
+    detector = detector or haar_face_detector()
+    cap = cv2.VideoCapture(str(path))
+    if not cap.isOpened():
+        raise ValueError(f"cannot open video: {path}")
+    hop = 1.0 / float(sample_fps)
+    times, seen, next_t = [], [], 0.0
+    try:
+        while cap.grab():
+            t = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000.0
+            if t > max_seconds:
+                break
+            if t + 1e-9 < next_t:
+                continue
+            ok, frame = cap.retrieve()
+            if not ok:
+                break
+            h, w = frame.shape[:2]
+            if w > width:
+                frame = cv2.resize(frame, (width, max(1, int(round(h * width / w)))))
+            times.append(t)
+            seen.append(1.0 if detector(frame) else 0.0)
+            next_t += hop
+    finally:
+        cap.release()
+    if not seen:
+        return {"signals": {}}
+    grid = np.arange(int(math.floor(times[-1] / hop)) + 1) * hop
+    values = np.interp(grid, np.asarray(times), np.asarray(seen))
+    return {
+        "signals": {
+            FACE_PRESENCE: signal_record(
+                values, t0=0.0, hop_s=hop, name=FACE_PRESENCE, domain="video"
+            )
+        }
+    }
+
+
 def peek_signals(root: Path, media_hash: str, kind: str) -> "Optional[dict]":
     """The record for ``(media, kind)`` if it was measured before, else ``None``: a read,
     never a measurement (for the signals a feature uses when they are there)."""
@@ -739,6 +826,12 @@ def cache_key(kind: str) -> str:
         )
     if kind == ACTIVITY:
         return f"t{BEAT_SIGNALS_FORMAT}-{ACTIVITY_FPS:g}fps-w{ACTIVITY_WIDTH}-s1"
+    if kind == FACES:
+        return (
+            f"f{BEAT_SIGNALS_FORMAT}-{FACE_FPS:g}fps-w{FACE_WIDTH}"
+            f"-cv{_package_version('opencv-contrib-python')}"
+            f"-{_package_version('opencv-python')}"
+        )
     if kind == SHOTS:
         return f"c{BEAT_SIGNALS_FORMAT}-h{SHOT_HOP_S:g}-sd{_package_version('scenedetect')}"
     return (
