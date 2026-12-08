@@ -18,7 +18,7 @@ next. This module is the pure half of that, with nothing rendered and no file wr
 
 The footage is shared out in the order it is given (so a chronological order survives),
 contiguous and in proportion to each song's length, by seconds of footage (a still counts
-:data:`~muvid.footage.edl.STILL_DURATION_S`); with fewer clips than songs there is
+:data:`STILL_SHARE_S`); with fewer clips than songs there is
 nothing to share, every song gets them all, and the report says so.
 
 >>> song_spans([10.0, 20.0], crossfade_s=2.0)
@@ -206,6 +206,11 @@ def mux_sequence_audio(
     return song_spans(durations, crossfade_s=crossfade_s)[-1][1]
 
 
+#: What a still weighs when footage is shared out: about as long as one is held.
+#: (:data:`~muvid.footage.edl.STILL_DURATION_S` is the most it *may* be held.)
+STILL_SHARE_S = 5.0
+
+
 def _seconds(src: FreeSource) -> float:
     return float(src.duration_s) if src.duration_s else float(STILL_DURATION_S)
 
@@ -215,7 +220,7 @@ def share_footage(
 ) -> tuple[list[list[FreeSource]], str]:
     """``(chunks, note)``: ``sources`` cut, in the order given, into one contiguous chunk
     per song, none shared, each in proportion to its song's length by seconds of footage
-    (a still counts :data:`~muvid.footage.edl.STILL_DURATION_S`); every song keeps at
+    (a still counts :data:`STILL_SHARE_S`); every song keeps at
     least one clip. With fewer sources than songs every song gets them all, and ``note``
     says so.
 
@@ -232,7 +237,7 @@ def share_footage(
             f"{n} clip(s) for {k} songs: no clip can be kept to one song, so every song "
             "may show them all"
         )
-    weights = [_seconds(s) for s in sources]
+    weights = [float(s.duration_s or STILL_SHARE_S) for s in sources]
     centres, run = [], 0.0
     for w in weights:
         centres.append(run + w / 2.0)

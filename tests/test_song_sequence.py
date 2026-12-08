@@ -253,3 +253,10 @@ def test_one_song_is_the_one_song_plan_unchanged():
     assert one.report["boundaries"] == [] and one.spans == [(0.0, 24.0)]
     assert one.report["gate"] == "ok"
     assert one.report["audio_filtergraph"] == "[0:a]anull[aout]"
+
+
+def test_photos_do_not_swamp_the_videos_in_the_split():
+    videos = [FreeSource(f"v{i}", f"/{i}.mp4", duration_s=20.0) for i in range(8)]
+    photos = [FreeSource(f"p{i}", f"/{i}.jpg") for i in range(2)]
+    (first, second), _ = share_footage(videos + photos, [180.0, 180.0])
+    assert 4 <= len(first) <= 5 and len(second) >= 5
