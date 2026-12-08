@@ -13,6 +13,9 @@ next. This module is the pure half of that, with nothing rendered and no file wr
   joint timeline, a picture transition (:class:`muvid.footage.edl.Transition`) on the first
   cut of every song after the first, and the whole edit checked by the edit gate
   (:func:`muvid.footage.edl.validate_edl`); a boundary the gate refuses hard-cuts instead.
+* :func:`sequence_analysis`: ONE analysis of the songs laid end to end, each on the grid
+  its cuts were placed on, for whatever reads the joined song's beats (an explanation, an
+  editor's beat lane, a promo).
 * :func:`audio_filtergraph`: the ffmpeg ``acrossfade`` chain that joins the songs, as a
   string (the render hands it to ffmpeg; nothing here runs it).
 
@@ -52,6 +55,7 @@ __all__ = [
     "merged_report",
     "mux_sequence_audio",
     "plan_sequence",
+    "sequence_analysis",
     "share_footage",
     "song_spans",
 ]
@@ -66,6 +70,8 @@ DFLT_AUDIO_CURVE = "qsin"
 #: The one format every song is brought to before they are joined: ``acrossfade``
 #: otherwise gives the whole join the FIRST input's rate and channels.
 DFLT_AUDIO_FORMAT = "sample_rates=48000:channel_layouts=stereo"
+#: A joined song's ``beat_source`` / ``section_source`` when its songs' differ.
+MIXED = "mixed"
 #: Label the audio filtergraph's result carries.
 AUDIO_OUT = "aout"
 
@@ -254,6 +260,143 @@ def share_footage(
     return [list(sources[a:b]) for a, b in zip(cuts, cuts[1:])], ""
 
 
+def _windows(durations: Sequence[float], xf: float) -> list[tuple[float, float]]:
+    """Per song, the part of it the picture shows, in its own seconds: from the middle
+    of the crossfade in (the first: from 0) to the middle of the crossfade out (the
+    last: to its end). The ONE reading shared by :func:`plan_sequence` (where each song
+    is cut) and :func:`sequence_analysis` (whose beats the readers see).
+
+    >>> _windows([10.0, 20.0, 10.0], 2.0)
+    [(0.0, 9.0), (1.0, 19.0), (1.0, 10.0)]
+    """
+    last = len(durations) - 1
+    return [
+        (xf / 2.0 if i > 0 else 0.0, d - xf / 2.0 if i < last else d)
+        for i, d in enumerate(durations)
+    ]
+
+
+def sequence_analysis(
+    songs: Sequence[Song],
+    *,
+    crossfade_s: float = DFLT_CROSSFADE_S,
+    analyse: Optional[Callable[[str], Any]] = None,
+):
+    """ONE :class:`~muvid.montage.analysis.Analysis` of the songs played one after
+    another: each song's grid carried on its own (as :func:`plan_sequence`'s planner
+    carries it, :func:`~muvid.footage.music_cut.extend_grid`), moved onto the joint
+    timeline and kept where the picture shows that song, so whatever reads the beats,
+    bars and sections of the joined song (an explanation, an editor's beat lane, a
+    promo) reads the grids the cuts were placed on. ``parts`` keeps each song's span,
+    pace and carried spans; ``tempo_bpm`` is the songs' tempos weighed by how long each
+    is shown, and ``beats_per_bar`` the first song's (a song's own: its part). A source
+    the songs do not share is :data:`MIXED`; a song without a per-beat rank ranks its
+    beats 0.0, so the others' accents still count. A song without an analysis is
+    analysed by ``analyse`` (default: the music cutter's own analysis of the file).
+
+    >>> from muvid.montage.analysis import Analysis
+    >>> def grid(bpm, d):
+    ...     step = 60.0 / bpm
+    ...     beats = tuple(round(k * step, 4) for k in range(int(d / step) + 1) if k * step < d)
+    ...     return Analysis(duration=d, tempo_bpm=bpm, beats=beats, downbeats=beats[::4])
+    >>> a = sequence_analysis([Song("/a", 4.0, grid(60, 4.0)), Song("/b", 4.0, grid(120, 4.0))],
+    ...                       crossfade_s=2.0)
+    >>> a.beats
+    (0.0, 1.0, 2.0, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5)
+    >>> [(p.start, p.end, p.tempo_bpm) for p in a.parts], a.tempo_bpm, a.duration
+    ([(0.0, 3.0, 60.0), (3.0, 6.0, 120.0)], 90.0, 6.0)
+    """
+    from muvid.footage.music_cut import _default_analysis, carried_spans, extend_grid
+    from muvid.montage.analysis import Analysis, Part, Section
+
+    if not songs:
+        raise ValueError("no songs")
+    analyse = analyse or _default_analysis
+    durations = [float(s.duration_s) for s in songs]
+    xf = _crossfade(durations, crossfade_s)
+    spans = song_spans(durations, crossfade_s=crossfade_s)
+    windows = _windows(durations, xf)
+    owns = [s.analysis if s.analysis is not None else analyse(s.path) for s in songs]
+    last = len(songs) - 1
+    beats: list = []
+    downs: list = []
+    ranks: list = []
+    sections: list = []
+    parts: list = []
+    for i, (song, own, (start, _), (w0, w1)) in enumerate(
+        zip(songs, owns, spans, windows)
+    ):
+        carried, note = extend_grid(own, song.duration_s, offset_s=start)
+        # the next part starts exactly where this one ends (no float seam between them)
+        lo, hi = (parts[-1].end if parts else start + w0), start + w1
+
+        def shown(t, lo=lo, hi=hi, closed=i == last):
+            return lo <= t < hi or (closed and t == hi)
+
+        kept = [k for k, t in enumerate(carried.beats) if shown(start + t)]
+        beats += [start + carried.beats[k] for k in kept]
+        rank = carried.cut_rank if len(carried.cut_rank) == len(carried.beats) else ()
+        # an unranked song's beats rank 0.0, as a carried beat does (_carried_rank):
+        # the other songs' accents still count
+        ranks += [rank[k] if rank else 0.0 for k in kept]
+        downs += [start + t for t in carried.downbeats if shown(start + t)]
+        own_sections = [
+            Section(
+                label=x.label,
+                start=max(start + x.start, lo),
+                end=min(start + x.end, hi),
+                energy_db=x.energy_db,
+            )
+            for x in carried.sections
+            if start + x.end > lo and start + x.start < hi
+        ]
+        sections += own_sections
+        parts.append(
+            Part(
+                start=lo,
+                end=hi,
+                tempo_bpm=float(own.tempo_bpm),
+                beats_per_bar=int(own.beats_per_bar),
+                carried=tuple(
+                    (max(start + a, lo), min(start + b, hi))
+                    for a, b in carried_spans(own.beats, song.duration_s)
+                    if start + b > lo and start + a < hi
+                ),
+                grid_note=f"in song {i + 1}, {note}" if note else "",
+                section_source=own.section_source,
+                n_sections=len(own_sections),
+            )
+        )
+    shown_s = sum(p.end - p.start for p in parts)
+    tempo = (
+        sum(p.tempo_bpm * (p.end - p.start) for p in parts) / shown_s
+        if shown_s > 0
+        else float(owns[0].tempo_bpm)
+    )
+
+    def one_or_mixed(values):
+        found = list(dict.fromkeys(v for v in values if v))
+        return found[0] if len(found) == 1 else (MIXED if found else "")
+
+    measured_rank = any(len(a.cut_rank) for a in owns)
+
+    return Analysis(
+        duration=spans[-1][1],
+        tempo_bpm=tempo,
+        beats=tuple(beats),
+        downbeats=tuple(downs),
+        beats_per_bar=owns[0].beats_per_bar,
+        sections=tuple(sections),
+        beat_source=one_or_mixed(a.beat_source for a in owns),
+        section_source=one_or_mixed(a.section_source for a in owns),
+        # the per-bar energies belonged to each song's own bars
+        bar_energy_db=(),
+        cut_rank=tuple(ranks) if measured_rank else (),
+        notes=tuple(dict.fromkeys(n for a in owns for n in a.notes)),
+        parts=tuple(parts),
+    )
+
+
 #: What ``plan_sequence`` decides itself, so a caller cannot also pass it.
 _OWNED = ("spans", "song_duration", "analysis")
 
@@ -296,11 +439,7 @@ def plan_sequence(
     spans = song_spans(durations, crossfade_s=crossfade_s)
     chunks, share_note = share_footage(sources, durations)
     cap = plan_kw.pop("max_cuts", None) or MAX_EDL_ENTRIES
-    last = len(songs) - 1
-    windows = [
-        (xf / 2.0 if i > 0 else 0.0, d - xf / 2.0 if i < last else d)
-        for i, d in enumerate(durations)
-    ]
+    windows = _windows(durations, xf)
     shown = sum(b - a for a, b in windows)
     per_song: list[dict] = []
     songs_cuts: list[list] = []

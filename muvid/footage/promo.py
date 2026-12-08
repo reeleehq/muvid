@@ -188,6 +188,12 @@ def bar_lines(analysis, span: tuple[float, float]) -> list[tuple[float, int, flo
     return [(t, no_phrase, float(accent.get(round(t, 4), 0.0))) for t in pool]
 
 
+def _tempo_at(analysis, t: float) -> float:
+    """The pace at ``t``: the playing song's for a joined song (muvid#136), else the song's."""
+    tempo_at = getattr(analysis, "tempo_at", None)
+    return tempo_at(t) if callable(tempo_at) else analysis.tempo_bpm
+
+
 def _is_phrase(k: int, phrase_bars: int) -> bool:
     return k >= 0 and k % max(1, phrase_bars) == 0
 
@@ -250,9 +256,8 @@ def plan_promo(
     n, m = len(shots), len(times)
 
     if dissolve_s is None:
-        dissolve_s = min(
-            1.2, max(0.4, DISSOLVE_BEATS * 60.0 / max(1e-6, analysis.tempo_bpm))
-        )
+        beat_s = 60.0 / max(1e-6, _tempo_at(analysis, (a + b) / 2))
+        dissolve_s = min(1.2, max(0.4, DISSOLVE_BEATS * beat_s))
     blend = (
         Transition(duration_s=round(dissolve_s, 3), curve="fade")
         if dissolve_s > 0
