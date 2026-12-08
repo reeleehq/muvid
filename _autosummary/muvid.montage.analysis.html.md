@@ -44,17 +44,18 @@ Module scope is stdlib-only; numpy and ffmpeg are reached inside functions.
 
 ### Classes
 
-| [`Analysis`](#muvid.montage.analysis.Analysis)(\*, duration, tempo_bpm, beats, ...)      | What the planner knows about the song.      |
-|-----------------------------------------------------------------------------------------------------|---------------------------------------------|
-| [`Media`](#muvid.montage.analysis.Media)(\*, index, path, kind, width, height[, ...]) | One pool item, measured.                    |
-| [`Section`](#muvid.montage.analysis.Section)(\*, label, start, end[, energy_db])        | A labelled stretch of the song, in seconds. |
+| [`Analysis`](#muvid.montage.analysis.Analysis)(\*, duration, tempo_bpm, beats, ...)      | What the planner knows about the song.                                                                                                                                                                                                                                                                       |
+|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`Media`](#muvid.montage.analysis.Media)(\*, index, path, kind, width, height[, ...]) | One pool item, measured.                                                                                                                                                                                                                                                                                     |
+| [`Part`](#muvid.montage.analysis.Part)(\*, start, end, tempo_bpm[, ...])             | One song of a sequence inside a joined song's analysis (muvid#136): where the picture shows it on the joint timeline (`start` to `end`, seconds), its own pace, and where its own beat grid was carried on (`carried`, joint seconds) with the note saying so (`grid_note`, its times in joint seconds too). |
+| [`Section`](#muvid.montage.analysis.Section)(\*, label, start, end[, energy_db])        | A labelled stretch of the song, in seconds.                                                                                                                                                                                                                                                                  |
 
 ### Exceptions
 
 | [`SectionBackendUnavailable`](#muvid.montage.analysis.SectionBackendUnavailable)   | A registered section backend was asked for but its package is not installed.   |
 |------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
 
-### *class* muvid.montage.analysis.Analysis(, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple())
+### *class* muvid.montage.analysis.Analysis(, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple(), parts=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -85,6 +86,16 @@ True
 * **Return type:**
   [`Analysis`](#muvid.montage.analysis.Analysis)
 
+#### parts *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Part](#muvid.montage.analysis.Part), ...]*
+
+the
+beats above are theirs, laid end to end, and `tempo_bpm` their mean weighed by
+how long each is shown; `beats_per_bar` is then the FIRST song’s. A reader that
+needs a song’s own pace or bar reads its part (or [`tempo_at()`](#muvid.montage.analysis.Analysis.tempo_at)).
+
+* **Type:**
+  The songs of a joined song, each on its own grid (`()` for one song)
+
 #### ranked_beats(keep=0.5)
 
 The `keep` fraction of beats most worth cutting on, in time order.
@@ -99,6 +110,23 @@ The `keep` fraction of beats most worth cutting on, in time order.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
+#### tempo_at(t)
+
+The pace at `t` seconds: the tempo of the part playing then, or the song’s.
+
+```pycon
+>>> a = Analysis(duration=8.0, tempo_bpm=90.0, beats=(), downbeats=(),
+...              parts=(Part(start=0.0, end=4.0, tempo_bpm=60.0),
+...                     Part(start=4.0, end=8.0, tempo_bpm=120.0)))
+>>> a.tempo_at(1.0), a.tempo_at(4.0), a.tempo_at(9.0)
+(60.0, 120.0, 120.0)
+>>> Analysis(duration=8.0, tempo_bpm=90.0, beats=(), downbeats=()).tempo_at(1.0)
+90.0
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
 ### *class* muvid.montage.analysis.Media(, index, path, kind, width, height, duration=None, strength=0.0, taken_at=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -112,6 +140,18 @@ a still; `strength` is the closed-form score the reuse policy ranks on.
 
 When it was captured (wall-clock seconds); `None` when unknown. Read by the
 `chronological` reuse order (muvid#137).
+
+### *class* muvid.montage.analysis.Part(, start, end, tempo_bpm, beats_per_bar=4, carried=(), grid_note='', section_source='', n_sections=0)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One song of a sequence inside a joined song’s analysis (muvid#136): where the
+picture shows it on the joint timeline (`start` to `end`, seconds), its own pace,
+and where its own beat grid was carried on (`carried`, joint seconds) with the
+note saying so (`grid_note`, its times in joint seconds too). Its beats are already
+carried: nothing is carried across a part boundary. `section_source` and
+`n_sections` say how its own sections were found and how many, so “no shape
+found” is judged per song.
 
 ### *class* muvid.montage.analysis.Section(, label, start, end, energy_db=None)
 

@@ -1,34 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-08T15:32:15Z",
+  "built_at": "2026-12-08T16:48:13Z",
   "package": {
     "name": "muvid",
-    "version": "0.0.239",
+    "version": "0.0.240",
     "display_name": "muvid",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "5f691f920247d43e923f07e65d89cfe0d9d88b3a",
-    "short_commit": "5f691f9",
+    "commit": "79ff4994df446d3f937815fd7318ce48fbf6bb75",
+    "short_commit": "79ff499",
     "branch": "main",
     "tags": [
-      "0.0.239"
+      "0.0.240"
     ],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/muvid",
-    "commit_url": "https://github.com/reeleehq/muvid/commit/5f691f920247d43e923f07e65d89cfe0d9d88b3a",
+    "commit_url": "https://github.com/reeleehq/muvid/commit/79ff4994df446d3f937815fd7318ce48fbf6bb75",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/muvid",
-    "sha": "718bec3af9b72765a8a9722d6e7ae52d55485e24",
+    "sha": "22d98b3d132a4771ec61cae1c981089aa4ed5737",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "48084460029",
-    "run_url": "https://github.com/reeleehq/muvid/actions/runs/48084460029",
+    "run_id": "48107613940",
+    "run_url": "https://github.com/reeleehq/muvid/actions/runs/48107613940",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -58,15 +58,15 @@
   },
   "site": {
     "modules_documented": 108,
-    "objects_documented": 1424
+    "objects_documented": 1430
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.239",
+    "latest": "0.0.240",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/muvid && cd muvid\ngit checkout 5f691f920247d43e923f07e65d89cfe0d9d88b3a\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/muvid && cd muvid\ngit checkout 79ff4994df446d3f937815fd7318ce48fbf6bb75\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

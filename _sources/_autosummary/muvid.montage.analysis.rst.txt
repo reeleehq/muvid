@@ -23,6 +23,7 @@ muvid.montage.analysis
    
       Analysis
       Media
+      Part
       Section
    
    .. rubric:: Exceptions

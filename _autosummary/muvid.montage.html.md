@@ -38,7 +38,7 @@ Four seams, each with a default that genuinely works:
 This module is a PEP 562 lazy facade, like `muvid/__init__.py`: importing it
 pulls nothing heavy, and each attribute is resolved on first use.
 
-### *class* muvid.montage.Analysis(, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple())
+### *class* muvid.montage.Analysis(, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple(), parts=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -69,6 +69,16 @@ True
 * **Return type:**
   [`Analysis`](muvid.montage.analysis.html.md#muvid.montage.analysis.Analysis)
 
+#### parts *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Part](muvid.montage.analysis.html.md#muvid.montage.analysis.Part), ...]*
+
+the
+beats above are theirs, laid end to end, and `tempo_bpm` their mean weighed by
+how long each is shown; `beats_per_bar` is then the FIRST song’s. A reader that
+needs a song’s own pace or bar reads its part (or [`tempo_at()`](#muvid.montage.Analysis.tempo_at)).
+
+* **Type:**
+  The songs of a joined song, each on its own grid (`()` for one song)
+
 #### ranked_beats(keep=0.5)
 
 The `keep` fraction of beats most worth cutting on, in time order.
@@ -82,6 +92,23 @@ The `keep` fraction of beats most worth cutting on, in time order.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
+
+#### tempo_at(t)
+
+The pace at `t` seconds: the tempo of the part playing then, or the song’s.
+
+```pycon
+>>> a = Analysis(duration=8.0, tempo_bpm=90.0, beats=(), downbeats=(),
+...              parts=(Part(start=0.0, end=4.0, tempo_bpm=60.0),
+...                     Part(start=4.0, end=8.0, tempo_bpm=120.0)))
+>>> a.tempo_at(1.0), a.tempo_at(4.0), a.tempo_at(9.0)
+(60.0, 120.0, 120.0)
+>>> Analysis(duration=8.0, tempo_bpm=90.0, beats=(), downbeats=()).tempo_at(1.0)
+90.0
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
 ### *class* muvid.montage.Canvas(, width=1920, height=1080, fps=30)
 

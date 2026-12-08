@@ -20,6 +20,7 @@ muvid.footage.song\_sequence
       merged_report
       mux_sequence_audio
       plan_sequence
+      sequence_analysis
       share_footage
       song_spans
    

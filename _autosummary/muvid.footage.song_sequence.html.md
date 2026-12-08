@@ -15,6 +15,9 @@ next. This module is the pure half of that, with nothing rendered and no file wr
   joint timeline, a picture transition ([`muvid.footage.edl.Transition`](muvid.footage.edl.html.md#muvid.footage.edl.Transition)) on the first
   cut of every song after the first, and the whole edit checked by the edit gate
   ([`muvid.footage.edl.validate_edl()`](muvid.footage.edl.html.md#muvid.footage.edl.validate_edl)); a boundary the gate refuses hard-cuts instead.
+* [`sequence_analysis()`](#muvid.footage.song_sequence.sequence_analysis): ONE analysis of the songs laid end to end, each on the grid
+  its cuts were placed on, for whatever reads the joined song’s beats (an explanation, an
+  editor’s beat lane, a promo).
 * [`audio_filtergraph()`](#muvid.footage.song_sequence.audio_filtergraph): the ffmpeg `acrossfade` chain that joins the songs, as a
   string (the render hands it to ffmpeg; nothing here runs it).
 
@@ -39,13 +42,14 @@ nothing to share, every song gets them all, and the report says so.
 
 ### Functions
 
-| [`audio_filtergraph`](#muvid.footage.song_sequence.audio_filtergraph)(durations, \*[, ...])   | The ffmpeg `-filter_complex` that joins the songs' audio, `input_offset` (default 0) the index of the first song among ffmpeg's inputs, with an `acrossfade` at each boundary, its result labelled `[aout]`.                                                                                                                            |
-|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`merged_report`](#muvid.footage.song_sequence.merged_report)(seq)                        | `seq` as ONE music-cut report, in the shape [`fill_spans()`](muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans) reports a single song, so what reads a report need not know there were several: counts added up, per-video measures gathered, times moved onto the joint timeline.                         |
-| [`mux_sequence_audio`](#muvid.footage.song_sequence.mux_sequence_audio)(songs, out, \*[, ...]) | Join the song FILES `songs` into one audio file `out` (an ffmpeg run of [`audio_filtergraph()`](#muvid.footage.song_sequence.audio_filtergraph)) and return the joint length in seconds: the songs' lengths less one crossfade per boundary, the blend clamped as [`song_spans()`](#muvid.footage.song_sequence.song_spans) clamps it. |
-| [`plan_sequence`](#muvid.footage.song_sequence.plan_sequence)(songs, sources, \*[, ...])  | Free cuts of `sources` over `songs` played one after another.                                                                                                                                                                                                                                                                           |
-| [`share_footage`](#muvid.footage.song_sequence.share_footage)(sources, durations)         | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts `STILL_SHARE_S`); every song keeps at least one clip.                                                                                               |
-| [`song_spans`](#muvid.footage.song_sequence.song_spans)(durations, \*[, crossfade_s])  | `(start, end)` of each song on the joint timeline: each starts `crossfade_s` before the one before it ends.                                                                                                                                                                                                                             |
+| [`audio_filtergraph`](#muvid.footage.song_sequence.audio_filtergraph)(durations, \*[, ...])          | The ffmpeg `-filter_complex` that joins the songs' audio, `input_offset` (default 0) the index of the first song among ffmpeg's inputs, with an `acrossfade` at each boundary, its result labelled `[aout]`.                                                                                                                                                                                                                                                                                                                |
+|---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`merged_report`](#muvid.footage.song_sequence.merged_report)(seq)                               | `seq` as ONE music-cut report, in the shape [`fill_spans()`](muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans) reports a single song, so what reads a report need not know there were several: counts added up, per-video measures gathered, times moved onto the joint timeline.                                                                                                                                                                                                             |
+| [`mux_sequence_audio`](#muvid.footage.song_sequence.mux_sequence_audio)(songs, out, \*[, ...])        | Join the song FILES `songs` into one audio file `out` (an ffmpeg run of [`audio_filtergraph()`](#muvid.footage.song_sequence.audio_filtergraph)) and return the joint length in seconds: the songs' lengths less one crossfade per boundary, the blend clamped as [`song_spans()`](#muvid.footage.song_sequence.song_spans) clamps it.                                                                                                                                                                                     |
+| [`plan_sequence`](#muvid.footage.song_sequence.plan_sequence)(songs, sources, \*[, ...])         | Free cuts of `sources` over `songs` played one after another.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| [`sequence_analysis`](#muvid.footage.song_sequence.sequence_analysis)(songs, \*[, crossfade_s, ...]) | ONE [`Analysis`](muvid.montage.analysis.html.md#muvid.montage.analysis.Analysis) of the songs played one after another: each song's grid carried on its own (as [`plan_sequence()`](#muvid.footage.song_sequence.plan_sequence)'s planner carries it, `extend_grid()`), moved onto the joint timeline and kept where the picture shows that song, so whatever reads the beats, bars and sections of the joined song (an explanation, an editor's beat lane, a promo) reads the grids the cuts were placed on. |
+| [`share_footage`](#muvid.footage.song_sequence.share_footage)(sources, durations)                | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts `STILL_SHARE_S`); every song keeps at least one clip.                                                                                                                                                                                                                                                                                   |
+| [`song_spans`](#muvid.footage.song_sequence.song_spans)(durations, \*[, crossfade_s])         | `(start, end)` of each song on the joint timeline: each starts `crossfade_s` before the one before it ends.                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### Classes
 
@@ -150,6 +154,34 @@ shared out over the songs by length (the gate’s cap is for the whole edit).
 
 * **Return type:**
   [`SongSequence`](#muvid.footage.song_sequence.SongSequence)
+
+### muvid.footage.song_sequence.sequence_analysis(songs, , crossfade_s=2.0, analyse=None)
+
+ONE [`Analysis`](muvid.montage.analysis.html.md#muvid.montage.analysis.Analysis) of the songs played one after
+another: each song’s grid carried on its own (as [`plan_sequence()`](#muvid.footage.song_sequence.plan_sequence)’s planner
+carries it, `extend_grid()`), moved onto the joint
+timeline and kept where the picture shows that song, so whatever reads the beats,
+bars and sections of the joined song (an explanation, an editor’s beat lane, a
+promo) reads the grids the cuts were placed on. `parts` keeps each song’s span,
+pace and carried spans; `tempo_bpm` is the songs’ tempos weighed by how long each
+is shown, and `beats_per_bar` the first song’s (a song’s own: its part). A source
+the songs do not share is `MIXED`; a song without a per-beat rank ranks its
+beats 0.0, so the others’ accents still count. A song without an analysis is
+analysed by `analyse` (default: the music cutter’s own analysis of the file).
+
+```pycon
+>>> from muvid.montage.analysis import Analysis
+>>> def grid(bpm, d):
+...     step = 60.0 / bpm
+...     beats = tuple(round(k * step, 4) for k in range(int(d / step) + 1) if k * step < d)
+...     return Analysis(duration=d, tempo_bpm=bpm, beats=beats, downbeats=beats[::4])
+>>> a = sequence_analysis([Song("/a", 4.0, grid(60, 4.0)), Song("/b", 4.0, grid(120, 4.0))],
+...                       crossfade_s=2.0)
+>>> a.beats
+(0.0, 1.0, 2.0, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5)
+>>> [(p.start, p.end, p.tempo_bpm) for p in a.parts], a.tempo_bpm, a.duration
+([(0.0, 3.0, 60.0), (3.0, 6.0, 120.0)], 90.0, 6.0)
+```
 
 ### muvid.footage.song_sequence.share_footage(sources, durations)
 

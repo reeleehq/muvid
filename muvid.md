@@ -1,4 +1,4 @@
-> built 2026-12-08 15:32 UTC from 5f691f9 (main) · muvid 0.0.239. Details: build_info.json
+> built 2026-12-08 16:48 UTC from 79ff499 (main) · muvid 0.0.240. Details: build_info.json
 
 # index.html.md
 
@@ -10193,9 +10193,10 @@ verse, chorus … — from the song analysis), with `sections_source` `measured`
 `none` (the analysis found no section: “one section” can be said, not inferred from
 an empty list) or `unavailable` (the song could not be analysed here); and
 `sections_basis` says how they were derived (`energy` — which bars are louder, so
-a ‘chorus’ is only the louder half — `structure` or `supplied`; `None` when
-unavailable), and a single whole-song section from the `energy` analysis is
-reported as `none` (muvid#366); and
+a ‘chorus’ is only the louder half — `structure` or `supplied`; `mixed` for a
+joined song whose songs were read differently; `None` when unavailable), and a
+single whole-song section from the `energy` analysis is reported as `none`
+(muvid#366; for a joined song, judged song by song); and
 `carried` (`[[start_s, end_s], ...]`), the spans where the grid the music cutter
 uses (a declared one included) has no measured beat and is carried on at the song’s
 own pace. `carried` is read on the analysis’s grid, which is the one the cutter
@@ -11181,6 +11182,9 @@ next. This module is the pure half of that, with nothing rendered and no file wr
   joint timeline, a picture transition ([`muvid.footage.edl.Transition`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.Transition)) on the first
   cut of every song after the first, and the whole edit checked by the edit gate
   ([`muvid.footage.edl.validate_edl()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.validate_edl)); a boundary the gate refuses hard-cuts instead.
+* [`sequence_analysis()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.sequence_analysis): ONE analysis of the songs laid end to end, each on the grid
+  its cuts were placed on, for whatever reads the joined song’s beats (an explanation, an
+  editor’s beat lane, a promo).
 * [`audio_filtergraph()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph): the ffmpeg `acrossfade` chain that joins the songs, as a
   string (the render hands it to ffmpeg; nothing here runs it).
 
@@ -11205,13 +11209,14 @@ nothing to share, every song gets them all, and the report says so.
 
 ### Functions
 
-| [`audio_filtergraph`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph)(durations, \*[, ...])   | The ffmpeg `-filter_complex` that joins the songs' audio, `input_offset` (default 0) the index of the first song among ffmpeg's inputs, with an `acrossfade` at each boundary, its result labelled `[aout]`.                                                                                                                            |
-|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`merged_report`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.merged_report)(seq)                        | `seq` as ONE music-cut report, in the shape [`fill_spans()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans) reports a single song, so what reads a report need not know there were several: counts added up, per-video measures gathered, times moved onto the joint timeline.                         |
-| [`mux_sequence_audio`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.mux_sequence_audio)(songs, out, \*[, ...]) | Join the song FILES `songs` into one audio file `out` (an ffmpeg run of [`audio_filtergraph()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph)) and return the joint length in seconds: the songs' lengths less one crossfade per boundary, the blend clamped as [`song_spans()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.song_spans) clamps it. |
-| [`plan_sequence`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.plan_sequence)(songs, sources, \*[, ...])  | Free cuts of `sources` over `songs` played one after another.                                                                                                                                                                                                                                                                           |
-| [`share_footage`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.share_footage)(sources, durations)         | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts `STILL_SHARE_S`); every song keeps at least one clip.                                                                                               |
-| [`song_spans`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.song_spans)(durations, \*[, crossfade_s])  | `(start, end)` of each song on the joint timeline: each starts `crossfade_s` before the one before it ends.                                                                                                                                                                                                                             |
+| [`audio_filtergraph`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph)(durations, \*[, ...])          | The ffmpeg `-filter_complex` that joins the songs' audio, `input_offset` (default 0) the index of the first song among ffmpeg's inputs, with an `acrossfade` at each boundary, its result labelled `[aout]`.                                                                                                                                                                                                                                                                                                                |
+|---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`merged_report`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.merged_report)(seq)                               | `seq` as ONE music-cut report, in the shape [`fill_spans()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans) reports a single song, so what reads a report need not know there were several: counts added up, per-video measures gathered, times moved onto the joint timeline.                                                                                                                                                                                                             |
+| [`mux_sequence_audio`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.mux_sequence_audio)(songs, out, \*[, ...])        | Join the song FILES `songs` into one audio file `out` (an ffmpeg run of [`audio_filtergraph()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph)) and return the joint length in seconds: the songs' lengths less one crossfade per boundary, the blend clamped as [`song_spans()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.song_spans) clamps it.                                                                                                                                                                                     |
+| [`plan_sequence`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.plan_sequence)(songs, sources, \*[, ...])         | Free cuts of `sources` over `songs` played one after another.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| [`sequence_analysis`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.sequence_analysis)(songs, \*[, crossfade_s, ...]) | ONE [`Analysis`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Analysis) of the songs played one after another: each song's grid carried on its own (as [`plan_sequence()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.plan_sequence)'s planner carries it, `extend_grid()`), moved onto the joint timeline and kept where the picture shows that song, so whatever reads the beats, bars and sections of the joined song (an explanation, an editor's beat lane, a promo) reads the grids the cuts were placed on. |
+| [`share_footage`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.share_footage)(sources, durations)                | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts `STILL_SHARE_S`); every song keeps at least one clip.                                                                                                                                                                                                                                                                                   |
+| [`song_spans`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.song_spans)(durations, \*[, crossfade_s])         | `(start, end)` of each song on the joint timeline: each starts `crossfade_s` before the one before it ends.                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### Classes
 
@@ -11316,6 +11321,34 @@ shared out over the songs by length (the gate’s cap is for the whole edit).
 
 * **Return type:**
   [`SongSequence`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.SongSequence)
+
+### muvid.footage.song_sequence.sequence_analysis(songs, , crossfade_s=2.0, analyse=None)
+
+ONE [`Analysis`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Analysis) of the songs played one after
+another: each song’s grid carried on its own (as [`plan_sequence()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.plan_sequence)’s planner
+carries it, `extend_grid()`), moved onto the joint
+timeline and kept where the picture shows that song, so whatever reads the beats,
+bars and sections of the joined song (an explanation, an editor’s beat lane, a
+promo) reads the grids the cuts were placed on. `parts` keeps each song’s span,
+pace and carried spans; `tempo_bpm` is the songs’ tempos weighed by how long each
+is shown, and `beats_per_bar` the first song’s (a song’s own: its part). A source
+the songs do not share is `MIXED`; a song without a per-beat rank ranks its
+beats 0.0, so the others’ accents still count. A song without an analysis is
+analysed by `analyse` (default: the music cutter’s own analysis of the file).
+
+```pycon
+>>> from muvid.montage.analysis import Analysis
+>>> def grid(bpm, d):
+...     step = 60.0 / bpm
+...     beats = tuple(round(k * step, 4) for k in range(int(d / step) + 1) if k * step < d)
+...     return Analysis(duration=d, tempo_bpm=bpm, beats=beats, downbeats=beats[::4])
+>>> a = sequence_analysis([Song("/a", 4.0, grid(60, 4.0)), Song("/b", 4.0, grid(120, 4.0))],
+...                       crossfade_s=2.0)
+>>> a.beats
+(0.0, 1.0, 2.0, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5)
+>>> [(p.start, p.end, p.tempo_bpm) for p in a.parts], a.tempo_bpm, a.duration
+([(0.0, 3.0, 60.0), (3.0, 6.0, 120.0)], 90.0, 6.0)
+```
 
 ### muvid.footage.song_sequence.share_footage(sources, durations)
 
@@ -18070,17 +18103,18 @@ Module scope is stdlib-only; numpy and ffmpeg are reached inside functions.
 
 ### Classes
 
-| [`Analysis`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Analysis)(\*, duration, tempo_bpm, beats, ...)      | What the planner knows about the song.      |
-|-----------------------------------------------------------------------------------------------------|---------------------------------------------|
-| [`Media`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Media)(\*, index, path, kind, width, height[, ...]) | One pool item, measured.                    |
-| [`Section`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Section)(\*, label, start, end[, energy_db])        | A labelled stretch of the song, in seconds. |
+| [`Analysis`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Analysis)(\*, duration, tempo_bpm, beats, ...)      | What the planner knows about the song.                                                                                                                                                                                                                                                                       |
+|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`Media`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Media)(\*, index, path, kind, width, height[, ...]) | One pool item, measured.                                                                                                                                                                                                                                                                                     |
+| [`Part`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Part)(\*, start, end, tempo_bpm[, ...])             | One song of a sequence inside a joined song's analysis (muvid#136): where the picture shows it on the joint timeline (`start` to `end`, seconds), its own pace, and where its own beat grid was carried on (`carried`, joint seconds) with the note saying so (`grid_note`, its times in joint seconds too). |
+| [`Section`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Section)(\*, label, start, end[, energy_db])        | A labelled stretch of the song, in seconds.                                                                                                                                                                                                                                                                  |
 
 ### Exceptions
 
 | [`SectionBackendUnavailable`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.SectionBackendUnavailable)   | A registered section backend was asked for but its package is not installed.   |
 |------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
 
-### *class* muvid.montage.analysis.Analysis(, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple())
+### *class* muvid.montage.analysis.Analysis(, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple(), parts=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -18111,6 +18145,16 @@ True
 * **Return type:**
   [`Analysis`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Analysis)
 
+#### parts *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Part](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Part), ...]*
+
+the
+beats above are theirs, laid end to end, and `tempo_bpm` their mean weighed by
+how long each is shown; `beats_per_bar` is then the FIRST song’s. A reader that
+needs a song’s own pace or bar reads its part (or [`tempo_at()`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Analysis.tempo_at)).
+
+* **Type:**
+  The songs of a joined song, each on its own grid (`()` for one song)
+
 #### ranked_beats(keep=0.5)
 
 The `keep` fraction of beats most worth cutting on, in time order.
@@ -18125,6 +18169,23 @@ The `keep` fraction of beats most worth cutting on, in time order.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
+#### tempo_at(t)
+
+The pace at `t` seconds: the tempo of the part playing then, or the song’s.
+
+```pycon
+>>> a = Analysis(duration=8.0, tempo_bpm=90.0, beats=(), downbeats=(),
+...              parts=(Part(start=0.0, end=4.0, tempo_bpm=60.0),
+...                     Part(start=4.0, end=8.0, tempo_bpm=120.0)))
+>>> a.tempo_at(1.0), a.tempo_at(4.0), a.tempo_at(9.0)
+(60.0, 120.0, 120.0)
+>>> Analysis(duration=8.0, tempo_bpm=90.0, beats=(), downbeats=()).tempo_at(1.0)
+90.0
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
 ### *class* muvid.montage.analysis.Media(, index, path, kind, width, height, duration=None, strength=0.0, taken_at=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -18138,6 +18199,18 @@ a still; `strength` is the closed-form score the reuse policy ranks on.
 
 When it was captured (wall-clock seconds); `None` when unknown. Read by the
 `chronological` reuse order (muvid#137).
+
+### *class* muvid.montage.analysis.Part(, start, end, tempo_bpm, beats_per_bar=4, carried=(), grid_note='', section_source='', n_sections=0)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One song of a sequence inside a joined song’s analysis (muvid#136): where the
+picture shows it on the joint timeline (`start` to `end`, seconds), its own pace,
+and where its own beat grid was carried on (`carried`, joint seconds) with the
+note saying so (`grid_note`, its times in joint seconds too). Its beats are already
+carried: nothing is carried across a part boundary. `section_source` and
+`n_sections` say how its own sections were found and how many, so “no shape
+found” is judged per song.
 
 ### *class* muvid.montage.analysis.Section(, label, start, end, energy_db=None)
 
@@ -18309,7 +18382,7 @@ Four seams, each with a default that genuinely works:
 This module is a PEP 562 lazy facade, like `muvid/__init__.py`: importing it
 pulls nothing heavy, and each attribute is resolved on first use.
 
-### *class* muvid.montage.Analysis(, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple())
+### *class* muvid.montage.Analysis(, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple(), parts=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -18340,6 +18413,16 @@ True
 * **Return type:**
   [`Analysis`](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Analysis)
 
+#### parts *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Part](_autosummary/muvid.montage.analysis.html.md#muvid.montage.analysis.Part), ...]*
+
+the
+beats above are theirs, laid end to end, and `tempo_bpm` their mean weighed by
+how long each is shown; `beats_per_bar` is then the FIRST song’s. A reader that
+needs a song’s own pace or bar reads its part (or [`tempo_at()`](_autosummary/muvid.montage.html.md#muvid.montage.Analysis.tempo_at)).
+
+* **Type:**
+  The songs of a joined song, each on its own grid (`()` for one song)
+
 #### ranked_beats(keep=0.5)
 
 The `keep` fraction of beats most worth cutting on, in time order.
@@ -18353,6 +18436,23 @@ The `keep` fraction of beats most worth cutting on, in time order.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
+
+#### tempo_at(t)
+
+The pace at `t` seconds: the tempo of the part playing then, or the song’s.
+
+```pycon
+>>> a = Analysis(duration=8.0, tempo_bpm=90.0, beats=(), downbeats=(),
+...              parts=(Part(start=0.0, end=4.0, tempo_bpm=60.0),
+...                     Part(start=4.0, end=8.0, tempo_bpm=120.0)))
+>>> a.tempo_at(1.0), a.tempo_at(4.0), a.tempo_at(9.0)
+(60.0, 120.0, 120.0)
+>>> Analysis(duration=8.0, tempo_bpm=90.0, beats=(), downbeats=()).tempo_at(1.0)
+90.0
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
 ### *class* muvid.montage.Canvas(, width=1920, height=1080, fps=30)
 
@@ -22857,7 +22957,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-08 15:32 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/5f691f920247d43e923f07e65d89cfe0d9d88b3a"><code>5f691f9</code></a> on branch <code>main</code>, for **muvid 0.0.239** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 16:48 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/79ff4994df446d3f937815fd7318ce48fbf6bb75"><code>79ff499</code></a> on branch <code>main</code>, for **muvid 0.0.240** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -22866,9 +22966,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/5f691f920247d43e923f07e65d89cfe0d9d88b3a"><code>5f691f920247d43e923f07e65d89cfe0d9d88b3a</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/79ff4994df446d3f937815fd7318ce48fbf6bb75"><code>79ff4994df446d3f937815fd7318ce48fbf6bb75</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.239</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.240</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22877,9 +22977,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48084460029">48084460029</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48107613940">48107613940</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>718bec3af9b72765a8a9722d6e7ae52d55485e24</code> (in the history of the built commit) |
+| Event commit | <code>22d98b3d132a4771ec61cae1c981089aa4ed5737</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -22904,13 +23004,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.239/">0.0.239</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.240/">0.0.240</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 5f691f920247d43e923f07e65d89cfe0d9d88b3a
+git checkout 79ff4994df446d3f937815fd7318ce48fbf6bb75
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
