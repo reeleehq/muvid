@@ -71,13 +71,23 @@ def span_map(alignment) -> "tuple[tuple[float, float, float], ...] | None":
     )
 
 
+def clock_rate(alignment) -> float:
+    """``alignment``'s clock (seconds of clip per second of song, muvid#18) as a
+    primitive for a scorer: ``1.0`` when no drift is stored."""
+    return float(getattr(alignment, "rate", 1.0))
+
+
 def clip_to_song_times(
     clip_times,
     offset_s: float,
     spans: "Sequence[tuple[float, float, float]] | None" = None,
+    *,
+    rate: float = 1.0,
 ) -> np.ndarray:
-    """Clip time -> song time: the single affine ``clip + offset_s`` when ``spans`` is
-    ``None`` (the unmeasured default), else PIECEWISE over the measured spans (muvid#16
+    """Clip time -> song time: the single affine ``offset_s + clip / rate`` when
+    ``spans`` is ``None`` (the unmeasured default; ``rate`` is the placement's clock,
+    ``FootageAlignment.rate``, 1 unless a drift was stored, muvid#18, and the map is
+    :func:`muvid.footage.edl.clip_to_song`'s), else PIECEWISE over the measured spans (muvid#16
     slice 3): each time moves by the offset of the span containing it, and a time in
     no span becomes NaN, which :func:`resample_to_grid` drops, so footage no span
     confirms is never scored at an offset that does not fit it. ``spans=()`` therefore
@@ -85,12 +95,14 @@ def clip_to_song_times(
 
     >>> clip_to_song_times([1.0, 5.0, 9.0], 10.0).tolist()
     [11.0, 15.0, 19.0]
+    >>> clip_to_song_times([1.0, 5.0, 9.0], 10.0, rate=0.5).tolist()
+    [12.0, 20.0, 28.0]
     >>> clip_to_song_times([1.0, 5.0, 9.0], 10.0, [(0, 2, 10.0), (4, 6, 30.0)]).tolist()
     [11.0, 35.0, nan]
     """
     t = np.asarray(clip_times, dtype=np.float64)
     if spans is None:
-        return t + offset_s
+        return t / rate + offset_s
     out = np.full(t.shape, np.nan)
     for start, end, off in sorted(spans, key=lambda r: r[0]):
         inside = (t >= start) & (t <= end)
@@ -118,6 +130,9 @@ def align_fingerprint(alignments) -> str:
         spans = getattr(a, "spans", None)
         if spans is not None:  # the scoring map is piecewise over them (muvid#16)
             row.append(sorted(_span_row(s) for s in spans))
+        rate = float(getattr(a, "rate", 1.0))
+        if rate != 1.0:  # a stored drift moves every clip time (muvid#18); absent,
+            row.append(["rate", round(rate, 8)])  # the key is what it always was
         return row
 
     basis = json.dumps(sorted(_row(a) for a in alignments))

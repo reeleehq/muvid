@@ -93,6 +93,7 @@ def shots_from_frame_pass(
     offset_s: float,
     rule: str = FRAMES_CUT_RULE,
     min_shot_s: float = FRAMES_MIN_SHOT_S,
+    rate: float = 1.0,
 ) -> list[float]:
     """Song-times of the cuts in the scoring pass's own frames (``frames`` strategy).
 
@@ -104,7 +105,8 @@ def shots_from_frame_pass(
     boundary of the segment before it, and ``t_{i+1}`` let that segment carry up to a
     sample (0.2 s at 5 Hz) of the next shot — the within-clip jump the mode avoids.
     So a cut is quantised to the sample rate, early by under one sample. Each cut is
-    moved onto the song by ``offset_s``. No changes (one sample, or none) → no cuts.
+    moved onto the song by ``offset_s`` (at the placement's clock ``rate``, muvid#18).
+    No changes (one sample, or none) → no cuts.
 
     Raises ``ValueError`` when the pass's changes and times do not line up (one more
     time than change): a malformed pass is a failure to record, not "no cuts".
@@ -123,11 +125,15 @@ def shots_from_frame_pass(
     spans = shots_from_changes(changes, times=times, rule=rule, min_shot_s=min_shot_s)
     starts = np.array([start for start, _end in spans[1:]], dtype=np.float64)
     before = times[np.maximum(np.searchsorted(times, starts - 1e-9) - 1, 0)]
-    return [float(t) + offset_s for t in before]
+    return [float(t) / rate + offset_s for t in before]
 
 
 def shot_boundaries(
-    clip_path: str, *, offset_s: float, strategy: str = PYSCENEDETECT_STRATEGY
+    clip_path: str,
+    *,
+    offset_s: float,
+    strategy: str = PYSCENEDETECT_STRATEGY,
+    rate: float = 1.0,
 ) -> list[float]:
     """Song-times of within-clip scene cuts, or ``[]`` when ``strategy``'s package is
     not installed (so ``beats+shots`` degrades to beats-only).
@@ -143,5 +149,6 @@ def shot_boundaries(
     from mixing.video import shots  # lazy: mixing.video is not free to import
 
     return [
-        start + offset_s for start, _end in shots(str(clip_path), strategy=strategy)[1:]
+        start / rate + offset_s
+        for start, _end in shots(str(clip_path), strategy=strategy)[1:]
     ]

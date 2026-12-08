@@ -41,9 +41,11 @@ def quality_tracks(
     hop_s: float,
     n: int,
     spans=None,
+    rate: float = 1.0,
 ) -> list[ScoreTrack]:
-    """Sharpness / exposure / stability_shake / face_framing tracks for one clip."""
-    song_t = clip_to_song_times(frame_pass.clip_times, offset_s, spans)
+    """Sharpness / exposure / stability_shake / face_framing tracks for one clip
+    (``rate``: the placement's clock, :func:`clip_to_song_times`)."""
+    song_t = clip_to_song_times(frame_pass.clip_times, offset_s, spans, rate=rate)
     tracks: list[ScoreTrack] = []
 
     def _track(metric, samples, direction):
@@ -71,6 +73,7 @@ def quality_gate_mask(
     hop_s: float,
     n: int,
     spans=None,
+    rate: float = 1.0,
 ) -> np.ndarray:
     """A ``quality_ok`` grid mask (True = usable), from the env FLOORS (default: all True).
 
@@ -82,7 +85,7 @@ def quality_gate_mask(
     ok = (frame_pass.sharpness >= SHARPNESS_FLOOR) & (
         frame_pass.exposure >= EXPOSURE_FLOOR
     )
-    song_t = clip_to_song_times(frame_pass.clip_times, offset_s, spans)
+    song_t = clip_to_song_times(frame_pass.clip_times, offset_s, spans, rate=rate)
     vals, mask = resample_to_grid(song_t, ok.astype(float), t0=t0, hop_s=hop_s, n=n)
     # A frame is gated OUT where it is covered but the (interpolated) ok-signal < 0.5.
     return ~(mask & (np.nan_to_num(vals, nan=1.0) < 0.5))

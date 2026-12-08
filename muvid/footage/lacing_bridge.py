@@ -126,6 +126,8 @@ def alignment_annotations(
                 body={
                     "clip_id": a.clip_id,
                     "offset_s": a.offset_s,
+                    # the video's clock, when a drift is stored (muvid#18)
+                    **({"rate": a.rate} if a.rate != 1.0 else {}),
                     "duration_s": a.duration_s,
                     "overlaps": a.overlaps,
                     **({"still": True} if a.clip_id in stills else {}),

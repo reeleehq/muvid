@@ -152,6 +152,10 @@ class ClipContext:
     #: when spans were not measured. Frame-timed scorers map clip time to song time
     #: through :func:`muvid.footage.scoring.grid.clip_to_song_times` with it.
     spans: "tuple[tuple[float, float, float], ...] | None" = None
+    #: The placement's clock (``FootageAlignment.rate``, muvid#18): seconds of clip per
+    #: second of song, ``1.0`` unless a drift was stored. Frame-timed scorers pass it to
+    #: :func:`muvid.footage.scoring.grid.clip_to_song_times`.
+    rate: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -340,6 +344,7 @@ def _run_quality(ctx: ClipContext):
         clip_id=ctx.clip_id,
         offset_s=ctx.offset_s,
         spans=ctx.spans,
+        rate=ctx.rate,
         **ctx.grid.as_kwargs(),
     )
 
@@ -352,6 +357,7 @@ def _run_motion_beat(ctx: ClipContext):
         clip_id=ctx.clip_id,
         offset_s=ctx.offset_s,
         spans=ctx.spans,
+        rate=ctx.rate,
         beat_times=ctx.beat.beat_times,
         onset_env=ctx.beat.onset_env,
         onset_hop_s=ctx.beat.onset_hop_s,
