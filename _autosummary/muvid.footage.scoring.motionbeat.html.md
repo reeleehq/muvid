@@ -35,7 +35,7 @@ Commercial-clean (librosa beats via `mixing[beats]`, numpy motion). See the desi
 | [`beat_alignment_score`](#muvid.footage.scoring.motionbeat.beat_alignment_score)(event_times, beat_times, \*)   | The Beat Alignment Score of motion `event_times` (kinematic beats, seconds) against music `beat_times`: the mean of `exp(-(d/σ)²/2)`, `d` the distance to the nearest beat of the other kind (AIST++, Li et al. 2021, §BeatAlign).   |
 |------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`interval_midpoints`](#muvid.footage.scoring.motionbeat.interval_midpoints)(times)                           | The time each sample's measurement represents: the midpoint of the interval from the previous sample to it (sample 0, which measures nothing, keeps its own time).                                                                   |
-| [`motionbeat_tracks`](#muvid.footage.scoring.motionbeat.motionbeat_tracks)(frame_pass, \*, clip_id, ...)     | The two motion-to-beat tracks for one clip.                                                                                                                                                                                          |
+| [`motionbeat_tracks`](#muvid.footage.scoring.motionbeat.motionbeat_tracks)(frame_pass, \*, clip_id, ...)     | The two motion-to-beat tracks for one clip (`rate`: the placement's clock, [`clip_to_song_times()`](muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times)).                                     |
 
 ### muvid.footage.scoring.motionbeat.BAS_DIRECTIONS *= ('motion_to_music', 'music_to_motion')*
 
@@ -88,9 +88,10 @@ the spacing is not uniform (muvid#347).
 * **Return type:**
   `ndarray`
 
-### muvid.footage.scoring.motionbeat.motionbeat_tracks(frame_pass, , clip_id, offset_s, beat_times, onset_env, onset_hop_s, t0, hop_s, n, spans=None)
+### muvid.footage.scoring.motionbeat.motionbeat_tracks(frame_pass, , clip_id, offset_s, beat_times, onset_env, onset_hop_s, t0, hop_s, n, spans=None, rate=1.0)
 
-The two motion-to-beat tracks for one clip.
+The two motion-to-beat tracks for one clip (`rate`: the placement’s clock,
+[`clip_to_song_times()`](muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times)).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`ScoreTrack`](muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTrack)]

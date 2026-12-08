@@ -1,4 +1,4 @@
-> built 2026-12-08 17:31 UTC from 3ce52cd (main) · muvid 0.0.242. Details: build_info.json
+> built 2026-12-08 17:49 UTC from c37c583 (main) · muvid 0.0.243. Details: build_info.json
 
 # index.html.md
 
@@ -4044,8 +4044,10 @@ implicitly, so spans stay one-per-song-span and nothing about reading an EDL cha
 | [`blend_reads`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.blend_reads)(transition, next_transition, \*)       | `(lead, trail)`: clip seconds a cut's blends read before its in-point (its own `transition`) and past its end (the FOLLOWING cut's), at the cut's `rate` — as `_validate_transition()` scales them.                                                                                                                                                                                                                               |
 | [`blend_trail`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.blend_trail)(t)                                     | Seconds a transition reads PAST the end of the PREVIOUS cut (in its source).                                                                                                                                                                                                                                                                                                                                                      |
 | [`clamp_in_point`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clamp_in_point)(bounds, asked)                      | `asked` moved into `bounds` ([`in_point_bounds()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.in_point_bounds)), rounded to the clock muvid keeps; `(used, None)` when it already fit, else `(used, {asked, used})`.                                                                                                                                                                                                                             |
-| [`clip_in_of`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_in_of)(e, a)                                   | Where cut `e` starts in its clip `a`'s own time — THE sign convention: `song_start - offset + slip` — or, for a free cut, `source_in + slip`, the alignment playing no part.                                                                                                                                                                                                                                                      |
-| [`clip_time_at`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_time_at)(e, a, t)                              | The moment of clip `a` cut `e` shows at song time `t` — the cut's affine map, `clip_in_of(e) + rate * (t - song_start)`.                                                                                                                                                                                                                                                                                                          |
+| [`clip_in_of`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_in_of)(e, a)                                   | Where cut `e` starts in its clip `a`'s own time — THE sign convention: `song_to_clip(a, song_start) + slip` (`song_start - offset + slip` when no drift is stored) — or, for a free cut, `source_in + slip`, the alignment playing no part.                                                                                                                                                                                       |
+| [`clip_rate_of`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_rate_of)(e, a)                                 | Seconds of clip `a` cut `e` plays per second of song — what it renders at.                                                                                                                                                                                                                                                                                                                                                        |
+| [`clip_time_at`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_time_at)(e, a, t)                              | The moment of clip `a` cut `e` shows at song time `t` — the cut's affine map, `clip_in_of(e) + rate * (t - song_start)` (`rate`: [`clip_rate_of()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_rate_of)).                                                                                                                                                                                                                                |
+| [`clip_to_song`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_to_song)(a, clip_t)                            | The song time at which clip `a`'s own time `clip_t` plays — the inverse of [`song_to_clip()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.song_to_clip), `offset_s + clip_t / rate`.                                                                                                                                                                                                                                                           |
 | [`derive_cuts`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.derive_cuts)(edl, alignments, clip_paths)           | Turn a *validated* EDL into render-ready cuts — the ONE place `clip_in` is derived.                                                                                                                                                                                                                                                                                                                                               |
 | [`exclude_unvouched`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.exclude_unvouched)(edl, alignments)                 | Set aside the spans of an AUTO edit whose only footage is unvouched (muvid#88).                                                                                                                                                                                                                                                                                                                                                   |
 | [`fill_gaps`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.fill_gaps)(entries, song_duration, \*[, start])     | Make an edit span the WHOLE song by inserting explicit gap entries.                                                                                                                                                                                                                                                                                                                                                               |
@@ -4056,12 +4058,15 @@ implicitly, so spans stay one-per-song-span and nothing about reading an EDL cha
 | [`longest_span`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.longest_span)(clip_duration_s, \*[, rate, ...])     | The longest span (song seconds) a free cut can take from a clip of `clip_duration_s` seconds with these blends and `edge_s` kept at BOTH ends — the question "can this clip hold this piece" asked in [`in_point_bounds()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.in_point_bounds)' own terms (muvid#203), so a planner deciding to split a piece and the in-point it then picks cannot disagree.                                           |
 | [`look_may_resize`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.look_may_resize)(look)                              | Whether `look` can end at a frame size other than the one it is handed.                                                                                                                                                                                                                                                                                                                                                           |
 | [`looks_effects_offered`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.looks_effects_offered)()                            | The `looks` effects a look can reach through this gate, sorted.                                                                                                                                                                                                                                                                                                                                                                   |
+| [`offset_at`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.offset_at)(a, clip_t)                               | `song - clip` at clip time `clip_t`: `offset_s` everywhere for a clip with no drift, moving along a drifting one.                                                                                                                                                                                                                                                                                                                 |
 | [`only_weak_footage`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.only_weak_footage)(e, a, alternatives)              | The [`weak_stretches()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.weak_stretches) of cut `e` that no OTHER clip among `alternatives` could have shown in trustworthy sync ([`trusted_cover()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.trusted_cover), unioned — two cameras can cover one stretch between them): the cut is there only because nothing better covers that part of the song (muvid#20 clause b).                                        |
 | [`placed_as`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.placed_as)(e, a)                                    | The placement cut `e` reads its clip `a` through — THE free-cut rule.                                                                                                                                                                                                                                                                                                                                                             |
 | [`selection_unverified_stretches`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.selection_unverified_stretches)(a)                  | The unverified stretches SELECTION acts on (muvid#16 slice 2, muvid#241): those at least [`SELECTION_MIN_UNVERIFIED_S`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.SELECTION_MIN_UNVERIFIED_S) long — a shorter one is below what the measurement resolves, and preferring away from it cut a 0.6 s flash into a confirmed take — and none on a DECLARED offset, which a person vouched for, usually because the windows land on an alias there (muvid#59). |
 | [`song_opinion`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.song_opinion)(song_match)                           | `(verdict, reason)` that `song_match` reaches under [`SONG_THRESHOLDS`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.SONG_THRESHOLDS) (`"contains"` / `"absent"` / `"undecided"`, and the evidence in words), or `None` when there is no record.                                                                                                                                                                                                   |
+| [`song_to_clip`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.song_to_clip)(a, song_t)                            | Where in clip `a` the song time `song_t` is — THE map from song time to the clip's own time, `(song_t - offset_s) * rate` (muvid#18).                                                                                                                                                                                                                                                                                             |
 | [`still_in_point`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.still_in_point)(cut)                                | Where a free cut on a STILL starts: the lowest `source_in` the gate accepts — the blend's lead — the same rule as a video's in-point minus the edge margin a still does not need (it has no thumb on the button).                                                                                                                                                                                                                 |
 | [`synced_length`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.synced_length)(a)                                   | How much of clip `a` a SYNCED cut may read: no more than the audio the aligner measured and no more than the picture (a cut reads only the picture, `-an`, so past its last frame it would freeze, muvid#344).                                                                                                                                                                                                                    |
+| [`synced_song_span`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.synced_song_span)(a)                                | The song times a SYNCED cut on clip `a` may cover: the first and last moment of [`synced_length()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.synced_length) mapped onto the song through its placement ([`clip_to_song()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_to_song), so a drifting clock is followed), unclamped.                                                                                                                        |
 | [`trusted_cover`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.trusted_cover)(a)                                   | The song-time stretches clip `a` could show in TRUSTWORTHY sync: its placement minus its unverified stretches, and nothing at all when the aligner does not vouch for it or it does not overlap the song.                                                                                                                                                                                                                         |
 | [`unplaced`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.unplaced)(clip_id, duration_s)                      | The record of a clip with no place on the song: usable by free cuts only.                                                                                                                                                                                                                                                                                                                                                         |
 | [`unverified_in_cut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.unverified_in_cut)(e, a)                            | The song-time stretches of cut `e` that show its clip `a` where [`selection_unverified_stretches()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.selection_unverified_stretches) says the clip does not match the song (muvid#241).                                                                                                                                                                                                                              |
@@ -4090,7 +4095,7 @@ implicitly, so spans stay one-per-song-span and nothing about reading an EDL cha
 | [`UnreliableAlignmentError`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.UnreliableAlignmentError)(unvouched)   | An edit cuts to a clip whose OFFSET the aligner could not vouch for (muvid#59).   |
 |----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
 
-### *class* muvid.footage.edl.AssemblyCut(song_start, song_end, clip_id, clip_in, clip_path, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, rate=1.0, source_colour=None, source_tonemap=None, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
+### *class* muvid.footage.edl.AssemblyCut(song_start, song_end, clip_id, clip_in, clip_path, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, rate=1.0, clock=1.0, source_colour=None, source_tonemap=None, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -4107,6 +4112,13 @@ reads (`duration * rate`). Derived, so it cannot disagree with `clip_in`.
 
 * **Type:**
   Seconds into the clip where this span ends
+
+#### clock *: [float](https://docs.python.org/3/builtins/functions.html#float)* *= 1.0*
+
+The part of `rate` that is its video’s clock (`FootageAlignment.rate`,
+muvid#18), `1.0` for a free cut or a video with no drift stored. A cut whose
+`rate` is only its clock was not retimed by anyone: its own sound still plays,
+at that clock ([`muvid.footage.sound`](_autosummary/muvid.footage.sound.html.md#module-muvid.footage.sound)).
 
 #### crop *: [CropWindow](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.CropWindow) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -4135,6 +4147,7 @@ moving look’s clock must be carried across (muvid#73, muvid#376). See
 
 the assembler reads `duration * rate`
 seconds of source and retimes it (`setpts`, before `fps`) onto the span.
+What the cut plays at ([`clip_rate_of()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_rate_of)): its own speed plus its video’s clock.
 
 * **Type:**
   Carried through from the EDL entry
@@ -4493,7 +4506,7 @@ JSON-ready. `support`/`margin` stay `None` — “not measured” is not zero;
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### *class* muvid.footage.edl.FootageAlignment(clip_id, offset_s, confidence, duration_s, coverage, overlaps=True, support=None, reliable=True, window_s=None, hop_s=None, margin=None, source='measured', spans=None, song_match=None, picture_s=None)
+### *class* muvid.footage.edl.FootageAlignment(clip_id, offset_s, confidence, duration_s, coverage, overlaps=True, support=None, reliable=True, window_s=None, hop_s=None, margin=None, source='measured', spans=None, song_match=None, picture_s=None, rate=1.0, drift=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -4501,6 +4514,15 @@ Where one uploaded clip sits on the song timeline (muvid’s per-clip record).
 
 Mirrors `mixing.audio.ClipAlignment` but keyed by the caller-facing `clip_id` and
 JSON-round-trippable (persisted in the project manifest).
+
+#### drift *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+the slope,
+the windows, their scatter), kept so a report can say why; `None` when no
+drift was stored. Never compared, and omitted from `to_dict()` when `None`.
+
+* **Type:**
+  How `rate` was found (`muvid.footage.drift.Drift.to_dict()`
 
 #### margin *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -4527,6 +4549,19 @@ the audio-measured `duration_s` stands). Derived from the manifest on load
 (`service._aligned` / `_placements`), never persisted here and never compared:
 a free cut reads only the picture, so [`placed_as()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.placed_as) bounds it by this
 (muvid#322).
+
+#### rate *: [float](https://docs.python.org/3/builtins/functions.html#float)* *= 1.0*
+
+seconds of video per second of
+song. `1.0` (the default, and every record from before it existed) is a pure
+translation, `song = clip + offset_s`; otherwise `offset_s` is the song time
+of the video’s FIRST frame and `song = offset_s + clip / rate`. Read it only
+through [`song_to_clip()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.song_to_clip) / [`clip_to_song()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_to_song), never beside `offset_s`
+by hand. Omitted from `to_dict()` at `1.0`, so those records stay
+byte-identical.
+
+* **Type:**
+  The video’s clock against the song’s (muvid#18)
 
 #### reliable *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= True*
 
@@ -5127,9 +5162,31 @@ muvid keeps; `(used, None)` when it already fit, else `(used, {asked, used})`.
 ### muvid.footage.edl.clip_in_of(e, a)
 
 Where cut `e` starts in its clip `a`’s own time — THE sign convention:
-`song_start - offset + slip` — or, for a free cut, `source_in + slip`, the
-alignment playing no part. UNCLAMPED (a caller checking containment must see a
-negative in-point); [`derive_cuts()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.derive_cuts) clamps for the renderer.
+`song_to_clip(a, song_start) + slip` (`song_start - offset + slip` when no
+drift is stored) — or, for a free cut, `source_in + slip`, the alignment playing
+no part. UNCLAMPED (a caller checking containment must see a negative in-point);
+[`derive_cuts()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.derive_cuts) clamps for the renderer.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### muvid.footage.edl.clip_rate_of(e, a)
+
+Seconds of clip `a` cut `e` plays per second of song — what it renders at.
+
+A cut’s own `rate` is a nudge relative to staying in sync: `1.0` follows its
+clip’s placement, which on a video whose clock drifts (`a.rate`, muvid#18) is not
+quite real time. The two add: `rate + (a.rate - 1)`, so moving a cut’s start
+([`with_start()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.with_start)) keeps its footage map without reading the placement. A free cut
+is cut to the music, not to the song’s clock: its own rate alone.
+
+```pycon
+>>> a = FootageAlignment("c", 0.0, 0.9, 300.0, (0.0, 300.0), rate=0.999)
+>>> round(clip_rate_of(EdlEntry(0.0, 4.0, "c"), a), 6)
+0.999
+>>> clip_rate_of(EdlEntry(0.0, 4.0, "c", source_in=1.0), a)
+1.0
+```
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
@@ -5137,7 +5194,21 @@ negative in-point); [`derive_cuts()`](_autosummary/muvid.footage.edl.html.md#muv
 ### muvid.footage.edl.clip_time_at(e, a, t)
 
 The moment of clip `a` cut `e` shows at song time `t` — the cut’s affine
-map, `clip_in_of(e) + rate * (t - song_start)`.
+map, `clip_in_of(e) + rate * (t - song_start)` (`rate`: [`clip_rate_of()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_rate_of)).
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### muvid.footage.edl.clip_to_song(a, clip_t)
+
+The song time at which clip `a`’s own time `clip_t` plays — the inverse of
+[`song_to_clip()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.song_to_clip), `offset_s + clip_t / rate`.
+
+```pycon
+>>> a = FootageAlignment("c", 10.0, 0.9, 300.0, (10.0, 310.0), rate=0.5)
+>>> clip_to_song(a, 100.0)
+210.0
+```
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
@@ -5359,6 +5430,20 @@ The `looks` effects a look can reach through this gate, sorted.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
+### muvid.footage.edl.offset_at(a, clip_t)
+
+`song - clip` at clip time `clip_t`: `offset_s` everywhere for a clip
+with no drift, moving along a drifting one.
+
+```pycon
+>>> a = FootageAlignment("c", 10.0, 0.9, 300.0, (10.0, 310.0))
+>>> offset_at(a, 100.0), offset_at(replace(a, rate=0.5), 100.0)
+(10.0, 110.0)
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
 ### muvid.footage.edl.only_weak_footage(e, a, alternatives)
 
 The [`weak_stretches()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.weak_stretches) of cut `e` that no OTHER clip among
@@ -5440,6 +5525,23 @@ so a record without one stays numpy-free.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+### muvid.footage.edl.song_to_clip(a, song_t)
+
+Where in clip `a` the song time `song_t` is — THE map from song time to the
+clip’s own time, `(song_t - offset_s) * rate` (muvid#18). With no drift stored
+(`rate == 1`) it is exactly `song_t - offset_s`. Unclamped.
+
+```pycon
+>>> a = FootageAlignment("c", 10.0, 0.9, 300.0, (10.0, 310.0))
+>>> song_to_clip(a, 110.0)
+100.0
+>>> song_to_clip(replace(a, rate=0.999), 110.0)
+99.9
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
 ### muvid.footage.edl.still_in_point(cut)
 
 Where a free cut on a STILL starts: the lowest `source_in` the gate accepts —
@@ -5470,6 +5572,20 @@ cut’s: the picture alone.
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### muvid.footage.edl.synced_song_span(a)
+
+The song times a SYNCED cut on clip `a` may cover: the first and last moment of
+[`synced_length()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.synced_length) mapped onto the song through its placement
+([`clip_to_song()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_to_song), so a drifting clock is followed), unclamped.
+
+```pycon
+>>> synced_song_span(replace(unplaced('c1', 10.0), offset_s=5.0))
+(5.0, 15.0)
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
 ### muvid.footage.edl.trusted_cover(a)
 
@@ -6457,7 +6573,7 @@ JSON-ready. `support`/`margin` stay `None` — “not measured” is not zero;
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### *class* muvid.footage.FootageAlignment(clip_id, offset_s, confidence, duration_s, coverage, overlaps=True, support=None, reliable=True, window_s=None, hop_s=None, margin=None, source='measured', spans=None, song_match=None, picture_s=None)
+### *class* muvid.footage.FootageAlignment(clip_id, offset_s, confidence, duration_s, coverage, overlaps=True, support=None, reliable=True, window_s=None, hop_s=None, margin=None, source='measured', spans=None, song_match=None, picture_s=None, rate=1.0, drift=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -6465,6 +6581,15 @@ Where one uploaded clip sits on the song timeline (muvid’s per-clip record).
 
 Mirrors `mixing.audio.ClipAlignment` but keyed by the caller-facing `clip_id` and
 JSON-round-trippable (persisted in the project manifest).
+
+#### drift *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+the slope,
+the windows, their scatter), kept so a report can say why; `None` when no
+drift was stored. Never compared, and omitted from `to_dict()` when `None`.
+
+* **Type:**
+  How `rate` was found (`muvid.footage.drift.Drift.to_dict()`
 
 #### margin *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -6491,6 +6616,19 @@ the audio-measured `duration_s` stands). Derived from the manifest on load
 (`service._aligned` / `_placements`), never persisted here and never compared:
 a free cut reads only the picture, so `placed_as()` bounds it by this
 (muvid#322).
+
+#### rate *: [float](https://docs.python.org/3/builtins/functions.html#float)* *= 1.0*
+
+seconds of video per second of
+song. `1.0` (the default, and every record from before it existed) is a pure
+translation, `song = clip + offset_s`; otherwise `offset_s` is the song time
+of the video’s FIRST frame and `song = offset_s + clip / rate`. Read it only
+through `song_to_clip()` / `clip_to_song()`, never beside `offset_s`
+by hand. Omitted from `to_dict()` at `1.0`, so those records stay
+byte-identical.
+
+* **Type:**
+  The video’s clock against the song’s (muvid#18)
 
 #### reliable *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= True*
 
@@ -7097,20 +7235,20 @@ floats, and so is every in-point. [`SongInterval`](_autosummary/muvid.footage.in
 same pair of numbers with a type, so a function that takes one will not silently accept
 the other (they compare unequal, and neither unpacks to a tuple).
 
-The map between them is the clip’s offset: `song = clip + offset_s` (the sign convention
-of [`muvid.footage.edl.clip_in_of()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_in_of)). [`subsegment()`](_autosummary/muvid.footage.intervals.html.md#muvid.footage.intervals.subsegment) applies it to a stretch of
-song time and refuses, naming both intervals, a stretch the clip does not hold. It is
-pure (no I/O), and TRANSLATION ONLY: a clip whose clock drifts against the song is
-outside what this promises; [`muvid.footage.drift`](_autosummary/muvid.footage.drift.html.md#module-muvid.footage.drift) measures that, and retimes an
-edit’s cuts around it.
+The map between them is the clip’s placement: `song = clip + offset_s` for a clip
+whose clock keeps the song’s, `song = offset_s + clip / rate` for one whose clock
+drifts (`FootageAlignment.rate`, stored by [`muvid.footage.drift`](_autosummary/muvid.footage.drift.html.md#module-muvid.footage.drift)); it is
+[`muvid.footage.edl.song_to_clip()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.song_to_clip), the one map every cut is read through.
+[`subsegment()`](_autosummary/muvid.footage.intervals.html.md#muvid.footage.intervals.subsegment) applies it to a stretch of song time and refuses, naming both
+intervals, a stretch the clip does not hold. It is pure (no I/O).
 
 ### Functions
 
-| [`clip_extent`](_autosummary/muvid.footage.intervals.html.md#muvid.footage.intervals.clip_extent)(a)                      | The part of clip `a` a synced cut may read: `[0, synced_length(a)]`.    |
-|--------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| [`song_extent`](_autosummary/muvid.footage.intervals.html.md#muvid.footage.intervals.song_extent)(a)                      | Where on the song clip `a` plays: its `coverage`, as a type.            |
-| [`subsegment`](_autosummary/muvid.footage.intervals.html.md#muvid.footage.intervals.subsegment)(a, song_start, song_end) | Which part of clip `a` plays under song time `[song_start, song_end]`.  |
-| [`to_clip_time`](_autosummary/muvid.footage.intervals.html.md#muvid.footage.intervals.to_clip_time)(a, song)               | `song` seen from inside clip `a` (`clip = song - offset_s`), unchecked. |
+| [`clip_extent`](_autosummary/muvid.footage.intervals.html.md#muvid.footage.intervals.clip_extent)(a)                      | The part of clip `a` a synced cut may read: `[0, synced_length(a)]`.                                                                                                                                    |
+|--------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`song_extent`](_autosummary/muvid.footage.intervals.html.md#muvid.footage.intervals.song_extent)(a)                      | Where on the song clip `a` plays: its `coverage`, as a type.                                                                                                                                            |
+| [`subsegment`](_autosummary/muvid.footage.intervals.html.md#muvid.footage.intervals.subsegment)(a, song_start, song_end) | Which part of clip `a` plays under song time `[song_start, song_end]`.                                                                                                                                  |
+| [`to_clip_time`](_autosummary/muvid.footage.intervals.html.md#muvid.footage.intervals.to_clip_time)(a, song)               | `song` seen from inside clip `a` ([`song_to_clip()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.song_to_clip): `clip = song - offset_s` when its clock keeps the song's), unchecked. |
 
 ### Classes
 
@@ -7174,7 +7312,17 @@ ValueError: song [1.000, 6.000] is outside what clip 'c' covers: song [2.000, 12
 
 ### muvid.footage.intervals.to_clip_time(a, song)
 
-`song` seen from inside clip `a` (`clip = song - offset_s`), unchecked.
+`song` seen from inside clip `a` ([`song_to_clip()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.song_to_clip):
+`clip = song - offset_s` when its clock keeps the song’s), unchecked.
+
+```pycon
+>>> from dataclasses import replace
+>>> a = FootageAlignment('c', 10.0, 0.9, 300.0, (10.0, 310.0))
+>>> to_clip_time(a, SongInterval(110.0, 210.0))
+ClipInterval(start=100.0, end=200.0)
+>>> to_clip_time(replace(a, rate=0.5), SongInterval(110.0, 210.0))
+ClipInterval(start=50.0, end=100.0)
+```
 
 * **Return type:**
   [`ClipInterval`](_autosummary/muvid.footage.intervals.html.md#muvid.footage.intervals.ClipInterval)
@@ -8842,25 +8990,26 @@ Pure numpy — no cv2/torch/ffmpeg here. Imported only under the `muvid[scoring]
 
 ### Functions
 
-| [`align_fingerprint`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.align_fingerprint)(alignments)                     | A stable, ORDER-INDEPENDENT fingerprint of a set of alignments (offsets + durations).                                                                                                                                                                                                                                                                                                                                               |
-|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`apply_norm`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.apply_norm)(raw, norm, \*, direction)              | Map raw values to a robust [0,1] score (higher = better), preserving NaN.                                                                                                                                                                                                                                                                                                                                                           |
-| [`build_tensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.build_tensor)(tracks, \*, t0, hop_s, n[, ...])     | Assemble per-clip [`ScoreTrack`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTrack) lists into a normalized [`ScoreTensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTensor).                                                                                                                                                                                                                                                                 |
-| [`clip_to_song_times`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times)(clip_times, offset_s[, spans]) | Clip time -> song time: the single affine `clip + offset_s` when `spans` is `None` (the unmeasured default), else PIECEWISE over the measured spans (muvid#16 slice 3): each time moves by the offset of the span containing it, and a time in no span becomes NaN, which [`resample_to_grid()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.resample_to_grid) drops, so footage no span confirms is never scored at an offset that does not fit it. |
-| [`compute_norm`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.compute_norm)(raw_tracks, masks, \*, direction)    | Per-metric-GLOBAL robust norm params from every clip's raw track for one metric.                                                                                                                                                                                                                                                                                                                                                    |
-| [`grid_len`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.grid_len)(song_duration[, hop_s])                  | Number of grid frames spanning `[0, song_duration]` at `hop_s`.                                                                                                                                                                                                                                                                                                                                                                     |
-| `load_manifest`(project_root)                                                                      |                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| [`load_tensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.load_tensor)(project_root)                         | Reconstruct the [`ScoreTensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTensor) from persisted arrays + manifest, or `None`.                                                                                                                                                                                                                                                                                                           |
-| [`manifest_is_current`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.manifest_is_current)(manifest, \*, song_hash, ...) | Whether EVERY persisted metric matches the current song, alignments and keyed inputs ([`stale_metrics()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.stale_metrics) says which do not) — the same answer the readers act on: an input change no metric read leaves the scores current, and one the manifest does not say which metrics read leaves it stale.                                                                                     |
-| [`mask_metrics`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.mask_metrics)(tensor, metrics)                     | `tensor` with `metrics` read as not measured (masked, `NaN`) — how a stale metric is served beside current ones: absent, never a low score (muvid#206).                                                                                                                                                                                                                                                                             |
-| [`recorded_fingerprint`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.recorded_fingerprint)(manifest, input_name)        | The fingerprint of `input_name` the manifest's metrics were measured on (`""`: the input's default), read from the record of muvid#213 or, for a manifest written before it, the beat grid's legacy key.                                                                                                                                                                                                                            |
-| [`resample_to_grid`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.resample_to_grid)(sample_times, ...[, max_gap_s])  | Resample irregular `(song_time, value)` samples onto the fixed grid.                                                                                                                                                                                                                                                                                                                                                                |
-| [`save_scores`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.save_scores)(project_root, tracks, \*, t0, ...)    | Persist per-clip raw arrays + a manifest, crash-consistently.                                                                                                                                                                                                                                                                                                                                                                       |
-| `scores_dir`(project_root)                                                                         |                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `scores_present`(project_root)                                                                     |                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| [`span_map`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.span_map)(alignment)                               | `(clip_start_s, clip_end_s, offset_s)` per measured span of `alignment`, as primitives (what a scorer is handed), or `None` when spans were not measured.                                                                                                                                                                                                                                                                           |
-| [`stale_metrics`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.stale_metrics)(manifest, \*, song_hash, ...)       | Which of the persisted metrics no longer match the CURRENT song, alignments and keyed inputs: `[]` when all are current, every metric when the song or an alignment changed (every track is placed through them), and only the metrics that read a changed input otherwise (muvid#206, #213).                                                                                                                                       |
-| [`tracks_of`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.tracks_of)(tensor, metrics, directions)            | The persisted `metrics` of `tensor` as tracks again, per clip — what a partial re-score keeps beside the metrics it recomputes.                                                                                                                                                                                                                                                                                                     |
+| [`align_fingerprint`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.align_fingerprint)(alignments)                     | A stable, ORDER-INDEPENDENT fingerprint of a set of alignments (offsets + durations).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`apply_norm`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.apply_norm)(raw, norm, \*, direction)              | Map raw values to a robust [0,1] score (higher = better), preserving NaN.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| [`build_tensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.build_tensor)(tracks, \*, t0, hop_s, n[, ...])     | Assemble per-clip [`ScoreTrack`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTrack) lists into a normalized [`ScoreTensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTensor).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| [`clip_to_song_times`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times)(clip_times, offset_s[, ...])   | Clip time -> song time: the single affine `offset_s + clip / rate` when `spans` is `None` (the unmeasured default; `rate` is the placement's clock, `FootageAlignment.rate`, 1 unless a drift was stored, muvid#18, and the map is [`muvid.footage.edl.clip_to_song()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_to_song)'s), else PIECEWISE over the measured spans (muvid#16 slice 3): each time moves by the offset of the span containing it, and a time in no span becomes NaN, which [`resample_to_grid()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.resample_to_grid) drops, so footage no span confirms is never scored at an offset that does not fit it. |
+| [`clock_rate`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clock_rate)(alignment)                             | `alignment`'s clock (seconds of clip per second of song, muvid#18) as a primitive for a scorer: `1.0` when no drift is stored.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| [`compute_norm`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.compute_norm)(raw_tracks, masks, \*, direction)    | Per-metric-GLOBAL robust norm params from every clip's raw track for one metric.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| [`grid_len`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.grid_len)(song_duration[, hop_s])                  | Number of grid frames spanning `[0, song_duration]` at `hop_s`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `load_manifest`(project_root)                                                                      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| [`load_tensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.load_tensor)(project_root)                         | Reconstruct the [`ScoreTensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTensor) from persisted arrays + manifest, or `None`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| [`manifest_is_current`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.manifest_is_current)(manifest, \*, song_hash, ...) | Whether EVERY persisted metric matches the current song, alignments and keyed inputs ([`stale_metrics()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.stale_metrics) says which do not) — the same answer the readers act on: an input change no metric read leaves the scores current, and one the manifest does not say which metrics read leaves it stale.                                                                                                                                                                                                                                                                                                                                |
+| [`mask_metrics`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.mask_metrics)(tensor, metrics)                     | `tensor` with `metrics` read as not measured (masked, `NaN`) — how a stale metric is served beside current ones: absent, never a low score (muvid#206).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| [`recorded_fingerprint`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.recorded_fingerprint)(manifest, input_name)        | The fingerprint of `input_name` the manifest's metrics were measured on (`""`: the input's default), read from the record of muvid#213 or, for a manifest written before it, the beat grid's legacy key.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| [`resample_to_grid`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.resample_to_grid)(sample_times, ...[, max_gap_s])  | Resample irregular `(song_time, value)` samples onto the fixed grid.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| [`save_scores`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.save_scores)(project_root, tracks, \*, t0, ...)    | Persist per-clip raw arrays + a manifest, crash-consistently.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `scores_dir`(project_root)                                                                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `scores_present`(project_root)                                                                     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| [`span_map`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.span_map)(alignment)                               | `(clip_start_s, clip_end_s, offset_s)` per measured span of `alignment`, as primitives (what a scorer is handed), or `None` when spans were not measured.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| [`stale_metrics`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.stale_metrics)(manifest, \*, song_hash, ...)       | Which of the persisted metrics no longer match the CURRENT song, alignments and keyed inputs: `[]` when all are current, every metric when the song or an alignment changed (every track is placed through them), and only the metrics that read a changed input otherwise (muvid#206, #213).                                                                                                                                                                                                                                                                                                                                                                                  |
+| [`tracks_of`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.tracks_of)(tensor, metrics, directions)            | The persisted `metrics` of `tensor` as tracks again, per clip — what a partial re-score keeps beside the metrics it recomputes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ### Classes
 
@@ -8954,10 +9103,12 @@ Every track’s geometry must match `(t0, hop_s, n)` — a mismatch raises (the 
 * **Return type:**
   [`ScoreTensor`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTensor)
 
-### muvid.footage.scoring.grid.clip_to_song_times(clip_times, offset_s, spans=None)
+### muvid.footage.scoring.grid.clip_to_song_times(clip_times, offset_s, spans=None, , rate=1.0)
 
-Clip time -> song time: the single affine `clip + offset_s` when `spans` is
-`None` (the unmeasured default), else PIECEWISE over the measured spans (muvid#16
+Clip time -> song time: the single affine `offset_s + clip / rate` when
+`spans` is `None` (the unmeasured default; `rate` is the placement’s clock,
+`FootageAlignment.rate`, 1 unless a drift was stored, muvid#18, and the map is
+[`muvid.footage.edl.clip_to_song()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_to_song)’s), else PIECEWISE over the measured spans (muvid#16
 slice 3): each time moves by the offset of the span containing it, and a time in
 no span becomes NaN, which [`resample_to_grid()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.resample_to_grid) drops, so footage no span
 confirms is never scored at an offset that does not fit it. `spans=()` therefore
@@ -8966,12 +9117,22 @@ masks everything. Where spans overlap, the one starting last wins.
 ```pycon
 >>> clip_to_song_times([1.0, 5.0, 9.0], 10.0).tolist()
 [11.0, 15.0, 19.0]
+>>> clip_to_song_times([1.0, 5.0, 9.0], 10.0, rate=0.5).tolist()
+[12.0, 20.0, 28.0]
 >>> clip_to_song_times([1.0, 5.0, 9.0], 10.0, [(0, 2, 10.0), (4, 6, 30.0)]).tolist()
 [11.0, 35.0, nan]
 ```
 
 * **Return type:**
   `ndarray`
+
+### muvid.footage.scoring.grid.clock_rate(alignment)
+
+`alignment`’s clock (seconds of clip per second of song, muvid#18) as a
+primitive for a scorer: `1.0` when no drift is stored.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
 ### muvid.footage.scoring.grid.compute_norm(raw_tracks, masks, , direction)
 
@@ -9191,7 +9352,7 @@ first real use. It is structured to fail safe (skip) everywhere else.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### muvid.footage.scoring.lipsync.lipsync_tracks(clip_path, , clip_id, offset_s, duration_s, coverage, vocal_stem_path, t0, hop_s, n, device='cpu')
+### muvid.footage.scoring.lipsync.lipsync_tracks(clip_path, , clip_id, offset_s, duration_s, coverage, vocal_stem_path, t0, hop_s, n, device='cpu', rate=1.0)
 
 Per-clip LSE-C / LSE-D tracks vs the OFFSET-ALIGNED master vocal stem, or `[]`.
 
@@ -9199,6 +9360,9 @@ Feeds SyncNet the co-temporal slice of the master vocals (`[offset_s, offset_s+d
 the score is meaningful for clips whose offset exceeds SyncNet’s tiny internal search;
 holds the per-face-track LSE-C over that track’s span, clamped to the clip’s coverage
 (never fabricates lip-sync beyond the clip); spans with no detected face are NA.
+`rate` is the placement’s clock (muvid#18): frame times reach the song through
+[`clip_to_song_times()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times), like every frame-timed
+scorer’s.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`ScoreTrack`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTrack)]
@@ -9254,7 +9418,7 @@ Commercial-clean (librosa beats via `mixing[beats]`, numpy motion). See the desi
 | [`beat_alignment_score`](_autosummary/muvid.footage.scoring.motionbeat.html.md#muvid.footage.scoring.motionbeat.beat_alignment_score)(event_times, beat_times, \*)   | The Beat Alignment Score of motion `event_times` (kinematic beats, seconds) against music `beat_times`: the mean of `exp(-(d/σ)²/2)`, `d` the distance to the nearest beat of the other kind (AIST++, Li et al. 2021, §BeatAlign).   |
 |------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`interval_midpoints`](_autosummary/muvid.footage.scoring.motionbeat.html.md#muvid.footage.scoring.motionbeat.interval_midpoints)(times)                           | The time each sample's measurement represents: the midpoint of the interval from the previous sample to it (sample 0, which measures nothing, keeps its own time).                                                                   |
-| [`motionbeat_tracks`](_autosummary/muvid.footage.scoring.motionbeat.html.md#muvid.footage.scoring.motionbeat.motionbeat_tracks)(frame_pass, \*, clip_id, ...)     | The two motion-to-beat tracks for one clip.                                                                                                                                                                                          |
+| [`motionbeat_tracks`](_autosummary/muvid.footage.scoring.motionbeat.html.md#muvid.footage.scoring.motionbeat.motionbeat_tracks)(frame_pass, \*, clip_id, ...)     | The two motion-to-beat tracks for one clip (`rate`: the placement's clock, [`clip_to_song_times()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times)).                                     |
 
 ### muvid.footage.scoring.motionbeat.BAS_DIRECTIONS *= ('motion_to_music', 'music_to_motion')*
 
@@ -9307,9 +9471,10 @@ the spacing is not uniform (muvid#347).
 * **Return type:**
   `ndarray`
 
-### muvid.footage.scoring.motionbeat.motionbeat_tracks(frame_pass, , clip_id, offset_s, beat_times, onset_env, onset_hop_s, t0, hop_s, n, spans=None)
+### muvid.footage.scoring.motionbeat.motionbeat_tracks(frame_pass, , clip_id, offset_s, beat_times, onset_env, onset_hop_s, t0, hop_s, n, spans=None, rate=1.0)
 
-The two motion-to-beat tracks for one clip.
+The two motion-to-beat tracks for one clip (`rate`: the placement’s clock,
+[`clip_to_song_times()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times)).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`ScoreTrack`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTrack)]
@@ -9467,15 +9632,15 @@ a floor. See `misc/docs/footage_scoring_design.md` §3a.
 
 ### Functions
 
-| [`quality_gate_mask`](_autosummary/muvid.footage.scoring.quality.html.md#muvid.footage.scoring.quality.quality_gate_mask)(frame_pass, \*, offset_s, ...)   | A `quality_ok` grid mask (True = usable), from the env FLOORS (default: all True).   |
-|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
-| [`quality_tracks`](_autosummary/muvid.footage.scoring.quality.html.md#muvid.footage.scoring.quality.quality_tracks)(frame_pass, \*, clip_id, ...)       | Sharpness / exposure / stability_shake / face_framing tracks for one clip.           |
+| [`quality_gate_mask`](_autosummary/muvid.footage.scoring.quality.html.md#muvid.footage.scoring.quality.quality_gate_mask)(frame_pass, \*, offset_s, ...)   | A `quality_ok` grid mask (True = usable), from the env FLOORS (default: all True).                                                 |
+|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| [`quality_tracks`](_autosummary/muvid.footage.scoring.quality.html.md#muvid.footage.scoring.quality.quality_tracks)(frame_pass, \*, clip_id, ...)       | Sharpness / exposure / stability_shake / face_framing tracks for one clip (`rate`: the placement's clock, `clip_to_song_times()`). |
 
 ### muvid.footage.scoring.quality.SHARPNESS_FLOOR *= 0.0*
 
 Env-tunable hard gate floors (default disabled → no hard gate; soft metric only).
 
-### muvid.footage.scoring.quality.quality_gate_mask(frame_pass, , offset_s, t0, hop_s, n, spans=None)
+### muvid.footage.scoring.quality.quality_gate_mask(frame_pass, , offset_s, t0, hop_s, n, spans=None, rate=1.0)
 
 A `quality_ok` grid mask (True = usable), from the env FLOORS (default: all True).
 
@@ -9485,9 +9650,10 @@ frozen) frame is excluded from selection. Disabled by default to avoid over-mask
 * **Return type:**
   `ndarray`
 
-### muvid.footage.scoring.quality.quality_tracks(frame_pass, , clip_id, offset_s, t0, hop_s, n, spans=None)
+### muvid.footage.scoring.quality.quality_tracks(frame_pass, , clip_id, offset_s, t0, hop_s, n, spans=None, rate=1.0)
 
-Sharpness / exposure / stability_shake / face_framing tracks for one clip.
+Sharpness / exposure / stability_shake / face_framing tracks for one clip
+(`rate`: the placement’s clock, `clip_to_song_times()`).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`ScoreTrack`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTrack)]
@@ -9589,7 +9755,7 @@ is not reading the grid.
 
 The tiers. `core` runs by default; `lipsync` only when the opt-in is enabled.
 
-### *class* muvid.footage.scoring.registry.ClipContext(clip_id, path, offset_s, duration_s, coverage, frames, beat, grid, artifacts=dict(), inputs=dict(), spans=None)
+### *class* muvid.footage.scoring.registry.ClipContext(clip_id, path, offset_s, duration_s, coverage, frames, beat, grid, artifacts=dict(), inputs=dict(), spans=None, rate=1.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -9608,6 +9774,15 @@ documented as unstable: a plugin reading it accepts that its shape may change.
 #### inputs *: [Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)]*
 
 every keyed input’s value by name ([`INPUTS`](_autosummary/muvid.footage.scoring.registry.html.md#muvid.footage.scoring.registry.INPUTS); `beat` is the beat grid’s)
+
+#### rate *: [float](https://docs.python.org/3/builtins/functions.html#float)* *= 1.0*
+
+seconds of clip per
+second of song, `1.0` unless a drift was stored. Frame-timed scorers pass it to
+[`muvid.footage.scoring.grid.clip_to_song_times()`](_autosummary/muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times).
+
+* **Type:**
+  The placement’s clock (`FootageAlignment.rate`, muvid#18)
 
 #### spans *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[float](https://docs.python.org/3/builtins/functions.html#float), [float](https://docs.python.org/3/builtins/functions.html#float), [float](https://docs.python.org/3/builtins/functions.html#float)], ...] | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -9873,7 +10048,7 @@ starts, not when this module is imported, so a host may set it later.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.footage.scoring.segment.shot_boundaries(clip_path, , offset_s, strategy='pyscenedetect')
+### muvid.footage.scoring.segment.shot_boundaries(clip_path, , offset_s, strategy='pyscenedetect', rate=1.0)
 
 Song-times of within-clip scene cuts, or `[]` when `strategy`’s package is
 not installed (so `beats+shots` degrades to beats-only).
@@ -9895,7 +10070,7 @@ here.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### muvid.footage.scoring.segment.shots_from_frame_pass(frame_pass, , offset_s, rule='spike', min_shot_s=0.5)
+### muvid.footage.scoring.segment.shots_from_frame_pass(frame_pass, , offset_s, rule='spike', min_shot_s=0.5, rate=1.0)
 
 Song-times of the cuts in the scoring pass’s own frames (`frames` strategy).
 
@@ -9907,7 +10082,8 @@ LAST sample known to show the old shot, because the selector makes the time a ha
 boundary of the segment before it, and `t_{i+1}` let that segment carry up to a
 sample (0.2 s at 5 Hz) of the next shot — the within-clip jump the mode avoids.
 So a cut is quantised to the sample rate, early by under one sample. Each cut is
-moved onto the song by `offset_s`. No changes (one sample, or none) → no cuts.
+moved onto the song by `offset_s` (at the placement’s clock `rate`, muvid#18).
+No changes (one sample, or none) → no cuts.
 
 Raises `ValueError` when the pass’s changes and times do not line up (one more
 time than change): a malformed pass is a failure to record, not “no cuts”.
@@ -10365,7 +10541,7 @@ trust refusal belongs where the encode does, in [`render()`](_autosummary/muvid.
 | [`split_cut`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.split_cut)(fp, \*, edit_id, at_s)                  | Split the cut playing at song time `at_s` into two cuts of the same video.                                                                                                                                                                                                                                                                                                                                                                             |
 | [`merge_cut`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.merge_cut)(fp, \*, edit_id, index[, into])         | Join cut `index` to its neighbour: the neighbour (`into` "previous" or "next") takes over its span, so the neighbour's video must cover it.                                                                                                                                                                                                                                                                                                            |
 | [`fit_to_beat`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.fit_to_beat)(fp, \*, edit_id[, indices, ...])      | Fit the moves to the beat: for each cut that shows a video in the part of the song the edit covers (its span) — or the cuts at `indices` — find the slip and speed that put its video's movement accents on the song's beat, and apply it where the evidence is strong.                                                                                                                                                                                |
-| [`correct_drift`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.correct_drift)(fp, \*, edit_id)                    | Keep the synced cuts of an edit in time when a video's clock runs off the song's (muvid#18): a long take that is right at the start and late (or early) further on.                                                                                                                                                                                                                                                                                    |
+| [`correct_drift`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.correct_drift)(fp, \*, edit_id)                    | Keep a video in time when its clock runs off the song's (muvid#18): a long take that is right at the start and late (or early) further on.                                                                                                                                                                                                                                                                                                             |
 | [`set_span`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.set_span)(fp, \*, edit_id, start_s, end_s)         | Choose which part of the song the video covers — where it starts and ends.                                                                                                                                                                                                                                                                                                                                                                             |
 | [`rename_edit`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.rename_edit)(fp, \*, edit_id, name)                | Give an edit a new name — what the edit picker and the renders made from it show.                                                                                                                                                                                                                                                                                                                                                                      |
 | [`looks`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.looks)([fp])                                       | The looks a cut can take — camera moves (punch in, slow push, slow pull, pans) and grades (vivid, black and white, posterize, cartoon) — each with its `params_schema`.                                                                                                                                                                                                                                                                                |
@@ -10676,20 +10852,31 @@ offset are dropped.
 
 ### muvid.footage.service.correct_drift(fp, , edit_id)
 
-Keep the synced cuts of an edit in time when a video’s clock runs off the song’s
-(muvid#18): a long take that is right at the start and late (or early) further on.
+Keep a video in time when its clock runs off the song’s (muvid#18): a long take
+that is right at the start and late (or early) further on.
 
 Each video the edit cuts to in sync is listened to in short windows spread over it
 ([`muvid.footage.drift.measure_drift()`](_autosummary/muvid.footage.drift.html.md#muvid.footage.drift.measure_drift)). Where they show the offset moving by a
-frame or more, each of its cuts gets the `slip_s` and `rate` that follow it;
-both are ordinary cut properties, seen by `get_edit`, changed by `set_cut` and
-undone by `undo_edit`. Cuts you already slipped or retimed, cuts to the music,
-photos and offsets you set by hand are left alone.
+frame or more, the drift is STORED WITH THE VIDEO’S PLACEMENT (its alignment gets
+the clock `rate` and the offset of its first frame), so every edit, every new cut,
+`subsegment` and scoring read the video through it: a cut needs no slip or speed
+of its own to stay in sync, however late in the take it is. Like `set_offset` it
+moves the placement, so footage scores made before are dropped; re-aligning the
+video replaces the record, so run this again afterwards. Offsets set by hand,
+photos, and videos whose drift is already stored are not listened to.
+
+Cuts that an earlier version of this operation retimed one by one (their
+`slip_s` and `rate` exactly what the stored drift asks) are returned to an
+ordinary cut in EVERY edit of the project made before the drift was stored, once
+per stored drift, since the placement now carries the drift for all of them.
 
 Returns the edit plus `drift`: per video what was found (`status`:
-`drifting`, `in_sync`, or `unknown` when the video is too short or its windows
-do not agree), how many cuts were `retimed`, and the `skipped` ones with why (a
-correction past what a cut may slip, or footage the video does not have).
+`drifting` (now stored), `in_sync`, `stored` (already), or `unknown` when
+the video is too short or its windows do not agree), the `stored` videos, how
+many of the edit’s cuts now follow a stored drift (`retimed`), the `skipped`
+videos with why (moved while being listened to), and per edit the per-cut
+retimings `reset` (and, under `invalid`, any edit reset that the gate still
+refuses for another cut, with why: fix that cut).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -10856,7 +11043,8 @@ x0.92 to x1.08 (1 % apart) is tried; the best is scored against a null of the sa
 search on the video’s accents with their relation to the beat destroyed
 (`muvid.footage.beat_fit`), giving a `z`. A cut changes only when `z >= min_z`
 AND the fit is better than its current timing — and the video still holds the
-footage it then reads. Cuts shorter than three beats, gaps and videos with nothing
+footage it then reads. The speed found is the cut’s own, relative to its video’s
+clock where a drift is stored (as `set_cut`’s `rate`). Cuts shorter than three beats, gaps and videos with nothing
 measurable are left alone, each with its reason. `apply=False` reports without
 changing anything. All the changes are ONE step of the edit’s history, so one
 `undo_edit` takes them all back.
@@ -11382,7 +11570,10 @@ Change one cut of a saved edit (`index` is its position in `get_edit`’s edl).
 - `rate`: play this cut’s video a little faster or slower — `1.03` shows 3 %
   more footage over the same span, so the moves run 3 % faster (the song is never
   touched). Within `1 +- RATE_MAX_DEV`; `1` removes it. The video must hold the
-  footage the cut then reads. A new video starts at speed 1.
+  footage the cut then reads. A new video starts at speed 1. The speed is relative
+  to the video’s own clock: on a video whose drift is stored (`correct_drift`),
+  `1` already plays it at that clock, in sync, and `1.05` plays 5 % faster than
+  that (`1.047` real time on a clock of `0.997`).
 - `source_in_s`: for a cut to the music, which part of its video it shows — the
   second of the video it starts at (`40` shows the part 40 s in). Moved as far as
   the video allows (the cut’s footage, and the blends around it, must stay inside the
@@ -17336,7 +17527,8 @@ x0.92 to x1.08 (1 % apart) is tried; the best is scored against a null of the sa
 search on the video’s accents with their relation to the beat destroyed
 (`muvid.footage.beat_fit`), giving a `z`. A cut changes only when `z >= min_z`
 AND the fit is better than its current timing — and the video still holds the
-footage it then reads. Cuts shorter than three beats, gaps and videos with nothing
+footage it then reads. The speed found is the cut’s own, relative to its video’s
+clock where a drift is stored (as `footage_set_cut`’s `rate`). Cuts shorter than three beats, gaps and videos with nothing
 measurable are left alone, each with its reason. `apply=False` reports without
 changing anything. All the changes are ONE step of the edit’s history, so one
 `footage_undo_edit` takes them all back.
@@ -17613,7 +17805,10 @@ Change one cut of a saved edit (`index` is its position in `footage_get_edit`’
 - `rate`: play this cut’s video a little faster or slower — `1.03` shows 3 %
   more footage over the same span, so the moves run 3 % faster (the song is never
   touched). Within `1 +- RATE_MAX_DEV`; `1` removes it. The video must hold the
-  footage the cut then reads. A new video starts at speed 1.
+  footage the cut then reads. A new video starts at speed 1. The speed is relative
+  to the video’s own clock: on a video whose drift is stored (`correct_drift`),
+  `1` already plays it at that clock, in sync, and `1.05` plays 5 % faster than
+  that (`1.047` real time on a clock of `0.997`).
 - `source_in_s`: for a cut to the music, which part of its video it shows — the
   second of the video it starts at (`40` shows the part 40 s in). Moved as far as
   the video allows (the cut’s footage, and the blends around it, must stay inside the
@@ -23380,7 +23575,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-08 17:31 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/3ce52cd9d51af30eda33b90cd588235cd06fa1af"><code>3ce52cd</code></a> on branch <code>main</code>, for **muvid 0.0.242** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 17:49 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/c37c583057ed7909d4d20229671979fc3afa001b"><code>c37c583</code></a> on branch <code>main</code>, for **muvid 0.0.243** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -23389,9 +23584,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/3ce52cd9d51af30eda33b90cd588235cd06fa1af"><code>3ce52cd9d51af30eda33b90cd588235cd06fa1af</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/c37c583057ed7909d4d20229671979fc3afa001b"><code>c37c583057ed7909d4d20229671979fc3afa001b</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.242</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.243</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -23400,9 +23595,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48116530223">48116530223</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48119811616">48119811616</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>d4d2c3c47da54636224bb477dc6f4dd28fc58a93</code> (in the history of the built commit) |
+| Event commit | <code>717e30e5736979f7574d8ca7334014bf1f6cda47</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -23427,13 +23622,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.242/">0.0.242</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.243/">0.0.243</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 3ce52cd9d51af30eda33b90cd588235cd06fa1af
+git checkout c37c583057ed7909d4d20229671979fc3afa001b
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

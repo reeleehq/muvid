@@ -74,8 +74,10 @@ implicitly, so spans stay one-per-song-span and nothing about reading an EDL cha
 | [`blend_reads`](#muvid.footage.edl.blend_reads)(transition, next_transition, \*)       | `(lead, trail)`: clip seconds a cut's blends read before its in-point (its own `transition`) and past its end (the FOLLOWING cut's), at the cut's `rate` — as `_validate_transition()` scales them.                                                                                                                                                                                                                               |
 | [`blend_trail`](#muvid.footage.edl.blend_trail)(t)                                     | Seconds a transition reads PAST the end of the PREVIOUS cut (in its source).                                                                                                                                                                                                                                                                                                                                                      |
 | [`clamp_in_point`](#muvid.footage.edl.clamp_in_point)(bounds, asked)                      | `asked` moved into `bounds` ([`in_point_bounds()`](#muvid.footage.edl.in_point_bounds)), rounded to the clock muvid keeps; `(used, None)` when it already fit, else `(used, {asked, used})`.                                                                                                                                                                                                                             |
-| [`clip_in_of`](#muvid.footage.edl.clip_in_of)(e, a)                                   | Where cut `e` starts in its clip `a`'s own time — THE sign convention: `song_start - offset + slip` — or, for a free cut, `source_in + slip`, the alignment playing no part.                                                                                                                                                                                                                                                      |
-| [`clip_time_at`](#muvid.footage.edl.clip_time_at)(e, a, t)                              | The moment of clip `a` cut `e` shows at song time `t` — the cut's affine map, `clip_in_of(e) + rate * (t - song_start)`.                                                                                                                                                                                                                                                                                                          |
+| [`clip_in_of`](#muvid.footage.edl.clip_in_of)(e, a)                                   | Where cut `e` starts in its clip `a`'s own time — THE sign convention: `song_to_clip(a, song_start) + slip` (`song_start - offset + slip` when no drift is stored) — or, for a free cut, `source_in + slip`, the alignment playing no part.                                                                                                                                                                                       |
+| [`clip_rate_of`](#muvid.footage.edl.clip_rate_of)(e, a)                                 | Seconds of clip `a` cut `e` plays per second of song — what it renders at.                                                                                                                                                                                                                                                                                                                                                        |
+| [`clip_time_at`](#muvid.footage.edl.clip_time_at)(e, a, t)                              | The moment of clip `a` cut `e` shows at song time `t` — the cut's affine map, `clip_in_of(e) + rate * (t - song_start)` (`rate`: [`clip_rate_of()`](#muvid.footage.edl.clip_rate_of)).                                                                                                                                                                                                                                |
+| [`clip_to_song`](#muvid.footage.edl.clip_to_song)(a, clip_t)                            | The song time at which clip `a`'s own time `clip_t` plays — the inverse of [`song_to_clip()`](#muvid.footage.edl.song_to_clip), `offset_s + clip_t / rate`.                                                                                                                                                                                                                                                           |
 | [`derive_cuts`](#muvid.footage.edl.derive_cuts)(edl, alignments, clip_paths)           | Turn a *validated* EDL into render-ready cuts — the ONE place `clip_in` is derived.                                                                                                                                                                                                                                                                                                                                               |
 | [`exclude_unvouched`](#muvid.footage.edl.exclude_unvouched)(edl, alignments)                 | Set aside the spans of an AUTO edit whose only footage is unvouched (muvid#88).                                                                                                                                                                                                                                                                                                                                                   |
 | [`fill_gaps`](#muvid.footage.edl.fill_gaps)(entries, song_duration, \*[, start])     | Make an edit span the WHOLE song by inserting explicit gap entries.                                                                                                                                                                                                                                                                                                                                                               |
@@ -86,12 +88,15 @@ implicitly, so spans stay one-per-song-span and nothing about reading an EDL cha
 | [`longest_span`](#muvid.footage.edl.longest_span)(clip_duration_s, \*[, rate, ...])     | The longest span (song seconds) a free cut can take from a clip of `clip_duration_s` seconds with these blends and `edge_s` kept at BOTH ends — the question "can this clip hold this piece" asked in [`in_point_bounds()`](#muvid.footage.edl.in_point_bounds)' own terms (muvid#203), so a planner deciding to split a piece and the in-point it then picks cannot disagree.                                           |
 | [`look_may_resize`](#muvid.footage.edl.look_may_resize)(look)                              | Whether `look` can end at a frame size other than the one it is handed.                                                                                                                                                                                                                                                                                                                                                           |
 | [`looks_effects_offered`](#muvid.footage.edl.looks_effects_offered)()                            | The `looks` effects a look can reach through this gate, sorted.                                                                                                                                                                                                                                                                                                                                                                   |
+| [`offset_at`](#muvid.footage.edl.offset_at)(a, clip_t)                               | `song - clip` at clip time `clip_t`: `offset_s` everywhere for a clip with no drift, moving along a drifting one.                                                                                                                                                                                                                                                                                                                 |
 | [`only_weak_footage`](#muvid.footage.edl.only_weak_footage)(e, a, alternatives)              | The [`weak_stretches()`](#muvid.footage.edl.weak_stretches) of cut `e` that no OTHER clip among `alternatives` could have shown in trustworthy sync ([`trusted_cover()`](#muvid.footage.edl.trusted_cover), unioned — two cameras can cover one stretch between them): the cut is there only because nothing better covers that part of the song (muvid#20 clause b).                                        |
 | [`placed_as`](#muvid.footage.edl.placed_as)(e, a)                                    | The placement cut `e` reads its clip `a` through — THE free-cut rule.                                                                                                                                                                                                                                                                                                                                                             |
 | [`selection_unverified_stretches`](#muvid.footage.edl.selection_unverified_stretches)(a)                  | The unverified stretches SELECTION acts on (muvid#16 slice 2, muvid#241): those at least [`SELECTION_MIN_UNVERIFIED_S`](#muvid.footage.edl.SELECTION_MIN_UNVERIFIED_S) long — a shorter one is below what the measurement resolves, and preferring away from it cut a 0.6 s flash into a confirmed take — and none on a DECLARED offset, which a person vouched for, usually because the windows land on an alias there (muvid#59). |
 | [`song_opinion`](#muvid.footage.edl.song_opinion)(song_match)                           | `(verdict, reason)` that `song_match` reaches under [`SONG_THRESHOLDS`](#muvid.footage.edl.SONG_THRESHOLDS) (`"contains"` / `"absent"` / `"undecided"`, and the evidence in words), or `None` when there is no record.                                                                                                                                                                                                   |
+| [`song_to_clip`](#muvid.footage.edl.song_to_clip)(a, song_t)                            | Where in clip `a` the song time `song_t` is — THE map from song time to the clip's own time, `(song_t - offset_s) * rate` (muvid#18).                                                                                                                                                                                                                                                                                             |
 | [`still_in_point`](#muvid.footage.edl.still_in_point)(cut)                                | Where a free cut on a STILL starts: the lowest `source_in` the gate accepts — the blend's lead — the same rule as a video's in-point minus the edge margin a still does not need (it has no thumb on the button).                                                                                                                                                                                                                 |
 | [`synced_length`](#muvid.footage.edl.synced_length)(a)                                   | How much of clip `a` a SYNCED cut may read: no more than the audio the aligner measured and no more than the picture (a cut reads only the picture, `-an`, so past its last frame it would freeze, muvid#344).                                                                                                                                                                                                                    |
+| [`synced_song_span`](#muvid.footage.edl.synced_song_span)(a)                                | The song times a SYNCED cut on clip `a` may cover: the first and last moment of [`synced_length()`](#muvid.footage.edl.synced_length) mapped onto the song through its placement ([`clip_to_song()`](#muvid.footage.edl.clip_to_song), so a drifting clock is followed), unclamped.                                                                                                                        |
 | [`trusted_cover`](#muvid.footage.edl.trusted_cover)(a)                                   | The song-time stretches clip `a` could show in TRUSTWORTHY sync: its placement minus its unverified stretches, and nothing at all when the aligner does not vouch for it or it does not overlap the song.                                                                                                                                                                                                                         |
 | [`unplaced`](#muvid.footage.edl.unplaced)(clip_id, duration_s)                      | The record of a clip with no place on the song: usable by free cuts only.                                                                                                                                                                                                                                                                                                                                                         |
 | [`unverified_in_cut`](#muvid.footage.edl.unverified_in_cut)(e, a)                            | The song-time stretches of cut `e` that show its clip `a` where [`selection_unverified_stretches()`](#muvid.footage.edl.selection_unverified_stretches) says the clip does not match the song (muvid#241).                                                                                                                                                                                                                              |
@@ -120,7 +125,7 @@ implicitly, so spans stay one-per-song-span and nothing about reading an EDL cha
 | [`UnreliableAlignmentError`](#muvid.footage.edl.UnreliableAlignmentError)(unvouched)   | An edit cuts to a clip whose OFFSET the aligner could not vouch for (muvid#59).   |
 |----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
 
-### *class* muvid.footage.edl.AssemblyCut(song_start, song_end, clip_id, clip_in, clip_path, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, rate=1.0, source_colour=None, source_tonemap=None, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
+### *class* muvid.footage.edl.AssemblyCut(song_start, song_end, clip_id, clip_in, clip_path, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, rate=1.0, clock=1.0, source_colour=None, source_tonemap=None, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -137,6 +142,13 @@ reads (`duration * rate`). Derived, so it cannot disagree with `clip_in`.
 
 * **Type:**
   Seconds into the clip where this span ends
+
+#### clock *: [float](https://docs.python.org/3/builtins/functions.html#float)* *= 1.0*
+
+The part of `rate` that is its video’s clock (`FootageAlignment.rate`,
+muvid#18), `1.0` for a free cut or a video with no drift stored. A cut whose
+`rate` is only its clock was not retimed by anyone: its own sound still plays,
+at that clock ([`muvid.footage.sound`](muvid.footage.sound.html.md#module-muvid.footage.sound)).
 
 #### crop *: [CropWindow](#muvid.footage.edl.CropWindow) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -165,6 +177,7 @@ moving look’s clock must be carried across (muvid#73, muvid#376). See
 
 the assembler reads `duration * rate`
 seconds of source and retimes it (`setpts`, before `fps`) onto the span.
+What the cut plays at ([`clip_rate_of()`](#muvid.footage.edl.clip_rate_of)): its own speed plus its video’s clock.
 
 * **Type:**
   Carried through from the EDL entry
@@ -523,7 +536,7 @@ JSON-ready. `support`/`margin` stay `None` — “not measured” is not zero;
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### *class* muvid.footage.edl.FootageAlignment(clip_id, offset_s, confidence, duration_s, coverage, overlaps=True, support=None, reliable=True, window_s=None, hop_s=None, margin=None, source='measured', spans=None, song_match=None, picture_s=None)
+### *class* muvid.footage.edl.FootageAlignment(clip_id, offset_s, confidence, duration_s, coverage, overlaps=True, support=None, reliable=True, window_s=None, hop_s=None, margin=None, source='measured', spans=None, song_match=None, picture_s=None, rate=1.0, drift=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -531,6 +544,15 @@ Where one uploaded clip sits on the song timeline (muvid’s per-clip record).
 
 Mirrors `mixing.audio.ClipAlignment` but keyed by the caller-facing `clip_id` and
 JSON-round-trippable (persisted in the project manifest).
+
+#### drift *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+the slope,
+the windows, their scatter), kept so a report can say why; `None` when no
+drift was stored. Never compared, and omitted from `to_dict()` when `None`.
+
+* **Type:**
+  How `rate` was found (`muvid.footage.drift.Drift.to_dict()`
 
 #### margin *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -557,6 +579,19 @@ the audio-measured `duration_s` stands). Derived from the manifest on load
 (`service._aligned` / `_placements`), never persisted here and never compared:
 a free cut reads only the picture, so [`placed_as()`](#muvid.footage.edl.placed_as) bounds it by this
 (muvid#322).
+
+#### rate *: [float](https://docs.python.org/3/builtins/functions.html#float)* *= 1.0*
+
+seconds of video per second of
+song. `1.0` (the default, and every record from before it existed) is a pure
+translation, `song = clip + offset_s`; otherwise `offset_s` is the song time
+of the video’s FIRST frame and `song = offset_s + clip / rate`. Read it only
+through [`song_to_clip()`](#muvid.footage.edl.song_to_clip) / [`clip_to_song()`](#muvid.footage.edl.clip_to_song), never beside `offset_s`
+by hand. Omitted from `to_dict()` at `1.0`, so those records stay
+byte-identical.
+
+* **Type:**
+  The video’s clock against the song’s (muvid#18)
 
 #### reliable *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= True*
 
@@ -1157,9 +1192,31 @@ muvid keeps; `(used, None)` when it already fit, else `(used, {asked, used})`.
 ### muvid.footage.edl.clip_in_of(e, a)
 
 Where cut `e` starts in its clip `a`’s own time — THE sign convention:
-`song_start - offset + slip` — or, for a free cut, `source_in + slip`, the
-alignment playing no part. UNCLAMPED (a caller checking containment must see a
-negative in-point); [`derive_cuts()`](#muvid.footage.edl.derive_cuts) clamps for the renderer.
+`song_to_clip(a, song_start) + slip` (`song_start - offset + slip` when no
+drift is stored) — or, for a free cut, `source_in + slip`, the alignment playing
+no part. UNCLAMPED (a caller checking containment must see a negative in-point);
+[`derive_cuts()`](#muvid.footage.edl.derive_cuts) clamps for the renderer.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### muvid.footage.edl.clip_rate_of(e, a)
+
+Seconds of clip `a` cut `e` plays per second of song — what it renders at.
+
+A cut’s own `rate` is a nudge relative to staying in sync: `1.0` follows its
+clip’s placement, which on a video whose clock drifts (`a.rate`, muvid#18) is not
+quite real time. The two add: `rate + (a.rate - 1)`, so moving a cut’s start
+([`with_start()`](#muvid.footage.edl.with_start)) keeps its footage map without reading the placement. A free cut
+is cut to the music, not to the song’s clock: its own rate alone.
+
+```pycon
+>>> a = FootageAlignment("c", 0.0, 0.9, 300.0, (0.0, 300.0), rate=0.999)
+>>> round(clip_rate_of(EdlEntry(0.0, 4.0, "c"), a), 6)
+0.999
+>>> clip_rate_of(EdlEntry(0.0, 4.0, "c", source_in=1.0), a)
+1.0
+```
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
@@ -1167,7 +1224,21 @@ negative in-point); [`derive_cuts()`](#muvid.footage.edl.derive_cuts) clamps for
 ### muvid.footage.edl.clip_time_at(e, a, t)
 
 The moment of clip `a` cut `e` shows at song time `t` — the cut’s affine
-map, `clip_in_of(e) + rate * (t - song_start)`.
+map, `clip_in_of(e) + rate * (t - song_start)` (`rate`: [`clip_rate_of()`](#muvid.footage.edl.clip_rate_of)).
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### muvid.footage.edl.clip_to_song(a, clip_t)
+
+The song time at which clip `a`’s own time `clip_t` plays — the inverse of
+[`song_to_clip()`](#muvid.footage.edl.song_to_clip), `offset_s + clip_t / rate`.
+
+```pycon
+>>> a = FootageAlignment("c", 10.0, 0.9, 300.0, (10.0, 310.0), rate=0.5)
+>>> clip_to_song(a, 100.0)
+210.0
+```
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
@@ -1389,6 +1460,20 @@ The `looks` effects a look can reach through this gate, sorted.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
+### muvid.footage.edl.offset_at(a, clip_t)
+
+`song - clip` at clip time `clip_t`: `offset_s` everywhere for a clip
+with no drift, moving along a drifting one.
+
+```pycon
+>>> a = FootageAlignment("c", 10.0, 0.9, 300.0, (10.0, 310.0))
+>>> offset_at(a, 100.0), offset_at(replace(a, rate=0.5), 100.0)
+(10.0, 110.0)
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
 ### muvid.footage.edl.only_weak_footage(e, a, alternatives)
 
 The [`weak_stretches()`](#muvid.footage.edl.weak_stretches) of cut `e` that no OTHER clip among
@@ -1470,6 +1555,23 @@ so a record without one stays numpy-free.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+### muvid.footage.edl.song_to_clip(a, song_t)
+
+Where in clip `a` the song time `song_t` is — THE map from song time to the
+clip’s own time, `(song_t - offset_s) * rate` (muvid#18). With no drift stored
+(`rate == 1`) it is exactly `song_t - offset_s`. Unclamped.
+
+```pycon
+>>> a = FootageAlignment("c", 10.0, 0.9, 300.0, (10.0, 310.0))
+>>> song_to_clip(a, 110.0)
+100.0
+>>> song_to_clip(replace(a, rate=0.999), 110.0)
+99.9
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
 ### muvid.footage.edl.still_in_point(cut)
 
 Where a free cut on a STILL starts: the lowest `source_in` the gate accepts —
@@ -1500,6 +1602,20 @@ cut’s: the picture alone.
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### muvid.footage.edl.synced_song_span(a)
+
+The song times a SYNCED cut on clip `a` may cover: the first and last moment of
+[`synced_length()`](#muvid.footage.edl.synced_length) mapped onto the song through its placement
+([`clip_to_song()`](#muvid.footage.edl.clip_to_song), so a drifting clock is followed), unclamped.
+
+```pycon
+>>> synced_song_span(replace(unplaced('c1', 10.0), offset_s=5.0))
+(5.0, 15.0)
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
 ### muvid.footage.edl.trusted_cover(a)
 

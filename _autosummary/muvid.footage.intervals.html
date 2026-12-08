@@ -147,12 +147,12 @@ time; the adjacent <code class="docutils literal notranslate"><span class="pre">
 floats, and so is every in-point. <a class="reference internal" href="#muvid.footage.intervals.SongInterval" title="muvid.footage.intervals.SongInterval"><code class="xref py py-class docutils literal notranslate"><span class="pre">SongInterval</span></code></a> and <a class="reference internal" href="#muvid.footage.intervals.ClipInterval" title="muvid.footage.intervals.ClipInterval"><code class="xref py py-class docutils literal notranslate"><span class="pre">ClipInterval</span></code></a> are the
 same pair of numbers with a type, so a function that takes one will not silently accept
 the other (they compare unequal, and neither unpacks to a tuple).</p>
-<p>The map between them is the clip’s offset: <code class="docutils literal notranslate"><span class="pre">song</span> <span class="pre">=</span> <span class="pre">clip</span> <span class="pre">+</span> <span class="pre">offset_s</span></code> (the sign convention
-of <a class="reference internal" href="muvid.footage.edl.html#muvid.footage.edl.clip_in_of" title="muvid.footage.edl.clip_in_of"><code class="xref py py-func docutils literal notranslate"><span class="pre">muvid.footage.edl.clip_in_of()</span></code></a>). <a class="reference internal" href="#muvid.footage.intervals.subsegment" title="muvid.footage.intervals.subsegment"><code class="xref py py-func docutils literal notranslate"><span class="pre">subsegment()</span></code></a> applies it to a stretch of
-song time and refuses, naming both intervals, a stretch the clip does not hold. It is
-pure (no I/O), and TRANSLATION ONLY: a clip whose clock drifts against the song is
-outside what this promises; <a class="reference internal" href="muvid.footage.drift.html#module-muvid.footage.drift" title="muvid.footage.drift"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.footage.drift</span></code></a> measures that, and retimes an
-edit’s cuts around it.</p>
+<p>The map between them is the clip’s placement: <code class="docutils literal notranslate"><span class="pre">song</span> <span class="pre">=</span> <span class="pre">clip</span> <span class="pre">+</span> <span class="pre">offset_s</span></code> for a clip
+whose clock keeps the song’s, <code class="docutils literal notranslate"><span class="pre">song</span> <span class="pre">=</span> <span class="pre">offset_s</span> <span class="pre">+</span> <span class="pre">clip</span> <span class="pre">/</span> <span class="pre">rate</span></code> for one whose clock
+drifts (<code class="docutils literal notranslate"><span class="pre">FootageAlignment.rate</span></code>, stored by <a class="reference internal" href="muvid.footage.drift.html#module-muvid.footage.drift" title="muvid.footage.drift"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.footage.drift</span></code></a>); it is
+<a class="reference internal" href="muvid.footage.edl.html#muvid.footage.edl.song_to_clip" title="muvid.footage.edl.song_to_clip"><code class="xref py py-func docutils literal notranslate"><span class="pre">muvid.footage.edl.song_to_clip()</span></code></a>, the one map every cut is read through.
+<a class="reference internal" href="#muvid.footage.intervals.subsegment" title="muvid.footage.intervals.subsegment"><code class="xref py py-func docutils literal notranslate"><span class="pre">subsegment()</span></code></a> applies it to a stretch of song time and refuses, naming both
+intervals, a stretch the clip does not hold. It is pure (no I/O).</p>
 <p class="rubric">Functions</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
@@ -166,7 +166,7 @@ edit’s cuts around it.</p>
 <td><p>Which part of clip <code class="docutils literal notranslate"><span class="pre">a</span></code> plays under song time <code class="docutils literal notranslate"><span class="pre">[song_start,</span> <span class="pre">song_end]</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#muvid.footage.intervals.to_clip_time" title="muvid.footage.intervals.to_clip_time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_clip_time</span></code></a>(a, song)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">song</span></code> seen from inside clip <code class="docutils literal notranslate"><span class="pre">a</span></code> (<code class="docutils literal notranslate"><span class="pre">clip</span> <span class="pre">=</span> <span class="pre">song</span> <span class="pre">-</span> <span class="pre">offset_s</span></code>), unchecked.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">song</span></code> seen from inside clip <code class="docutils literal notranslate"><span class="pre">a</span></code> (<a class="reference internal" href="muvid.footage.edl.html#muvid.footage.edl.song_to_clip" title="muvid.footage.edl.song_to_clip"><code class="xref py py-func docutils literal notranslate"><span class="pre">song_to_clip()</span></code></a>: <code class="docutils literal notranslate"><span class="pre">clip</span> <span class="pre">=</span> <span class="pre">song</span> <span class="pre">-</span> <span class="pre">offset_s</span></code> when its clock keeps the song's), unchecked.</p></td>
 </tr>
 </tbody>
 </table>
@@ -248,7 +248,16 @@ stretch outside what the clip covers, naming the requested and the valid interva
 <dl class="py function">
 <dt class="sig sig-object py" id="muvid.footage.intervals.to_clip_time">
 <span class="sig-prename descclassname"><span class="pre">muvid.footage.intervals.</span></span><span class="sig-name descname"><span class="pre">to_clip_time</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">song</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/footage/intervals.html#to_clip_time"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.intervals.to_clip_time" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.intervals.to_clip_time'">¶</a></dt>
-<dd><p><code class="docutils literal notranslate"><span class="pre">song</span></code> seen from inside clip <code class="docutils literal notranslate"><span class="pre">a</span></code> (<code class="docutils literal notranslate"><span class="pre">clip</span> <span class="pre">=</span> <span class="pre">song</span> <span class="pre">-</span> <span class="pre">offset_s</span></code>), unchecked.</p>
+<dd><p><code class="docutils literal notranslate"><span class="pre">song</span></code> seen from inside clip <code class="docutils literal notranslate"><span class="pre">a</span></code> (<a class="reference internal" href="muvid.footage.edl.html#muvid.footage.edl.song_to_clip" title="muvid.footage.edl.song_to_clip"><code class="xref py py-func docutils literal notranslate"><span class="pre">song_to_clip()</span></code></a>:
+<code class="docutils literal notranslate"><span class="pre">clip</span> <span class="pre">=</span> <span class="pre">song</span> <span class="pre">-</span> <span class="pre">offset_s</span></code> when its clock keeps the song’s), unchecked.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
+</span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">a</span> <span class="o">=</span> <span class="n">FootageAlignment</span><span class="p">(</span><span class="s1">'c'</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">,</span> <span class="mf">300.0</span><span class="p">,</span> <span class="p">(</span><span class="mf">10.0</span><span class="p">,</span> <span class="mf">310.0</span><span class="p">))</span>
+</span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">to_clip_time</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">SongInterval</span><span class="p">(</span><span class="mf">110.0</span><span class="p">,</span> <span class="mf">210.0</span><span class="p">))</span>
+</span><span id="line-4"><span class="go">ClipInterval(start=100.0, end=200.0)</span>
+</span><span id="line-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">to_clip_time</span><span class="p">(</span><span class="n">replace</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">rate</span><span class="o">=</span><span class="mf">0.5</span><span class="p">),</span> <span class="n">SongInterval</span><span class="p">(</span><span class="mf">110.0</span><span class="p">,</span> <span class="mf">210.0</span><span class="p">))</span>
+</span><span id="line-6"><span class="go">ClipInterval(start=50.0, end=100.0)</span>
+</span></code></pre></div>
+</div>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#muvid.footage.intervals.ClipInterval" title="muvid.footage.intervals.ClipInterval"><code class="xref py py-class docutils literal notranslate"><span class="pre">ClipInterval</span></code></a></span></p>
@@ -278,7 +287,7 @@ stretch outside what the clip covers, naming the requested and the valid interva
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=e99c2aa0"></script>
+<script src="../_static/documentation_options.js?v=4de4aeb9"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

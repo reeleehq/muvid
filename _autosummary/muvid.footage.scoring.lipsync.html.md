@@ -38,7 +38,7 @@ first real use. It is structured to fail safe (skip) everywhere else.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### muvid.footage.scoring.lipsync.lipsync_tracks(clip_path, , clip_id, offset_s, duration_s, coverage, vocal_stem_path, t0, hop_s, n, device='cpu')
+### muvid.footage.scoring.lipsync.lipsync_tracks(clip_path, , clip_id, offset_s, duration_s, coverage, vocal_stem_path, t0, hop_s, n, device='cpu', rate=1.0)
 
 Per-clip LSE-C / LSE-D tracks vs the OFFSET-ALIGNED master vocal stem, or `[]`.
 
@@ -46,6 +46,9 @@ Feeds SyncNet the co-temporal slice of the master vocals (`[offset_s, offset_s+d
 the score is meaningful for clips whose offset exceeds SyncNet’s tiny internal search;
 holds the per-face-track LSE-C over that track’s span, clamped to the clip’s coverage
 (never fabricates lip-sync beyond the clip); spans with no detected face are NA.
+`rate` is the placement’s clock (muvid#18): frame times reach the song through
+[`clip_to_song_times()`](muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times), like every frame-timed
+scorer’s.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`ScoreTrack`](muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTrack)]

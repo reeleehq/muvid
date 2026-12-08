@@ -86,7 +86,7 @@ starts, not when this module is imported, so a host may set it later.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.footage.scoring.segment.shot_boundaries(clip_path, , offset_s, strategy='pyscenedetect')
+### muvid.footage.scoring.segment.shot_boundaries(clip_path, , offset_s, strategy='pyscenedetect', rate=1.0)
 
 Song-times of within-clip scene cuts, or `[]` when `strategy`’s package is
 not installed (so `beats+shots` degrades to beats-only).
@@ -108,7 +108,7 @@ here.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### muvid.footage.scoring.segment.shots_from_frame_pass(frame_pass, , offset_s, rule='spike', min_shot_s=0.5)
+### muvid.footage.scoring.segment.shots_from_frame_pass(frame_pass, , offset_s, rule='spike', min_shot_s=0.5, rate=1.0)
 
 Song-times of the cuts in the scoring pass’s own frames (`frames` strategy).
 
@@ -120,7 +120,8 @@ LAST sample known to show the old shot, because the selector makes the time a ha
 boundary of the segment before it, and `t_{i+1}` let that segment carry up to a
 sample (0.2 s at 5 Hz) of the next shot — the within-clip jump the mode avoids.
 So a cut is quantised to the sample rate, early by under one sample. Each cut is
-moved onto the song by `offset_s`. No changes (one sample, or none) → no cuts.
+moved onto the song by `offset_s` (at the placement’s clock `rate`, muvid#18).
+No changes (one sample, or none) → no cuts.
 
 Raises `ValueError` when the pass’s changes and times do not line up (one more
 time than change): a malformed pass is a failure to record, not “no cuts”.

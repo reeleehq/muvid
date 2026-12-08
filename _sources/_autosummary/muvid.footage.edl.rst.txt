@@ -51,7 +51,9 @@ muvid.footage.edl
       blend_trail
       clamp_in_point
       clip_in_of
+      clip_rate_of
       clip_time_at
+      clip_to_song
       derive_cuts
       exclude_unvouched
       fill_gaps
@@ -62,12 +64,15 @@ muvid.footage.edl
       longest_span
       look_may_resize
       looks_effects_offered
+      offset_at
       only_weak_footage
       placed_as
       selection_unverified_stretches
       song_opinion
+      song_to_clip
       still_in_point
       synced_length
+      synced_song_span
       trusted_cover
       unplaced
       unverified_in_cut

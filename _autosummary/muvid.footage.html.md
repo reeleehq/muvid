@@ -318,7 +318,7 @@ JSON-ready. `support`/`margin` stay `None` — “not measured” is not zero;
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### *class* muvid.footage.FootageAlignment(clip_id, offset_s, confidence, duration_s, coverage, overlaps=True, support=None, reliable=True, window_s=None, hop_s=None, margin=None, source='measured', spans=None, song_match=None, picture_s=None)
+### *class* muvid.footage.FootageAlignment(clip_id, offset_s, confidence, duration_s, coverage, overlaps=True, support=None, reliable=True, window_s=None, hop_s=None, margin=None, source='measured', spans=None, song_match=None, picture_s=None, rate=1.0, drift=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -326,6 +326,15 @@ Where one uploaded clip sits on the song timeline (muvid’s per-clip record).
 
 Mirrors `mixing.audio.ClipAlignment` but keyed by the caller-facing `clip_id` and
 JSON-round-trippable (persisted in the project manifest).
+
+#### drift *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+the slope,
+the windows, their scatter), kept so a report can say why; `None` when no
+drift was stored. Never compared, and omitted from `to_dict()` when `None`.
+
+* **Type:**
+  How `rate` was found (`muvid.footage.drift.Drift.to_dict()`
 
 #### margin *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -352,6 +361,19 @@ the audio-measured `duration_s` stands). Derived from the manifest on load
 (`service._aligned` / `_placements`), never persisted here and never compared:
 a free cut reads only the picture, so `placed_as()` bounds it by this
 (muvid#322).
+
+#### rate *: [float](https://docs.python.org/3/builtins/functions.html#float)* *= 1.0*
+
+seconds of video per second of
+song. `1.0` (the default, and every record from before it existed) is a pure
+translation, `song = clip + offset_s`; otherwise `offset_s` is the song time
+of the video’s FIRST frame and `song = offset_s + clip / rate`. Read it only
+through `song_to_clip()` / `clip_to_song()`, never beside `offset_s`
+by hand. Omitted from `to_dict()` at `1.0`, so those records stay
+byte-identical.
+
+* **Type:**
+  The video’s clock against the song’s (muvid#18)
 
 #### reliable *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= True*
 

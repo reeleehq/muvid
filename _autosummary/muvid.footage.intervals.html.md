@@ -8,20 +8,20 @@ floats, and so is every in-point. [`SongInterval`](#muvid.footage.intervals.Song
 same pair of numbers with a type, so a function that takes one will not silently accept
 the other (they compare unequal, and neither unpacks to a tuple).
 
-The map between them is the clip’s offset: `song = clip + offset_s` (the sign convention
-of [`muvid.footage.edl.clip_in_of()`](muvid.footage.edl.html.md#muvid.footage.edl.clip_in_of)). [`subsegment()`](#muvid.footage.intervals.subsegment) applies it to a stretch of
-song time and refuses, naming both intervals, a stretch the clip does not hold. It is
-pure (no I/O), and TRANSLATION ONLY: a clip whose clock drifts against the song is
-outside what this promises; [`muvid.footage.drift`](muvid.footage.drift.html.md#module-muvid.footage.drift) measures that, and retimes an
-edit’s cuts around it.
+The map between them is the clip’s placement: `song = clip + offset_s` for a clip
+whose clock keeps the song’s, `song = offset_s + clip / rate` for one whose clock
+drifts (`FootageAlignment.rate`, stored by [`muvid.footage.drift`](muvid.footage.drift.html.md#module-muvid.footage.drift)); it is
+[`muvid.footage.edl.song_to_clip()`](muvid.footage.edl.html.md#muvid.footage.edl.song_to_clip), the one map every cut is read through.
+[`subsegment()`](#muvid.footage.intervals.subsegment) applies it to a stretch of song time and refuses, naming both
+intervals, a stretch the clip does not hold. It is pure (no I/O).
 
 ### Functions
 
-| [`clip_extent`](#muvid.footage.intervals.clip_extent)(a)                      | The part of clip `a` a synced cut may read: `[0, synced_length(a)]`.    |
-|--------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| [`song_extent`](#muvid.footage.intervals.song_extent)(a)                      | Where on the song clip `a` plays: its `coverage`, as a type.            |
-| [`subsegment`](#muvid.footage.intervals.subsegment)(a, song_start, song_end) | Which part of clip `a` plays under song time `[song_start, song_end]`.  |
-| [`to_clip_time`](#muvid.footage.intervals.to_clip_time)(a, song)               | `song` seen from inside clip `a` (`clip = song - offset_s`), unchecked. |
+| [`clip_extent`](#muvid.footage.intervals.clip_extent)(a)                      | The part of clip `a` a synced cut may read: `[0, synced_length(a)]`.                                                                                                                                    |
+|--------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`song_extent`](#muvid.footage.intervals.song_extent)(a)                      | Where on the song clip `a` plays: its `coverage`, as a type.                                                                                                                                            |
+| [`subsegment`](#muvid.footage.intervals.subsegment)(a, song_start, song_end) | Which part of clip `a` plays under song time `[song_start, song_end]`.                                                                                                                                  |
+| [`to_clip_time`](#muvid.footage.intervals.to_clip_time)(a, song)               | `song` seen from inside clip `a` ([`song_to_clip()`](muvid.footage.edl.html.md#muvid.footage.edl.song_to_clip): `clip = song - offset_s` when its clock keeps the song's), unchecked. |
 
 ### Classes
 
@@ -85,7 +85,17 @@ ValueError: song [1.000, 6.000] is outside what clip 'c' covers: song [2.000, 12
 
 ### muvid.footage.intervals.to_clip_time(a, song)
 
-`song` seen from inside clip `a` (`clip = song - offset_s`), unchecked.
+`song` seen from inside clip `a` ([`song_to_clip()`](muvid.footage.edl.html.md#muvid.footage.edl.song_to_clip):
+`clip = song - offset_s` when its clock keeps the song’s), unchecked.
+
+```pycon
+>>> from dataclasses import replace
+>>> a = FootageAlignment('c', 10.0, 0.9, 300.0, (10.0, 310.0))
+>>> to_clip_time(a, SongInterval(110.0, 210.0))
+ClipInterval(start=100.0, end=200.0)
+>>> to_clip_time(replace(a, rate=0.5), SongInterval(110.0, 210.0))
+ClipInterval(start=50.0, end=100.0)
+```
 
 * **Return type:**
   [`ClipInterval`](#muvid.footage.intervals.ClipInterval)

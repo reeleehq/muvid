@@ -20,15 +20,15 @@ a floor. See `misc/docs/footage_scoring_design.md` §3a.
 
 ### Functions
 
-| [`quality_gate_mask`](#muvid.footage.scoring.quality.quality_gate_mask)(frame_pass, \*, offset_s, ...)   | A `quality_ok` grid mask (True = usable), from the env FLOORS (default: all True).   |
-|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
-| [`quality_tracks`](#muvid.footage.scoring.quality.quality_tracks)(frame_pass, \*, clip_id, ...)       | Sharpness / exposure / stability_shake / face_framing tracks for one clip.           |
+| [`quality_gate_mask`](#muvid.footage.scoring.quality.quality_gate_mask)(frame_pass, \*, offset_s, ...)   | A `quality_ok` grid mask (True = usable), from the env FLOORS (default: all True).                                                 |
+|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| [`quality_tracks`](#muvid.footage.scoring.quality.quality_tracks)(frame_pass, \*, clip_id, ...)       | Sharpness / exposure / stability_shake / face_framing tracks for one clip (`rate`: the placement's clock, `clip_to_song_times()`). |
 
 ### muvid.footage.scoring.quality.SHARPNESS_FLOOR *= 0.0*
 
 Env-tunable hard gate floors (default disabled → no hard gate; soft metric only).
 
-### muvid.footage.scoring.quality.quality_gate_mask(frame_pass, , offset_s, t0, hop_s, n, spans=None)
+### muvid.footage.scoring.quality.quality_gate_mask(frame_pass, , offset_s, t0, hop_s, n, spans=None, rate=1.0)
 
 A `quality_ok` grid mask (True = usable), from the env FLOORS (default: all True).
 
@@ -38,9 +38,10 @@ frozen) frame is excluded from selection. Disabled by default to avoid over-mask
 * **Return type:**
   `ndarray`
 
-### muvid.footage.scoring.quality.quality_tracks(frame_pass, , clip_id, offset_s, t0, hop_s, n, spans=None)
+### muvid.footage.scoring.quality.quality_tracks(frame_pass, , clip_id, offset_s, t0, hop_s, n, spans=None, rate=1.0)
 
-Sharpness / exposure / stability_shake / face_framing tracks for one clip.
+Sharpness / exposure / stability_shake / face_framing tracks for one clip
+(`rate`: the placement’s clock, `clip_to_song_times()`).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`ScoreTrack`](muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.ScoreTrack)]

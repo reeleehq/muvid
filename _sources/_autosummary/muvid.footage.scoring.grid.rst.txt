@@ -19,6 +19,7 @@ muvid.footage.scoring.grid
       apply_norm
       build_tensor
       clip_to_song_times
+      clock_rate
       compute_norm
       grid_len
       load_manifest

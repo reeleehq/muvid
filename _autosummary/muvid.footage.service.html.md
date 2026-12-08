@@ -91,7 +91,7 @@ trust refusal belongs where the encode does, in [`render()`](#muvid.footage.serv
 | [`split_cut`](#muvid.footage.service.split_cut)(fp, \*, edit_id, at_s)                  | Split the cut playing at song time `at_s` into two cuts of the same video.                                                                                                                                                                                                                                                                                                                                                                             |
 | [`merge_cut`](#muvid.footage.service.merge_cut)(fp, \*, edit_id, index[, into])         | Join cut `index` to its neighbour: the neighbour (`into` "previous" or "next") takes over its span, so the neighbour's video must cover it.                                                                                                                                                                                                                                                                                                            |
 | [`fit_to_beat`](#muvid.footage.service.fit_to_beat)(fp, \*, edit_id[, indices, ...])      | Fit the moves to the beat: for each cut that shows a video in the part of the song the edit covers (its span) — or the cuts at `indices` — find the slip and speed that put its video's movement accents on the song's beat, and apply it where the evidence is strong.                                                                                                                                                                                |
-| [`correct_drift`](#muvid.footage.service.correct_drift)(fp, \*, edit_id)                    | Keep the synced cuts of an edit in time when a video's clock runs off the song's (muvid#18): a long take that is right at the start and late (or early) further on.                                                                                                                                                                                                                                                                                    |
+| [`correct_drift`](#muvid.footage.service.correct_drift)(fp, \*, edit_id)                    | Keep a video in time when its clock runs off the song's (muvid#18): a long take that is right at the start and late (or early) further on.                                                                                                                                                                                                                                                                                                             |
 | [`set_span`](#muvid.footage.service.set_span)(fp, \*, edit_id, start_s, end_s)         | Choose which part of the song the video covers — where it starts and ends.                                                                                                                                                                                                                                                                                                                                                                             |
 | [`rename_edit`](#muvid.footage.service.rename_edit)(fp, \*, edit_id, name)                | Give an edit a new name — what the edit picker and the renders made from it show.                                                                                                                                                                                                                                                                                                                                                                      |
 | [`looks`](#muvid.footage.service.looks)([fp])                                       | The looks a cut can take — camera moves (punch in, slow push, slow pull, pans) and grades (vivid, black and white, posterize, cartoon) — each with its `params_schema`.                                                                                                                                                                                                                                                                                |
@@ -402,20 +402,31 @@ offset are dropped.
 
 ### muvid.footage.service.correct_drift(fp, , edit_id)
 
-Keep the synced cuts of an edit in time when a video’s clock runs off the song’s
-(muvid#18): a long take that is right at the start and late (or early) further on.
+Keep a video in time when its clock runs off the song’s (muvid#18): a long take
+that is right at the start and late (or early) further on.
 
 Each video the edit cuts to in sync is listened to in short windows spread over it
 ([`muvid.footage.drift.measure_drift()`](muvid.footage.drift.html.md#muvid.footage.drift.measure_drift)). Where they show the offset moving by a
-frame or more, each of its cuts gets the `slip_s` and `rate` that follow it;
-both are ordinary cut properties, seen by `get_edit`, changed by `set_cut` and
-undone by `undo_edit`. Cuts you already slipped or retimed, cuts to the music,
-photos and offsets you set by hand are left alone.
+frame or more, the drift is STORED WITH THE VIDEO’S PLACEMENT (its alignment gets
+the clock `rate` and the offset of its first frame), so every edit, every new cut,
+`subsegment` and scoring read the video through it: a cut needs no slip or speed
+of its own to stay in sync, however late in the take it is. Like `set_offset` it
+moves the placement, so footage scores made before are dropped; re-aligning the
+video replaces the record, so run this again afterwards. Offsets set by hand,
+photos, and videos whose drift is already stored are not listened to.
+
+Cuts that an earlier version of this operation retimed one by one (their
+`slip_s` and `rate` exactly what the stored drift asks) are returned to an
+ordinary cut in EVERY edit of the project made before the drift was stored, once
+per stored drift, since the placement now carries the drift for all of them.
 
 Returns the edit plus `drift`: per video what was found (`status`:
-`drifting`, `in_sync`, or `unknown` when the video is too short or its windows
-do not agree), how many cuts were `retimed`, and the `skipped` ones with why (a
-correction past what a cut may slip, or footage the video does not have).
+`drifting` (now stored), `in_sync`, `stored` (already), or `unknown` when
+the video is too short or its windows do not agree), the `stored` videos, how
+many of the edit’s cuts now follow a stored drift (`retimed`), the `skipped`
+videos with why (moved while being listened to), and per edit the per-cut
+retimings `reset` (and, under `invalid`, any edit reset that the gate still
+refuses for another cut, with why: fix that cut).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -582,7 +593,8 @@ x0.92 to x1.08 (1 % apart) is tried; the best is scored against a null of the sa
 search on the video’s accents with their relation to the beat destroyed
 (`muvid.footage.beat_fit`), giving a `z`. A cut changes only when `z >= min_z`
 AND the fit is better than its current timing — and the video still holds the
-footage it then reads. Cuts shorter than three beats, gaps and videos with nothing
+footage it then reads. The speed found is the cut’s own, relative to its video’s
+clock where a drift is stored (as `set_cut`’s `rate`). Cuts shorter than three beats, gaps and videos with nothing
 measurable are left alone, each with its reason. `apply=False` reports without
 changing anything. All the changes are ONE step of the edit’s history, so one
 `undo_edit` takes them all back.
@@ -1108,7 +1120,10 @@ Change one cut of a saved edit (`index` is its position in `get_edit`’s edl).
 - `rate`: play this cut’s video a little faster or slower — `1.03` shows 3 %
   more footage over the same span, so the moves run 3 % faster (the song is never
   touched). Within `1 +- RATE_MAX_DEV`; `1` removes it. The video must hold the
-  footage the cut then reads. A new video starts at speed 1.
+  footage the cut then reads. A new video starts at speed 1. The speed is relative
+  to the video’s own clock: on a video whose drift is stored (`correct_drift`),
+  `1` already plays it at that clock, in sync, and `1.05` plays 5 % faster than
+  that (`1.047` real time on a clock of `0.997`).
 - `source_in_s`: for a cut to the music, which part of its video it shows — the
   second of the video it starts at (`40` shows the part 40 s in). Moved as far as
   the video allows (the cut’s footage, and the blends around it, must stay inside the

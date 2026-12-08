@@ -316,7 +316,7 @@ trust refusal belongs where the encode does, in <a class="reference internal" hr
 <td><p>Fit the moves to the beat: for each cut that shows a video in the part of the song the edit covers (its span) — or the cuts at <code class="docutils literal notranslate"><span class="pre">indices</span></code> — find the slip and speed that put its video's movement accents on the song's beat, and apply it where the evidence is strong.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#muvid.footage.service.correct_drift" title="muvid.footage.service.correct_drift"><code class="xref py py-obj docutils literal notranslate"><span class="pre">correct_drift</span></code></a>(fp, *, edit_id)</p></td>
-<td><p>Keep the synced cuts of an edit in time when a video's clock runs off the song's (muvid#18): a long take that is right at the start and late (or early) further on.</p></td>
+<td><p>Keep a video in time when its clock runs off the song's (muvid#18): a long take that is right at the start and late (or early) further on.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#muvid.footage.service.set_span" title="muvid.footage.service.set_span"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_span</span></code></a>(fp, *, edit_id, start_s, end_s)</p></td>
 <td><p>Choose which part of the song the video covers — where it starts and ends.</p></td>
@@ -708,18 +708,28 @@ offset are dropped.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="muvid.footage.service.correct_drift">
 <span class="sig-prename descclassname"><span class="pre">muvid.footage.service.</span></span><span class="sig-name descname"><span class="pre">correct_drift</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fp</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">edit_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/footage/service.html#correct_drift"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.service.correct_drift" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.service.correct_drift'">¶</a></dt>
-<dd><p>Keep the synced cuts of an edit in time when a video’s clock runs off the song’s
-(muvid#18): a long take that is right at the start and late (or early) further on.</p>
+<dd><p>Keep a video in time when its clock runs off the song’s (muvid#18): a long take
+that is right at the start and late (or early) further on.</p>
 <p>Each video the edit cuts to in sync is listened to in short windows spread over it
 (<a class="reference internal" href="muvid.footage.drift.html#muvid.footage.drift.measure_drift" title="muvid.footage.drift.measure_drift"><code class="xref py py-func docutils literal notranslate"><span class="pre">muvid.footage.drift.measure_drift()</span></code></a>). Where they show the offset moving by a
-frame or more, each of its cuts gets the <code class="docutils literal notranslate"><span class="pre">slip_s</span></code> and <code class="docutils literal notranslate"><span class="pre">rate</span></code> that follow it;
-both are ordinary cut properties, seen by <code class="docutils literal notranslate"><span class="pre">get_edit</span></code>, changed by <code class="docutils literal notranslate"><span class="pre">set_cut</span></code> and
-undone by <code class="docutils literal notranslate"><span class="pre">undo_edit</span></code>. Cuts you already slipped or retimed, cuts to the music,
-photos and offsets you set by hand are left alone.</p>
+frame or more, the drift is STORED WITH THE VIDEO’S PLACEMENT (its alignment gets
+the clock <code class="docutils literal notranslate"><span class="pre">rate</span></code> and the offset of its first frame), so every edit, every new cut,
+<code class="docutils literal notranslate"><span class="pre">subsegment</span></code> and scoring read the video through it: a cut needs no slip or speed
+of its own to stay in sync, however late in the take it is. Like <code class="docutils literal notranslate"><span class="pre">set_offset</span></code> it
+moves the placement, so footage scores made before are dropped; re-aligning the
+video replaces the record, so run this again afterwards. Offsets set by hand,
+photos, and videos whose drift is already stored are not listened to.</p>
+<p>Cuts that an earlier version of this operation retimed one by one (their
+<code class="docutils literal notranslate"><span class="pre">slip_s</span></code> and <code class="docutils literal notranslate"><span class="pre">rate</span></code> exactly what the stored drift asks) are returned to an
+ordinary cut in EVERY edit of the project made before the drift was stored, once
+per stored drift, since the placement now carries the drift for all of them.</p>
 <p>Returns the edit plus <code class="docutils literal notranslate"><span class="pre">drift</span></code>: per video what was found (<code class="docutils literal notranslate"><span class="pre">status</span></code>:
-<code class="docutils literal notranslate"><span class="pre">drifting</span></code>, <code class="docutils literal notranslate"><span class="pre">in_sync</span></code>, or <code class="docutils literal notranslate"><span class="pre">unknown</span></code> when the video is too short or its windows
-do not agree), how many cuts were <code class="docutils literal notranslate"><span class="pre">retimed</span></code>, and the <code class="docutils literal notranslate"><span class="pre">skipped</span></code> ones with why (a
-correction past what a cut may slip, or footage the video does not have).</p>
+<code class="docutils literal notranslate"><span class="pre">drifting</span></code> (now stored), <code class="docutils literal notranslate"><span class="pre">in_sync</span></code>, <code class="docutils literal notranslate"><span class="pre">stored</span></code> (already), or <code class="docutils literal notranslate"><span class="pre">unknown</span></code> when
+the video is too short or its windows do not agree), the <code class="docutils literal notranslate"><span class="pre">stored</span></code> videos, how
+many of the edit’s cuts now follow a stored drift (<code class="docutils literal notranslate"><span class="pre">retimed</span></code>), the <code class="docutils literal notranslate"><span class="pre">skipped</span></code>
+videos with why (moved while being listened to), and per edit the per-cut
+retimings <code class="docutils literal notranslate"><span class="pre">reset</span></code> (and, under <code class="docutils literal notranslate"><span class="pre">invalid</span></code>, any edit reset that the gate still
+refuses for another cut, with why: fix that cut).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
@@ -911,7 +921,8 @@ x0.92 to x1.08 (1 % apart) is tried; the best is scored against a null of the sa
 search on the video’s accents with their relation to the beat destroyed
 (<code class="docutils literal notranslate"><span class="pre">muvid.footage.beat_fit</span></code>), giving a <code class="docutils literal notranslate"><span class="pre">z</span></code>. A cut changes only when <code class="docutils literal notranslate"><span class="pre">z</span> <span class="pre">&gt;=</span> <span class="pre">min_z</span></code>
 AND the fit is better than its current timing — and the video still holds the
-footage it then reads. Cuts shorter than three beats, gaps and videos with nothing
+footage it then reads. The speed found is the cut’s own, relative to its video’s
+clock where a drift is stored (as <code class="docutils literal notranslate"><span class="pre">set_cut</span></code>’s <code class="docutils literal notranslate"><span class="pre">rate</span></code>). Cuts shorter than three beats, gaps and videos with nothing
 measurable are left alone, each with its reason. <code class="docutils literal notranslate"><span class="pre">apply=False</span></code> reports without
 changing anything. All the changes are ONE step of the edit’s history, so one
 <code class="docutils literal notranslate"><span class="pre">undo_edit</span></code> takes them all back.</p>
@@ -1508,7 +1519,10 @@ most one beat either way (<code class="docutils literal notranslate"><span class
 <li><p><code class="docutils literal notranslate"><span class="pre">rate</span></code>: play this cut’s video a little faster or slower — <code class="docutils literal notranslate"><span class="pre">1.03</span></code> shows 3 %
 more footage over the same span, so the moves run 3 % faster (the song is never
 touched). Within <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">+-</span> <span class="pre">RATE_MAX_DEV</span></code>; <code class="docutils literal notranslate"><span class="pre">1</span></code> removes it. The video must hold the
-footage the cut then reads. A new video starts at speed 1.</p></li>
+footage the cut then reads. A new video starts at speed 1. The speed is relative
+to the video’s own clock: on a video whose drift is stored (<code class="docutils literal notranslate"><span class="pre">correct_drift</span></code>),
+<code class="docutils literal notranslate"><span class="pre">1</span></code> already plays it at that clock, in sync, and <code class="docutils literal notranslate"><span class="pre">1.05</span></code> plays 5 % faster than
+that (<code class="docutils literal notranslate"><span class="pre">1.047</span></code> real time on a clock of <code class="docutils literal notranslate"><span class="pre">0.997</span></code>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">source_in_s</span></code>: for a cut to the music, which part of its video it shows — the
 second of the video it starts at (<code class="docutils literal notranslate"><span class="pre">40</span></code> shows the part 40 s in). Moved as far as
 the video allows (the cut’s footage, and the blends around it, must stay inside the
@@ -1843,7 +1857,7 @@ capped like any song’s. Returns what <code class="docutils literal notranslate
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=e99c2aa0"></script>
+<script src="../_static/documentation_options.js?v=4de4aeb9"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

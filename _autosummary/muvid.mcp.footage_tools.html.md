@@ -454,7 +454,8 @@ x0.92 to x1.08 (1 % apart) is tried; the best is scored against a null of the sa
 search on the video’s accents with their relation to the beat destroyed
 (`muvid.footage.beat_fit`), giving a `z`. A cut changes only when `z >= min_z`
 AND the fit is better than its current timing — and the video still holds the
-footage it then reads. Cuts shorter than three beats, gaps and videos with nothing
+footage it then reads. The speed found is the cut’s own, relative to its video’s
+clock where a drift is stored (as `footage_set_cut`’s `rate`). Cuts shorter than three beats, gaps and videos with nothing
 measurable are left alone, each with its reason. `apply=False` reports without
 changing anything. All the changes are ONE step of the edit’s history, so one
 `footage_undo_edit` takes them all back.
@@ -731,7 +732,10 @@ Change one cut of a saved edit (`index` is its position in `footage_get_edit`’
 - `rate`: play this cut’s video a little faster or slower — `1.03` shows 3 %
   more footage over the same span, so the moves run 3 % faster (the song is never
   touched). Within `1 +- RATE_MAX_DEV`; `1` removes it. The video must hold the
-  footage the cut then reads. A new video starts at speed 1.
+  footage the cut then reads. A new video starts at speed 1. The speed is relative
+  to the video’s own clock: on a video whose drift is stored (`correct_drift`),
+  `1` already plays it at that clock, in sync, and `1.05` plays 5 % faster than
+  that (`1.047` real time on a clock of `0.997`).
 - `source_in_s`: for a cut to the music, which part of its video it shows — the
   second of the video it starts at (`40` shows the part 40 s in). Moved as far as
   the video allows (the cut’s footage, and the blends around it, must stay inside the

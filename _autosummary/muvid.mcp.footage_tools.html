@@ -703,7 +703,8 @@ x0.92 to x1.08 (1 % apart) is tried; the best is scored against a null of the sa
 search on the video’s accents with their relation to the beat destroyed
 (<code class="docutils literal notranslate"><span class="pre">muvid.footage.beat_fit</span></code>), giving a <code class="docutils literal notranslate"><span class="pre">z</span></code>. A cut changes only when <code class="docutils literal notranslate"><span class="pre">z</span> <span class="pre">&gt;=</span> <span class="pre">min_z</span></code>
 AND the fit is better than its current timing — and the video still holds the
-footage it then reads. Cuts shorter than three beats, gaps and videos with nothing
+footage it then reads. The speed found is the cut’s own, relative to its video’s
+clock where a drift is stored (as <code class="docutils literal notranslate"><span class="pre">footage_set_cut</span></code>’s <code class="docutils literal notranslate"><span class="pre">rate</span></code>). Cuts shorter than three beats, gaps and videos with nothing
 measurable are left alone, each with its reason. <code class="docutils literal notranslate"><span class="pre">apply=False</span></code> reports without
 changing anything. All the changes are ONE step of the edit’s history, so one
 <code class="docutils literal notranslate"><span class="pre">footage_undo_edit</span></code> takes them all back.</p>
@@ -1015,7 +1016,10 @@ most one beat either way (<code class="docutils literal notranslate"><span class
 <li><p><code class="docutils literal notranslate"><span class="pre">rate</span></code>: play this cut’s video a little faster or slower — <code class="docutils literal notranslate"><span class="pre">1.03</span></code> shows 3 %
 more footage over the same span, so the moves run 3 % faster (the song is never
 touched). Within <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">+-</span> <span class="pre">RATE_MAX_DEV</span></code>; <code class="docutils literal notranslate"><span class="pre">1</span></code> removes it. The video must hold the
-footage the cut then reads. A new video starts at speed 1.</p></li>
+footage the cut then reads. A new video starts at speed 1. The speed is relative
+to the video’s own clock: on a video whose drift is stored (<code class="docutils literal notranslate"><span class="pre">correct_drift</span></code>),
+<code class="docutils literal notranslate"><span class="pre">1</span></code> already plays it at that clock, in sync, and <code class="docutils literal notranslate"><span class="pre">1.05</span></code> plays 5 % faster than
+that (<code class="docutils literal notranslate"><span class="pre">1.047</span></code> real time on a clock of <code class="docutils literal notranslate"><span class="pre">0.997</span></code>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">source_in_s</span></code>: for a cut to the music, which part of its video it shows — the
 second of the video it starts at (<code class="docutils literal notranslate"><span class="pre">40</span></code> shows the part 40 s in). Moved as far as
 the video allows (the cut’s footage, and the blends around it, must stay inside the
@@ -1328,7 +1332,7 @@ video uses. Replaces any previous song. Duration/size-capped.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=e99c2aa0"></script>
+<script src="../_static/documentation_options.js?v=4de4aeb9"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
