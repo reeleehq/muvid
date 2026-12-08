@@ -20,7 +20,7 @@ next. This module is the pure half of that, with nothing rendered and no file wr
 
 The footage is shared out in the order it is given (so a chronological order survives),
 contiguous and in proportion to each song’s length, by seconds of footage (a still counts
-[`STILL_DURATION_S`](muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); with fewer clips than songs there is
+`STILL_SHARE_S`); with fewer clips than songs there is
 nothing to share, every song gets them all, and the report says so.
 
 ```pycon
@@ -44,7 +44,7 @@ nothing to share, every song gets them all, and the report says so.
 | [`merged_report`](#muvid.footage.song_sequence.merged_report)(seq)                        | `seq` as ONE music-cut report, in the shape [`fill_spans()`](muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans) reports a single song, so what reads a report need not know there were several: counts added up, per-video measures gathered, times moved onto the joint timeline.                         |
 | [`mux_sequence_audio`](#muvid.footage.song_sequence.mux_sequence_audio)(songs, out, \*[, ...]) | Join the song FILES `songs` into one audio file `out` (an ffmpeg run of [`audio_filtergraph()`](#muvid.footage.song_sequence.audio_filtergraph)) and return the joint length in seconds: the songs' lengths less one crossfade per boundary, the blend clamped as [`song_spans()`](#muvid.footage.song_sequence.song_spans) clamps it. |
 | [`plan_sequence`](#muvid.footage.song_sequence.plan_sequence)(songs, sources, \*[, ...])  | Free cuts of `sources` over `songs` played one after another.                                                                                                                                                                                                                                                                           |
-| [`share_footage`](#muvid.footage.song_sequence.share_footage)(sources, durations)         | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts [`STILL_DURATION_S`](muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); every song keeps at least one clip.          |
+| [`share_footage`](#muvid.footage.song_sequence.share_footage)(sources, durations)         | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts `STILL_SHARE_S`); every song keeps at least one clip.                                                                                               |
 | [`song_spans`](#muvid.footage.song_sequence.song_spans)(durations, \*[, crossfade_s])  | `(start, end)` of each song on the joint timeline: each starts `crossfade_s` before the one before it ends.                                                                                                                                                                                                                             |
 
 ### Classes
@@ -155,7 +155,7 @@ shared out over the songs by length (the gate’s cap is for the whole edit).
 
 `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk
 per song, none shared, each in proportion to its song’s length by seconds of footage
-(a still counts [`STILL_DURATION_S`](muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); every song keeps at
+(a still counts `STILL_SHARE_S`); every song keeps at
 least one clip. With fewer sources than songs every song gets them all, and `note`
 says so.
 

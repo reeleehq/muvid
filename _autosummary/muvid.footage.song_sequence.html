@@ -160,7 +160,7 @@ string (the render hands it to ffmpeg; nothing here runs it).</p></li>
 </ul>
 <p>The footage is shared out in the order it is given (so a chronological order survives),
 contiguous and in proportion to each song’s length, by seconds of footage (a still counts
-<a class="reference internal" href="muvid.footage.edl.html#muvid.footage.edl.STILL_DURATION_S" title="muvid.footage.edl.STILL_DURATION_S"><code class="xref py py-data docutils literal notranslate"><span class="pre">STILL_DURATION_S</span></code></a>); with fewer clips than songs there is
+<code class="xref py py-data docutils literal notranslate"><span class="pre">STILL_SHARE_S</span></code>); with fewer clips than songs there is
 nothing to share, every song gets them all, and the report says so.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">song_spans</span><span class="p">([</span><span class="mf">10.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">],</span> <span class="n">crossfade_s</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span>
 </span><span id="line-2"><span class="go">[(0.0, 10.0), (8.0, 28.0)]</span>
@@ -198,7 +198,7 @@ nothing to share, every song gets them all, and the report says so.</p>
 <td><p>Free cuts of <code class="docutils literal notranslate"><span class="pre">sources</span></code> over <code class="docutils literal notranslate"><span class="pre">songs</span></code> played one after another.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#muvid.footage.song_sequence.share_footage" title="muvid.footage.song_sequence.share_footage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">share_footage</span></code></a>(sources, durations)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">(chunks,</span> <span class="pre">note)</span></code>: <code class="docutils literal notranslate"><span class="pre">sources</span></code> cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts <a class="reference internal" href="muvid.footage.edl.html#muvid.footage.edl.STILL_DURATION_S" title="muvid.footage.edl.STILL_DURATION_S"><code class="xref py py-data docutils literal notranslate"><span class="pre">STILL_DURATION_S</span></code></a>); every song keeps at least one clip.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(chunks,</span> <span class="pre">note)</span></code>: <code class="docutils literal notranslate"><span class="pre">sources</span></code> cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts <code class="xref py py-data docutils literal notranslate"><span class="pre">STILL_SHARE_S</span></code>); every song keeps at least one clip.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#muvid.footage.song_sequence.song_spans" title="muvid.footage.song_sequence.song_spans"><code class="xref py py-obj docutils literal notranslate"><span class="pre">song_spans</span></code></a>(durations, *[, crossfade_s])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(start,</span> <span class="pre">end)</span></code> of each song on the joint timeline: each starts <code class="docutils literal notranslate"><span class="pre">crossfade_s</span></code> before the one before it ends.</p></td>
@@ -337,7 +337,7 @@ shared out over the songs by length (the gate’s cap is for the whole edit).</p
 <span class="sig-prename descclassname"><span class="pre">muvid.footage.song_sequence.</span></span><span class="sig-name descname"><span class="pre">share_footage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sources</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">durations</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/footage/song_sequence.html#share_footage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.song_sequence.share_footage" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.song_sequence.share_footage'">¶</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">(chunks,</span> <span class="pre">note)</span></code>: <code class="docutils literal notranslate"><span class="pre">sources</span></code> cut, in the order given, into one contiguous chunk
 per song, none shared, each in proportion to its song’s length by seconds of footage
-(a still counts <a class="reference internal" href="muvid.footage.edl.html#muvid.footage.edl.STILL_DURATION_S" title="muvid.footage.edl.STILL_DURATION_S"><code class="xref py py-data docutils literal notranslate"><span class="pre">STILL_DURATION_S</span></code></a>); every song keeps at
+(a still counts <code class="xref py py-data docutils literal notranslate"><span class="pre">STILL_SHARE_S</span></code>); every song keeps at
 least one clip. With fewer sources than songs every song gets them all, and <code class="docutils literal notranslate"><span class="pre">note</span></code>
 says so.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.music_cut</span><span class="w"> </span><span class="kn">import</span> <span class="n">FreeSource</span>
@@ -397,7 +397,7 @@ before the one before it ends.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=548b8383"></script>
+<script src="../_static/documentation_options.js?v=bc912041"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

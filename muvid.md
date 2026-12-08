@@ -1,4 +1,4 @@
-> built 2026-12-08 11:33 UTC from 8ca74bc (main) · muvid 0.0.237. Details: build_info.json
+> built 2026-12-08 11:59 UTC from 46cf330 (main) · muvid 0.0.238. Details: build_info.json
 
 # index.html.md
 
@@ -11186,7 +11186,7 @@ next. This module is the pure half of that, with nothing rendered and no file wr
 
 The footage is shared out in the order it is given (so a chronological order survives),
 contiguous and in proportion to each song’s length, by seconds of footage (a still counts
-[`STILL_DURATION_S`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); with fewer clips than songs there is
+`STILL_SHARE_S`); with fewer clips than songs there is
 nothing to share, every song gets them all, and the report says so.
 
 ```pycon
@@ -11210,7 +11210,7 @@ nothing to share, every song gets them all, and the report says so.
 | [`merged_report`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.merged_report)(seq)                        | `seq` as ONE music-cut report, in the shape [`fill_spans()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans) reports a single song, so what reads a report need not know there were several: counts added up, per-video measures gathered, times moved onto the joint timeline.                         |
 | [`mux_sequence_audio`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.mux_sequence_audio)(songs, out, \*[, ...]) | Join the song FILES `songs` into one audio file `out` (an ffmpeg run of [`audio_filtergraph()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph)) and return the joint length in seconds: the songs' lengths less one crossfade per boundary, the blend clamped as [`song_spans()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.song_spans) clamps it. |
 | [`plan_sequence`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.plan_sequence)(songs, sources, \*[, ...])  | Free cuts of `sources` over `songs` played one after another.                                                                                                                                                                                                                                                                           |
-| [`share_footage`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.share_footage)(sources, durations)         | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts [`STILL_DURATION_S`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); every song keeps at least one clip.          |
+| [`share_footage`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.share_footage)(sources, durations)         | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts `STILL_SHARE_S`); every song keeps at least one clip.                                                                                               |
 | [`song_spans`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.song_spans)(durations, \*[, crossfade_s])  | `(start, end)` of each song on the joint timeline: each starts `crossfade_s` before the one before it ends.                                                                                                                                                                                                                             |
 
 ### Classes
@@ -11321,7 +11321,7 @@ shared out over the songs by length (the gate’s cap is for the whole edit).
 
 `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk
 per song, none shared, each in proportion to its song’s length by seconds of footage
-(a still counts [`STILL_DURATION_S`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); every song keeps at
+(a still counts `STILL_SHARE_S`); every song keeps at
 least one clip. With fewer sources than songs every song gets them all, and `note`
 says so.
 
@@ -22862,7 +22862,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-08 11:33 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/8ca74bc3b6c15727e91227fc341fca85c9aba57a"><code>8ca74bc</code></a> on branch <code>main</code>, for **muvid 0.0.237** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 11:59 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/46cf330555ffee20557946e321d303072151f76e"><code>46cf330</code></a> on branch <code>main</code>, for **muvid 0.0.238** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -22871,9 +22871,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/8ca74bc3b6c15727e91227fc341fca85c9aba57a"><code>8ca74bc3b6c15727e91227fc341fca85c9aba57a</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/46cf330555ffee20557946e321d303072151f76e"><code>46cf330555ffee20557946e321d303072151f76e</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.237</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.238</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22882,9 +22882,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48048526150">48048526150</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48053002701">48053002701</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>7e41cd2802125e35ba3553ed083926032dc066c6</code> (in the history of the built commit) |
+| Event commit | <code>66bcd944b5e854b9cea8342f0c568309f57f19f7</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -22909,13 +22909,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.237/">0.0.237</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.238/">0.0.238</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 8ca74bc3b6c15727e91227fc341fca85c9aba57a
+git checkout 46cf330555ffee20557946e321d303072151f76e
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
