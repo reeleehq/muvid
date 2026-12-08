@@ -266,6 +266,8 @@ def file_lock(path):
 
 #: The manifest key of the song sequence (muvid#136).
 SONG_SEQUENCE_KEY = "song_sequence"
+#: What the project's song was joined from, when it is a song sequence (muvid#136).
+SONG_SEQUENCE_MUX_KEY = "song_sequence_mux"
 
 
 def _prune_sequence(m: dict, candidate_id: str) -> None:
@@ -614,6 +616,19 @@ class MusicVideoFootageProject:
                 m.pop(SONG_SEQUENCE_KEY, None)
 
         self.update_manifest(record)
+
+    def song_sequence_mux(self) -> "dict | None":
+        """``{"song_hash", "crossfade_s", "songs": [{"song_hash", "duration_s"}]}`` when
+        the project's song IS a joined sequence, else ``None``. The record names the
+        file it describes by content hash, so replacing the song retires it."""
+        row = self.manifest().get(SONG_SEQUENCE_MUX_KEY)
+        if not row or not self.has_song() or row.get("song_hash") != self.song_hash():
+            return None
+        return dict(row)
+
+    def record_song_sequence_mux(self, row: dict) -> None:
+        """Record what the joined song was made of (see :meth:`song_sequence_mux`)."""
+        self.update_manifest(lambda m: m.__setitem__(SONG_SEQUENCE_MUX_KEY, dict(row)))
 
     # -- footage clips -------------------------------------------------------
     def add_clip(

@@ -46,6 +46,7 @@ import json
 import math
 import os
 import re
+import tempfile
 import time
 import uuid
 from collections.abc import Mapping
@@ -295,7 +296,7 @@ def set_song_sequence(
     (default 2; never more than half the shortest song, as ``song_sequence`` reports).
     Two songs or more, each named once; an empty list forgets the sequence. This only
     records the order: nothing is aligned, scored or rendered, and the project's own
-    song is untouched. Removing a candidate takes it out of the sequence."""
+    song is untouched until ``use_song_sequence`` makes the sequence the song. Removing a candidate takes it out of the sequence."""
     from muvid.footage.song_sequence import DFLT_CROSSFADE_S
 
     ids = [_normalised_id(c, label="candidate_id") for c in candidate_ids]
@@ -321,7 +322,9 @@ def song_sequence(fp) -> dict:
     """The song sequence (muvid#136), or ``{"songs": []}`` when there is none: each
     song's ``candidate_id``, ``name`` and ``duration_s`` and where it sits on the joint
     timeline (``span``), the ``crossfade_s`` in effect, the whole ``duration_s`` and the
-    ffmpeg ``audio_filtergraph`` that joins the songs. Nothing is measured or rendered."""
+    ffmpeg ``audio_filtergraph`` that joins the songs. ``in_use`` says the project's song
+    is this very sequence, joined (``use_song_sequence``). Nothing is measured or
+    rendered."""
     from muvid.footage.song_sequence import audio_filtergraph, song_spans
 
     row = fp.song_sequence()
@@ -351,7 +354,113 @@ def song_sequence(fp) -> dict:
         "crossfade_s": round(durations[0] - spans[1][0], 6),
         "duration_s": spans[-1][1],
         "audio_filtergraph": audio_filtergraph(durations, crossfade_s=xf),
+        "in_use": _sequence_in_use(fp, songs, xf),
     }
+
+
+def _sequence_in_use(fp, rows: list[dict], crossfade_s: float) -> bool:
+    mux = fp.song_sequence_mux()
+    return bool(mux) and (
+        [s["song_hash"] for s in mux["songs"]] == [c.get("song_hash") for c in rows]
+        and mux["crossfade_s"] == crossfade_s
+    )
+
+
+#: How the joined song of a sequence is encoded (the render re-encodes it, so the bit
+#: rate is kept high; a 12-minute join stays far inside the song's size cap).
+SEQUENCE_AUDIO_EXT = ".m4a"
+SEQUENCE_AUDIO_ARGS = ("-c:a", "aac", "-b:a", "256k")
+
+
+def use_song_sequence(fp) -> dict:
+    """Join the song sequence (``set_song_sequence``) into one audio file, each song
+    blending into the next, and make it the project's song (muvid#136). Everything then
+    works on the whole: videos are listened to against it, ``render`` lays it under the
+    picture, and where no video carries the song ``propose_edit`` cuts each song's
+    stretch on that song's own beat, giving each its own share of the footage, with a
+    picture transition at each boundary.
+
+    As ``set_song`` does, this REPLACES the previous song and throws away every offset
+    and footage score measured against it: run ``align`` again. The joined length is
+    capped like any song's. Returns what ``set_song`` returns, plus ``sequence``."""
+    from muvid.catalog import hash_file
+    from muvid.footage.song_sequence import mux_sequence_audio, song_spans
+
+    row = fp.song_sequence()
+    if not row:
+        raise FootageError("no song sequence: call set_song_sequence first")
+    by_id = {c["candidate_id"]: c for c in fp.song_candidates()}
+    songs = [by_id[c] for c in row["candidate_ids"] if c in by_id]
+    paths = [fp.song_candidate_path(c["candidate_id"]) for c in songs]
+    durations = [_probe_duration(p) for p in paths]
+    xf = row["crossfade_s"]
+    total = song_spans(durations, crossfade_s=xf)[-1][1]
+    if total > SONG_MAX_DURATION_S:
+        raise FootageError(
+            f"the songs joined are {total:.0f}s; the {SONG_MAX_DURATION_S}s limit is "
+            "exceeded: take a song out of the sequence"
+        )
+    with tempfile.TemporaryDirectory(prefix="muvid-sequence-") as tmp:
+        joined = Path(tmp) / f"sequence{SEQUENCE_AUDIO_EXT}"
+        mux_sequence_audio(
+            paths,
+            joined,
+            crossfade_s=xf,
+            durations=durations,
+            output_args=SEQUENCE_AUDIO_ARGS,
+        )
+        digest = hash_file(joined)
+        # the length of the timeline the cuts are planned on, not the encoder's padding
+        out = set_song(
+            fp,
+            path=str(joined),
+            filename=" + ".join(Path(c["name"]).stem for c in songs)[:100]
+            + SEQUENCE_AUDIO_EXT,
+            duration_s=total,
+        )
+    fp.record_song_sequence_mux(
+        {
+            "song_hash": digest,
+            "crossfade_s": xf,
+            "songs": [
+                {"song_hash": c.get("song_hash"), "duration_s": d}
+                for c, d in zip(songs, durations)
+            ],
+        }
+    )
+    return {**out, "sequence": song_sequence(fp)}
+
+
+def _joined_songs(fp) -> "tuple[Optional[list], float, str]":
+    """``(songs, crossfade_s, note)``: the parts of a joined song, as
+    :class:`~muvid.footage.song_sequence.Song` each with its own analysis, or ``None``
+    when the project's song is not a join or cannot be planned song by song (``note``
+    says why)."""
+    from muvid.footage.song_sequence import Song
+
+    mux = fp.song_sequence_mux()
+    if not mux:
+        return None, 0.0, ""
+    if declared_beat_grid(fp) is not None:
+        return None, 0.0, "the beat grid you declared is used for the whole sequence"
+    by_hash = {c.get("song_hash"): c for c in fp.song_candidates()}
+    parts = []
+    for s in mux["songs"]:
+        row = by_hash.get(s["song_hash"])
+        if row is None:
+            return None, 0.0, (
+                "a song of the sequence is no longer among the songs to choose from, "
+                "so the whole is cut as one song"
+            )
+        cid = row["candidate_id"]
+        parts.append(
+            Song(
+                str(fp.song_candidate_path(cid)),
+                s["duration_s"],
+                _candidate_analysis(fp, cid),
+            )
+        )
+    return parts, mux["crossfade_s"], ""
 
 
 def use_song_candidate(fp, *, candidate_id: str) -> dict:
@@ -1093,6 +1202,7 @@ def _music_fill(
     from muvid.footage.assemble import DEFAULT_FPS
     from muvid.footage.edl import MAX_EDL_ENTRIES, fill_gaps
     from muvid.footage.music_cut import DEFAULT_ORDER, fill_spans
+    from muvid.footage.song_sequence import merged_report, plan_sequence
 
     entries = fill_gaps(entries, song_dur) if entries else []
     gaps = (
@@ -1102,12 +1212,7 @@ def _music_fill(
     )
     if not gaps or not sources:
         return entries, None
-    cut = fill_spans(
-        str(fp.song_path()),
-        sources,
-        analysis=song_analysis(fp),
-        spans=gaps,
-        song_duration=song_dur,
+    how = dict(
         archetype=STYLES[style or "auto"],
         cut_feel=pace,
         cut_on=cut_on,
@@ -1120,6 +1225,30 @@ def _music_fill(
         # (at least 1: past the cap already, the gate refuses the edit and says why)
         max_cuts=max(1, MAX_EDL_ENTRIES - sum(1 for e in entries if not e.is_gap)),
     )
+    parts, crossfade_s, note = _joined_songs(fp)
+    if parts and any(not e.is_gap for e in entries):
+        note = (
+            "videos synced to the song break it up, so the rest is cut as one song, "
+            "not song by song"
+        )
+    elif parts:
+        # footage is shared out over the songs in the order the pictures will follow
+        if how["order"] == "taken":
+            sources = sorted(
+                sources, key=lambda s: (s.taken_at is None, s.taken_at or 0.0)
+            )
+        seq = plan_sequence(parts, sources, crossfade_s=crossfade_s, **how)
+        return fill_gaps(seq.entries, song_dur), merged_report(seq)
+    cut = fill_spans(
+        str(fp.song_path()),
+        sources,
+        analysis=song_analysis(fp),
+        spans=gaps,
+        song_duration=song_dur,
+        **how,
+    )
+    if note:
+        cut.report["sequence_note"] = note
     kept = [e for e in entries if not e.is_gap]
     return fill_gaps(
         sorted(kept + cut.entries, key=lambda e: e.song_start), song_dur
@@ -6062,6 +6191,10 @@ FOOTAGE_OP_SPECS: tuple[OpSpec, ...] = (
     ),
     OpSpec("set_song_sequence", "Play these songs in order", "write", mcp=False),
     OpSpec("song_sequence", "Show the song order", "read", mcp=False),
+    # replaces the song with the joined sequence (an ffmpeg run)
+    OpSpec(
+        "use_song_sequence", "Use these songs as one", "destroy", runs="job", mcp=False
+    ),
     # replaces the song (as set_song does): its offsets and scores go with it
     OpSpec("use_song_candidate", "Use this song", "destroy", mcp=False),
     OpSpec(
