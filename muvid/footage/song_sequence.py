@@ -63,6 +63,9 @@ DFLT_TRANSITION_CURVE = "fade"
 #: The ffmpeg ``acrossfade`` curve of both sides: ``qsin`` (quarter sine) is the equal-power
 #: pair for two unrelated songs (``tri``, ffmpeg's own default, dips about 3 dB in the middle).
 DFLT_AUDIO_CURVE = "qsin"
+#: The one format every song is brought to before they are joined: ``acrossfade``
+#: otherwise gives the whole join the FIRST input's rate and channels.
+DFLT_AUDIO_FORMAT = "sample_rates=48000:channel_layouts=stereo"
 #: Label the audio filtergraph's result carries.
 AUDIO_OUT = "aout"
 
@@ -121,11 +124,13 @@ def audio_filtergraph(
     crossfade_s: float = DFLT_CROSSFADE_S,
     curve: str = DFLT_AUDIO_CURVE,
     input_offset: int = 0,
+    input_format: Optional[str] = None,
 ) -> str:
     """The ffmpeg ``-filter_complex`` that joins the songs' audio, ``input_offset``
     (default 0) the index of the first song among ffmpeg's inputs, with an ``acrossfade``
     at each boundary, its result labelled ``[aout]``. The durations are the audio FILES'
-    (``acrossfade`` needs each input longer than the fade).
+    (``acrossfade`` needs each input longer than the fade). ``input_format`` (an
+    ``aformat`` argument) brings every input to one format first.
 
     >>> audio_filtergraph([30.0, 30.0, 30.0], crossfade_s=3.0).count("acrossfade")
     2
@@ -138,17 +143,20 @@ def audio_filtergraph(
         raise ValueError("no songs")
     xf = _crossfade(durations, crossfade_s)
     n, k0 = len(durations), int(input_offset)
+    ins = [f"[{k0 + i}:a]" for i in range(n)]
+    parts: list[str] = []
+    if input_format:
+        parts = [f"{x}aformat={input_format}[f{i}]" for i, x in enumerate(ins)]
+        ins = [f"[f{i}]" for i in range(n)]
     if n == 1:
-        return f"[{k0}:a]anull[{AUDIO_OUT}]"
+        return ";".join([*parts, f"{ins[0]}anull[{AUDIO_OUT}]"])
     if xf <= 0:
-        ins = "".join(f"[{k0 + i}:a]" for i in range(n))
-        return f"{ins}concat=n={n}:v=0:a=1[{AUDIO_OUT}]"
-    parts, left = [], f"[{k0}:a]"
+        join = f"{''.join(ins)}concat=n={n}:v=0:a=1[{AUDIO_OUT}]"
+        return ";".join([*parts, join])
+    left = ins[0]
     for i in range(1, n):
         out = f"[{AUDIO_OUT}]" if i == n - 1 else f"[a{i}]"
-        parts.append(
-            f"{left}[{k0 + i}:a]acrossfade=d={xf:.6f}:c1={curve}:c2={curve}{out}"
-        )
+        parts.append(f"{left}{ins[i]}acrossfade=d={xf:.6f}:c1={curve}:c2={curve}{out}")
         left = out
     return ";".join(parts)
 
@@ -162,6 +170,7 @@ def mux_sequence_audio(
     durations: Optional[Sequence[float]] = None,
     run: Optional[Callable[[list[str]], Any]] = None,
     output_args: Sequence[str] = (),
+    input_format: Optional[str] = DFLT_AUDIO_FORMAT,
 ) -> float:
     """Join the song FILES ``songs`` into one audio file ``out`` (an ffmpeg run of
     :func:`audio_filtergraph`) and return the joint length in seconds: the songs'
@@ -185,7 +194,9 @@ def mux_sequence_audio(
         durations = durations or [media_duration(p) for p in paths]
     if len(durations) != len(paths):
         raise ValueError(f"{len(durations)} durations for {len(paths)} songs")
-    graph = audio_filtergraph(durations, crossfade_s=crossfade_s, curve=curve)
+    graph = audio_filtergraph(
+        durations, crossfade_s=crossfade_s, curve=curve, input_format=input_format
+    )
     args: list[str] = []
     for p in paths:
         args += ["-i", p]
@@ -355,8 +366,20 @@ def merged_report(seq: SongSequence) -> dict:
     plans = [s["plan"] for s in songs]
     out = dict(plans[0]) if plans else {}
 
-    def gathered(key):
-        return {k: v for p in plans for k, v in p.get(key, {}).items()}
+    def averaged(key):
+        """Per video, over the songs it was cut into, weighted by its cuts in each."""
+        seen: dict = {}
+        for p in plans:
+            for cid, v in p.get(key, {}).items():
+                seen.setdefault(cid, []).append((v, p.get("uses", {}).get(cid, 1)))
+
+        def mean(pairs):
+            if isinstance(pairs[0][0], dict):
+                names = {n for v, _ in pairs for n in v}
+                return {n: mean([(v[n], w) for v, w in pairs if n in v]) for n in names}
+            return round(sum(v * w for v, w in pairs) / sum(w for _, w in pairs), 3)
+
+        return {cid: mean(pairs) for cid, pairs in sorted(seen.items())}
 
     def added(key):
         total: dict = {}
@@ -392,11 +415,21 @@ def merged_report(seq: SongSequence) -> dict:
             sum(f * w for f, w in fits) / sum(w for _, w in fits) if fits else None
         ),
         affect_withheld=shifted("affect_withheld"),
-        sections=shifted("sections"),
+        # a song's sections only where the picture shows it, so none overlaps the next's
+        sections=[
+            {
+                **row,
+                "start": start + max(row["start"], s["shown"][0] - start),
+                "end": start + min(row["end"], s["shown"][1] - start),
+            }
+            for (start, _), p, s in zip(seq.spans, plans, songs)
+            for row in p.get("sections", [])
+            if row["end"] > s["shown"][0] - start and row["start"] < s["shown"][1] - start
+        ],
         uses=added("uses"),
         shot_crossings=added("shot_crossings"),
-        on_beat=gathered("on_beat"),
-        on_beat_channels=gathered("on_beat_channels"),
+        on_beat=averaged("on_beat"),
+        on_beat_channels=averaged("on_beat_channels"),
         measured_pictures=sorted(
             {c for p in plans for c in p.get("measured_pictures", [])}
         ),

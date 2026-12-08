@@ -169,3 +169,36 @@ def test_a_photo_blends_in_at_a_song_boundary():
     assert seq.report["gate"] == "ok"
     assert seq.report["boundaries"][0]["transition"] == "fade"
     assert seq.entries[1].transition is not None
+
+
+@needs_ffmpeg
+def test_the_join_does_not_take_the_first_songs_format(fp, tmp_path):
+    rich = tmp_path / "rich.wav"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=duration=3"]
+        + ["-ac", "2", "-ar", "48000", str(rich)],
+        check=True,
+    )
+    service.add_song_candidate(fp, path=str(rich), candidate_id="rich")
+    service.set_song_sequence(fp, candidate_ids=["a", "rich"], crossfade_s=1.0)
+    service.use_song_sequence(fp)  # "a" is mono 44.1 kHz
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "stream=sample_rate,channels"]
+        + ["-of", "csv=p=0", str(fp.song_path())],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert probe.stdout.strip() == "48000,2"
+
+
+@needs_ffmpeg
+def test_why_a_join_is_cut_as_one_song(fp, monkeypatch):
+    service.set_song_sequence(fp, candidate_ids=["a", "b"], crossfade_s=1.0)
+    service.use_song_sequence(fp)
+    monkeypatch.setattr(service, "declared_beat_grid", lambda fp: {"beats": []})
+    assert "declared" in service._joined_songs(fp)[2]
+    monkeypatch.setattr(service, "declared_beat_grid", lambda fp: None)
+    service.remove_song_candidate(fp, candidate_id="b")
+    parts, _, note = service._joined_songs(fp)
+    assert parts is None and "no longer" in note

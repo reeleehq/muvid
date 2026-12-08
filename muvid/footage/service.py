@@ -211,9 +211,9 @@ def set_song(
         raise FootageError(
             f"song is {dur:.0f}s; the {SONG_MAX_DURATION_S}s limit is exceeded"
         )
-    had_alignment = bool(fp.load_alignments())
-    fp.set_song(
-        str(src),
+    return _install_song(
+        fp,
+        src,
         ext=_ext_of(ext, filename, src),
         name=Path(filename).name if filename else "",
         duration_s=dur,
@@ -221,9 +221,16 @@ def set_song(
         link=link,
         source_url=source_url,
     )
+
+
+def _install_song(fp, src: Path, **stored) -> dict:
+    """Store ``src`` as the song (``stored`` goes to the workspace) and reply as
+    ``set_song`` does."""
+    had_alignment = bool(fp.load_alignments())
+    fp.set_song(str(src), **stored)
     _warm(song_analysis, fp)  # the beat and sections, while the person waits anyway
     return {
-        "song_duration": round(dur, 2),
+        "song_duration": round(stored["duration_s"], 2),
         "song": fp.song_info(),
         "alignment_invalidated": had_alignment,
         "asset_id": fp.song_hash(),
@@ -383,7 +390,6 @@ def use_song_sequence(fp) -> dict:
     As ``set_song`` does, this REPLACES the previous song and throws away every offset
     and footage score measured against it: run ``align`` again. The joined length is
     capped like any song's. Returns what ``set_song`` returns, plus ``sequence``."""
-    from muvid.catalog import hash_file
     from muvid.footage.song_sequence import mux_sequence_audio, song_spans
 
     row = fp.song_sequence()
@@ -409,25 +415,23 @@ def use_song_sequence(fp) -> dict:
             durations=durations,
             output_args=SEQUENCE_AUDIO_ARGS,
         )
-        digest = hash_file(joined)
-        # the length of the timeline the cuts are planned on, not the encoder's padding
-        out = set_song(
+        _refuse_oversize(joined, cap=SONG_MAX_BYTES, what="song")
+        name = " + ".join(Path(c["name"]).stem for c in songs)[:100]
+        out = _install_song(
             fp,
-            path=str(joined),
-            filename=" + ".join(Path(c["name"]).stem for c in songs)[:100]
-            + SEQUENCE_AUDIO_EXT,
+            joined,
+            ext=SEQUENCE_AUDIO_EXT,
+            name=name + SEQUENCE_AUDIO_EXT,
+            # the length of the timeline the cuts are planned on, not the padding
             duration_s=total,
+            joined_from={
+                "crossfade_s": xf,
+                "songs": [
+                    {"song_hash": c.get("song_hash"), "duration_s": d}
+                    for c, d in zip(songs, durations)
+                ],
+            },
         )
-    fp.record_song_sequence_mux(
-        {
-            "song_hash": digest,
-            "crossfade_s": xf,
-            "songs": [
-                {"song_hash": c.get("song_hash"), "duration_s": d}
-                for c, d in zip(songs, durations)
-            ],
-        }
-    )
     return {**out, "sequence": song_sequence(fp)}
 
 

@@ -392,6 +392,7 @@ class MusicVideoFootageProject:
         notice: str = "",
         link: bool = False,
         source_url: str = "",
+        joined_from: "dict | None" = None,
     ) -> None:
         """Store (replacing) the project's one clean song from a local file.
 
@@ -418,6 +419,8 @@ class MusicVideoFootageProject:
         (muvid#274), recorded as ``song_notice`` only when given, with the page it came
         from as ``song_source_url`` (``source_url``, muvid#333). ``link`` makes the stored
         song a hardlink of ``src_path`` (an asset already in another project, muvid#22).
+        ``joined_from`` says what the file was joined from (see
+        :meth:`song_sequence_mux`), written with the song's own manifest entry.
         With a host catalog the song is registered too, and its id recorded as
         ``song_artifact_id`` (it equals ``song_hash``: both are the SHA-256 of the bytes).
         """
@@ -478,6 +481,11 @@ class MusicVideoFootageProject:
                     _set_or_drop(m, "song_artifact_id", artifact_id)
                     _set_or_drop(m, "song_notice", notice or None)
                     _set_or_drop(m, "song_source_url", source_url or None)
+                    _set_or_drop(
+                        m,
+                        SONG_SEQUENCE_MUX_KEY,
+                        joined_from and {**joined_from, "song_hash": digest},
+                    )
 
                 self.update_manifest(name_the_song)
         finally:
@@ -625,10 +633,6 @@ class MusicVideoFootageProject:
         if not row or not self.has_song() or row.get("song_hash") != self.song_hash():
             return None
         return dict(row)
-
-    def record_song_sequence_mux(self, row: dict) -> None:
-        """Record what the joined song was made of (see :meth:`song_sequence_mux`)."""
-        self.update_manifest(lambda m: m.__setitem__(SONG_SEQUENCE_MUX_KEY, dict(row)))
 
     # -- footage clips -------------------------------------------------------
     def add_clip(
