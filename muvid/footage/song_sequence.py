@@ -424,7 +424,8 @@ def merged_report(seq: SongSequence) -> dict:
             }
             for (start, _), p, s in zip(seq.spans, plans, songs)
             for row in p.get("sections", [])
-            if row["end"] > s["shown"][0] - start and row["start"] < s["shown"][1] - start
+            if row["end"] > s["shown"][0] - start
+            and row["start"] < s["shown"][1] - start
         ],
         uses=added("uses"),
         shot_crossings=added("shot_crossings"),

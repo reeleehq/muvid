@@ -452,9 +452,13 @@ def _joined_songs(fp) -> "tuple[Optional[list], float, str]":
     for s in mux["songs"]:
         row = by_hash.get(s["song_hash"])
         if row is None:
-            return None, 0.0, (
-                "a song of the sequence is no longer among the songs to choose from, "
-                "so the whole is cut as one song"
+            return (
+                None,
+                0.0,
+                (
+                    "a song of the sequence is no longer among the songs to choose from, "
+                    "so the whole is cut as one song"
+                ),
             )
         cid = row["candidate_id"]
         parts.append(
