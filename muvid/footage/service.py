@@ -5179,7 +5179,10 @@ def _apply_drift(
         if retimed
         else _edit_reply(fp, record)
     )
-    return {**reply, "drift": {"videos": videos, "retimed": retimed, "skipped": skipped}}
+    return {
+        **reply,
+        "drift": {"videos": videos, "retimed": retimed, "skipped": skipped},
+    }
 
 
 def _crop_at(e, at_s: float):
