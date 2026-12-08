@@ -3294,7 +3294,9 @@ def _checked_channels(channels) -> Optional[dict[str, float]]:
         raise FootageError('channels must be an object like {"subject": 1.0}')
     bad = sorted(set(channels) - set(ALL_CHANNELS))
     if bad:
-        raise FootageError(f"unknown channel(s) {bad}; channels are {list(ALL_CHANNELS)}")
+        raise FootageError(
+            f"unknown channel(s) {bad}; channels are {list(ALL_CHANNELS)}"
+        )
     out = {}
     for name, w in channels.items():
         if isinstance(w, bool) or not isinstance(w, (int, float)) or not w >= 0:
