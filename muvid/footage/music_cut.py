@@ -310,7 +310,9 @@ class Envelope:
     def variety(self, starts, length: float, previous) -> "Optional[np.ndarray]":
         """For each in-point, how little the stretch shows what ``previous`` (the cut
         before's content row) showed: ``1 - cosine``, clipped to [0, 1] (0: the same
-        picture, 1: nothing in common); ``None`` when either was not measured.
+        picture, 1: nothing in common); ``None`` when either was not measured. Not
+        rescaled: SigLIP's image cosines cluster in a narrow band, so this spreads less
+        than a ``faces`` share and its weight may need to be higher to compete.
 
         >>> env = Envelope(hop_s=1.0, activity=np.zeros(2), hits=np.zeros(2),
         ...                content=np.array([[1.0, 0.0], [0.0, 1.0]]), content_hop_s=1.0)

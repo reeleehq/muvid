@@ -1087,9 +1087,9 @@ def _activity_envelope(
                 fp.root, media_hash, bs.VARIETY, lambda: bs.variety_signal(path)
             )
             signals.update(found.get("signals") or {})
-        except bs.EmbedderUnavailable as e:  # asked for and cannot run: say how to fix
+        except bs.EmbedderError as e:  # asked for and cannot run: say so, and how
             raise FootageError(str(e)) from e
-        except Exception:  # noqa: BLE001 — a decoder's own: unmeasured
+        except Exception:  # noqa: BLE001 — this video's decoder: it alone is unmeasured
             pass
     return Envelope.from_signals(signals)
 
@@ -3616,8 +3616,10 @@ def propose_edit(
     ``faces``: prefer the stretches with a face on screen, found by OpenCV's frontal-face
     detector, which misses profiles and distant faces; ``variety``: prefer the stretch
     that shows least of what the cut before showed, by SigLIP image embeddings, which
-    needs the ``variety`` extra and its weights cached, refused at the door when the
-    extra is missing); ``shots`` (default false) holds
+    needs the ``variety`` extra and its weights cached, refused at the door when
+    either is missing; SigLIP's image cosines sit close together, so its ``1 - cos``
+    spreads less than a face share does and may want a higher weight); ``shots``
+    (default false) holds
     every cut to its video's shot boundaries, so none crosses one (measured once per
     video, needs the ``scoring-shots`` extra; without it no cut is held, and ``music``
     reports no shot boundaries). Both act only on spans cut to the music.

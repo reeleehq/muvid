@@ -64,6 +64,7 @@ from __future__ import annotations
 
 import math
 import os
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Optional, Sequence
 
@@ -847,6 +848,8 @@ VARIETY_BATCH = 16
 _EMBED_DECIMALS = 4
 #: The default embedder's model: SigLIP (Apache-2.0) through ``transformers``.
 SIGLIP_MODEL = "google/siglip-base-patch16-224"
+#: The oldest ``transformers`` with SigLIP (older ones refuse the model by name).
+SIGLIP_MIN_TRANSFORMERS = (4, 37)
 #: The extra that installs the default embedder, and the command that does it.
 VARIETY_EXTRA = "variety"
 VARIETY_INSTALL = f"pip install 'muvid[{VARIETY_EXTRA}]'"
@@ -856,24 +859,73 @@ ALLOW_DOWNLOAD_ENV = "MUVID_ALLOW_WEIGHT_DOWNLOAD"
 Embedder = Callable[[Sequence[Any]], Any]
 
 
-class EmbedderUnavailable(RuntimeError):
-    """The default embedder cannot run here: its packages are not installed, or its
-    weights are not cached and fetching them was not allowed. The message says what to
-    do."""
+class EmbedderError(RuntimeError):
+    """The embedder failed (not the video): a channel that was asked for cannot be
+    measured, which is a refusal, not a video to skip."""
 
 
-def variety_embedder_missing() -> "Optional[str]":
+class EmbedderUnavailable(EmbedderError):
+    """The default embedder cannot run here: its packages are not installed (or too
+    old), or its weights are not cached and fetching them was not allowed. The message
+    says what to do."""
+
+
+def _allowed_download(allow_download: bool) -> bool:
+    return bool(allow_download) or os.environ.get(ALLOW_DOWNLOAD_ENV) == "1"
+
+
+def _version_tuple(text: str) -> tuple:
+    """The leading numbers of a version string.
+
+    >>> _version_tuple("4.37.0.dev0"), _version_tuple("4.9")
+    ((4, 37, 0), (4, 9))
+    """
+    out = []
+    for part in text.split("."):
+        digits = "".join(c for c in part if c.isdigit()) if part[:1].isdigit() else ""
+        if not digits:
+            break
+        out.append(int(digits))
+    return tuple(out)
+
+
+def variety_embedder_missing(
+    *, model: str = SIGLIP_MODEL, allow_download: bool = False
+) -> "Optional[str]":
     """Why the default embedder (:func:`siglip_embedder`) cannot be built here, or
-    ``None`` when its packages are installed. Cheap: looks the packages up, imports
-    nothing (it does not check the weights; :func:`siglip_embedder` does)."""
+    ``None`` when it can: its packages missing, ``transformers`` older than SigLIP, or
+    (unless downloads are allowed) the model's files not in the Hugging Face cache.
+    Cheap enough to ask before any work: it imports neither torch nor transformers."""
     from importlib.util import find_spec
 
     missing = [m for m in ("torch", "transformers") if find_spec(m) is None]
-    if not missing:
+    if missing:
+        return (
+            f"the 'variety' channel embeds frames with SigLIP, which needs {missing} "
+            f"(not installed); install the '{VARIETY_EXTRA}' extra: {VARIETY_INSTALL}"
+        )
+    have = _package_version("transformers")
+    if _version_tuple(have) < SIGLIP_MIN_TRANSFORMERS:
+        floor = ".".join(map(str, SIGLIP_MIN_TRANSFORMERS))
+        return (
+            f"the 'variety' channel needs transformers>={floor} (SigLIP), found {have}; "
+            f"upgrade with: {VARIETY_INSTALL}"
+        )
+    if _allowed_download(allow_download):
         return None
+    try:
+        from huggingface_hub import try_to_load_from_cache
+    except ImportError:  # transformers brings it; without it, siglip_embedder decides
+        return None
+    if not isinstance(try_to_load_from_cache(model, "config.json"), str):
+        return _weights_missing(model)
+    return None
+
+
+def _weights_missing(model: str) -> str:
     return (
-        f"the 'variety' channel embeds frames with SigLIP, which needs {missing} "
-        f"(not installed); install the '{VARIETY_EXTRA}' extra: {VARIETY_INSTALL}"
+        f"the weights of {model} (Apache-2.0, about 0.8 GB) are not cached and muvid "
+        f"never downloads weights unasked; set {ALLOW_DOWNLOAD_ENV}=1 to fetch them once"
     )
 
 
@@ -885,14 +937,21 @@ def siglip_embedder(
 
     muvid never downloads weights unasked: unless ``allow_download`` (or
     ``MUVID_ALLOW_WEIGHT_DOWNLOAD=1``), the model must already be in the Hugging Face
-    cache. :class:`EmbedderUnavailable` says which of the two is missing."""
-    reason = variety_embedder_missing()
+    cache. :class:`EmbedderUnavailable` says which of the two is missing. The model is
+    loaded once per process and setting, however many videos it embeds."""
+    return _loaded_siglip(model, _allowed_download(allow_download))
+
+
+@lru_cache(maxsize=2)
+def _loaded_siglip(model: str, allow: bool) -> Embedder:
+    """:func:`siglip_embedder`'s model, loaded once (a failure is not kept: the next
+    call tries again)."""
+    reason = variety_embedder_missing(model=model, allow_download=allow)
     if reason:
         raise EmbedderUnavailable(reason)
     import torch  # lazy: the 'variety' extra
     from transformers import AutoImageProcessor, AutoModel
 
-    allow = allow_download or os.environ.get(ALLOW_DOWNLOAD_ENV) == "1"
     try:
         processor = AutoImageProcessor.from_pretrained(
             model, local_files_only=not allow
@@ -900,11 +959,10 @@ def siglip_embedder(
         net = AutoModel.from_pretrained(model, local_files_only=not allow).eval()
     except OSError as e:
         if allow:
-            raise
-        raise EmbedderUnavailable(
-            f"the weights of {model} (Apache-2.0) are not cached and muvid never "
-            f"downloads weights unasked; set {ALLOW_DOWNLOAD_ENV}=1 to fetch them once"
-        ) from e
+            raise EmbedderError(f"cannot load {model}: {e}") from e
+        raise EmbedderUnavailable(_weights_missing(model)) from e
+    except Exception as e:  # noqa: BLE001 — a transformers that cannot build it
+        raise EmbedderError(f"cannot load {model}: {e}") from e
 
     def embed(frames):
         rgb = [
@@ -947,14 +1005,21 @@ def variety_signal(
 
     ``embedder`` (default :func:`siglip_embedder`) is the seam another model replaces;
     one that caches its output needs its own record kind, since ``VARIETY`` names the
-    default's."""
+    default's. Anything the embedder raises comes back as :class:`EmbedderError` (the
+    channel cannot be measured); a video that cannot be decoded raises as it did."""
     embedder = embedder or siglip_embedder()
     hop = 1.0 / float(sample_fps)
     times, rows, pending = [], [], []
 
     def flush():
         if pending:
-            rows.extend(unit_rows(embedder(pending)))
+            try:
+                vectors = embedder(pending)
+            except EmbedderError:
+                raise
+            except Exception as e:  # noqa: BLE001 — the model's, not the video's
+                raise EmbedderError(f"the embedder failed on {path}: {e}") from e
+            rows.extend(unit_rows(vectors))
             pending.clear()
 
     for t, frame in _sampled_frames(
@@ -1071,6 +1136,7 @@ def cached_signals(
 
 __all__ = [
     "ACTIVITY",
+    "EmbedderError",
     "EmbedderUnavailable",
     "PICTURE_CONTENT",
     "VARIETY",

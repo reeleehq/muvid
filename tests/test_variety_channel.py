@@ -339,3 +339,122 @@ def test_with_the_channel_off_the_plan_is_what_it_was():
     assert _plan(envs, channels={}).entries == base.entries
     assert base.report["sequence_channels"] == {}
     assert base.report["variety_measured"] == []
+
+
+# -- review fixes: failures say so, the refusal comes first, the model loads once ------
+
+
+def _fake_installed(monkeypatch, *, version="4.57.0"):
+    import importlib.util
+
+    real = importlib.util.find_spec
+    monkeypatch.setattr(
+        importlib.util,
+        "find_spec",
+        lambda name, *a, **k: (
+            object() if name in ("torch", "transformers") else real(name, *a, **k)
+        ),
+    )
+    monkeypatch.setattr(bs, "_package_version", lambda name: version)
+    monkeypatch.delenv(bs.ALLOW_DOWNLOAD_ENV, raising=False)
+
+
+def test_a_transformers_older_than_siglip_is_named_before_any_work(monkeypatch):
+    _fake_installed(monkeypatch, version="4.36.2")
+    reason = bs.variety_embedder_missing()
+    assert "transformers>=4.37" in reason and "4.36.2" in reason
+
+
+def test_uncached_weights_are_refused_at_the_door_with_their_own_message(monkeypatch):
+    hub = pytest.importorskip("huggingface_hub")
+    pytest.importorskip("nw")
+    from muvid.footage import service
+    from muvid.footage.errors import FootageError
+
+    _fake_installed(monkeypatch)
+    monkeypatch.setattr(hub, "try_to_load_from_cache", lambda repo, name: None)
+    with pytest.raises(FootageError) as info:
+        service._checked_channels({"variety": 1.0})
+    assert str(info.value).startswith(
+        "the weights of"
+    ) and bs.ALLOW_DOWNLOAD_ENV in str(info.value)
+    monkeypatch.setattr(hub, "try_to_load_from_cache", lambda repo, name: "/x/config")
+    assert bs.variety_embedder_missing() is None
+    monkeypatch.setenv(bs.ALLOW_DOWNLOAD_ENV, "1")
+    monkeypatch.setattr(hub, "try_to_load_from_cache", lambda repo, name: None)
+    assert bs.variety_embedder_missing() is None  # fetching was allowed
+
+
+@needs_video
+def test_an_embedder_failure_is_an_embedder_error_not_an_unmeasured_video(video):
+    def broken(frames):
+        raise ValueError("model exploded")
+
+    with pytest.raises(bs.EmbedderError, match="model exploded"):
+        bs.variety_signal(video, embedder=broken)
+
+
+def test_the_service_refuses_on_an_embedder_failure_and_skips_an_unreadable_video(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    pytest.importorskip("nw")
+    from muvid.footage import service
+    from muvid.footage.errors import FootageError
+
+    act = {"n": 50, "hop_s": 0.1, "t0": 0.0, "values": [0.1] * 50}
+    monkeypatch.setattr(service, "_recorded_clip_hash", lambda fp, cid, path: "h3")
+    monkeypatch.setattr(
+        bs,
+        "activity_signal",
+        lambda path: {"signals": {bs.ACTIVITY: act, bs.ACTIVITY_HITS: act}},
+    )
+    fp = SimpleNamespace(root=tmp_path)
+    src = FreeSource("c", "/c/c.mp4", duration_s=5.0)
+
+    def undecodable(path, **kw):
+        raise ValueError(f"cannot open video: {path}")
+
+    monkeypatch.setattr(bs, "variety_signal", undecodable)
+    assert service._activity_envelope(fp, src, variety=True).content is None
+
+    def failing(path, **kw):
+        raise bs.EmbedderError("cannot load the model: too old")
+
+    monkeypatch.setattr(bs, "variety_signal", failing)
+    with pytest.raises(FootageError, match="too old"):
+        service._activity_envelope(fp, src, variety=True)
+
+
+def test_the_default_model_is_loaded_once_for_every_video(monkeypatch):
+    pytest.importorskip("torch")
+    transformers = pytest.importorskip("transformers")
+    loads = []
+
+    class _Net:
+        def eval(self):
+            return self
+
+    def fake_model(model, **kw):
+        loads.append(("model", model, kw))
+        return _Net()
+
+    def fake_processor(model, **kw):
+        loads.append(("processor", model, kw))
+        return object()
+
+    monkeypatch.setattr(bs, "variety_embedder_missing", lambda **kw: None)
+    monkeypatch.setattr(transformers.AutoModel, "from_pretrained", fake_model)
+    monkeypatch.setattr(
+        transformers.AutoImageProcessor, "from_pretrained", fake_processor
+    )
+    monkeypatch.delenv(bs.ALLOW_DOWNLOAD_ENV, raising=False)
+    bs._loaded_siglip.cache_clear()
+    try:
+        first = bs.siglip_embedder(model="muvid-tests/fake")
+        again = bs.siglip_embedder(model="muvid-tests/fake")
+    finally:
+        bs._loaded_siglip.cache_clear()
+    assert first is again and len(loads) == 2  # one model, one processor
+    assert all(kw == {"local_files_only": True} for _, _, kw in loads)
