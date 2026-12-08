@@ -330,26 +330,21 @@ True
 
 Escape `value` for use as a filter option inside an ffmpeg filtergraph.
 
-ffmpeg unescapes such a value **twice**, so escaping it once is not enough:
+ffmpeg unescapes such a value twice (the filtergraph parser, then the option
+parser), so it is escaped twice, in mirror order, and whitespace at its ends,
+which both parsers trim, is escaped too. The one escaper is
+`looks.ffmpeg.escape_filter_value()`; this name stays for muvid’s callers
+(`subtitles=filename=`, `sendcmd=f=`, drawtext `text=` and `fontfile=`).
+A title like `"Song: Part 1"` or a workdir with `'` or `:` in its name
+used to break the filtergraph; a title ending in a space used to lose it.
 
-1. The *filtergraph* parser reads the whole graph first, splitting it on
-   `_GRAPH_LEVEL_SPECIALS` and consuming one layer of quoting.
-2. Each surviving per-filter argument string is only then split into options
-   on `_OPTION_LEVEL_SPECIALS`, consuming a second layer.
+`%` is not escaped: neither parser treats it as special. drawtext’s
+`%{...}` expansion is a third level, for that one option only.
 
-Escaping therefore runs in the mirror order — option level first, then graph
-level over that result — so that each ffmpeg pass peels off exactly one
-layer. A literal `'` comes out as `\\\'` and a literal `:` as `\\:`.
-
-Escaping only once is why a title like `"Song: Part 1"` used to become a
-filtergraph syntax error, and why a workdir whose name contained `'` or
-`:` broke every `sendcmd=f=<path>` render.
-
-Note that `%` is deliberately *not* escaped: neither parser treats it as
-special, so `\%` was simply unescaped back to `%` and escaping it never
-did anything. drawtext’s `%{...}` text expansion is a third level that
-applies to that one filter’s `text` option only, and is out of scope for a
-general-purpose filtergraph escaper.
+```pycon
+>>> escape_filter_value("Song: Part 1")
+'Song\\\\: Part 1'
+```
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)

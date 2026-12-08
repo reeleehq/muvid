@@ -1,4 +1,4 @@
-> built 2026-12-08 11:59 UTC from 46cf330 (main) · muvid 0.0.238. Details: build_info.json
+> built 2026-12-08 15:32 UTC from 5f691f9 (main) · muvid 0.0.239. Details: build_info.json
 
 # index.html.md
 
@@ -20838,26 +20838,21 @@ True
 
 Escape `value` for use as a filter option inside an ffmpeg filtergraph.
 
-ffmpeg unescapes such a value **twice**, so escaping it once is not enough:
+ffmpeg unescapes such a value twice (the filtergraph parser, then the option
+parser), so it is escaped twice, in mirror order, and whitespace at its ends,
+which both parsers trim, is escaped too. The one escaper is
+`looks.ffmpeg.escape_filter_value()`; this name stays for muvid’s callers
+(`subtitles=filename=`, `sendcmd=f=`, drawtext `text=` and `fontfile=`).
+A title like `"Song: Part 1"` or a workdir with `'` or `:` in its name
+used to break the filtergraph; a title ending in a space used to lose it.
 
-1. The *filtergraph* parser reads the whole graph first, splitting it on
-   `_GRAPH_LEVEL_SPECIALS` and consuming one layer of quoting.
-2. Each surviving per-filter argument string is only then split into options
-   on `_OPTION_LEVEL_SPECIALS`, consuming a second layer.
+`%` is not escaped: neither parser treats it as special. drawtext’s
+`%{...}` expansion is a third level, for that one option only.
 
-Escaping therefore runs in the mirror order — option level first, then graph
-level over that result — so that each ffmpeg pass peels off exactly one
-layer. A literal `'` comes out as `\\\'` and a literal `:` as `\\:`.
-
-Escaping only once is why a title like `"Song: Part 1"` used to become a
-filtergraph syntax error, and why a workdir whose name contained `'` or
-`:` broke every `sendcmd=f=<path>` render.
-
-Note that `%` is deliberately *not* escaped: neither parser treats it as
-special, so `\%` was simply unescaped back to `%` and escaping it never
-did anything. drawtext’s `%{...}` text expansion is a third level that
-applies to that one filter’s `text` option only, and is out of scope for a
-general-purpose filtergraph escaper.
+```pycon
+>>> escape_filter_value("Song: Part 1")
+'Song\\\\: Part 1'
+```
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -22862,7 +22857,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-08 11:59 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/46cf330555ffee20557946e321d303072151f76e"><code>46cf330</code></a> on branch <code>main</code>, for **muvid 0.0.238** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 15:32 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/5f691f920247d43e923f07e65d89cfe0d9d88b3a"><code>5f691f9</code></a> on branch <code>main</code>, for **muvid 0.0.239** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -22871,9 +22866,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/46cf330555ffee20557946e321d303072151f76e"><code>46cf330555ffee20557946e321d303072151f76e</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/5f691f920247d43e923f07e65d89cfe0d9d88b3a"><code>5f691f920247d43e923f07e65d89cfe0d9d88b3a</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.238</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.239</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22882,9 +22877,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48053002701">48053002701</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48084460029">48084460029</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>66bcd944b5e854b9cea8342f0c568309f57f19f7</code> (in the history of the built commit) |
+| Event commit | <code>718bec3af9b72765a8a9722d6e7ae52d55485e24</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -22909,13 +22904,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.238/">0.0.238</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.239/">0.0.239</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 46cf330555ffee20557946e321d303072151f76e
+git checkout 5f691f920247d43e923f07e65d89cfe0d9d88b3a
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -576,24 +576,19 @@ and the constants that ship were re-measured rather than converted: see
 <dt class="sig sig-object py" id="muvid.visualize.canvas.escape_filter_value">
 <span class="sig-prename descclassname"><span class="pre">muvid.visualize.canvas.</span></span><span class="sig-name descname"><span class="pre">escape_filter_value</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/visualize/canvas.html#escape_filter_value"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.visualize.canvas.escape_filter_value" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.visualize.canvas.escape_filter_value'">¶</a></dt>
 <dd><p>Escape <code class="docutils literal notranslate"><span class="pre">value</span></code> for use as a filter option inside an ffmpeg filtergraph.</p>
-<p>ffmpeg unescapes such a value <strong>twice</strong>, so escaping it once is not enough:</p>
-<ol class="arabic simple">
-<li><p>The <em>filtergraph</em> parser reads the whole graph first, splitting it on
-<code class="docutils literal notranslate"><span class="pre">_GRAPH_LEVEL_SPECIALS</span></code> and consuming one layer of quoting.</p></li>
-<li><p>Each surviving per-filter argument string is only then split into options
-on <code class="docutils literal notranslate"><span class="pre">_OPTION_LEVEL_SPECIALS</span></code>, consuming a second layer.</p></li>
-</ol>
-<p>Escaping therefore runs in the mirror order — option level first, then graph
-level over that result — so that each ffmpeg pass peels off exactly one
-layer. A literal <code class="docutils literal notranslate"><span class="pre">'</span></code> comes out as <code class="docutils literal notranslate"><span class="pre">\\\'</span></code> and a literal <code class="docutils literal notranslate"><span class="pre">:</span></code> as <code class="docutils literal notranslate"><span class="pre">\\:</span></code>.</p>
-<p>Escaping only once is why a title like <code class="docutils literal notranslate"><span class="pre">"Song:</span> <span class="pre">Part</span> <span class="pre">1"</span></code> used to become a
-filtergraph syntax error, and why a workdir whose name contained <code class="docutils literal notranslate"><span class="pre">'</span></code> or
-<code class="docutils literal notranslate"><span class="pre">:</span></code> broke every <code class="docutils literal notranslate"><span class="pre">sendcmd=f=&lt;path&gt;</span></code> render.</p>
-<p>Note that <code class="docutils literal notranslate"><span class="pre">%</span></code> is deliberately <em>not</em> escaped: neither parser treats it as
-special, so <code class="docutils literal notranslate"><span class="pre">\%</span></code> was simply unescaped back to <code class="docutils literal notranslate"><span class="pre">%</span></code> and escaping it never
-did anything. drawtext’s <code class="docutils literal notranslate"><span class="pre">%{...}</span></code> text expansion is a third level that
-applies to that one filter’s <code class="docutils literal notranslate"><span class="pre">text</span></code> option only, and is out of scope for a
-general-purpose filtergraph escaper.</p>
+<p>ffmpeg unescapes such a value twice (the filtergraph parser, then the option
+parser), so it is escaped twice, in mirror order, and whitespace at its ends,
+which both parsers trim, is escaped too. The one escaper is
+<code class="xref py py-func docutils literal notranslate"><span class="pre">looks.ffmpeg.escape_filter_value()</span></code>; this name stays for muvid’s callers
+(<code class="docutils literal notranslate"><span class="pre">subtitles=filename=</span></code>, <code class="docutils literal notranslate"><span class="pre">sendcmd=f=</span></code>, drawtext <code class="docutils literal notranslate"><span class="pre">text=</span></code> and <code class="docutils literal notranslate"><span class="pre">fontfile=</span></code>).
+A title like <code class="docutils literal notranslate"><span class="pre">"Song:</span> <span class="pre">Part</span> <span class="pre">1"</span></code> or a workdir with <code class="docutils literal notranslate"><span class="pre">'</span></code> or <code class="docutils literal notranslate"><span class="pre">:</span></code> in its name
+used to break the filtergraph; a title ending in a space used to lose it.</p>
+<p><code class="docutils literal notranslate"><span class="pre">%</span></code> is not escaped: neither parser treats it as special. drawtext’s
+<code class="docutils literal notranslate"><span class="pre">%{...}</span></code> expansion is a third level, for that one option only.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">escape_filter_value</span><span class="p">(</span><span class="s2">"Song: Part 1"</span><span class="p">)</span>
+</span><span id="line-2"><span class="go">'Song\\\\: Part 1'</span>
+</span></code></pre></div>
+</div>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
@@ -736,7 +731,7 @@ file fits <code class="docutils literal notranslate"><span class="pre">max_bytes
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=bc912041"></script>
+<script src="../_static/documentation_options.js?v=18e9a458"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
