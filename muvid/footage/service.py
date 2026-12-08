@@ -5073,6 +5073,7 @@ def correct_drift(fp, *, edit_id: str) -> dict:
 
     _record, entries = _edit_entries(fp, edit_id)
     aligns = {a.clip_id: a for a in _require_song_and_alignment(fp)}
+    song_hash, song_duration = fp.song_hash(), fp.song_duration()
     paths = fp.clip_paths()
     stills = {c["clip_id"] for c in fp.list_clips() if c.get("kind") == STILL_KIND}
 
@@ -5094,6 +5095,7 @@ def correct_drift(fp, *, edit_id: str) -> dict:
             str(paths[cid]),
             clip_duration_s=aligns[cid].duration_s,
             offset_s=aligns[cid].offset_s,
+            song_duration_s=song_duration,
         )
         for cid in sorted({e.clip_id for e in entries if synced(e)})
     }
@@ -5107,20 +5109,58 @@ def correct_drift(fp, *, edit_id: str) -> dict:
         videos[cid] = {"status": status, "moved_s": round(moved, 3), **d.to_dict()}
     drifting = {c: found[c] for c, v in videos.items() if v["status"] == "drifting"}
     return _apply_drift(
-        fp, edit_id=edit_id, drifting=drifting, aligns=aligns, videos=videos
+        fp,
+        edit_id=edit_id,
+        drifting=drifting,
+        measured_on=aligns,
+        song_hash=song_hash,
+        videos=videos,
     )
 
 
 @_edits_locked
-def _apply_drift(fp, *, edit_id: str, drifting: dict, aligns: dict, videos: dict):
-    """Retime the cuts of the drifting videos in the edit as it stands NOW."""
+def _apply_drift(
+    fp,
+    *,
+    edit_id: str,
+    drifting: dict,
+    measured_on: dict,
+    song_hash: str,
+    videos: dict,
+):
+    """Retime the cuts of the drifting videos in the edit as it stands NOW. Listening
+    takes minutes, so the song and each placement are read again: a drift measured
+    against another is not applied."""
+    from muvid.footage.edl import SLIP_MAX_S
+
+    if fp.song_hash() != song_hash:
+        raise FootageError(
+            "the song changed while the videos were being listened to: run "
+            "correct_drift again"
+        )
+    aligns = {a.clip_id: a for a in _require_song_and_alignment(fp)}
+
+    def placement(a):
+        return a and (a.offset_s, a.source, a.reliable)
+
     record, entries = _edit_entries(fp, edit_id)
     retimed, skipped = 0, []
     for i, e in enumerate(entries):
         d = drifting.get(e.clip_id)
         if d is None or e.is_gap or e.is_free or e.slip_s or e.rate != 1.0:
             continue
+        if placement(aligns.get(e.clip_id)) != placement(measured_on[e.clip_id]):
+            why = "the video was moved while it was being listened to: run it again"
+            skipped.append({"index": i, "why": why})
+            continue
         slip = d.clip_time(e.song_start) - (e.song_start - aligns[e.clip_id].offset_s)
+        if abs(slip) > SLIP_MAX_S:
+            why = (
+                f"the drift needs a slip of {slip:+.2f} s here, more than a cut may "
+                f"have ({SLIP_MAX_S:g} s)"
+            )
+            skipped.append({"index": i, "why": why})
+            continue
         trial = list(entries)
         trial[i] = replace(e, slip_s=round(slip, 4), rate=round(d.rate, 6))
         try:

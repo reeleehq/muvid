@@ -111,11 +111,14 @@ def test_correct_drift_retimes_the_synced_cuts(project):
             {"song_start": 80.0, "song_end": 90.0, "clip_id": cid},
         ],
     )
+    from muvid.footage.edl import _as_entry, clip_in_of
+
     out = service.correct_drift(fp, edit_id=edit["edit_id"])
     assert out["drift"]["videos"][cid]["status"] == "drifting"
     assert out["drift"]["retimed"] == 2 and out["drift"]["skipped"] == []
     for e in (e for e in out["edl"] if e["clip_id"]):
-        clip_in = e["song_start"] - 10.13 + e["slip_s"]
+        placed = fp.load_alignments()
+        clip_in = clip_in_of(_as_entry(e), placed[0])
         # song = 10 + 1.003 * clip: within a frame of the truth
         assert clip_in == pytest.approx((e["song_start"] - 10) / 1.003, abs=1 / 30)
         assert e["rate"] == pytest.approx(1 / 1.003, abs=5e-4)
@@ -135,7 +138,58 @@ def test_an_offset_set_by_hand_is_left_alone(project):
     assert out["drift"] == {"videos": {}, "retimed": 0, "skipped": []}
 
 
-def test_rate_is_clip_seconds_per_song_second():
-    assert Drift(k=0.01, offset_s=0.0, residual_s=0.0, n=3).rate == pytest.approx(
-        1 / 1.01
+def test_a_jump_in_the_recording_is_not_drift():
+    points = [(t, 1.0 + (0.1 if t > 100 else 0.0)) for t in range(5, 200, 25)]
+    assert fit_drift(points) is None
+
+
+def test_only_the_part_on_the_song_is_listened_to():
+    seen = []
+
+    def place(song, clip, starts, window_s):
+        seen.extend(starts)
+        return [None] * len(starts)
+
+    measure_drift(
+        "s",
+        "c",
+        clip_duration_s=600.0,
+        offset_s=-100.0,
+        song_duration_s=120.0,
+        place=place,
     )
+    assert min(seen) == 100.0 and max(seen) == 210.0
+
+
+@needs_ffmpeg
+def test_a_video_moved_while_being_listened_to_is_not_retimed(project, monkeypatch):
+    from muvid.footage import drift
+
+    service, fp, cid = project
+    edit = service.save_edit(
+        fp, edl=[{"song_start": 20.0, "song_end": 30.0, "clip_id": cid}]
+    )
+
+    def meanwhile(*args, **kwargs):
+        service.set_offset(fp, clip_id=cid, offset_s=10.6)
+        return Drift(k=0.003, offset_s=10.0, residual_s=0.0, n=8)
+
+    monkeypatch.setattr(drift, "measure_drift", meanwhile)
+    out = service.correct_drift(fp, edit_id=edit["edit_id"])
+    assert out["drift"]["retimed"] == 0
+    assert "moved" in out["drift"]["skipped"][0]["why"]
+
+
+@needs_ffmpeg
+def test_a_slip_past_what_a_cut_may_have_is_skipped_with_why(project, monkeypatch):
+    from muvid.footage import drift
+
+    service, fp, cid = project
+    edit = service.save_edit(
+        fp, edl=[{"song_start": 20.0, "song_end": 30.0, "clip_id": cid}]
+    )
+    far = Drift(k=0.003, offset_s=8.0, residual_s=0.0, n=8)
+    monkeypatch.setattr(drift, "measure_drift", lambda *a, **k: far)
+    out = service.correct_drift(fp, edit_id=edit["edit_id"])
+    assert out["drift"]["retimed"] == 0
+    assert "slip" in out["drift"]["skipped"][0]["why"]

@@ -39,11 +39,14 @@ N_WINDOWS = 8
 #: drawn through: closer together, measurement noise reads as drift.
 MIN_POINTS = 3
 MIN_SPREAD_S = 30.0
-#: The most the windows may scatter about the line (median, seconds): about one frame.
-MAX_RESIDUAL_S = 0.035
+#: The most the windows may scatter about the line (median, seconds): under half a frame.
+MAX_RESIDUAL_S = 0.012
 #: A window placed further than this from the video's offset landed somewhere else in the
 #: song (a repeated chorus), and says nothing about the clock.
 MAX_DEVIATION_S = 1.0
+#: No single window may sit further than this from the line: a jump in the recording (a
+#: dropout, a restart) bends a line through it while the median scatter stays small.
+MAX_OUTLIER_S = 0.035
 
 
 @dataclass(frozen=True)
@@ -81,10 +84,12 @@ def fit_drift(
     min_points: int = MIN_POINTS,
     min_spread_s: float = MIN_SPREAD_S,
     max_residual_s: float = MAX_RESIDUAL_S,
+    max_outlier_s: float = MAX_OUTLIER_S,
 ) -> Optional[Drift]:
     """The line through ``(clip_time, offset)`` points, robust to a few wrong ones
     (Theil-Sen: the median of the pairwise slopes), or ``None`` when they do not make
-    one: too few, too close together, or scattered more than ``max_residual_s``.
+    one: too few, too close together, scattered more than ``max_residual_s``, or with
+    any point further than ``max_outlier_s`` off (a jump, not a clock).
 
     >>> fit_drift([(0.0, 1.0), (10.0, 1.0)]) is None  # too few, too close
     True
@@ -100,8 +105,9 @@ def fit_drift(
         if t2 != t1
     )
     offset = median(o - k * t for t, o in points)
-    residual = median(abs(o - offset - k * t) for t, o in points)
-    if residual > max_residual_s:
+    errors = [abs(o - offset - k * t) for t, o in points]
+    residual = median(errors)
+    if residual > max_residual_s or max(errors) > max_outlier_s:
         return None
     return Drift(k=k, offset_s=offset, residual_s=residual, n=len(points))
 
@@ -130,8 +136,9 @@ def _window_offsets(
         )
     by_index = {a.index: a for a in placed}
     return [
-        float(by_index[i].offset_s) if by_index[i].overlaps else None
-        for i in range(len(starts))
+        # a silent window is "placed" somewhere with no confidence at all
+        float(a.offset_s) if a.overlaps and a.confidence > 0 else None
+        for a in (by_index[i] for i in range(len(starts)))
     ]
 
 
@@ -141,6 +148,7 @@ def measure_drift(
     *,
     clip_duration_s: float,
     offset_s: float,
+    song_duration_s: Optional[float] = None,
     window_s: float = WINDOW_S,
     n_windows: int = N_WINDOWS,
     max_deviation_s: float = MAX_DEVIATION_S,
@@ -148,11 +156,15 @@ def measure_drift(
 ) -> Optional[Drift]:
     """The drift of a video placed at ``offset_s``, or ``None`` when it cannot be told:
     too short for ``MIN_SPREAD_S``, or the windows that land near the offset do not make
-    a line. Only the part of the video that lies on the song is listened to. ``place``
+    a line. Only the part of the video that lies on the song (``song_duration_s``, when
+    given) is listened to. ``place``
     (``(song, clip, starts, window_s) -> offsets``) is the estimator seam.
     """
     lo = max(0.0, -offset_s)
-    hi = clip_duration_s - window_s
+    end = clip_duration_s
+    if song_duration_s is not None:
+        end = min(end, song_duration_s - offset_s)
+    hi = end - window_s
     if hi - lo < MIN_SPREAD_S:
         return None
     n = max(MIN_POINTS, int(n_windows))
