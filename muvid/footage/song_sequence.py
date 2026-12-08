@@ -70,6 +70,8 @@ DFLT_AUDIO_CURVE = "qsin"
 #: The one format every song is brought to before they are joined: ``acrossfade``
 #: otherwise gives the whole join the FIRST input's rate and channels.
 DFLT_AUDIO_FORMAT = "sample_rates=48000:channel_layouts=stereo"
+#: A joined song's ``beat_source`` / ``section_source`` when its songs' differ.
+MIXED = "mixed"
 #: Label the audio filtergraph's result carries.
 AUDIO_OUT = "aout"
 
@@ -287,8 +289,10 @@ def sequence_analysis(
     bars and sections of the joined song (an explanation, an editor's beat lane, a
     promo) reads the grids the cuts were placed on. ``parts`` keeps each song's span,
     pace and carried spans; ``tempo_bpm`` is the songs' tempos weighed by how long each
-    is shown. A song without an analysis is analysed by ``analyse`` (default: the music
-    cutter's own analysis of the file).
+    is shown, and ``beats_per_bar`` the first song's (a song's own: its part). A source
+    the songs do not share is :data:`MIXED`; a song without a per-beat rank ranks its
+    beats 0.0, so the others' accents still count. A song without an analysis is
+    analysed by ``analyse`` (default: the music cutter's own analysis of the file).
 
     >>> from muvid.montage.analysis import Analysis
     >>> def grid(bpm, d):
@@ -319,24 +323,24 @@ def sequence_analysis(
     ranks: list = []
     sections: list = []
     parts: list = []
-    ranked = True
     for i, (song, own, (start, _), (w0, w1)) in enumerate(
         zip(songs, owns, spans, windows)
     ):
-        carried, note = extend_grid(own, song.duration_s)
-        lo, hi = start + w0, start + w1
+        carried, note = extend_grid(own, song.duration_s, offset_s=start)
+        # the next part starts exactly where this one ends (no float seam between them)
+        lo, hi = (parts[-1].end if parts else start + w0), start + w1
 
         def shown(t, lo=lo, hi=hi, closed=i == last):
             return lo <= t < hi or (closed and t == hi)
 
         kept = [k for k, t in enumerate(carried.beats) if shown(start + t)]
         beats += [start + carried.beats[k] for k in kept]
-        if len(carried.cut_rank) == len(carried.beats):
-            ranks += [carried.cut_rank[k] for k in kept]
-        else:
-            ranked = False  # one song unranked: a rank for some beats would misalign
+        rank = carried.cut_rank if len(carried.cut_rank) == len(carried.beats) else ()
+        # an unranked song's beats rank 0.0, as a carried beat does (_carried_rank):
+        # the other songs' accents still count
+        ranks += [rank[k] if rank else 0.0 for k in kept]
         downs += [start + t for t in carried.downbeats if shown(start + t)]
-        sections += [
+        own_sections = [
             Section(
                 label=x.label,
                 start=max(start + x.start, lo),
@@ -346,6 +350,7 @@ def sequence_analysis(
             for x in carried.sections
             if start + x.end > lo and start + x.start < hi
         ]
+        sections += own_sections
         parts.append(
             Part(
                 start=lo,
@@ -357,7 +362,9 @@ def sequence_analysis(
                     for a, b in carried_spans(own.beats, song.duration_s)
                     if start + b > lo and start + a < hi
                 ),
-                grid_note=note or "",
+                grid_note=f"in song {i + 1}, {note}" if note else "",
+                section_source=own.section_source,
+                n_sections=len(own_sections),
             )
         )
     shown_s = sum(p.end - p.start for p in parts)
@@ -367,8 +374,11 @@ def sequence_analysis(
         else float(owns[0].tempo_bpm)
     )
 
-    def joined(values):
-        return "+".join(dict.fromkeys(v for v in values if v))
+    def one_or_mixed(values):
+        found = list(dict.fromkeys(v for v in values if v))
+        return found[0] if len(found) == 1 else (MIXED if found else "")
+
+    measured_rank = any(len(a.cut_rank) for a in owns)
 
     return Analysis(
         duration=spans[-1][1],
@@ -377,11 +387,11 @@ def sequence_analysis(
         downbeats=tuple(downs),
         beats_per_bar=owns[0].beats_per_bar,
         sections=tuple(sections),
-        beat_source=joined(a.beat_source for a in owns),
-        section_source=joined(a.section_source for a in owns),
+        beat_source=one_or_mixed(a.beat_source for a in owns),
+        section_source=one_or_mixed(a.section_source for a in owns),
         # the per-bar energies belonged to each song's own bars
         bar_energy_db=(),
-        cut_rank=tuple(ranks) if ranked else (),
+        cut_rank=tuple(ranks) if measured_rank else (),
         notes=tuple(dict.fromkeys(n for a in owns for n in a.notes)),
         parts=tuple(parts),
     )

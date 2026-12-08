@@ -105,8 +105,10 @@ class Part:
     """One song of a sequence inside a joined song's analysis (muvid#136): where the
     picture shows it on the joint timeline (``start`` to ``end``, seconds), its own pace,
     and where its own beat grid was carried on (``carried``, joint seconds) with the
-    note saying so (``grid_note``). Its beats are already carried: nothing is carried
-    across a part boundary."""
+    note saying so (``grid_note``, its times in joint seconds too). Its beats are already
+    carried: nothing is carried across a part boundary. ``section_source`` and
+    ``n_sections`` say how its own sections were found and how many, so "no shape
+    found" is judged per song."""
 
     start: float
     end: float
@@ -114,6 +116,8 @@ class Part:
     beats_per_bar: int = DEFAULT_BEATS_PER_BAR
     carried: tuple[tuple[float, float], ...] = ()
     grid_note: str = ""
+    section_source: str = ""
+    n_sections: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -123,6 +127,8 @@ class Part:
             "beats_per_bar": self.beats_per_bar,
             "carried": [[round(a, 4), round(b, 4)] for a, b in self.carried],
             "grid_note": self.grid_note,
+            "section_source": self.section_source,
+            "n_sections": self.n_sections,
         }
 
     @classmethod
@@ -134,6 +140,8 @@ class Part:
             beats_per_bar=int(d.get("beats_per_bar", DEFAULT_BEATS_PER_BAR)),
             carried=tuple((float(a), float(b)) for a, b in d.get("carried", ())),
             grid_note=str(d.get("grid_note", "")),
+            section_source=str(d.get("section_source", "")),
+            n_sections=int(d.get("n_sections", 0)),
         )
 
 
@@ -188,7 +196,9 @@ class Analysis:
     cut_rank: tuple[float, ...] = ()
     notes: tuple[str, ...] = field(default_factory=tuple)
     #: The songs of a joined song, each on its own grid (``()`` for one song): the
-    #: beats above are theirs, laid end to end, and ``tempo_bpm`` their weighted mean.
+    #: beats above are theirs, laid end to end, and ``tempo_bpm`` their mean weighed by
+    #: how long each is shown; ``beats_per_bar`` is then the FIRST song's. A reader that
+    #: needs a song's own pace or bar reads its part (or :meth:`tempo_at`).
     parts: tuple[Part, ...] = ()
 
     def tempo_at(self, t: float) -> float:

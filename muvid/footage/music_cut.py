@@ -592,7 +592,7 @@ def analysis_carried_spans(analysis, dur: float) -> list:
     return carried_spans(analysis.beats, dur)
 
 
-def extend_grid(analysis, duration: Optional[float] = None):
+def extend_grid(analysis, duration: Optional[float] = None, *, offset_s: float = 0.0):
     """``analysis`` with its beat grid carried through the quiet passages a beat
     tracker goes silent on, and on to both ends of the song, at its own pace.
 
@@ -602,6 +602,8 @@ def extend_grid(analysis, duration: Optional[float] = None):
     ``(analysis, note)``; ``note`` is ``None`` when nothing was added. A joined song's
     analysis (``parts``, :func:`muvid.footage.song_sequence.sequence_analysis`) is
     returned as it is, with its parts' notes: each part was carried on its own.
+    ``offset_s`` is where this song starts on the timeline the note's times are read on
+    (a song of a sequence: its start in the joined song); the beats are not moved.
 
     >>> from muvid.montage.analysis import Analysis
     >>> a = Analysis(duration=4.6, tempo_bpm=120.0, beats=(1.0, 1.5, 2.0, 2.5, 3.0),
@@ -640,8 +642,8 @@ def extend_grid(analysis, duration: Optional[float] = None):
     new_downs = _carried_downbeats(grid, analysis.downbeats, bpb)
     if tail:
         note = (
-            f"the song's beat was last heard at {_clock(beats[-1])}; it was carried on, at "
-            "the song's own pace, to the end"
+            f"the song's beat was last heard at {_clock(beats[-1] + offset_s)}; it was "
+            "carried on, at the song's own pace, to the end"
         )
     elif filled:
         note = (

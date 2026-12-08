@@ -223,3 +223,109 @@ def test_a_single_song_is_unchanged(tmp_path, monkeypatch):
     # the readers still carry a single song's grid themselves, as before
     carried, note = extend_grid(got, DUR_A)
     assert carried.beats[0] < measured.beats[0] and note is None
+
+
+# ---------------------------------------------------------------------------
+# review fixes: what the readers say of a joined song
+# ---------------------------------------------------------------------------
+
+
+def test_a_songs_carried_note_is_on_the_joint_clock_and_names_the_song():
+    # song b's beat stops 3 s into it (9.0 s on the joint timeline)
+    quiet = _grid(BPM_B, 3.0)
+    late = Analysis(
+        duration=DUR_B,
+        tempo_bpm=BPM_B,
+        beats=quiet.beats,
+        downbeats=quiet.downbeats,
+    )
+    songs = [Song("/a.wav", DUR_A, ANALYSES["a"]), Song("/b.wav", DUR_B, late)]
+    joined = sequence_analysis(songs, crossfade_s=CROSSFADE_S)
+    note = joined.parts[1].grid_note
+    assert note.startswith("in song 2, ") and "0:08.8" in note  # 6.0 + 2.8, not 0:02.8
+    _, said = extend_grid(joined, joined.duration)
+    assert said == note
+
+
+def test_explain_gives_each_songs_pace_and_the_style_it_picked():
+    from muvid.footage.edl import EdlEntry
+    from muvid.footage.explain import explain
+    from muvid.footage.music_cut import SLOW_TEMPO_BPM
+
+    assert BPM_A < SLOW_TEMPO_BPM <= BPM_B  # one song of fades, one of hard cuts
+    joined = sequence_analysis(_songs(), crossfade_s=CROSSFADE_S)
+    entries = [EdlEntry(float(a), float(a + 2), "v", source_in=0.0) for a in (0, 2, 4)]
+    out = explain(
+        entries,
+        analysis=joined,
+        song_duration=joined.duration,
+        clips={"v": {"name": "v", "kind": "video", "role": None}},
+        selection={"strategy": "music"},
+    )
+    said = out["summary"]
+    assert "Song 1 is about 72 beats a minute, so Reelee picked fades" in said
+    assert "song 2 is about 150 beats a minute, so Reelee picked hard cuts" in said
+    assert f"about {round(joined.tempo_bpm)} beats" not in said  # no averaged pace
+
+
+def _flat(dur: float, bpm: float, source: str = "energy") -> Analysis:
+    g = _grid(bpm, dur)
+    return Analysis(
+        duration=dur,
+        tempo_bpm=bpm,
+        beats=g.beats,
+        downbeats=g.downbeats,
+        sections=(Section(label="verse", start=0.0, end=dur),),
+        section_source=source,
+    )
+
+
+def test_two_flat_songs_are_no_shape_and_differing_sources_are_mixed(fp, monkeypatch):
+    flat = {"a": _flat(DUR_A, BPM_A), "b": _flat(DUR_B, BPM_B)}
+    monkeypatch.setattr(service, "_candidate_analysis", lambda fp, cid: flat[cid])
+    shape = service._song_shape(fp)
+    assert len(shape["sections"]) == 2  # one per song ...
+    assert shape["sections_source"] == "none"  # ... but neither song has a shape
+    assert shape["sections_basis"] == "energy"
+    flat["b"] = _flat(DUR_B, BPM_B, source="structure")  # one structural section stands
+    shape = service._song_shape(fp)
+    assert shape["sections_source"] == "measured"
+    assert shape["sections_basis"] == "mixed"
+
+
+def test_an_unranked_song_keeps_the_others_accents():
+    plain = _grid(BPM_B, DUR_B)
+    unranked = Analysis(
+        duration=DUR_B, tempo_bpm=BPM_B, beats=plain.beats, downbeats=plain.downbeats
+    )
+    songs = [Song("/a.wav", DUR_A, ANALYSES["a"]), Song("/b.wav", DUR_B, unranked)]
+    joined = sequence_analysis(songs, crossfade_s=CROSSFADE_S)
+    assert len(joined.cut_rank) == len(joined.beats)
+    in_b = [r for t, r in zip(joined.beats, joined.cut_rank) if t >= 7.0]
+    in_a = [r for t, r in zip(joined.beats, joined.cut_rank) if t < 7.0]
+    assert in_b and set(in_b) == {0.0} and 0.5 in in_a
+
+
+def test_parts_meet_exactly():
+    durations = (100.1, 7.3, 9.7)
+    songs = [Song(f"/{k}.wav", d, _grid(120.0, d)) for k, d in enumerate(durations)]
+    joined = sequence_analysis(songs, crossfade_s=2.2)
+    for before, after in zip(joined.parts, joined.parts[1:]):
+        assert after.start == before.end
+
+
+def test_a_promo_dissolve_follows_the_pace_of_the_song_playing():
+    from muvid.footage.promo import Shot, plan_promo
+
+    joined = sequence_analysis(_songs(), crossfade_s=CROSSFADE_S)
+    shots = [Shot(clip_id=c, transition="dissolve") for c in ("p", "q")]
+    stills = {"p": None, "q": None}
+
+    def dissolve(span):
+        plan = plan_promo(joined, shots, clip_durations=stills, span=span)
+        return next(e.transition.duration_s for e in plan.entries if e.transition)
+
+    slow, fast = dissolve((0.0, 6.0)), dissolve((7.0, 12.0))
+    assert slow == pytest.approx(60.0 / BPM_A, abs=1e-3)  # one beat of song a
+    assert fast == pytest.approx(0.4)  # one beat of song b (0.4 s), the floor
+    assert slow > fast

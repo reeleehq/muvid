@@ -192,7 +192,9 @@ def explain(
         length,
         selection,
         grid_note,
-        getattr(analysis, "tempo_bpm", None),
+        # a joined song's songs each chose their own style (muvid#136): one pace each
+        [x.tempo_bpm for x in getattr(analysis, "parts", ())]
+        or [getattr(analysis, "tempo_bpm", None)],
     )
     cuts = within(in_scope, window)
     return {"summary": summary, "times": summary_times, "cuts": cuts}
@@ -427,8 +429,33 @@ def _why_stretch(e, grid, envelope_of, from_s: float) -> str:
     return f", chosen because its picture changes on {k} of the {m} beat{'s' if m > 1 else ''} inside this cut"
 
 
-def _summary(cuts, sections, song_duration, selection, grid_note, tempo):
+def _paces_said(tempos) -> str:
+    """Why the song's style was picked, from its pace — one clause per song of a
+    joined song, each of which picked its own.
+
+    >>> _paces_said([72.0])
+    'The song is about 72 beats a minute, so Reelee picked fades, for a slower song.'
+    >>> _paces_said([72.0, 150.0])  # doctest: +NORMALIZE_WHITESPACE
+    'Song 1 is about 72 beats a minute, so Reelee picked fades, for a slower song;
+    song 2 is about 150 beats a minute, so Reelee picked hard cuts on the beat.'
+    """
     from muvid.footage.music_cut import SLOW_TEMPO_BPM
+
+    def because(tempo):
+        picked = (
+            "fades, for a slower song"
+            if tempo < SLOW_TEMPO_BPM
+            else "hard cuts on the beat"
+        )
+        return f"is about {round(tempo)} beats a minute, so Reelee picked {picked}"
+
+    if len(tempos) == 1:
+        return f"The song {because(tempos[0])}."
+    said = "; ".join(f"song {i} {because(x)}" for i, x in enumerate(tempos, 1))
+    return said[0].upper() + said[1:] + "."
+
+
+def _summary(cuts, sections, song_duration, selection, grid_note, tempos):
 
     times: list[dict] = []
 
@@ -495,11 +522,8 @@ def _summary(cuts, sections, song_duration, selection, grid_note, tempo):
         chose.append("cuts on the song's strongest hits")
     if chose:
         said.append(f"You chose {' and '.join(chose)}.")
-    elif tempo and selection.get("strategy") and any(c.get("free") for c in cuts):
-        said.append(
-            f"The song is about {round(tempo)} beats a minute, so Reelee picked "
-            f"{'fades, for a slower song' if tempo < SLOW_TEMPO_BPM else 'hard cuts on the beat'}."
-        )
+    elif all(tempos) and selection.get("strategy") and any(c.get("free") for c in cuts):
+        said.append(_paces_said(tempos))
     if sections:
         big = max(sections, key=lambda s: s.end - s.start)
         if (big.end - big.start) > 0.75 * song_duration:

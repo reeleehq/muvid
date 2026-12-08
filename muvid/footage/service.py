@@ -1992,9 +1992,10 @@ def beat_grid(fp, *, shape: bool = True) -> dict:
     ``none`` (the analysis found no section: "one section" can be said, not inferred from
     an empty list) or ``unavailable`` (the song could not be analysed here); and
     ``sections_basis`` says how they were derived (``energy`` — which bars are louder, so
-    a 'chorus' is only the louder half — ``structure`` or ``supplied``; ``None`` when
-    unavailable), and a single whole-song section from the ``energy`` analysis is
-    reported as ``none`` (muvid#366); and
+    a 'chorus' is only the louder half — ``structure`` or ``supplied``; ``mixed`` for a
+    joined song whose songs were read differently; ``None`` when unavailable), and a
+    single whole-song section from the ``energy`` analysis is reported as ``none``
+    (muvid#366; for a joined song, judged song by song); and
     ``carried`` (``[[start_s, end_s], ...]``), the spans where the grid the music cutter
     uses (a declared one included) has no measured beat and is carried on at the song's
     own pace. ``carried`` is read on the analysis's grid, which is the one the cutter
@@ -2057,7 +2058,17 @@ def _song_shape(fp) -> dict:
     # The energy analysis always returns at least one section, so a flat song comes
     # back as ONE whole-song 'verse': that is the analysis not finding a shape, and it
     # is reported as such (muvid#366). A single SUPPLIED or structural section stands.
-    found = len(sections) > 1 or (len(sections) == 1 and basis != "energy")
+    # A joined song is judged song by song: two flat songs are not a shape (muvid#136).
+
+    def shaped(n, source):
+        return n > 1 or (n == 1 and source != "energy")
+
+    parts = getattr(analysis, "parts", ())
+    found = (
+        any(shaped(p.n_sections, p.section_source or None) for p in parts)
+        if parts
+        else shaped(len(sections), basis)
+    )
     return {
         "sections": sections,
         "sections_source": "measured" if found else "none",
