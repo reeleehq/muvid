@@ -278,7 +278,7 @@ Re-running with the song, the clips’ bytes and the aligner’s thresholds all 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.assemble(fp, , strategy='', edl=None, preset='', weights=None, config=None, canvas='', allow_unreliable=False, edit_id=None, label='', annotate=None, span=None, should_cancel=None, sound='song')
+### muvid.footage.service.assemble(fp, , strategy='', edl=None, preset='', weights=None, config=None, canvas='', allow_unreliable=False, edit_id=None, label='', annotate=None, span=None, should_cancel=None, sound='song', gap_fill='black')
 
 Assemble and render a music video — auto (a `strategy`) or an explicit `edl`.
 
@@ -291,7 +291,9 @@ docstring is the full caller-facing contract). Validation is the ONE gate
 the transport’s hook for keys only it can fill (the MCP download claim) — merged into
 the meta before it is written. `span` (an explicit `edl`’s part of the song)
 renders only that stretch: the video AND the song cut to it, the song faded out over
-`TAIL_FADE_S` when the span ends before the song does.
+`TAIL_FADE_S` when the span ends before the song does. `gap_fill` names
+what a gap shows ([`muvid.footage.gap_fill.list_gap_fills()`](muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.list_gap_fills); `"black"` by
+default) and is recorded in the meta.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -895,14 +897,16 @@ the rename can be undone like any other change. Returns the edit.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.render(fp, , edit_id, canvas='', allow_unreliable=False, annotate=None, should_cancel=None, sound='song')
+### muvid.footage.service.render(fp, , edit_id, canvas='', allow_unreliable=False, annotate=None, should_cancel=None, sound='song', gap_fill='black')
 
 Make the video: render a saved edit onto the canvas, over the clean song.
 
 Slow (minutes of encoding for a full song), so hosts run it in the background. The
 video is exactly as long as the part of the song the edit covers (its `span`,
 default the whole song; see `set_span`), with the song cut to match and faded out
-at the end when it stops early; gaps render black. `canvas` (“landscape” /
+at the end when it stops early. Gaps render black unless `gap_fill` says
+`"hold"` (a freeze of the shot beside the gap) or `"visualizer"` (the song’s
+audio-reactive picture); the song plays across them either way. `canvas` (“landscape” /
 “portrait” / “square”) re-renders the same edit in another shape; default: the
 project’s.
 

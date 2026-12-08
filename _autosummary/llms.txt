@@ -38,6 +38,7 @@
 - [muvid.footage.edl](muvid.footage.edl.html.md): EDL data types + the &#96;validate_edl&#96; single-source-of-truth gate.
 - [muvid.footage.errors](muvid.footage.errors.html.md): The refusal and cancellation types of the footage operations (&#96;muvid.footage.service&#96;).
 - [muvid.footage.explain](muvid.footage.explain.html.md): Why each cut is where it is — the post-mortem of an edit, in plain words.
+- [muvid.footage.gap_fill](muvid.footage.gap_fill.html.md): What a gap in an edit shows: the assembler’s &#96;gap_fill&#96; seam.
 - [muvid.footage.intervals](muvid.footage.intervals.html.md): Song time and clip time as two types that cannot be mixed up (muvid#18 items 1 and 2).
 - [muvid.footage.lacing_bridge](muvid.footage.lacing_bridge.html.md): muvid project → lacing standoff records, and the DECISION tier back to an EDL.
 - [muvid.footage.look](muvid.footage.look.html.md): Compile a &#96;looks&#96; artifact into the fragment the assembler splices.

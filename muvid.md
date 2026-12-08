@@ -1,4 +1,4 @@
-> built 2026-12-08 17:01 UTC from 27133b7 (main) · muvid 0.0.241. Details: build_info.json
+> built 2026-12-08 17:31 UTC from 3ce52cd (main) · muvid 0.0.242. Details: build_info.json
 
 # index.html.md
 
@@ -2776,7 +2776,9 @@ Now three bounded stages, memory O(1) in cut count:
    so a late cut no longer decodes the whole head of its clip), scaled+padded onto the
    fixed canvas at a constant `fps`. A gap entry (`clip_path == ""` — a span of the
    song with no footage) renders as black from a `color` source, which is what makes
-   partial-coverage edits renderable at all. Each intermediate is cut to an EXACT frame
+   partial-coverage edits renderable at all — or, by `gap_fill`, as a freeze of the
+   shot beside it or the song’s visualizer ([`muvid.footage.gap_fill`](_autosummary/muvid.footage.gap_fill.html.md#module-muvid.footage.gap_fill)), which turns
+   the gap into an ordinary one-decoder cut before planning. Each intermediate is cut to an EXACT frame
    count derived from the shared song-time grid (`round(end*fps) - round(start*fps)`);
    sub-frame cuts (0 grid frames) are dropped, an exhausted source clones its last frame
    up to the count (`tpad`), and a cut whose source yields no frames at all falls back
@@ -2895,11 +2897,12 @@ concurrent callers, so one render could swallow or steal another’s warnings.
 
 Default output frame rate for the assembled video.
 
-### muvid.footage.assemble.assemble_music_video(cuts, song_path, out_path, , canvas=(1920, 1080), fps=30, crf=20, preset='veryfast', on_note=None, fade_out_s=0.0, should_cancel=None, tone_map=ToneMap(curve='mobius', param=None, reference_white_nits=203.0))
+### muvid.footage.assemble.assemble_music_video(cuts, song_path, out_path, , canvas=(1920, 1080), fps=30, crf=20, preset='veryfast', on_note=None, fade_out_s=0.0, should_cancel=None, tone_map=ToneMap(curve='mobius', param=None, reference_white_nits=203.0), gap_fill='black')
 
 Render `cuts` (a validated, contiguous, gap-filled EDL) into `out_path`.
 
-Bounded stages: one single-input ffmpeg run per cut (gaps render black), a stream-copy
+Bounded stages: one single-input ffmpeg run per cut (gaps render black unless
+`gap_fill` says otherwise), a stream-copy
 concat, and a final mux of the clean song for `[cuts[0].song_start,
 cuts[-1].song_end]` — which, for EDLs produced by `fill_gaps`, is the whole song.
 Returns `out_path`.
@@ -2928,6 +2931,11 @@ Returns `out_path`.
     [`ToneMap`](_autosummary/muvid.footage.colour.html.md#muvid.footage.colour.ToneMap) (curve, its parameter, the HDR
     luminance that becomes SDR white). The default is the measured choice of
     muvid#201; an SDR source never reads it.
+  * **gap_fill** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`GapContext`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.GapContext)], [`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)]]) – what a gap entry (a span with no footage) shows — `"black"` (the
+    default), `"hold"` (a freeze of the neighbouring shot), `"visualizer"`
+    (the song’s audio-reactive picture), or any
+    [`GapFiller`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.GapFiller) callable. Only the picture: the
+    song plays across a gap whatever fills it. See [`muvid.footage.gap_fill`](_autosummary/muvid.footage.gap_fill.html.md#module-muvid.footage.gap_fill).
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
@@ -5862,6 +5870,271 @@ black outside it is not counted as shots.
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 
+# _autosummary/muvid.footage.gap_fill.html.md
+
+# muvid.footage.gap_fill
+
+What a gap in an edit shows: the assembler’s `gap_fill` seam.
+
+A gap is a span of the song with no footage — an explicit gap entry
+(`is_gap`, made by
+[`fill_gaps()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.fill_gaps)), which reaches the assembler as an
+[`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut) with `clip_path == ""`. The SONG plays on
+across it either way: the assembler muxes the master over the whole edit, so a filler
+only ever chooses the PICTURE.
+
+A filler is a strategy, `GapContext -> AssemblyCut`: it receives one gap and its
+neighbours and returns the cut to render in its place. Returning the gap itself keeps it
+black; returning a cut with a source makes the gap render exactly like footage — the same
+per-cut chain, the same frame grid, the same transitions at its boundaries — so nothing
+downstream of this module knows a gap was filled. Built-ins, by name:
+
+- `"black"` (the default) — the gap renders black, as it always has.
+- `"hold"` — a freeze of the shot beside it: the previous shot’s last frame, or the
+  next shot’s first frame for a gap at the head of the song. A held frame is a cut at
+  speed ZERO (`rate=0`): every in-point the assembler derives is `clip_in + k * rate`,
+  so the frame stays put across any blend that splits the gap into parts.
+- `"visualizer"` — the song’s own audio-reactive picture over the gap
+  ([`muvid.visualize.visuals`](_autosummary/muvid.visualize.visuals.html.md#module-muvid.visualize.visuals), `"cqt"` unless told otherwise), rendered once per gap
+  from the song alone, so the gap stays a one-decoder part.
+  ```pycon
+  >>> sorted(list_gap_fills())
+  ['black', 'hold', 'visualizer']
+  ```
+
+Anything else plugs in as a callable — [`functools.partial()`](https://docs.python.org/3/library/functools.html#functools.partial) of
+[`visualizer_fill()`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.visualizer_fill) with another `visual`, or your own function.
+
+### Module Attributes
+
+| [`HELD_LOOKBACK_S`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.HELD_LOOKBACK_S)    | A held cut reads a window of source ENDING at its held moment and keeps the last frame decoded (the frame on screen then): this far back, so a frame that started before the moment is in it even at low source rates...                       |
+|---------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`HELD_SLACK_S`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.HELD_SLACK_S)       | ...and this far past it, so a frame starting exactly AT the moment is too.                                                                                                                                                                     |
+| [`VISUAL_PREROLL_S`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.VISUAL_PREROLL_S)   | A visualizer gap's song input is seeked this far before the window it draws, and the rest is cut by `atrim` on decoded samples: the song is not decoded from 0 for every gap, and the visual's analysis has some audio before its first frame. |
+| [`DEFAULT_GAP_VISUAL`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.DEFAULT_GAP_VISUAL) | needs no cover image.                                                                                                                                                                                                                          |
+| [`GapFiller`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.GapFiller)          | one gap in, the cut to render in its place out.                                                                                                                                                                                                |
+
+### Functions
+
+| [`black_fill`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.black_fill)(ctx)                                    | The gap as it is: the assembler renders a source-less cut black.                                                                                                                         |
+|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`fill_gap_cuts`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.fill_gap_cuts)(cuts, gap_fill, \*, song_path, ...)  | `cuts` with every gap replaced by what `gap_fill` returns for it.                                                                                                                        |
+| [`hold_fill`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.hold_fill)(ctx)                                     | A freeze of the neighbouring shot: the previous one's last frame, else the next one's first frame; black when neither neighbour is footage.                                              |
+| [`list_gap_fills`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.list_gap_fills)()                                   | The names of every registered gap filler.                                                                                                                                                |
+| [`register_gap_fill`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.register_gap_fill)(name)                            | Register a gap filler under `name` (the open-closed seam).                                                                                                                               |
+| [`resolve_gap_fill`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.resolve_gap_fill)(gap_fill)                         | A filler from a registered name or a callable; a [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError) otherwise.                                                |
+| [`visualizer_fill`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.visualizer_fill)(ctx, \*[, visual, image, options]) | The song's own visualizer over the gap — `visual` is any [`list_visuals()`](_autosummary/muvid.visualize.visuals.html.md#muvid.visualize.visuals.list_visuals) name or a visual callable. |
+
+### Classes
+
+| [`GapContext`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.GapContext)(gap, prev, next, index, ...)   | One gap, what surrounds it, and what a filler may need to render its picture.   |
+|--------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+
+### muvid.footage.gap_fill.DEFAULT_GAP_VISUAL *= 'cqt'*
+
+needs no cover image.
+
+* **Type:**
+  The visual [`visualizer_fill()`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.visualizer_fill) draws when none is named
+
+### *class* muvid.footage.gap_fill.GapContext(gap, prev, next, index, song_path, edit_span, canvas, fps, workdir, crf, preset)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One gap, what surrounds it, and what a filler may need to render its picture.
+
+#### gap
+
+The gap cut (`clip_path == ""`).
+
+* **Type:**
+  [`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)
+
+#### prev
+
+The cut before it, or `None` at the head of the edit.
+
+* **Type:**
+  [`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### next
+
+The cut after it, or `None` at the tail.
+
+* **Type:**
+  [`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### index
+
+The gap’s position in the edit (stable, so a filler can name files by it).
+
+* **Type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+#### song_path
+
+The song the edit is cut to.
+
+* **Type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### edit_span
+
+`(start, end)` of the whole edit in song time.
+
+* **Type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
+
+#### canvas
+
+`(width, height)` of the delivery canvas.
+
+* **Type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### fps
+
+The render frame rate.
+
+* **Type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+#### workdir
+
+A per-render directory a filler may write intermediates into.
+
+* **Type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+#### crf
+
+The intermediate encode’s quality, as the assembler’s parts use.
+
+* **Type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+#### preset
+
+The intermediate encode’s x264 preset.
+
+* **Type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### *property* lead_s *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+Seconds of picture a blend INTO the gap shows before the gap starts.
+
+#### *property* trail_s *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+Seconds of picture a blend OUT of the gap shows after the gap ends.
+
+### muvid.footage.gap_fill.GapFiller
+
+one gap in, the cut to render in its place out.
+
+* **Type:**
+  A filler
+
+alias of `Callable`[[[`GapContext`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.GapContext)], [`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)]
+
+### muvid.footage.gap_fill.HELD_LOOKBACK_S *= 0.5*
+
+A held cut reads a window of source ENDING at its held moment and keeps the last
+frame decoded (the frame on screen then): this far back, so a frame that started
+before the moment is in it even at low source rates…
+
+### muvid.footage.gap_fill.HELD_SLACK_S *= 0.001*
+
+…and this far past it, so a frame starting exactly AT the moment is too.
+
+### muvid.footage.gap_fill.VISUAL_PREROLL_S *= 1.0*
+
+A visualizer gap’s song input is seeked this far before the window it draws, and
+the rest is cut by `atrim` on decoded samples: the song is not decoded from 0 for
+every gap, and the visual’s analysis has some audio before its first frame.
+
+### muvid.footage.gap_fill.black_fill(ctx)
+
+The gap as it is: the assembler renders a source-less cut black.
+
+* **Return type:**
+  [`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)
+
+### muvid.footage.gap_fill.fill_gap_cuts(cuts, gap_fill, , song_path, canvas, fps, workdir, crf, preset, checkpoint=None)
+
+`cuts` with every gap replaced by what `gap_fill` returns for it.
+
+A gap that owns no frame on the render grid and carries no blend is left alone (it
+renders nothing). Neighbours are the ORIGINAL cuts, so a filler never holds a frame
+of another gap’s filler. Song time is untouched: each returned cut spans exactly the
+gap it replaces. `checkpoint(where)` is called before each gap is filled (the
+assembler’s cancel check: a filler may encode).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)]
+
+### muvid.footage.gap_fill.hold_fill(ctx)
+
+A freeze of the neighbouring shot: the previous one’s last frame, else the next
+one’s first frame; black when neither neighbour is footage.
+
+The held cut keeps the shot’s source, colour, look and framing (its END window for a
+moving crop, so the freeze is the frame that was on screen) and the GAP’s own span
+and incoming transition. A time-varying look runs its move again over the freeze,
+from its start: a look’s clock cannot be stopped from outside the fragment. When the
+held frame cannot be read (a clip whose audio outlives its video), the assembler’s
+usual fallback renders the gap black and says so in its notes.
+
+* **Return type:**
+  [`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)
+
+### muvid.footage.gap_fill.list_gap_fills()
+
+The names of every registered gap filler.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### muvid.footage.gap_fill.register_gap_fill(name)
+
+Register a gap filler under `name` (the open-closed seam).
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`GapContext`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.GapContext)], [`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)]], [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`GapContext`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.GapContext)], [`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)]]
+
+### muvid.footage.gap_fill.resolve_gap_fill(gap_fill)
+
+A filler from a registered name or a callable; a [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError) otherwise.
+
+```pycon
+>>> resolve_gap_fill("black") is black_fill
+True
+>>> resolve_gap_fill("mauve")
+Traceback (most recent call last):
+  ...
+ValueError: unknown gap_fill 'mauve'; registered: black, hold, visualizer (or pass a callable)
+```
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`GapContext`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.GapContext)], [`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)]
+
+### muvid.footage.gap_fill.visualizer_fill(ctx, , visual='cqt', image=None, options=None)
+
+The song’s own visualizer over the gap — `visual` is any
+[`list_visuals()`](_autosummary/muvid.visualize.visuals.html.md#muvid.visualize.visuals.list_visuals) name or a visual callable.
+
+Rendered once per gap, from the song alone, as a silent intermediate in
+`ctx.workdir` that also covers the blends at the gap’s two boundaries; the gap then
+becomes an ordinary cut over that file. The audio driving the picture is cut from
+the song by `atrim` on decoded samples, the way the assembler cuts the song it
+muxes, so the picture reacts to the music the viewer hears at that moment.
+`image`/`options` go to the visual (a cover for `"still"`/`"ken_burns"`, knobs
+such as `tint`).
+
+* **Return type:**
+  [`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)
+
+
 # _autosummary/muvid.footage.html.md
 
 # muvid.footage
@@ -5885,6 +6158,7 @@ Modules:
 - [`muvid.footage.look`](_autosummary/muvid.footage.look.html.md#module-muvid.footage.look) — the `looks` seam: compile a grade, a LUT or an
   in-shot punch-in (muvid#66) into the per-cut `-vf` fragment the assembler splices.
 - [`muvid.footage.assemble`](_autosummary/muvid.footage.assemble.html.md#module-muvid.footage.assemble) — the bounded single-ffmpeg-pass assembler.
+- [`muvid.footage.gap_fill`](_autosummary/muvid.footage.gap_fill.html.md#module-muvid.footage.gap_fill) — what a gap shows (black, a held frame, the visualizer).
 - [`muvid.footage.workspace`](_autosummary/muvid.footage.workspace.html.md#module-muvid.footage.workspace) — the per-user stateful project (song + clips + manifest).
 
 ### Functions
@@ -6792,6 +7066,7 @@ Returns the normalized list of [`EdlEntry`](_autosummary/muvid.footage.html.md#m
 | [`edl`](_autosummary/muvid.footage.edl.html.md#module-muvid.footage.edl)                         | EDL data types + the `validate_edl` single-source-of-truth gate.                                                                                                    |
 | [`errors`](_autosummary/muvid.footage.errors.html.md#module-muvid.footage.errors)                   | The refusal and cancellation types of the footage operations ([`muvid.footage.service`](_autosummary/muvid.footage.service.html.md#module-muvid.footage.service)). |
 | [`explain`](_autosummary/muvid.footage.explain.html.md#module-muvid.footage.explain)                 | Why each cut is where it is — the post-mortem of an edit, in plain words.                                                                                           |
+| [`gap_fill`](_autosummary/muvid.footage.gap_fill.html.md#module-muvid.footage.gap_fill)               | What a gap in an edit shows: the assembler's `gap_fill` seam.                                                                                                       |
 | [`intervals`](_autosummary/muvid.footage.intervals.html.md#module-muvid.footage.intervals)             | Song time and clip time as two types that cannot be mixed up (muvid#18 items 1 and 2).                                                                              |
 | [`lacing_bridge`](_autosummary/muvid.footage.lacing_bridge.html.md#module-muvid.footage.lacing_bridge)     | muvid project → lacing standoff records, and the DECISION tier back to an EDL.                                                                                      |
 | [`look`](_autosummary/muvid.footage.look.html.md#module-muvid.footage.look)                       | Compile a `looks` artifact into the fragment the assembler splices.                                                                                                 |
@@ -10277,7 +10552,7 @@ Re-running with the song, the clips’ bytes and the aligner’s thresholds all 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.assemble(fp, , strategy='', edl=None, preset='', weights=None, config=None, canvas='', allow_unreliable=False, edit_id=None, label='', annotate=None, span=None, should_cancel=None, sound='song')
+### muvid.footage.service.assemble(fp, , strategy='', edl=None, preset='', weights=None, config=None, canvas='', allow_unreliable=False, edit_id=None, label='', annotate=None, span=None, should_cancel=None, sound='song', gap_fill='black')
 
 Assemble and render a music video — auto (a `strategy`) or an explicit `edl`.
 
@@ -10290,7 +10565,9 @@ docstring is the full caller-facing contract). Validation is the ONE gate
 the transport’s hook for keys only it can fill (the MCP download claim) — merged into
 the meta before it is written. `span` (an explicit `edl`’s part of the song)
 renders only that stretch: the video AND the song cut to it, the song faded out over
-`TAIL_FADE_S` when the span ends before the song does.
+`TAIL_FADE_S` when the span ends before the song does. `gap_fill` names
+what a gap shows ([`muvid.footage.gap_fill.list_gap_fills()`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.list_gap_fills); `"black"` by
+default) and is recorded in the meta.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -10894,14 +11171,16 @@ the rename can be undone like any other change. Returns the edit.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.render(fp, , edit_id, canvas='', allow_unreliable=False, annotate=None, should_cancel=None, sound='song')
+### muvid.footage.service.render(fp, , edit_id, canvas='', allow_unreliable=False, annotate=None, should_cancel=None, sound='song', gap_fill='black')
 
 Make the video: render a saved edit onto the canvas, over the clean song.
 
 Slow (minutes of encoding for a full song), so hosts run it in the background. The
 video is exactly as long as the part of the song the edit covers (its `span`,
 default the whole song; see `set_span`), with the song cut to match and faded out
-at the end when it stops early; gaps render black. `canvas` (“landscape” /
+at the end when it stops early. Gaps render black unless `gap_fill` says
+`"hold"` (a freeze of the shot beside the gap) or `"visualizer"` (the song’s
+audio-reactive picture); the song plays across them either way. `canvas` (“landscape” /
 “portrait” / “square”) re-renders the same edit in another shape; default: the
 project’s.
 
@@ -23101,7 +23380,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-08 17:01 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/27133b786090a37905c9d37f0d6d94aef00442d4"><code>27133b7</code></a> on branch <code>main</code>, for **muvid 0.0.241** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 17:31 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/3ce52cd9d51af30eda33b90cd588235cd06fa1af"><code>3ce52cd</code></a> on branch <code>main</code>, for **muvid 0.0.242** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -23110,9 +23389,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/27133b786090a37905c9d37f0d6d94aef00442d4"><code>27133b786090a37905c9d37f0d6d94aef00442d4</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/3ce52cd9d51af30eda33b90cd588235cd06fa1af"><code>3ce52cd9d51af30eda33b90cd588235cd06fa1af</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.241</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.242</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -23121,9 +23400,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48110821677">48110821677</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48116530223">48116530223</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>b1bd726550da2672c807c4d34f286b044c8f2fe7</code> (in the history of the built commit) |
+| Event commit | <code>d4d2c3c47da54636224bb477dc6f4dd28fc58a93</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -23148,13 +23427,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.241/">0.0.241</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.242/">0.0.242</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 27133b786090a37905c9d37f0d6d94aef00442d4
+git checkout 3ce52cd9d51af30eda33b90cd588235cd06fa1af
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

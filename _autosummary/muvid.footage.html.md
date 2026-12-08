@@ -19,6 +19,7 @@ Modules:
 - [`muvid.footage.look`](muvid.footage.look.html.md#module-muvid.footage.look) — the `looks` seam: compile a grade, a LUT or an
   in-shot punch-in (muvid#66) into the per-cut `-vf` fragment the assembler splices.
 - [`muvid.footage.assemble`](muvid.footage.assemble.html.md#module-muvid.footage.assemble) — the bounded single-ffmpeg-pass assembler.
+- [`muvid.footage.gap_fill`](muvid.footage.gap_fill.html.md#module-muvid.footage.gap_fill) — what a gap shows (black, a held frame, the visualizer).
 - [`muvid.footage.workspace`](muvid.footage.workspace.html.md#module-muvid.footage.workspace) — the per-user stateful project (song + clips + manifest).
 
 ### Functions
@@ -926,6 +927,7 @@ Returns the normalized list of [`EdlEntry`](#muvid.footage.EdlEntry).
 | [`edl`](muvid.footage.edl.html.md#module-muvid.footage.edl)                         | EDL data types + the `validate_edl` single-source-of-truth gate.                                                                                                    |
 | [`errors`](muvid.footage.errors.html.md#module-muvid.footage.errors)                   | The refusal and cancellation types of the footage operations ([`muvid.footage.service`](muvid.footage.service.html.md#module-muvid.footage.service)). |
 | [`explain`](muvid.footage.explain.html.md#module-muvid.footage.explain)                 | Why each cut is where it is — the post-mortem of an edit, in plain words.                                                                                           |
+| [`gap_fill`](muvid.footage.gap_fill.html.md#module-muvid.footage.gap_fill)               | What a gap in an edit shows: the assembler's `gap_fill` seam.                                                                                                       |
 | [`intervals`](muvid.footage.intervals.html.md#module-muvid.footage.intervals)             | Song time and clip time as two types that cannot be mixed up (muvid#18 items 1 and 2).                                                                              |
 | [`lacing_bridge`](muvid.footage.lacing_bridge.html.md#module-muvid.footage.lacing_bridge)     | muvid project → lacing standoff records, and the DECISION tier back to an EDL.                                                                                      |
 | [`look`](muvid.footage.look.html.md#module-muvid.footage.look)                       | Compile a `looks` artifact into the fragment the assembler splices.                                                                                                 |

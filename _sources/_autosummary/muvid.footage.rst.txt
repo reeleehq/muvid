@@ -58,6 +58,7 @@ muvid.footage
    edl
    errors
    explain
+   gap_fill
    intervals
    lacing_bridge
    look

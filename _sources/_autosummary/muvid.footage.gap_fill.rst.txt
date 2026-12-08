@@ -1,0 +1,34 @@
+muvid.footage.gap\_fill
+=======================
+
+.. automodule:: muvid.footage.gap_fill
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      HELD_LOOKBACK_S
+      HELD_SLACK_S
+      VISUAL_PREROLL_S
+      DEFAULT_GAP_VISUAL
+      GapFiller
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      black_fill
+      fill_gap_cuts
+      hold_fill
+      list_gap_fills
+      register_gap_fill
+      resolve_gap_fill
+      visualizer_fill
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      GapContext
+   

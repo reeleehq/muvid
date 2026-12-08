@@ -15,7 +15,9 @@ Now three bounded stages, memory O(1) in cut count:
    so a late cut no longer decodes the whole head of its clip), scaled+padded onto the
    fixed canvas at a constant `fps`. A gap entry (`clip_path == ""` — a span of the
    song with no footage) renders as black from a `color` source, which is what makes
-   partial-coverage edits renderable at all. Each intermediate is cut to an EXACT frame
+   partial-coverage edits renderable at all — or, by `gap_fill`, as a freeze of the
+   shot beside it or the song’s visualizer ([`muvid.footage.gap_fill`](muvid.footage.gap_fill.html.md#module-muvid.footage.gap_fill)), which turns
+   the gap into an ordinary one-decoder cut before planning. Each intermediate is cut to an EXACT frame
    count derived from the shared song-time grid (`round(end*fps) - round(start*fps)`);
    sub-frame cuts (0 grid frames) are dropped, an exhausted source clones its last frame
    up to the count (`tpad`), and a cut whose source yields no frames at all falls back
@@ -134,11 +136,12 @@ concurrent callers, so one render could swallow or steal another’s warnings.
 
 Default output frame rate for the assembled video.
 
-### muvid.footage.assemble.assemble_music_video(cuts, song_path, out_path, , canvas=(1920, 1080), fps=30, crf=20, preset='veryfast', on_note=None, fade_out_s=0.0, should_cancel=None, tone_map=ToneMap(curve='mobius', param=None, reference_white_nits=203.0))
+### muvid.footage.assemble.assemble_music_video(cuts, song_path, out_path, , canvas=(1920, 1080), fps=30, crf=20, preset='veryfast', on_note=None, fade_out_s=0.0, should_cancel=None, tone_map=ToneMap(curve='mobius', param=None, reference_white_nits=203.0), gap_fill='black')
 
 Render `cuts` (a validated, contiguous, gap-filled EDL) into `out_path`.
 
-Bounded stages: one single-input ffmpeg run per cut (gaps render black), a stream-copy
+Bounded stages: one single-input ffmpeg run per cut (gaps render black unless
+`gap_fill` says otherwise), a stream-copy
 concat, and a final mux of the clean song for `[cuts[0].song_start,
 cuts[-1].song_end]` — which, for EDLs produced by `fill_gaps`, is the whole song.
 Returns `out_path`.
@@ -167,5 +170,10 @@ Returns `out_path`.
     [`ToneMap`](muvid.footage.colour.html.md#muvid.footage.colour.ToneMap) (curve, its parameter, the HDR
     luminance that becomes SDR white). The default is the measured choice of
     muvid#201; an SDR source never reads it.
+  * **gap_fill** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`GapContext`](muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.GapContext)], [`AssemblyCut`](muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)]]) – what a gap entry (a span with no footage) shows — `"black"` (the
+    default), `"hold"` (a freeze of the neighbouring shot), `"visualizer"`
+    (the song’s audio-reactive picture), or any
+    [`GapFiller`](muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.GapFiller) callable. Only the picture: the
+    song plays across a gap whatever fills it. See [`muvid.footage.gap_fill`](muvid.footage.gap_fill.html.md#module-muvid.footage.gap_fill).
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
