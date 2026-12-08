@@ -133,13 +133,15 @@ def motionbeat_tracks(
     hop_s: float,
     n: int,
     spans=None,
+    rate: float = 1.0,
 ) -> list[ScoreTrack]:
-    """The two motion-to-beat tracks for one clip."""
+    """The two motion-to-beat tracks for one clip (``rate``: the placement's clock,
+    :func:`~muvid.footage.scoring.grid.clip_to_song_times`)."""
     # A motion sample measured between frames k-1 and k represents the INTERVAL midpoint, so
     # time it there before gridding (else the envelope — and thus the on-beat BAS — reads
     # ~half a sample late). Quality metrics keep clip_times as-is.
     song_t = clip_to_song_times(
-        interval_midpoints(frame_pass.clip_times), offset_s, spans
+        interval_midpoints(frame_pass.clip_times), offset_s, spans, rate=rate
     )
     # Motion envelope on the song grid (camera-compensated residual; NaN @ frame 0 dropped).
     motion, mmask = resample_to_grid(

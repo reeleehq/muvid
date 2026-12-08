@@ -48,7 +48,7 @@ from muvid.footage.edl import (
     EdlEntry,
     FootageAlignment,
     _EPS,
-    synced_length,
+    synced_song_span,
     validate_edl,
 )
 from muvid.footage.trust import TRUST_TIERS, UNVERIFIED, UNVOUCHED
@@ -417,8 +417,8 @@ def explain_entries(entries, aligns, tensor, cfg) -> list[EdlEntry]:
             (mean(rows[i]), a.clip_id)
             for i, a in enumerate(aligns)
             if a.clip_id != e.clip_id
-            and e.song_start >= a.offset_s - _EPS
-            and e.song_end <= a.offset_s + synced_length(a) + _EPS
+            and e.song_start >= synced_song_span(a)[0] - _EPS
+            and e.song_end <= synced_song_span(a)[1] + _EPS
         ]
         best_rival, rival_id = max(rivals, default=(None, None))
         scores = _mean_scores(tensor, e.clip_id, ki, kj, weights)
@@ -522,10 +522,8 @@ def _segment_predicates(aligns, B, *, l_min: float):
     m = len(B) - 1
 
     def contains(c, i, j):
-        a = aligns[c]
-        return (
-            B[i] >= a.offset_s - _EPS and B[j] <= a.offset_s + synced_length(a) + _EPS
-        )
+        lo, hi = synced_song_span(aligns[c])
+        return B[i] >= lo - _EPS and B[j] <= hi + _EPS
 
     def feasible(c, i, j):
         length = B[j] - B[i]
@@ -814,7 +812,8 @@ def span_rewards(tensor, aligns, spans, *, config) -> "list[float | None]":
             out.append(None)
             continue
         a, prefix = placed
-        if start < a.offset_s - _EPS or end > a.offset_s + synced_length(a) + _EPS:
+        lo, hi = synced_song_span(a)
+        if start < lo - _EPS or end > hi + _EPS:
             out.append(None)
             continue
         out.append(

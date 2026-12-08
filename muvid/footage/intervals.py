@@ -6,19 +6,24 @@ floats, and so is every in-point. :class:`SongInterval` and :class:`ClipInterval
 same pair of numbers with a type, so a function that takes one will not silently accept
 the other (they compare unequal, and neither unpacks to a tuple).
 
-The map between them is the clip's offset: ``song = clip + offset_s`` (the sign convention
-of :func:`muvid.footage.edl.clip_in_of`). :func:`subsegment` applies it to a stretch of
-song time and refuses, naming both intervals, a stretch the clip does not hold. It is
-pure (no I/O), and TRANSLATION ONLY: a clip whose clock drifts against the song is
-outside what this promises; :mod:`muvid.footage.drift` measures that, and retimes an
-edit's cuts around it.
+The map between them is the clip's placement: ``song = clip + offset_s`` for a clip
+whose clock keeps the song's, ``song = offset_s + clip / rate`` for one whose clock
+drifts (``FootageAlignment.rate``, stored by :mod:`muvid.footage.drift`); it is
+:func:`muvid.footage.edl.song_to_clip`, the one map every cut is read through.
+:func:`subsegment` applies it to a stretch of song time and refuses, naming both
+intervals, a stretch the clip does not hold. It is pure (no I/O).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from muvid.footage.edl import COINCIDENT_S, FootageAlignment, synced_length
+from muvid.footage.edl import (
+    COINCIDENT_S,
+    FootageAlignment,
+    song_to_clip,
+    synced_length,
+)
 
 
 @dataclass(frozen=True, order=True)
@@ -70,8 +75,17 @@ def song_extent(a: FootageAlignment) -> SongInterval:
 
 
 def to_clip_time(a: FootageAlignment, song: SongInterval) -> ClipInterval:
-    """``song`` seen from inside clip ``a`` (``clip = song - offset_s``), unchecked."""
-    return ClipInterval(song.start - a.offset_s, song.end - a.offset_s)
+    """``song`` seen from inside clip ``a`` (:func:`~muvid.footage.edl.song_to_clip`:
+    ``clip = song - offset_s`` when its clock keeps the song's), unchecked.
+
+    >>> from dataclasses import replace
+    >>> a = FootageAlignment('c', 10.0, 0.9, 300.0, (10.0, 310.0))
+    >>> to_clip_time(a, SongInterval(110.0, 210.0))
+    ClipInterval(start=100.0, end=200.0)
+    >>> to_clip_time(replace(a, rate=0.5), SongInterval(110.0, 210.0))
+    ClipInterval(start=50.0, end=100.0)
+    """
+    return ClipInterval(song_to_clip(a, song.start), song_to_clip(a, song.end))
 
 
 def subsegment(

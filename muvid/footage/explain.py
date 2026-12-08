@@ -213,7 +213,7 @@ def explain(
 def _explain_cut(
     i, e, *, prev, grid, bar_s, section_starts, clips, alignments, envelope_of, shown
 ):
-    from muvid.footage.edl import blend_lead
+    from muvid.footage.edl import blend_lead, clip_in_of, clip_rate_of
 
     start, end = float(e.song_start), float(e.song_end)
     length = end - start
@@ -284,7 +284,7 @@ def _explain_cut(
         said.append(f"A hard cut at {t(start)}, not on a beat{near}.")
 
     # 3. what picture, and why that stretch
-    from_s = None
+    from_s, rate = None, getattr(e, "rate", 1.0)
     if kind == "black":
         said.append("Nothing was there to show, so the screen is black.")
     elif kind == "photo":
@@ -295,7 +295,8 @@ def _explain_cut(
     elif getattr(e, "source_in", None) is None:
         a = alignments.get(e.clip_id)
         if a is not None:
-            from_s = start - a.offset_s + getattr(e, "slip_s", 0.0)
+            from_s = clip_in_of(e, a)  # through the placement's clock (muvid#18)
+            rate = clip_rate_of(e, a)
         said.append(
             f"{name or 'This video'} plays where it was filmed: its own sound has the song in it here."
             if name
@@ -315,7 +316,7 @@ def _explain_cut(
 
         said.append(f"It shows {name} from {clock(from_s)} into the clip{why}.")
     if from_s is not None and kind == "video":
-        to_s = from_s + length * getattr(e, "rate", 1.0)
+        to_s = from_s + length * rate
         for a0, a1, at in shown.get(e.clip_id, []):
             overlap = max(0.0, min(to_s, a1) - max(from_s, a0))
             if overlap > REPEAT_FRACTION * max(1e-6, to_s - from_s):

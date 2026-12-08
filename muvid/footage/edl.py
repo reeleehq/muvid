@@ -759,6 +759,18 @@ class FootageAlignment:
     #: a free cut reads only the picture, so :func:`placed_as` bounds it by this
     #: (muvid#322).
     picture_s: "float | None" = field(default=None, compare=False)
+    #: The video's clock against the song's (muvid#18): seconds of video per second of
+    #: song. ``1.0`` (the default, and every record from before it existed) is a pure
+    #: translation, ``song = clip + offset_s``; otherwise ``offset_s`` is the song time
+    #: of the video's FIRST frame and ``song = offset_s + clip / rate``. Read it only
+    #: through :func:`song_to_clip` / :func:`clip_to_song`, never beside ``offset_s``
+    #: by hand. Omitted from :meth:`to_dict` at ``1.0``, so those records stay
+    #: byte-identical.
+    rate: float = 1.0
+    #: How ``rate`` was found (:meth:`muvid.footage.drift.Drift.to_dict`: the slope,
+    #: the windows, their scatter), kept so a report can say why; ``None`` when no
+    #: drift was stored. Never compared, and omitted from :meth:`to_dict` when ``None``.
+    drift: "dict | None" = field(default=None, compare=False)
 
     def to_dict(self) -> dict:
         out = {
@@ -779,6 +791,10 @@ class FootageAlignment:
             out["spans"] = [s.to_dict() for s in self.spans]
         if self.song_match is not None:
             out["song_match"] = self.song_match
+        if self.rate != 1.0:
+            out["rate"] = self.rate
+        if self.drift is not None:
+            out["drift"] = self.drift
         return out
 
     @classmethod
@@ -801,8 +817,13 @@ class FootageAlignment:
         spans = d.get("spans")
         song_match = d.get("song_match")
         song_match = song_match if isinstance(song_match, dict) else None
+        drift = d.get("drift")
         return cls(
             song_match=song_match,
+            # a malformed rate reads as none stored: the translation the record held
+            # before drift was measured, never a refused placement
+            rate=_read_rate(d.get("rate")),
+            drift=drift if isinstance(drift, dict) else None,
             # a malformed span is skipped, never the record: a placement is not
             # removed by a measurement that went wrong on disk
             spans=(_read_spans(spans) if isinstance(spans, list) else None),
@@ -865,6 +886,59 @@ def judge_song_match(song_match: "dict | None") -> "str | None":
     return None if opinion is None else opinion[0]
 
 
+def _read_rate(raw) -> float:
+    """A stored clock rate: a positive finite number, else ``1.0`` (none stored).
+
+    >>> _read_rate(0.999), _read_rate(None), _read_rate("x"), _read_rate(-1.0)
+    (0.999, 1.0, 1.0, 1.0)
+    """
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return 1.0
+    v = float(raw)
+    return v if math.isfinite(v) and v > 0 else 1.0
+
+
+def song_to_clip(a: FootageAlignment, song_t: float) -> float:
+    """Where in clip ``a`` the song time ``song_t`` is — THE map from song time to the
+    clip's own time, ``(song_t - offset_s) * rate`` (muvid#18). With no drift stored
+    (``rate == 1``) it is exactly ``song_t - offset_s``. Unclamped.
+
+    >>> a = FootageAlignment("c", 10.0, 0.9, 300.0, (10.0, 310.0))
+    >>> song_to_clip(a, 110.0)
+    100.0
+    >>> song_to_clip(replace(a, rate=0.999), 110.0)
+    99.9
+    """
+    return (song_t - a.offset_s) * _clock(a)
+
+
+def clip_to_song(a: FootageAlignment, clip_t: float) -> float:
+    """The song time at which clip ``a``'s own time ``clip_t`` plays — the inverse of
+    :func:`song_to_clip`, ``offset_s + clip_t / rate``.
+
+    >>> a = FootageAlignment("c", 10.0, 0.9, 300.0, (10.0, 310.0), rate=0.5)
+    >>> clip_to_song(a, 100.0)
+    210.0
+    """
+    return a.offset_s + clip_t / _clock(a)
+
+
+def offset_at(a: FootageAlignment, clip_t: float) -> float:
+    """``song - clip`` at clip time ``clip_t``: ``offset_s`` everywhere for a clip
+    with no drift, moving along a drifting one.
+
+    >>> a = FootageAlignment("c", 10.0, 0.9, 300.0, (10.0, 310.0))
+    >>> offset_at(a, 100.0), offset_at(replace(a, rate=0.5), 100.0)
+    (10.0, 110.0)
+    """
+    return a.offset_s + clip_t * (1.0 / _clock(a) - 1.0)
+
+
+def _clock(a) -> float:
+    """``a``'s clock rate; 1 for a placement-like record that carries none."""
+    return getattr(a, "rate", 1.0)
+
+
 def _read_spans(rows: list) -> "tuple[MeasuredSpan, ...]":
     """The well-formed spans among ``rows`` (a malformed one is skipped)."""
     out = []
@@ -894,14 +968,16 @@ def unverified_stretches(
     """
     if a.spans is None:
         return None
-    lo = max(0.0, a.coverage[0] - a.offset_s)
-    hi = min(synced_length(a), a.coverage[1] - a.offset_s)
+    lo = max(0.0, song_to_clip(a, a.coverage[0]))
+    hi = min(synced_length(a), song_to_clip(a, a.coverage[1]))
     confirmed = sorted(
         (start, end)
         for start, end in (
             (max(lo, s.clip_start_s), min(hi, s.clip_end_s))
             for s in a.spans
-            if abs(s.offset_s - a.offset_s) <= tolerance_s
+            # a drifting placement's offset moves along the clip: judged mid-span
+            if abs(s.offset_s - offset_at(a, (s.clip_start_s + s.clip_end_s) / 2))
+            <= tolerance_s
         )
         if start < end  # a span outside the placement confirms none of it
     )
@@ -929,7 +1005,7 @@ def unverified_song_stretches(
     [(70.0, 88.0)]
     """
     stretches = unverified_stretches(a, tolerance_s=tolerance_s) or []
-    return [(s + a.offset_s, e + a.offset_s) for s, e in stretches]
+    return [(clip_to_song(a, s), clip_to_song(a, e)) for s, e in stretches]
 
 
 #: How accurate a measured span's edges are, in seconds — ``mixing``'s span window
@@ -986,12 +1062,13 @@ def unverified_in_cut(
     """
     if e.is_gap or getattr(e, "source_in", None) is not None:
         return []
-    rate = getattr(e, "rate", 1.0)
+    rate = clip_rate_of(e, a)
     clip_in = clip_in_of(e, a)
     clip_out = clip_in + (e.song_end - e.song_start) * rate
     out = []
     for start, end in selection_unverified_stretches(a):
-        lo, hi = max(start - a.offset_s, clip_in), min(end - a.offset_s, clip_out)
+        lo = max(song_to_clip(a, start), clip_in)
+        hi = min(song_to_clip(a, end), clip_out)
         if hi - lo > _EPS:
             out.append(
                 (
@@ -1416,7 +1493,13 @@ class AssemblyCut:
     look_time_varying: bool = False
     #: Carried through from the EDL entry: the assembler reads ``duration * rate``
     #: seconds of source and retimes it (``setpts``, before ``fps``) onto the span.
+    #: What the cut plays at (:func:`clip_rate_of`): its own speed plus its video's clock.
     rate: float = 1.0
+    #: The part of ``rate`` that is its video's clock (``FootageAlignment.rate``,
+    #: muvid#18), ``1.0`` for a free cut or a video with no drift stored. A cut whose
+    #: ``rate`` is only its clock was not retimed by anyone: its own sound still plays,
+    #: at that clock (:mod:`muvid.footage.sound`).
+    clock: float = 1.0
     #: NOT from the EDL: this cut's source's colour as the assembler probed it once per
     #: render (:class:`muvid.footage.colour.SourceColour` — the matrix to convert FROM
     #: when the source's tag cannot be trusted, an HDR transfer and its missing tags).
@@ -1566,7 +1649,7 @@ def _with_picture(a: "FootageAlignment", picture: float) -> "FootageAlignment":
     out = replace(a, picture_s=float(picture))
     if a.source == UNPLACED or not a.overlaps or picture >= a.duration_s:
         return out
-    end = max(a.coverage[0], min(a.coverage[1], a.offset_s + float(picture)))
+    end = max(a.coverage[0], min(a.coverage[1], clip_to_song(a, float(picture))))
     # nothing of the song is left: the clip no longer overlaps it
     return replace(out, coverage=(a.coverage[0], end), overlaps=end > a.coverage[0])
 
@@ -1587,6 +1670,17 @@ def synced_length(a: "FootageAlignment") -> float:
     return min(a.duration_s, a.picture_s)
 
 
+def synced_song_span(a: "FootageAlignment") -> "tuple[float, float]":
+    """The song times a SYNCED cut on clip ``a`` may cover: the first and last moment of
+    :func:`synced_length` mapped onto the song through its placement
+    (:func:`clip_to_song`, so a drifting clock is followed), unclamped.
+
+    >>> synced_song_span(replace(unplaced('c1', 10.0), offset_s=5.0))
+    (5.0, 15.0)
+    """
+    return clip_to_song(a, 0.0), clip_to_song(a, synced_length(a))
+
+
 def free_length(a: "FootageAlignment") -> float:
     """How much of clip ``a`` a FREE cut may read: its picture's own length where that
     is recorded, else the placement's ``duration_s``. A free cut reads the picture alone
@@ -1603,13 +1697,35 @@ def free_length(a: "FootageAlignment") -> float:
 
 def clip_in_of(e: "EdlEntry", a: "FootageAlignment") -> float:
     """Where cut ``e`` starts in its clip ``a``'s own time — THE sign convention:
-    ``song_start - offset + slip`` — or, for a free cut, ``source_in + slip``, the
-    alignment playing no part. UNCLAMPED (a caller checking containment must see a
-    negative in-point); :func:`derive_cuts` clamps for the renderer."""
+    ``song_to_clip(a, song_start) + slip`` (``song_start - offset + slip`` when no
+    drift is stored) — or, for a free cut, ``source_in + slip``, the alignment playing
+    no part. UNCLAMPED (a caller checking containment must see a negative in-point);
+    :func:`derive_cuts` clamps for the renderer."""
     source_in = getattr(e, "source_in", None)
     if source_in is not None:
         return source_in + getattr(e, "slip_s", 0.0)
-    return e.song_start - a.offset_s + getattr(e, "slip_s", 0.0)
+    return song_to_clip(a, e.song_start) + getattr(e, "slip_s", 0.0)
+
+
+def clip_rate_of(e: "EdlEntry", a: "FootageAlignment") -> float:
+    """Seconds of clip ``a`` cut ``e`` plays per second of song — what it renders at.
+
+    A cut's own ``rate`` is a nudge relative to staying in sync: ``1.0`` follows its
+    clip's placement, which on a video whose clock drifts (``a.rate``, muvid#18) is not
+    quite real time. The two add: ``rate + (a.rate - 1)``, so moving a cut's start
+    (:func:`with_start`) keeps its footage map without reading the placement. A free cut
+    is cut to the music, not to the song's clock: its own rate alone.
+
+    >>> a = FootageAlignment("c", 0.0, 0.9, 300.0, (0.0, 300.0), rate=0.999)
+    >>> round(clip_rate_of(EdlEntry(0.0, 4.0, "c"), a), 6)
+    0.999
+    >>> clip_rate_of(EdlEntry(0.0, 4.0, "c", source_in=1.0), a)
+    1.0
+    """
+    rate = getattr(e, "rate", 1.0)
+    if getattr(e, "source_in", None) is not None:
+        return rate
+    return rate + (_clock(a) - 1.0)
 
 
 def placed_as(e: "EdlEntry", a: "FootageAlignment") -> "FootageAlignment":
@@ -1646,13 +1762,16 @@ def placed_as(e: "EdlEntry", a: "FootageAlignment") -> "FootageAlignment":
         overlaps=True,
         reliable=True,
         source=FREE,
+        rate=1.0,
+        drift=None,
     )
 
 
 def clip_time_at(e: "EdlEntry", a: "FootageAlignment", t: float) -> float:
     """The moment of clip ``a`` cut ``e`` shows at song time ``t`` — the cut's affine
-    map, ``clip_in_of(e) + rate * (t - song_start)``."""
-    return clip_in_of(e, a) + getattr(e, "rate", 1.0) * (t - e.song_start)
+    map, ``clip_in_of(e) + rate * (t - song_start)`` (``rate``: :func:`clip_rate_of`).
+    """
+    return clip_in_of(e, a) + clip_rate_of(e, a) * (t - e.song_start)
 
 
 def with_start(e: "EdlEntry", start: float, *, bounded: bool = True) -> "EdlEntry":
@@ -2081,7 +2200,8 @@ def validate_edl(
                 slipped = (
                     f" once slipped by {e.slip_s:+.3f} s at speed x{e.rate:.2f} (the cut "
                     f"reads clip time [{clip_in_of(e, a):.3f}, "
-                    f"{clip_in_of(e, a) + _span(e) * e.rate:.3f}] — reduce the slip, "
+                    f"{clip_in_of(e, a) + _span(e) * clip_rate_of(e, a):.3f}] — reduce "
+                    "the slip, "
                     "the speed or the span)"
                     if e.slip_s or e.rate != 1.0
                     else ""
@@ -2315,12 +2435,12 @@ def _clip_contains(
     that reshapes an edit (:func:`exclude_unvouched`) tests exactly what the gate will.
     A cut at speed ``rate`` consumes ``span * rate`` seconds of its clip — the rule a
     rate-blind check gets wrong in the direction that validates clean and renders
-    past the end of the clip.
+    past the end of the clip. ``rate`` is the cut's own; a drifting placement's clock
+    is added as :func:`clip_rate_of` adds it.
     """
-    clip_in = start - a.offset_s + slip
-    return (
-        clip_in >= -_EPS and clip_in + (end - start) * rate <= synced_length(a) + _EPS
-    )
+    clip_in = song_to_clip(a, start) + slip
+    consumed = (end - start) * (rate + (_clock(a) - 1.0))
+    return clip_in >= -_EPS and clip_in + consumed <= synced_length(a) + _EPS
 
 
 def _absorbable(e: "EdlEntry | None", by_id: dict) -> bool:
@@ -3621,8 +3741,9 @@ def _validate_transition(i, e, prev, by_id) -> None:
         # UNCLAMPED, deliberately: `derive_cuts` clamps `clip_in` at 0 for the
         # renderer, and reading a clamped value here would let a short clip pass
         # by silently pretending it starts earlier than it does.
-        end_in_clip = clip_in_of(prev, a) + _span(prev) * prev.rate
-        if end_in_clip + trail * prev.rate > synced_length(a) + _EPS:
+        prev_rate = clip_rate_of(prev, a)
+        end_in_clip = clip_in_of(prev, a) + _span(prev) * prev_rate
+        if end_in_clip + trail * prev_rate > synced_length(a) + _EPS:
             raise ValueError(
                 f"EDL entry {i}: the transition needs {trail:.3f}s of clip "
                 f"{prev.clip_id!r} PAST the end of entry {i - 1}'s span, but the clip "
@@ -3631,7 +3752,7 @@ def _validate_transition(i, e, prev, by_id) -> None:
     if not e.is_gap:
         a = placed_as(e, by_id[e.clip_id])
         start_in_clip = clip_in_of(e, a)
-        if start_in_clip - lead * e.rate < -_EPS:
+        if start_in_clip - lead * clip_rate_of(e, a) < -_EPS:
             raise ValueError(
                 f"EDL entry {i}: the transition needs {lead:.3f}s of clip "
                 f"{e.clip_id!r} BEFORE its span starts, but the span begins only "
@@ -3685,7 +3806,9 @@ def derive_cuts(
                 crop_end=e.crop_end,
                 look=e.look,
                 look_time_varying=e.look_time_varying,
-                rate=e.rate,
+                # what it plays at: its own nudge on its video's clock (muvid#18)
+                rate=clip_rate_of(e, a),
+                clock=clip_rate_of(replace(e, rate=1.0), a),
                 sound_db=e.sound_db,
                 sound_lead_s=e.sound_lead_s,
                 sound_tail_s=e.sound_tail_s,

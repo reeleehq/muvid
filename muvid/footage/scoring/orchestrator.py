@@ -32,7 +32,13 @@ from types import MappingProxyType
 from typing import Any, Callable, Mapping, Sequence
 
 from muvid.footage.scoring import registry
-from muvid.footage.scoring.grid import DEFAULT_HOP_S, grid_len, save_scores, span_map
+from muvid.footage.scoring.grid import (
+    DEFAULT_HOP_S,
+    clock_rate,
+    grid_len,
+    save_scores,
+    span_map,
+)
 
 #: The torch-free CORE metric set (prod-safe) AS REGISTERED AT IMPORT — a snapshot kept
 #: for callers that read the constant. A scorer registered later is picked up by the
@@ -184,10 +190,15 @@ def _clip_shots(strategy: str, a, *, path, frame_pass, keep) -> tuple:
 
     if strategy != FRAMES_STRATEGY:
         return shot_boundaries(
-            str(path), offset_s=a.offset_s, strategy=strategy
+            str(path), offset_s=a.offset_s, strategy=strategy, rate=clock_rate(a)
         ), strategy
     if frame_pass is not None:
-        return shots_from_frame_pass(frame_pass, offset_s=a.offset_s), FRAMES_STRATEGY
+        return (
+            shots_from_frame_pass(
+                frame_pass, offset_s=a.offset_s, rate=clock_rate(a)
+            ),
+            FRAMES_STRATEGY,
+        )
     if keep is not None and a.clip_id in keep.shots:
         return list(keep.shots[a.clip_id]), keep.shot_strategies.get(a.clip_id, "")
     return None, None
@@ -482,11 +493,18 @@ def _score(
             inputs=MappingProxyType(input_values),
             grid=grid,
             spans=span_map(a),
+            rate=clock_rate(a),
         )
         # Optional hard quality gate → AND into the mask of every GATED scorer's tracks.
         gate = None
         if fp is not None:
-            g = quality_gate_mask(fp, offset_s=a.offset_s, spans=span_map(a), **grid_kw)
+            g = quality_gate_mask(
+                fp,
+                offset_s=a.offset_s,
+                spans=span_map(a),
+                rate=clock_rate(a),
+                **grid_kw,
+            )
             gate = None if g.all() else g
         clip_tracks = []
         for sc in active:
