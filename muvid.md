@@ -1,4 +1,4 @@
-> built 2026-12-08 10:11 UTC from 656a35c (main) · muvid 0.0.234. Details: build_info.json
+> built 2026-12-08 10:26 UTC from 200d1d9 (main) · muvid 0.0.235. Details: build_info.json
 
 # index.html.md
 
@@ -3791,6 +3791,91 @@ names the colour tags the source left out ([`SourceColour.hdr_fill`](_autosummar
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 
+# _autosummary/muvid.footage.drift.html.md
+
+# muvid.footage.drift
+
+A video whose clock runs a little off the song’s (muvid#18): measure it, and map around it.
+
+`align` places a video at ONE offset (`song = clip + offset_s`), which holds only when
+the recorder’s clock agrees with the song’s. When it does not, the offset itself changes
+with time, `offset(clip_t) = offset_0 + k * clip_t`, and a cut late in a long take is
+out of sync although its early cuts are right. The window-by-window spans (muvid#16)
+cannot show this (a drifting take reads as one span at an average offset, or as none),
+so [`measure_drift()`](_autosummary/muvid.footage.drift.html.md#muvid.footage.drift.measure_drift) listens to short windows spread over the video, each placed by
+`mixing`’s own estimator, and [`fit_drift()`](_autosummary/muvid.footage.drift.html.md#muvid.footage.drift.fit_drift) draws the line through them.
+
+Nothing here changes a placement or an edit: [`Drift`](_autosummary/muvid.footage.drift.html.md#muvid.footage.drift.Drift) says where in the video a
+song time really is ([`Drift.clip_time()`](_autosummary/muvid.footage.drift.html.md#muvid.footage.drift.Drift.clip_time)) and how fast to play it
+([`Drift.rate`](_autosummary/muvid.footage.drift.html.md#muvid.footage.drift.Drift.rate)), which an edit’s `slip_s` and `rate` already express.
+
+```pycon
+>>> d = fit_drift([(5.0, 10.005), (65.0, 10.065), (125.0, 10.125)])
+>>> round(d.k, 6), round(d.offset_s, 6), round(d.rate, 6)
+(0.001, 10.0, 0.999001)
+>>> round(d.clip_time(110.1), 6)
+100.0
+```
+
+### Functions
+
+| [`fit_drift`](_autosummary/muvid.footage.drift.html.md#muvid.footage.drift.fit_drift)(points, \*[, min_points, ...])     | The line through `(clip_time, offset)` points, robust to a few wrong ones (Theil-Sen: the median of the pairwise slopes), or `None` when they do not make one: too few, too close together, scattered more than `max_residual_s`, or with any point further than `max_outlier_s` off (a jump, not a clock).   |
+|-----------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`measure_drift`](_autosummary/muvid.footage.drift.html.md#muvid.footage.drift.measure_drift)(song_path, clip_path, \*, ...) | The drift of a video placed at `offset_s`, or `None` when it cannot be told: too short for `MIN_SPREAD_S`, or the windows that land near the offset do not make a line.                                                                                                                                       |
+
+### Classes
+
+| [`Drift`](_autosummary/muvid.footage.drift.html.md#muvid.footage.drift.Drift)(k, offset_s, residual_s, n)   | `song - clip = offset_s + k * clip` (`offset_s`: the offset at the video's first frame), from `n` windows scattering `residual_s` about that line.   |
+|--------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+### *class* muvid.footage.drift.Drift(k, offset_s, residual_s, n)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+`song - clip = offset_s + k * clip` (`offset_s`: the offset at the video’s
+first frame), from `n` windows scattering `residual_s` about that line.
+
+#### clip_time(song_t)
+
+Where in the video the song time `song_t` really is.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+#### *property* rate *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+what a cut plays at to stay in sync.
+
+* **Type:**
+  Seconds of video per second of song
+
+### muvid.footage.drift.fit_drift(points, , min_points=3, min_spread_s=30.0, max_residual_s=0.012, max_outlier_s=0.035)
+
+The line through `(clip_time, offset)` points, robust to a few wrong ones
+(Theil-Sen: the median of the pairwise slopes), or `None` when they do not make
+one: too few, too close together, scattered more than `max_residual_s`, or with
+any point further than `max_outlier_s` off (a jump, not a clock).
+
+```pycon
+>>> fit_drift([(0.0, 1.0), (10.0, 1.0)]) is None  # too few, too close
+True
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Drift`](_autosummary/muvid.footage.drift.html.md#muvid.footage.drift.Drift)]
+
+### muvid.footage.drift.measure_drift(song_path, clip_path, \*, clip_duration_s, offset_s, song_duration_s=None, window_s=10.0, n_windows=8, max_deviation_s=1.0, place=<function \_window_offsets>)
+
+The drift of a video placed at `offset_s`, or `None` when it cannot be told:
+too short for `MIN_SPREAD_S`, or the windows that land near the offset do not make
+a line. Only the part of the video that lies on the song (`song_duration_s`, when
+given) is listened to. `place`
+(`(song, clip, starts, window_s) -> offsets`) is the estimator seam.
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Drift`](_autosummary/muvid.footage.drift.html.md#muvid.footage.drift.Drift)]
+
+
 # _autosummary/muvid.footage.edl.html.md
 
 # muvid.footage.edl
@@ -6617,6 +6702,7 @@ Returns the normalized list of [`EdlEntry`](_autosummary/muvid.footage.html.md#m
 | [`beats`](_autosummary/muvid.footage.beats.html.md#module-muvid.footage.beats)                     | Beat signals — continuous envelopes of where the beat is, in the song and in each video.                                                                            |
 | [`capture_time`](_autosummary/muvid.footage.capture_time.html.md#module-muvid.footage.capture_time)       | When a photo or a video was taken, read from the file itself (muvid#137).                                                                                           |
 | [`colour`](_autosummary/muvid.footage.colour.html.md#module-muvid.footage.colour)                   | The colour every assembled video is delivered in, and how a source's colour is read.                                                                                |
+| [`drift`](_autosummary/muvid.footage.drift.html.md#module-muvid.footage.drift)                     | A video whose clock runs a little off the song's (muvid#18): measure it, and map around it.                                                                         |
 | [`edl`](_autosummary/muvid.footage.edl.html.md#module-muvid.footage.edl)                         | EDL data types + the `validate_edl` single-source-of-truth gate.                                                                                                    |
 | [`errors`](_autosummary/muvid.footage.errors.html.md#module-muvid.footage.errors)                   | The refusal and cancellation types of the footage operations ([`muvid.footage.service`](_autosummary/muvid.footage.service.html.md#module-muvid.footage.service)). |
 | [`explain`](_autosummary/muvid.footage.explain.html.md#module-muvid.footage.explain)                 | Why each cut is where it is — the post-mortem of an edit, in plain words.                                                                                           |
@@ -6653,9 +6739,9 @@ the other (they compare unequal, and neither unpacks to a tuple).
 The map between them is the clip’s offset: `song = clip + offset_s` (the sign convention
 of [`muvid.footage.edl.clip_in_of()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.clip_in_of)). [`subsegment()`](_autosummary/muvid.footage.intervals.html.md#muvid.footage.intervals.subsegment) applies it to a stretch of
 song time and refuses, naming both intervals, a stretch the clip does not hold. It is
-pure (no I/O), and TRANSLATION ONLY: the map is not affine (there is no `rate`), so a
-clip that drifts against the song is outside what this can promise; that belongs to the
-spans work (muvid#16), not here.
+pure (no I/O), and TRANSLATION ONLY: a clip whose clock drifts against the song is
+outside what this promises; [`muvid.footage.drift`](_autosummary/muvid.footage.drift.html.md#module-muvid.footage.drift) measures that, and retimes an
+edit’s cuts around it.
 
 ### Functions
 
@@ -9828,6 +9914,7 @@ trust refusal belongs where the encode does, in [`render()`](_autosummary/muvid.
 | [`split_cut`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.split_cut)(fp, \*, edit_id, at_s)                  | Split the cut playing at song time `at_s` into two cuts of the same video.                                                                                                                                                                                                                                                                                                                                                                             |
 | [`merge_cut`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.merge_cut)(fp, \*, edit_id, index[, into])         | Join cut `index` to its neighbour: the neighbour (`into` "previous" or "next") takes over its span, so the neighbour's video must cover it.                                                                                                                                                                                                                                                                                                            |
 | [`fit_to_beat`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.fit_to_beat)(fp, \*, edit_id[, indices, ...])      | Fit the moves to the beat: for each cut that shows a video in the part of the song the edit covers (its span) — or the cuts at `indices` — find the slip and speed that put its video's movement accents on the song's beat, and apply it where the evidence is strong.                                                                                                                                                                                |
+| [`correct_drift`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.correct_drift)(fp, \*, edit_id)                    | Keep the synced cuts of an edit in time when a video's clock runs off the song's (muvid#18): a long take that is right at the start and late (or early) further on.                                                                                                                                                                                                                                                                                    |
 | [`set_span`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.set_span)(fp, \*, edit_id, start_s, end_s)         | Choose which part of the song the video covers — where it starts and ends.                                                                                                                                                                                                                                                                                                                                                                             |
 | [`rename_edit`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.rename_edit)(fp, \*, edit_id, name)                | Give an edit a new name — what the edit picker and the renders made from it show.                                                                                                                                                                                                                                                                                                                                                                      |
 | [`looks`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.looks)([fp])                                       | The looks a cut can take — camera moves (punch in, slow push, slow pull, pans) and grades (vivid, black and white, posterize, cartoon) — each with its `params_schema`.                                                                                                                                                                                                                                                                                |
@@ -10129,6 +10216,26 @@ Only a DECLARED offset can be forgotten (a measured one is replaced by aligning
 again); an unknown clip, or one with no declared offset, is refused. Until `align`
 runs again the clip has no place on the song, and footage scores made with the old
 offset are dropped.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### muvid.footage.service.correct_drift(fp, , edit_id)
+
+Keep the synced cuts of an edit in time when a video’s clock runs off the song’s
+(muvid#18): a long take that is right at the start and late (or early) further on.
+
+Each video the edit cuts to in sync is listened to in short windows spread over it
+([`muvid.footage.drift.measure_drift()`](_autosummary/muvid.footage.drift.html.md#muvid.footage.drift.measure_drift)). Where they show the offset moving by a
+frame or more, each of its cuts gets the `slip_s` and `rate` that follow it;
+both are ordinary cut properties, seen by `get_edit`, changed by `set_cut` and
+undone by `undo_edit`. Cuts you already slipped or retimed, cuts to the music,
+photos and offsets you set by hand are left alone.
+
+Returns the edit plus `drift`: per video what was found (`status`:
+`drifting`, `in_sync`, or `unknown` when the video is too short or its windows
+do not agree), how many cuts were `retimed`, and the `skipped` ones with why (a
+correction past what a cut may slip, or footage the video does not have).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -22714,7 +22821,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-08 10:11 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/656a35ce7a5312a96f03e6e96b482b1f86ff0291"><code>656a35c</code></a> on branch <code>main</code>, for **muvid 0.0.234** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:26 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/200d1d9bb09d0246d45d0b669a084f3e876275c4"><code>200d1d9</code></a> on branch <code>main</code>, for **muvid 0.0.235** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -22723,9 +22830,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/656a35ce7a5312a96f03e6e96b482b1f86ff0291"><code>656a35ce7a5312a96f03e6e96b482b1f86ff0291</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/200d1d9bb09d0246d45d0b669a084f3e876275c4"><code>200d1d9bb09d0246d45d0b669a084f3e876275c4</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.234</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.235</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22734,9 +22841,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48034855969">48034855969</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48037393193">48037393193</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>162cd5b1a9a1b0604961ac08ba97a14ea144937e</code> (in the history of the built commit) |
+| Event commit | <code>b4f65ac4729109dca44b702c2c91d51a26330766</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -22761,13 +22868,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.234/">0.0.234</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.235/">0.0.235</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 656a35ce7a5312a96f03e6e96b482b1f86ff0291
+git checkout 200d1d9bb09d0246d45d0b669a084f3e876275c4
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

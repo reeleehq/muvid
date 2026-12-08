@@ -54,6 +54,7 @@ muvid.footage
    beats
    capture_time
    colour
+   drift
    edl
    errors
    explain

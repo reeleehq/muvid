@@ -150,9 +150,9 @@ the other (they compare unequal, and neither unpacks to a tuple).</p>
 <p>The map between them is the clip’s offset: <code class="docutils literal notranslate"><span class="pre">song</span> <span class="pre">=</span> <span class="pre">clip</span> <span class="pre">+</span> <span class="pre">offset_s</span></code> (the sign convention
 of <a class="reference internal" href="muvid.footage.edl.html#muvid.footage.edl.clip_in_of" title="muvid.footage.edl.clip_in_of"><code class="xref py py-func docutils literal notranslate"><span class="pre">muvid.footage.edl.clip_in_of()</span></code></a>). <a class="reference internal" href="#muvid.footage.intervals.subsegment" title="muvid.footage.intervals.subsegment"><code class="xref py py-func docutils literal notranslate"><span class="pre">subsegment()</span></code></a> applies it to a stretch of
 song time and refuses, naming both intervals, a stretch the clip does not hold. It is
-pure (no I/O), and TRANSLATION ONLY: the map is not affine (there is no <code class="docutils literal notranslate"><span class="pre">rate</span></code>), so a
-clip that drifts against the song is outside what this can promise; that belongs to the
-spans work (muvid#16), not here.</p>
+pure (no I/O), and TRANSLATION ONLY: a clip whose clock drifts against the song is
+outside what this promises; <a class="reference internal" href="muvid.footage.drift.html#module-muvid.footage.drift" title="muvid.footage.drift"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.footage.drift</span></code></a> measures that, and retimes an
+edit’s cuts around it.</p>
 <p class="rubric">Functions</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
@@ -278,7 +278,7 @@ stretch outside what the clip covers, naming the requested and the valid interva
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=637309e9"></script>
+<script src="../_static/documentation_options.js?v=c70b8df0"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

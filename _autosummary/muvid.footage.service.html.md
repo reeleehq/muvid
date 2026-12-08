@@ -91,6 +91,7 @@ trust refusal belongs where the encode does, in [`render()`](#muvid.footage.serv
 | [`split_cut`](#muvid.footage.service.split_cut)(fp, \*, edit_id, at_s)                  | Split the cut playing at song time `at_s` into two cuts of the same video.                                                                                                                                                                                                                                                                                                                                                                             |
 | [`merge_cut`](#muvid.footage.service.merge_cut)(fp, \*, edit_id, index[, into])         | Join cut `index` to its neighbour: the neighbour (`into` "previous" or "next") takes over its span, so the neighbour's video must cover it.                                                                                                                                                                                                                                                                                                            |
 | [`fit_to_beat`](#muvid.footage.service.fit_to_beat)(fp, \*, edit_id[, indices, ...])      | Fit the moves to the beat: for each cut that shows a video in the part of the song the edit covers (its span) — or the cuts at `indices` — find the slip and speed that put its video's movement accents on the song's beat, and apply it where the evidence is strong.                                                                                                                                                                                |
+| [`correct_drift`](#muvid.footage.service.correct_drift)(fp, \*, edit_id)                    | Keep the synced cuts of an edit in time when a video's clock runs off the song's (muvid#18): a long take that is right at the start and late (or early) further on.                                                                                                                                                                                                                                                                                    |
 | [`set_span`](#muvid.footage.service.set_span)(fp, \*, edit_id, start_s, end_s)         | Choose which part of the song the video covers — where it starts and ends.                                                                                                                                                                                                                                                                                                                                                                             |
 | [`rename_edit`](#muvid.footage.service.rename_edit)(fp, \*, edit_id, name)                | Give an edit a new name — what the edit picker and the renders made from it show.                                                                                                                                                                                                                                                                                                                                                                      |
 | [`looks`](#muvid.footage.service.looks)([fp])                                       | The looks a cut can take — camera moves (punch in, slow push, slow pull, pans) and grades (vivid, black and white, posterize, cartoon) — each with its `params_schema`.                                                                                                                                                                                                                                                                                |
@@ -392,6 +393,26 @@ Only a DECLARED offset can be forgotten (a measured one is replaced by aligning
 again); an unknown clip, or one with no declared offset, is refused. Until `align`
 runs again the clip has no place on the song, and footage scores made with the old
 offset are dropped.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### muvid.footage.service.correct_drift(fp, , edit_id)
+
+Keep the synced cuts of an edit in time when a video’s clock runs off the song’s
+(muvid#18): a long take that is right at the start and late (or early) further on.
+
+Each video the edit cuts to in sync is listened to in short windows spread over it
+([`muvid.footage.drift.measure_drift()`](muvid.footage.drift.html.md#muvid.footage.drift.measure_drift)). Where they show the offset moving by a
+frame or more, each of its cuts gets the `slip_s` and `rate` that follow it;
+both are ordinary cut properties, seen by `get_edit`, changed by `set_cut` and
+undone by `undo_edit`. Cuts you already slipped or retimed, cuts to the music,
+photos and offsets you set by hand are left alone.
+
+Returns the edit plus `drift`: per video what was found (`status`:
+`drifting`, `in_sync`, or `unknown` when the video is too short or its windows
+do not agree), how many cuts were `retimed`, and the `skipped` ones with why (a
+correction past what a cut may slip, or footage the video does not have).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

@@ -1,0 +1,19 @@
+muvid.footage.drift
+===================
+
+.. automodule:: muvid.footage.drift
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      fit_drift
+      measure_drift
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Drift
+   
