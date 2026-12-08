@@ -377,6 +377,7 @@ def _run_lipsync(ctx: ClipContext):
         offset_s=ctx.offset_s,
         duration_s=ctx.duration_s,
         coverage=ctx.coverage,
+        rate=ctx.rate,
         vocal_stem_path=str(stem),
         **ctx.grid.as_kwargs(),
     )

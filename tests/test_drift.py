@@ -155,7 +155,8 @@ def test_a_cut_retimed_one_by_one_is_returned_to_an_ordinary_cut(project, monkey
     out = service.correct_drift(fp, edit_id=edit["edit_id"])
     cuts = [e for e in out["edl"] if e["clip_id"]]
     assert cuts[0].get("rate", 1.0) == 1.0 and cuts[0].get("slip_s", 0.0) == 0.0
-    assert cuts[1]["rate"] == 1.05  # a speed a person set is theirs
+    # a speed a person set is kept: a nudge relative to the video's clock
+    assert cuts[1]["rate"] == 1.05
 
 
 @needs_ffmpeg
@@ -166,7 +167,14 @@ def test_an_offset_set_by_hand_is_left_alone(project):
         fp, edl=[{"song_start": 20.0, "song_end": 30.0, "clip_id": cid}]
     )
     out = service.correct_drift(fp, edit_id=edit["edit_id"])
-    assert out["drift"] == {"videos": {}, "stored": [], "retimed": 0, "skipped": []}
+    assert out["drift"] == {
+        "videos": {},
+        "stored": [],
+        "retimed": 0,
+        "skipped": [],
+        "reset": {},
+        "refused": {},
+    }
     assert fp.load_alignments()[0].rate == 1.0
 
 

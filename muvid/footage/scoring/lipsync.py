@@ -31,7 +31,11 @@ from pathlib import Path
 
 import numpy as np
 
-from muvid.footage.scoring.grid import ScoreTrack, resample_to_grid
+from muvid.footage.scoring.grid import (
+    ScoreTrack,
+    clip_to_song_times,
+    resample_to_grid,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +125,7 @@ def lipsync_tracks(
     hop_s: float,
     n: int,
     device: str = "cpu",
+    rate: float = 1.0,
 ) -> list[ScoreTrack]:
     """Per-clip LSE-C / LSE-D tracks vs the OFFSET-ALIGNED master vocal stem, or ``[]``.
 
@@ -128,6 +133,9 @@ def lipsync_tracks(
     the score is meaningful for clips whose offset exceeds SyncNet's tiny internal search;
     holds the per-face-track LSE-C over that track's span, clamped to the clip's coverage
     (never fabricates lip-sync beyond the clip); spans with no detected face are NA.
+    ``rate`` is the placement's clock (muvid#18): frame times reach the song through
+    :func:`~muvid.footage.scoring.grid.clip_to_song_times`, like every frame-timed
+    scorer's.
     """
     ok, _reason = lipsync_available()
     if not ok:
@@ -140,7 +148,10 @@ def lipsync_tracks(
 
     with tempfile.TemporaryDirectory() as tmp:
         audio_path = _slice_stem(
-            vocal_stem_path, start_s=max(0.0, offset_s), dur_s=duration_s, out_dir=tmp
+            vocal_stem_path,
+            start_s=max(0.0, offset_s),
+            dur_s=duration_s / rate,  # the song time the clip spans at its clock
+            out_dir=tmp,
         )
         try:
             pipeline = SyncNetPipeline(
@@ -185,8 +196,8 @@ def lipsync_tracks(
             if ti < len(min_dist_list)
             else float(min_dist_list[0])
         )
-        for f in range(f0, f1):
-            st = f / fps + offset_s
+        song_t = clip_to_song_times(np.arange(f0, f1) / fps, offset_s, rate=rate)
+        for st in song_t.tolist():
             if st < lo - hop_s or st > hi + hop_s:  # never beyond the clip's coverage
                 continue
             lse_c_times.append(st)

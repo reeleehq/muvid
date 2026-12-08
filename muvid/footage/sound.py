@@ -101,9 +101,22 @@ def _sounding(cut, cache: dict) -> bool:
         return False  # a gap
     if Path(path).suffix.lower() in _STILL_SUFFIXES:
         return False
-    if abs(float(getattr(cut, "rate", 1.0) or 1.0) - 1.0) > 1e-6:
+    if abs(_own_rate(cut) - 1.0) > 1e-6:
         return False  # retimed: its sound would be pitched or stretched — keep it out
     return _has_audio(path, cache)
+
+
+def _own_rate(cut) -> float:
+    """The speed a person (or ``fit_to_beat``) gave ``cut``: its render ``rate`` less
+    its video's clock (``clock``, muvid#18), which no one chose and which its sound
+    follows (played at that clock, ``atempo``, so it stays with the picture).
+
+    >>> from types import SimpleNamespace as C
+    >>> round(_own_rate(C(rate=0.997, clock=0.997)), 9), _own_rate(C(rate=1.05))
+    (1.0, 1.05)
+    """
+    rate = float(getattr(cut, "rate", 1.0) or 1.0)
+    return rate - (float(getattr(cut, "clock", 1.0) or 1.0) - 1.0)
 
 
 def song_stem(
@@ -196,19 +209,23 @@ def clip_sound_track(
             # J/L-cut: the sound reaches before the picture (lead) and past it (tail),
             # clipped to the clip's own start and to the stem's span.
             clip_in = max(0.0, float(c.clip_in))
+            # a sounding cut plays at its video's clock only (muvid#18): `rate` seconds
+            # of the clip per second of song, tempo-matched so it stays on the picture
+            rate = float(getattr(c, "rate", 1.0) or 1.0)
             lead = max(0.0, float(getattr(c, "sound_lead_s", 0.0) or 0.0))
-            lead = min(lead, clip_in, float(c.song_start) - t0)
+            lead = min(lead, clip_in / rate, float(c.song_start) - t0)
             tail = max(0.0, float(getattr(c, "sound_tail_s", 0.0) or 0.0))
             tail = min(tail, t0 + total - float(c.song_end))
             span = lead + dur + tail
             overlapped = overlapped or lead > 0 or tail > 0
-            inputs += ["-ss", f"{clip_in - lead:.6f}", "-t", f"{span:.6f}"]
-            inputs += ["-i", str(c.clip_path)]
+            inputs += ["-ss", f"{clip_in - lead * rate:.6f}"]
+            inputs += ["-t", f"{span * rate:.6f}", "-i", str(c.clip_path)]
             fade = min(edge_fade_s, span / 4)
+            tempo = f"atempo={rate:.6f}," if rate != 1.0 else ""
             # first_pts=0 + async: an audio stream that starts after the seek point is
             # padded with silence at its head instead of being pulled early.
             chains.append(
-                f"[{n_in}:a:0]{fmt},aresample=async=1:first_pts=0,"
+                f"[{n_in}:a:0]{fmt},aresample=async=1:first_pts=0,{tempo}"
                 f"apad=whole_dur={span:.6f},atrim=0:{span:.6f},asetpts=PTS-STARTPTS,"
                 f"volume={level:.2f}dB,afade=t=in:d={fade:.4f},"
                 f"afade=t=out:st={span - fade:.6f}:d={fade:.4f}[s{i}]"
@@ -506,8 +523,10 @@ def silent_unless_set(cuts, mute: "set[str]", *, level: Optional[float] = -60.0)
     from dataclasses import replace
 
     return [
-        replace(c, sound_db=level)
-        if c.clip_id in mute and getattr(c, "sound_db", None) is None
-        else c
+        (
+            replace(c, sound_db=level)
+            if c.clip_id in mute and getattr(c, "sound_db", None) is None
+            else c
+        )
         for c in cuts
     ]

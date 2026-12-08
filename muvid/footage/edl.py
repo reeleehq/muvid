@@ -1493,7 +1493,13 @@ class AssemblyCut:
     look_time_varying: bool = False
     #: Carried through from the EDL entry: the assembler reads ``duration * rate``
     #: seconds of source and retimes it (``setpts``, before ``fps``) onto the span.
+    #: What the cut plays at (:func:`clip_rate_of`): its own speed plus its video's clock.
     rate: float = 1.0
+    #: The part of ``rate`` that is its video's clock (``FootageAlignment.rate``,
+    #: muvid#18), ``1.0`` for a free cut or a video with no drift stored. A cut whose
+    #: ``rate`` is only its clock was not retimed by anyone: its own sound still plays,
+    #: at that clock (:mod:`muvid.footage.sound`).
+    clock: float = 1.0
     #: NOT from the EDL: this cut's source's colour as the assembler probed it once per
     #: render (:class:`muvid.footage.colour.SourceColour` — the matrix to convert FROM
     #: when the source's tag cannot be trusted, an HDR transfer and its missing tags).
@@ -3802,6 +3808,7 @@ def derive_cuts(
                 look_time_varying=e.look_time_varying,
                 # what it plays at: its own nudge on its video's clock (muvid#18)
                 rate=clip_rate_of(e, a),
+                clock=clip_rate_of(replace(e, rate=1.0), a),
                 sound_db=e.sound_db,
                 sound_lead_s=e.sound_lead_s,
                 sound_tail_s=e.sound_tail_s,
