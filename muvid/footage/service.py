@@ -5049,6 +5049,95 @@ def _edit_reply(fp, record: dict) -> dict:
     return reply
 
 
+#: Drift smaller than this over a whole video is not worth retiming a cut for: one frame.
+DRIFT_WORTH_FIXING_S = 1.0 / 30.0
+
+
+def correct_drift(fp, *, edit_id: str) -> dict:
+    """Keep the synced cuts of an edit in time when a video's clock runs off the song's
+    (muvid#18): a long take that is right at the start and late (or early) further on.
+
+    Each video the edit cuts to in sync is listened to in short windows spread over it
+    (:func:`muvid.footage.drift.measure_drift`). Where they show the offset moving by a
+    frame or more, each of its cuts gets the ``slip_s`` and ``rate`` that follow it;
+    both are ordinary cut properties, seen by ``get_edit``, changed by ``set_cut`` and
+    undone by ``undo_edit``. Cuts you already slipped or retimed, cuts to the music,
+    photos and offsets you set by hand are left alone.
+
+    Returns the edit plus ``drift``: per video what was found (``status``:
+    ``drifting``, ``in_sync``, or ``unknown`` when the video is too short or its windows
+    do not agree), how many cuts were ``retimed``, and the ``skipped`` ones with why (a
+    correction past what a cut may slip, or footage the video does not have)."""
+    from muvid.footage.drift import measure_drift
+    from muvid.footage.edl import DECLARED
+
+    _record, entries = _edit_entries(fp, edit_id)
+    aligns = {a.clip_id: a for a in _require_song_and_alignment(fp)}
+    paths = fp.clip_paths()
+    stills = {c["clip_id"] for c in fp.list_clips() if c.get("kind") == STILL_KIND}
+
+    def synced(e) -> bool:
+        a = aligns.get(e.clip_id)
+        return (
+            not e.is_gap
+            and not e.is_free
+            and a is not None
+            and a.reliable
+            and a.source != DECLARED
+            and e.clip_id not in stills
+        )
+
+    # measured outside the edits lock: listening takes a while
+    found = {
+        cid: measure_drift(
+            str(fp.song_path()),
+            str(paths[cid]),
+            clip_duration_s=aligns[cid].duration_s,
+            offset_s=aligns[cid].offset_s,
+        )
+        for cid in sorted({e.clip_id for e in entries if synced(e)})
+    }
+    videos = {}
+    for cid, d in found.items():
+        if d is None:
+            videos[cid] = {"status": "unknown"}
+            continue
+        moved = abs(d.k) * aligns[cid].duration_s
+        status = "drifting" if moved >= DRIFT_WORTH_FIXING_S else "in_sync"
+        videos[cid] = {"status": status, "moved_s": round(moved, 3), **d.to_dict()}
+    drifting = {c: found[c] for c, v in videos.items() if v["status"] == "drifting"}
+    return _apply_drift(
+        fp, edit_id=edit_id, drifting=drifting, aligns=aligns, videos=videos
+    )
+
+
+@_edits_locked
+def _apply_drift(fp, *, edit_id: str, drifting: dict, aligns: dict, videos: dict):
+    """Retime the cuts of the drifting videos in the edit as it stands NOW."""
+    record, entries = _edit_entries(fp, edit_id)
+    retimed, skipped = 0, []
+    for i, e in enumerate(entries):
+        d = drifting.get(e.clip_id)
+        if d is None or e.is_gap or e.is_free or e.slip_s or e.rate != 1.0:
+            continue
+        slip = d.clip_time(e.song_start) - (e.song_start - aligns[e.clip_id].offset_s)
+        trial = list(entries)
+        trial[i] = replace(e, slip_s=round(slip, 4), rate=round(d.rate, 6))
+        try:
+            _validated_entries(fp, [edl_json(x) for x in trial])
+        except FootageError as why:
+            skipped.append({"index": i, "why": str(why)})
+            continue
+        entries = trial
+        retimed += 1
+    reply = (
+        _store_changed(fp, record, [edl_json(x) for x in entries])
+        if retimed
+        else _edit_reply(fp, record)
+    )
+    return {**reply, "drift": {"videos": videos, "retimed": retimed, "skipped": skipped}}
+
+
 def _crop_at(e, at_s: float):
     """The crop window of a PANNING cut at song time ``at_s`` (linear, as it renders)."""
     from muvid.footage.edl import CropWindow
@@ -6280,6 +6369,13 @@ FOOTAGE_OP_SPECS: tuple[OpSpec, ...] = (
     OpSpec("split_cut", "Split a cut here", "write"),
     OpSpec("merge_cut", "Join a cut to its neighbour", "write"),
     OpSpec("fit_to_beat", "Fit the moves to the beat", "write"),
+    OpSpec(
+        "correct_drift",
+        "Keep a drifting video in time",
+        "write",
+        runs="job",
+        mcp=False,
+    ),
     OpSpec("set_span", "Choose which part of the song the video covers", "write"),
     OpSpec("rename_edit", "Rename an edit", "write"),
     OpSpec("looks", "List the looks", "read"),
