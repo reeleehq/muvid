@@ -50,6 +50,11 @@ def _record(monkeypatch):
     calls = []
     monkeypatch.setattr(F, "require_ffmpeg", lambda *a, **k: None)
     monkeypatch.setattr(F, "require_filter", lambda *a, **k: None)
+    # The visuals module binds require_filter by name at import: stub its copy too, or
+    # a visual's plan probes the real ffmpeg build (absent on a bare CI runner).
+    import muvid.visualize.visuals as VV
+
+    monkeypatch.setattr(VV, "require_filter", lambda *a, **k: None)
     monkeypatch.setattr(F, "probe", lambda *a, **k: {})
     monkeypatch.setattr(F, "run_ffmpeg", lambda args, **k: calls.append(list(args)))
     return calls
