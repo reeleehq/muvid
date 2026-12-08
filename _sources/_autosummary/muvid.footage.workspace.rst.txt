@@ -13,6 +13,7 @@ muvid.footage.workspace
       ID_PATTERN
       LOCK_SUFFIX
       SONG_SEQUENCE_KEY
+      SONG_SEQUENCE_MUX_KEY
       RECORD_PERMS
    
    .. rubric:: Functions

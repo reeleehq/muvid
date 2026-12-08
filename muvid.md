@@ -1,4 +1,4 @@
-> built 2026-12-07 10:44 UTC from c137059 (main) · muvid 0.0.233. Details: build_info.json
+> built 2026-12-08 10:11 UTC from 656a35c (main) · muvid 0.0.234. Details: build_info.json
 
 # index.html.md
 
@@ -9794,6 +9794,7 @@ trust refusal belongs where the encode does, in [`render()`](_autosummary/muvid.
 | [`remove_song_candidate`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.remove_song_candidate)(fp, \*, candidate_id)       | Forget a song candidate and its file (the project's own song is untouched).                                                                                                                                                                                                                                                                                                                                                                            |
 | [`set_song_sequence`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.set_song_sequence)(fp, \*, candidate_ids[, ...])   | Record the songs the footage is to be cut to ONE AFTER ANOTHER (muvid#136): the song candidates, in order, each blending into the next over `crossfade_s` seconds (default 2; never more than half the shortest song, as `song_sequence` reports).                                                                                                                                                                                                     |
 | [`song_sequence`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.song_sequence)(fp)                                 | The song sequence (muvid#136), or `{"songs": []}` when there is none: each song's `candidate_id`, `name` and `duration_s` and where it sits on the joint timeline (`span`), the `crossfade_s` in effect, the whole `duration_s` and the ffmpeg `audio_filtergraph` that joins the songs.                                                                                                                                                               |
+| [`use_song_sequence`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.use_song_sequence)(fp)                             | Join the song sequence (`set_song_sequence`) into one audio file, each song blending into the next, and make it the project's song (muvid#136).                                                                                                                                                                                                                                                                                                        |
 | [`use_song_candidate`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.use_song_candidate)(fp, \*, candidate_id)          | Make a song candidate the project's song (`rank_songs` says which fits best).                                                                                                                                                                                                                                                                                                                                                                          |
 | [`rank_songs`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.rank_songs)(fp)                                    | Which song the videos fit best (muvid#135): every song candidate, and the project's song when it has one, ranked by planning the cut to each — nothing is rendered — on the planner's own terms: the videos' picture changing on the song's beat, their feel (lively or calm) fitting its loud and quiet parts, the song left with no picture, and how many times over the footage must be shown to fill it.                                           |
 | [`align`](_autosummary/muvid.footage.service.html.md#muvid.footage.service.align)(fp)                                         | Find where each video sits on the song by listening to its own audio, and save it.                                                                                                                                                                                                                                                                                                                                                                     |
@@ -10883,7 +10884,7 @@ song candidates, in order, each blending into the next over `crossfade_s` second
 (default 2; never more than half the shortest song, as `song_sequence` reports).
 Two songs or more, each named once; an empty list forgets the sequence. This only
 records the order: nothing is aligned, scored or rendered, and the project’s own
-song is untouched. Removing a candidate takes it out of the sequence.
+song is untouched until `use_song_sequence` makes the sequence the song. Removing a candidate takes it out of the sequence.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -10907,7 +10908,9 @@ exactly what was there. Returns the edit, with its `span`.
 The song sequence (muvid#136), or `{"songs": []}` when there is none: each
 song’s `candidate_id`, `name` and `duration_s` and where it sits on the joint
 timeline (`span`), the `crossfade_s` in effect, the whole `duration_s` and the
-ffmpeg `audio_filtergraph` that joins the songs. Nothing is measured or rendered.
+ffmpeg `audio_filtergraph` that joins the songs. `in_use` says the project’s song
+is this very sequence, joined (`use_song_sequence`). Nothing is measured or
+rendered.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -10995,6 +10998,22 @@ a candidate.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### muvid.footage.service.use_song_sequence(fp)
+
+Join the song sequence (`set_song_sequence`) into one audio file, each song
+blending into the next, and make it the project’s song (muvid#136). Everything then
+works on the whole: videos are listened to against it, `render` lays it under the
+picture, and where no video carries the song `propose_edit` cuts each song’s
+stretch on that song’s own beat, giving each its own share of the footage, with a
+picture transition at each boundary.
+
+As `set_song` does, this REPLACES the previous song and throws away every offset
+and footage score measured against it: run `align` again. The joined length is
+capped like any song’s. Returns what `set_song` returns, plus `sequence`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 
 # _autosummary/muvid.footage.song_sequence.html.md
 
@@ -11041,6 +11060,7 @@ nothing to share, every song gets them all, and the report says so.
 
 | [`audio_filtergraph`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph)(durations, \*[, ...])   | The ffmpeg `-filter_complex` that joins the songs' audio, `input_offset` (default 0) the index of the first song among ffmpeg's inputs, with an `acrossfade` at each boundary, its result labelled `[aout]`.                                                                                                                            |
 |--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`merged_report`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.merged_report)(seq)                        | `seq` as ONE music-cut report, in the shape [`fill_spans()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans) reports a single song, so what reads a report need not know there were several: counts added up, per-video measures gathered, times moved onto the joint timeline.                         |
 | [`mux_sequence_audio`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.mux_sequence_audio)(songs, out, \*[, ...]) | Join the song FILES `songs` into one audio file `out` (an ffmpeg run of [`audio_filtergraph()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph)) and return the joint length in seconds: the songs' lengths less one crossfade per boundary, the blend clamped as [`song_spans()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.song_spans) clamps it. |
 | [`plan_sequence`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.plan_sequence)(songs, sources, \*[, ...])  | Free cuts of `sources` over `songs` played one after another.                                                                                                                                                                                                                                                                           |
 | [`share_footage`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.share_footage)(sources, durations)         | `(chunks, note)`: `sources` cut, in the order given, into one contiguous chunk per song, none shared, each in proportion to its song's length by seconds of footage (a still counts [`STILL_DURATION_S`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.STILL_DURATION_S)); every song keeps at least one clip.          |
@@ -11082,12 +11102,13 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 The sequence plan: every cut on the joint timeline, where each song sits, and an
 account of it (`report`: the crossfade, each song’s clips, the transitions).
 
-### muvid.footage.song_sequence.audio_filtergraph(durations, , crossfade_s=2.0, curve='qsin', input_offset=0)
+### muvid.footage.song_sequence.audio_filtergraph(durations, , crossfade_s=2.0, curve='qsin', input_offset=0, input_format=None)
 
 The ffmpeg `-filter_complex` that joins the songs’ audio, `input_offset`
 (default 0) the index of the first song among ffmpeg’s inputs, with an `acrossfade`
 at each boundary, its result labelled `[aout]`. The durations are the audio FILES’
-(`acrossfade` needs each input longer than the fade).
+(`acrossfade` needs each input longer than the fade). `input_format` (an
+`aformat` argument) brings every input to one format first.
 
 ```pycon
 >>> audio_filtergraph([30.0, 30.0, 30.0], crossfade_s=3.0).count("acrossfade")
@@ -11101,7 +11122,18 @@ at each boundary, its result labelled `[aout]`. The durations are the audio FILE
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.footage.song_sequence.mux_sequence_audio(songs, out, , crossfade_s=2.0, curve='qsin', durations=None, run=None)
+### muvid.footage.song_sequence.merged_report(seq)
+
+`seq` as ONE music-cut report, in the shape
+[`fill_spans()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans) reports a single song, so what reads a
+report need not know there were several: counts added up, per-video measures
+gathered, times moved onto the joint timeline. What differs song by song (tempo,
+style, beats) is the first song’s here and each song’s own under `sequence`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### muvid.footage.song_sequence.mux_sequence_audio(songs, out, , crossfade_s=2.0, curve='qsin', durations=None, run=None, output_args=(), input_format='sample_rates=48000:channel_layouts=stereo')
 
 Join the song FILES `songs` into one audio file `out` (an ffmpeg run of
 [`audio_filtergraph()`](_autosummary/muvid.footage.song_sequence.html.md#muvid.footage.song_sequence.audio_filtergraph)) and return the joint length in seconds: the songs’
@@ -11111,7 +11143,8 @@ clamps it.
 `durations` (default: probed from the files) are the audio files’ own lengths.
 `run` (default [`muvid.visualize.ffmpeg.run_ffmpeg()`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.run_ffmpeg)) takes the argument list
 after ffmpeg’s global flags, so a caller or a test can see or replace the run. The
-output’s format is its extension’s. Raises `ValueError` for no songs, or for
+output’s format is its extension’s; `output_args` are ffmpeg’s output options
+(codec, bitrate) for it. Raises `ValueError` for no songs, or for
 `durations` that do not match them.
 
 * **Return type:**
@@ -11785,13 +11818,14 @@ clip, and the score tensor is keyed on that alignment’s fingerprint).
 
 ### Module Attributes
 
-| [`DATA_HOME_ENV_VAR`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.DATA_HOME_ENV_VAR)   | Re-exported from [`muvid.paths`](_autosummary/muvid.paths.html.md#module-muvid.paths), the SSOT for where muvid's data lives.   |
-|----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| [`CANVASES`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.CANVASES)            | Named output canvases a project may choose at create (the genre Templates).                                                                |
-| [`ID_PATTERN`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.ID_PATTERN)          | What a caller-chosen id (a clip's, an edit's) may be — after surrounding whitespace is dropped.                                            |
-| [`LOCK_SUFFIX`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.LOCK_SUFFIX)         | The suffix every muvid lock file carries — `dol`'s sidecar for the file it protects.                                                       |
-| [`SONG_SEQUENCE_KEY`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.SONG_SEQUENCE_KEY)   | The manifest key of the song sequence (muvid#136).                                                                                         |
-| [`RECORD_PERMS`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.RECORD_PERMS)        | owner-only, as [`atomic_write_bytes()`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.atomic_write_bytes) (`mkstemp`) always made them.                         |
+| [`DATA_HOME_ENV_VAR`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.DATA_HOME_ENV_VAR)     | Re-exported from [`muvid.paths`](_autosummary/muvid.paths.html.md#module-muvid.paths), the SSOT for where muvid's data lives.   |
+|------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| [`CANVASES`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.CANVASES)              | Named output canvases a project may choose at create (the genre Templates).                                                                |
+| [`ID_PATTERN`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.ID_PATTERN)            | What a caller-chosen id (a clip's, an edit's) may be — after surrounding whitespace is dropped.                                            |
+| [`LOCK_SUFFIX`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.LOCK_SUFFIX)           | The suffix every muvid lock file carries — `dol`'s sidecar for the file it protects.                                                       |
+| [`SONG_SEQUENCE_KEY`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.SONG_SEQUENCE_KEY)     | The manifest key of the song sequence (muvid#136).                                                                                         |
+| [`SONG_SEQUENCE_MUX_KEY`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.SONG_SEQUENCE_MUX_KEY) | What the project's song was joined from, when it is a song sequence (muvid#136).                                                           |
+| [`RECORD_PERMS`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.RECORD_PERMS)          | owner-only, as [`atomic_write_bytes()`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.atomic_write_bytes) (`mkstemp`) always made them.                         |
 
 ### Functions
 
@@ -12057,7 +12091,7 @@ Store `image_path` as `cover.jpg`, register it; return its artifact id.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### set_song(src_path, , ext, name='', duration_s=None, notice='', link=False, source_url='')
+#### set_song(src_path, , ext, name='', duration_s=None, notice='', link=False, source_url='', joined_from=None)
 
 Store (replacing) the project’s one clean song from a local file.
 
@@ -12084,6 +12118,8 @@ is a duration the caller already probed, so a 100 MB song is not probed twice.
 (muvid#274), recorded as `song_notice` only when given, with the page it came
 from as `song_source_url` (`source_url`, muvid#333). `link` makes the stored
 song a hardlink of `src_path` (an asset already in another project, muvid#22).
+`joined_from` says what the file was joined from (see
+[`song_sequence_mux()`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.MusicVideoFootageProject.song_sequence_mux)), written with the song’s own manifest entry.
 With a host catalog the song is registered too, and its id recorded as
 `song_artifact_id` (it equals `song_hash`: both are the SHA-256 of the bytes).
 
@@ -12136,6 +12172,15 @@ has none (one song, as always).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### song_sequence_mux()
+
+`{"song_hash", "crossfade_s", "songs": [{"song_hash", "duration_s"}]}` when
+the project’s song IS a joined sequence, else `None`. The record names the
+file it describes by content hash, so replacing the song retires it.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### update_manifest(change)
 
 Re-read the manifest under [`manifest_lock()`](_autosummary/muvid.footage.workspace.html.md#muvid.footage.workspace.MusicVideoFootageProject.manifest_lock), apply `change(m)` (which
@@ -12172,6 +12217,10 @@ owner-only, as
 ### muvid.footage.workspace.SONG_SEQUENCE_KEY *= 'song_sequence'*
 
 The manifest key of the song sequence (muvid#136).
+
+### muvid.footage.workspace.SONG_SEQUENCE_MUX_KEY *= 'song_sequence_mux'*
+
+What the project’s song was joined from, when it is a song sequence (muvid#136).
 
 ### muvid.footage.workspace.atomic_write_bytes(path, data)
 
@@ -22665,7 +22714,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-07 10:44 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/c137059677aba4e1edee77030595e9ab73ef1419"><code>c137059</code></a> on branch <code>main</code>, for **muvid 0.0.233** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:11 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/656a35ce7a5312a96f03e6e96b482b1f86ff0291"><code>656a35c</code></a> on branch <code>main</code>, for **muvid 0.0.234** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -22674,9 +22723,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/c137059677aba4e1edee77030595e9ab73ef1419"><code>c137059677aba4e1edee77030595e9ab73ef1419</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/656a35ce7a5312a96f03e6e96b482b1f86ff0291"><code>656a35ce7a5312a96f03e6e96b482b1f86ff0291</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.233</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.234</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22685,9 +22734,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/47801305735">47801305735</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48034855969">48034855969</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>c1b8562e7b540620a5cfae0494c0432e78866b3c</code> (in the history of the built commit) |
+| Event commit | <code>162cd5b1a9a1b0604961ac08ba97a14ea144937e</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -22712,13 +22761,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.233/">0.0.233</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.234/">0.0.234</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout c137059677aba4e1edee77030595e9ab73ef1419
+git checkout 656a35ce7a5312a96f03e6e96b482b1f86ff0291
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

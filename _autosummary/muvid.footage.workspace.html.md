@@ -52,13 +52,14 @@ clip, and the score tensor is keyed on that alignment’s fingerprint).
 
 ### Module Attributes
 
-| [`DATA_HOME_ENV_VAR`](#muvid.footage.workspace.DATA_HOME_ENV_VAR)   | Re-exported from [`muvid.paths`](muvid.paths.html.md#module-muvid.paths), the SSOT for where muvid's data lives.   |
-|----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| [`CANVASES`](#muvid.footage.workspace.CANVASES)            | Named output canvases a project may choose at create (the genre Templates).                                                                |
-| [`ID_PATTERN`](#muvid.footage.workspace.ID_PATTERN)          | What a caller-chosen id (a clip's, an edit's) may be — after surrounding whitespace is dropped.                                            |
-| [`LOCK_SUFFIX`](#muvid.footage.workspace.LOCK_SUFFIX)         | The suffix every muvid lock file carries — `dol`'s sidecar for the file it protects.                                                       |
-| [`SONG_SEQUENCE_KEY`](#muvid.footage.workspace.SONG_SEQUENCE_KEY)   | The manifest key of the song sequence (muvid#136).                                                                                         |
-| [`RECORD_PERMS`](#muvid.footage.workspace.RECORD_PERMS)        | owner-only, as [`atomic_write_bytes()`](#muvid.footage.workspace.atomic_write_bytes) (`mkstemp`) always made them.                         |
+| [`DATA_HOME_ENV_VAR`](#muvid.footage.workspace.DATA_HOME_ENV_VAR)     | Re-exported from [`muvid.paths`](muvid.paths.html.md#module-muvid.paths), the SSOT for where muvid's data lives.   |
+|------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| [`CANVASES`](#muvid.footage.workspace.CANVASES)              | Named output canvases a project may choose at create (the genre Templates).                                                                |
+| [`ID_PATTERN`](#muvid.footage.workspace.ID_PATTERN)            | What a caller-chosen id (a clip's, an edit's) may be — after surrounding whitespace is dropped.                                            |
+| [`LOCK_SUFFIX`](#muvid.footage.workspace.LOCK_SUFFIX)           | The suffix every muvid lock file carries — `dol`'s sidecar for the file it protects.                                                       |
+| [`SONG_SEQUENCE_KEY`](#muvid.footage.workspace.SONG_SEQUENCE_KEY)     | The manifest key of the song sequence (muvid#136).                                                                                         |
+| [`SONG_SEQUENCE_MUX_KEY`](#muvid.footage.workspace.SONG_SEQUENCE_MUX_KEY) | What the project's song was joined from, when it is a song sequence (muvid#136).                                                           |
+| [`RECORD_PERMS`](#muvid.footage.workspace.RECORD_PERMS)          | owner-only, as [`atomic_write_bytes()`](#muvid.footage.workspace.atomic_write_bytes) (`mkstemp`) always made them.                         |
 
 ### Functions
 
@@ -324,7 +325,7 @@ Store `image_path` as `cover.jpg`, register it; return its artifact id.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### set_song(src_path, , ext, name='', duration_s=None, notice='', link=False, source_url='')
+#### set_song(src_path, , ext, name='', duration_s=None, notice='', link=False, source_url='', joined_from=None)
 
 Store (replacing) the project’s one clean song from a local file.
 
@@ -351,6 +352,8 @@ is a duration the caller already probed, so a 100 MB song is not probed twice.
 (muvid#274), recorded as `song_notice` only when given, with the page it came
 from as `song_source_url` (`source_url`, muvid#333). `link` makes the stored
 song a hardlink of `src_path` (an asset already in another project, muvid#22).
+`joined_from` says what the file was joined from (see
+[`song_sequence_mux()`](#muvid.footage.workspace.MusicVideoFootageProject.song_sequence_mux)), written with the song’s own manifest entry.
 With a host catalog the song is registered too, and its id recorded as
 `song_artifact_id` (it equals `song_hash`: both are the SHA-256 of the bytes).
 
@@ -403,6 +406,15 @@ has none (one song, as always).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### song_sequence_mux()
+
+`{"song_hash", "crossfade_s", "songs": [{"song_hash", "duration_s"}]}` when
+the project’s song IS a joined sequence, else `None`. The record names the
+file it describes by content hash, so replacing the song retires it.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### update_manifest(change)
 
 Re-read the manifest under [`manifest_lock()`](#muvid.footage.workspace.MusicVideoFootageProject.manifest_lock), apply `change(m)` (which
@@ -439,6 +451,10 @@ owner-only, as
 ### muvid.footage.workspace.SONG_SEQUENCE_KEY *= 'song_sequence'*
 
 The manifest key of the song sequence (muvid#136).
+
+### muvid.footage.workspace.SONG_SEQUENCE_MUX_KEY *= 'song_sequence_mux'*
+
+What the project’s song was joined from, when it is a song sequence (muvid#136).
 
 ### muvid.footage.workspace.atomic_write_bytes(path, data)
 

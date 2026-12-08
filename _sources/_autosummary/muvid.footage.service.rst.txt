@@ -22,6 +22,7 @@ muvid.footage.service
       remove_song_candidate
       set_song_sequence
       song_sequence
+      use_song_sequence
       use_song_candidate
       rank_songs
       align

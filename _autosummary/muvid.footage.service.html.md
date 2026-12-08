@@ -57,6 +57,7 @@ trust refusal belongs where the encode does, in [`render()`](#muvid.footage.serv
 | [`remove_song_candidate`](#muvid.footage.service.remove_song_candidate)(fp, \*, candidate_id)       | Forget a song candidate and its file (the project's own song is untouched).                                                                                                                                                                                                                                                                                                                                                                            |
 | [`set_song_sequence`](#muvid.footage.service.set_song_sequence)(fp, \*, candidate_ids[, ...])   | Record the songs the footage is to be cut to ONE AFTER ANOTHER (muvid#136): the song candidates, in order, each blending into the next over `crossfade_s` seconds (default 2; never more than half the shortest song, as `song_sequence` reports).                                                                                                                                                                                                     |
 | [`song_sequence`](#muvid.footage.service.song_sequence)(fp)                                 | The song sequence (muvid#136), or `{"songs": []}` when there is none: each song's `candidate_id`, `name` and `duration_s` and where it sits on the joint timeline (`span`), the `crossfade_s` in effect, the whole `duration_s` and the ffmpeg `audio_filtergraph` that joins the songs.                                                                                                                                                               |
+| [`use_song_sequence`](#muvid.footage.service.use_song_sequence)(fp)                             | Join the song sequence (`set_song_sequence`) into one audio file, each song blending into the next, and make it the project's song (muvid#136).                                                                                                                                                                                                                                                                                                        |
 | [`use_song_candidate`](#muvid.footage.service.use_song_candidate)(fp, \*, candidate_id)          | Make a song candidate the project's song (`rank_songs` says which fits best).                                                                                                                                                                                                                                                                                                                                                                          |
 | [`rank_songs`](#muvid.footage.service.rank_songs)(fp)                                    | Which song the videos fit best (muvid#135): every song candidate, and the project's song when it has one, ranked by planning the cut to each — nothing is rendered — on the planner's own terms: the videos' picture changing on the song's beat, their feel (lively or calm) fitting its loud and quiet parts, the song left with no picture, and how many times over the footage must be shown to fill it.                                           |
 | [`align`](#muvid.footage.service.align)(fp)                                         | Find where each video sits on the song by listening to its own audio, and save it.                                                                                                                                                                                                                                                                                                                                                                     |
@@ -1146,7 +1147,7 @@ song candidates, in order, each blending into the next over `crossfade_s` second
 (default 2; never more than half the shortest song, as `song_sequence` reports).
 Two songs or more, each named once; an empty list forgets the sequence. This only
 records the order: nothing is aligned, scored or rendered, and the project’s own
-song is untouched. Removing a candidate takes it out of the sequence.
+song is untouched until `use_song_sequence` makes the sequence the song. Removing a candidate takes it out of the sequence.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -1170,7 +1171,9 @@ exactly what was there. Returns the edit, with its `span`.
 The song sequence (muvid#136), or `{"songs": []}` when there is none: each
 song’s `candidate_id`, `name` and `duration_s` and where it sits on the joint
 timeline (`span`), the `crossfade_s` in effect, the whole `duration_s` and the
-ffmpeg `audio_filtergraph` that joins the songs. Nothing is measured or rendered.
+ffmpeg `audio_filtergraph` that joins the songs. `in_use` says the project’s song
+is this very sequence, joined (`use_song_sequence`). Nothing is measured or
+rendered.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -1254,6 +1257,22 @@ Exactly as `set_song` with that file: the previous song is REPLACED and every
 clip’s offset and footage score measured against it is thrown away — add the
 previous song as a candidate first to keep it to come back to. The candidate stays
 a candidate.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### muvid.footage.service.use_song_sequence(fp)
+
+Join the song sequence (`set_song_sequence`) into one audio file, each song
+blending into the next, and make it the project’s song (muvid#136). Everything then
+works on the whole: videos are listened to against it, `render` lays it under the
+picture, and where no video carries the song `propose_edit` cuts each song’s
+stretch on that song’s own beat, giving each its own share of the footage, with a
+picture transition at each boundary.
+
+As `set_song` does, this REPLACES the previous song and throws away every offset
+and footage score measured against it: run `align` again. The joined length is
+capped like any song’s. Returns what `set_song` returns, plus `sequence`.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
