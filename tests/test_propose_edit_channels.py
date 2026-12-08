@@ -21,7 +21,7 @@ def test_no_channels_is_none_and_zero_weights_are_dropped():
 @pytest.mark.parametrize(
     "bad, match",
     [
-        ({"faces": 1.0}, "unknown channel"),
+        ({"smiles": 1.0}, "unknown channel"),
         ({"subject": -1}, "weight"),
         ({"subject": "x"}, "weight"),
         ({"subject": True}, "weight"),

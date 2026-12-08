@@ -1035,13 +1035,14 @@ def _free_sources(fp, placements) -> list:
     return out
 
 
-def _activity_envelope(fp, source, *, shots: bool = False):
+def _activity_envelope(fp, source, *, shots: bool = False, faces: bool = False):
     """A video's picture-change envelope, measured once and kept (``beats/``).
 
     It carries the video's subject motion when the visual pass already measured it (read,
     never measured here: that pass runs optical flow), and, with ``shots=True``, its shot
     boundaries (measured once with PySceneDetect, the optional ``shots`` extra; without it
-    the envelope has none and no cut is held to them)."""
+    the envelope has none and no cut is held to them). With ``faces=True`` it also says
+    where a face is on screen (measured once, OpenCV's own cascade)."""
     from muvid.footage import beats as bs
     from muvid.footage.music_cut import Envelope
 
@@ -1067,6 +1068,14 @@ def _activity_envelope(fp, source, *, shots: bool = False):
             )
             signals.update(found.get("signals") or {})
         except Exception:  # noqa: BLE001 — scenedetect missing or a decoder's own: no boundaries
+            pass
+    if faces:
+        try:
+            found = bs.cached_signals(
+                fp.root, media_hash, bs.FACES, lambda: bs.face_signal(path)
+            )
+            signals.update(found.get("signals") or {})
+        except Exception:  # noqa: BLE001 — no cascade or a decoder's own: unmeasured
             pass
     return Envelope.from_signals(signals)
 
@@ -1205,7 +1214,7 @@ def _music_fill(
 ):
     """Replace the gap entries of ``entries`` with free cuts of ``sources`` cut to the
     music; ``(entries, report)``. The synced cuts are untouched. ``channels`` weighs the
-    subject/camera picture channels and ``shots`` holds every cut to its video's shot
+    subject/camera/faces picture channels and ``shots`` holds every cut to its video's shot
     boundaries (muvid#132; both off by default, so a plan is what it was)."""
     from muvid.footage.assemble import DEFAULT_FPS
     from muvid.footage.edl import MAX_EDL_ENTRIES, fill_gaps
@@ -1225,7 +1234,9 @@ def _music_fill(
         cut_feel=pace,
         cut_on=cut_on,
         order=order or DEFAULT_ORDER,
-        envelope_of=lambda s: _activity_envelope(fp, s, shots=shots),
+        envelope_of=lambda s: _activity_envelope(
+            fp, s, shots=shots, faces=bool((channels or {}).get("faces"))
+        ),
         channels=channels,
         canvas=canvas or fp.canvas(),
         fps=DEFAULT_FPS,
@@ -3275,15 +3286,15 @@ def _require_song_and_alignment(fp) -> list:
 def _checked_channels(channels) -> Optional[dict[str, float]]:
     """``channels`` as ``{name: weight}`` of known channels with weights >= 0 (zeros
     dropped), or ``None`` when none is on; a bad name or weight is refused (muvid#132)."""
-    from muvid.footage.music_cut import CHANNELS
+    from muvid.footage.music_cut import ALL_CHANNELS
 
     if not channels:
         return None
     if not isinstance(channels, dict):
         raise FootageError('channels must be an object like {"subject": 1.0}')
-    bad = sorted(set(channels) - set(CHANNELS))
+    bad = sorted(set(channels) - set(ALL_CHANNELS))
     if bad:
-        raise FootageError(f"unknown channel(s) {bad}; channels are {list(CHANNELS)}")
+        raise FootageError(f"unknown channel(s) {bad}; channels are {list(ALL_CHANNELS)}")
     out = {}
     for name, w in channels.items():
         if isinstance(w, bool) or not isinstance(w, (int, float)) or not w >= 0:
@@ -3548,9 +3559,11 @@ def propose_edit(
     accented beat near it (a drum hit, a tabla phrase; muvid#275), for a song whose
     accents are what the picture should lock to.
     ``channels`` (muvid#132, default none) weighs more of what the picture does when a
-    cut picks where in a video to start: ``{"subject": w, "camera": w}`` with weights
-    >= 0 (``subject``: a person moving, the part of the change the camera's move does
-    not explain; ``camera``: a pan or a whip arriving); ``shots`` (default false) holds
+    cut picks where in a video to start: ``{"subject": w, "camera": w, "faces": w}``
+    with weights >= 0 (``subject``: a person moving, the part of the change the camera's
+    move does not explain; ``camera``: a pan or a whip arriving; ``faces``: prefer the
+    stretches with a face on screen, found by OpenCV's frontal-face detector, which
+    misses profiles and distant faces); ``shots`` (default false) holds
     every cut to its video's shot boundaries, so none crosses one (measured once per
     video, needs the ``scoring-shots`` extra; without it no cut is held, and ``music``
     reports no shot boundaries). Both act only on spans cut to the music.
