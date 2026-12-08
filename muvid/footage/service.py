@@ -1163,7 +1163,7 @@ def _set_aside_unvouched(entries, alignments):
     """Turn every anchored cut to an unvouched clip into a gap, reported as
     :class:`~muvid.footage.edl.ExcludedSpan` — the muvid#88 recovery, without its
     "keep the edit non-empty" clause, for when the music can fill what it leaves."""
-    from muvid.footage.edl import ExcludedSpan, _exclusion_reason
+    from muvid.footage.edl import ExcludedSpan, _exclusion_reason, judge_song_match
 
     by_id = {a.clip_id: a for a in alignments}
     kept, excluded = [], []
@@ -1181,6 +1181,7 @@ def _set_aside_unvouched(entries, alignments):
                 confidence=a.confidence,
                 support=a.support,
                 margin=a.margin,
+                song_verdict=judge_song_match(a.song_match),
             )
         )
     return [e for e in kept if not e.is_gap], excluded
@@ -5630,7 +5631,8 @@ def public_render(fp, meta: dict) -> dict:
 def renders(fp) -> dict:
     """The finished videos, newest first: each one's ``render_id``, speakable ``ref``,
     the ``edit_id`` it was made from, its ``label``, canvas, ``ok``, the number of
-    ``warnings``, and ``artifact_id`` to play it by when the project is hosted."""
+    ``warnings``, and ``artifact_id`` to play it by when the project is hosted. ``sound``
+    is there when the video carries more than the song."""
     rows = []
     for meta in fp.list_renders():
         row = {
@@ -5646,6 +5648,8 @@ def renders(fp) -> dict:
             "n_warnings": len(meta.get("warnings") or []),
             "artifact_id": meta.get("artifact_id"),
         }
+        if meta.get("sound"):  # omit-when-absent: a song-only row is unchanged
+            row["sound"] = meta["sound"]
         rows.append(row)
     return {"renders": rows}
 
