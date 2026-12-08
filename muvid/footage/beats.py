@@ -103,6 +103,7 @@ ACTIVITY_HITS = "activity_hits"
 SHARPNESS = "sharpness"
 SHOT_CUTS = "shot_cuts"
 FACE_PRESENCE = "face_presence"
+PICTURE_CONTENT = "picture_content"
 
 #: What each signal is, in the words a screen can use.
 SIGNAL_LABELS = {
@@ -115,6 +116,7 @@ SIGNAL_LABELS = {
     ACTIVITY_HITS: "Picture change hits",
     SHARPNESS: "Sharpness",
     FACE_PRESENCE: "Face on screen",
+    PICTURE_CONTENT: "What the picture shows",
 }
 
 
@@ -767,26 +769,16 @@ def _opencv_version() -> str:
     return str(getattr(cv2, "__version__", "0"))
 
 
-def face_signal(
-    path,
-    *,
-    detector: "Optional[FaceDetector]" = None,
-    sample_fps: float = FACE_FPS,
-    width: int = FACE_WIDTH,
-    max_seconds: float = VISUAL_MAX_SECONDS,
-) -> dict:
-    """``{signals: {face_presence}}``: 1.0 where a frame shows a face, else 0.0, on a
-    regular grid of ``1 / sample_fps`` seconds. ``detector`` (default
-    :func:`haar_face_detector`) is the seam another model replaces; one that caches
-    its output needs its own record kind, since ``FACES`` names the default's."""
+def _sampled_frames(path, *, hop: float, width: int, max_seconds: float):
+    """``(t, frame)`` about every ``hop`` seconds of a video (BGR frames shrunk to at
+    most ``width`` pixels wide), for the passes that look at a few frames a second
+    rather than at every one."""
     import cv2  # lazy: the 'scoring' extra
 
-    detector = detector or haar_face_detector()
     cap = cv2.VideoCapture(str(path))
     if not cap.isOpened():
         raise ValueError(f"cannot open video: {path}")
-    hop = 1.0 / float(sample_fps)
-    times, seen, next_t = [], [], 0.0
+    next_t = 0.0
     try:
         while cap.grab():
             t = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000.0
@@ -800,12 +792,33 @@ def face_signal(
             h, w = frame.shape[:2]
             if w > width:
                 frame = cv2.resize(frame, (width, max(1, int(round(h * width / w)))))
-            times.append(t)
-            seen.append(1.0 if detector(frame) else 0.0)
-            # past a jump in the timestamps, do not detect on every frame to catch up
+            yield t, frame
+            # past a jump in the timestamps, do not look at every frame to catch up
             next_t = max(next_t + hop, t + hop / 2)
     finally:
         cap.release()
+
+
+def face_signal(
+    path,
+    *,
+    detector: "Optional[FaceDetector]" = None,
+    sample_fps: float = FACE_FPS,
+    width: int = FACE_WIDTH,
+    max_seconds: float = VISUAL_MAX_SECONDS,
+) -> dict:
+    """``{signals: {face_presence}}``: 1.0 where a frame shows a face, else 0.0, on a
+    regular grid of ``1 / sample_fps`` seconds. ``detector`` (default
+    :func:`haar_face_detector`) is the seam another model replaces; one that caches
+    its output needs its own record kind, since ``FACES`` names the default's."""
+    detector = detector or haar_face_detector()
+    hop = 1.0 / float(sample_fps)
+    times, seen = [], []
+    for t, frame in _sampled_frames(
+        path, hop=hop, width=width, max_seconds=max_seconds
+    ):
+        times.append(t)
+        seen.append(1.0 if detector(frame) else 0.0)
     if not seen:
         return {"signals": {}}
     grid = np.arange(int(math.floor(times[-1] / hop)) + 1) * hop
@@ -815,6 +828,161 @@ def face_signal(
             FACE_PRESENCE: signal_record(
                 values, t0=0.0, hop_s=hop, name=FACE_PRESENCE, domain="video"
             )
+        }
+    }
+
+
+#: The record kind (and cache name) of what the picture shows, for the ``variety``
+#: channel (muvid#132): one image embedding per sample.
+VARIETY = "variety"
+#: How often a frame is embedded: what a shot shows changes over seconds, not frames,
+#: and an embedding costs a neural network's forward pass.
+VARIETY_FPS = 1.0
+#: The width frames are shrunk to before embedding (the model resizes to its own input,
+#: 224 px for the default, so a larger frame only costs decoding).
+VARIETY_WIDTH = 320
+#: Frames embedded per forward pass.
+VARIETY_BATCH = 16
+#: Decimals kept of each embedding component on disk (unit vectors: 4 is plenty).
+_EMBED_DECIMALS = 4
+#: The default embedder's model: SigLIP (Apache-2.0) through ``transformers``.
+SIGLIP_MODEL = "google/siglip-base-patch16-224"
+#: The extra that installs the default embedder, and the command that does it.
+VARIETY_EXTRA = "variety"
+VARIETY_INSTALL = f"pip install 'muvid[{VARIETY_EXTRA}]'"
+#: The environment switch muvid reads before it fetches any model weights.
+ALLOW_DOWNLOAD_ENV = "MUVID_ALLOW_WEIGHT_DOWNLOAD"
+#: Looks at a batch of frames (BGR arrays): one vector per frame, ``(n, d)``.
+Embedder = Callable[[Sequence[Any]], Any]
+
+
+class EmbedderUnavailable(RuntimeError):
+    """The default embedder cannot run here: its packages are not installed, or its
+    weights are not cached and fetching them was not allowed. The message says what to
+    do."""
+
+
+def variety_embedder_missing() -> "Optional[str]":
+    """Why the default embedder (:func:`siglip_embedder`) cannot be built here, or
+    ``None`` when its packages are installed. Cheap: looks the packages up, imports
+    nothing (it does not check the weights; :func:`siglip_embedder` does)."""
+    from importlib.util import find_spec
+
+    missing = [m for m in ("torch", "transformers") if find_spec(m) is None]
+    if not missing:
+        return None
+    return (
+        f"the 'variety' channel embeds frames with SigLIP, which needs {missing} "
+        f"(not installed); install the '{VARIETY_EXTRA}' extra: {VARIETY_INSTALL}"
+    )
+
+
+def siglip_embedder(
+    *, model: str = SIGLIP_MODEL, allow_download: bool = False
+) -> Embedder:
+    """SigLIP's image embeddings (``transformers`` + ``torch``, the ``variety`` extra):
+    two frames that show the same thing get vectors pointing the same way.
+
+    muvid never downloads weights unasked: unless ``allow_download`` (or
+    ``MUVID_ALLOW_WEIGHT_DOWNLOAD=1``), the model must already be in the Hugging Face
+    cache. :class:`EmbedderUnavailable` says which of the two is missing."""
+    reason = variety_embedder_missing()
+    if reason:
+        raise EmbedderUnavailable(reason)
+    import torch  # lazy: the 'variety' extra
+    from transformers import AutoImageProcessor, AutoModel
+
+    allow = allow_download or os.environ.get(ALLOW_DOWNLOAD_ENV) == "1"
+    try:
+        processor = AutoImageProcessor.from_pretrained(
+            model, local_files_only=not allow
+        )
+        net = AutoModel.from_pretrained(model, local_files_only=not allow).eval()
+    except OSError as e:
+        if allow:
+            raise
+        raise EmbedderUnavailable(
+            f"the weights of {model} (Apache-2.0) are not cached and muvid never "
+            f"downloads weights unasked; set {ALLOW_DOWNLOAD_ENV}=1 to fetch them once"
+        ) from e
+
+    def embed(frames):
+        rgb = [
+            np.ascontiguousarray(f[..., ::-1]) if f.ndim == 3 else np.stack([f] * 3, -1)
+            for f in frames
+        ]
+        with torch.no_grad():
+            out = net.get_image_features(**processor(images=rgb, return_tensors="pt"))
+        out = getattr(out, "pooler_output", out)  # an output object in newer releases
+        return out.detach().cpu().numpy()
+
+    return embed
+
+
+def unit_rows(vectors) -> np.ndarray:
+    """``vectors`` as float rows of length 1 (a zero row stays zero).
+
+    >>> unit_rows([[3.0, 4.0], [0.0, 0.0]]).tolist()
+    [[0.6, 0.8], [0.0, 0.0]]
+    """
+    arr = np.atleast_2d(np.asarray(vectors, dtype=np.float64))
+    norm = np.linalg.norm(arr, axis=1, keepdims=True)
+    return np.divide(arr, norm, out=np.zeros_like(arr), where=norm > 0)
+
+
+def variety_signal(
+    path,
+    *,
+    embedder: "Optional[Embedder]" = None,
+    sample_fps: float = VARIETY_FPS,
+    width: int = VARIETY_WIDTH,
+    batch: int = VARIETY_BATCH,
+    max_seconds: float = VISUAL_MAX_SECONDS,
+) -> dict:
+    """``{signals: {picture_content}}``: what the picture shows, as a unit embedding
+    vector per sample on a regular grid of ``1 / sample_fps`` seconds (the record's
+    ``values`` are rows, ``dim`` their length). Two stretches whose vectors point the
+    same way show the same thing, which is what the ``variety`` channel keeps from
+    being cut next to each other.
+
+    ``embedder`` (default :func:`siglip_embedder`) is the seam another model replaces;
+    one that caches its output needs its own record kind, since ``VARIETY`` names the
+    default's."""
+    embedder = embedder or siglip_embedder()
+    hop = 1.0 / float(sample_fps)
+    times, rows, pending = [], [], []
+
+    def flush():
+        if pending:
+            rows.extend(unit_rows(embedder(pending)))
+            pending.clear()
+
+    for t, frame in _sampled_frames(
+        path, hop=hop, width=width, max_seconds=max_seconds
+    ):
+        times.append(t)
+        pending.append(frame)
+        if len(pending) >= batch:
+            flush()
+    flush()
+    if not rows:
+        return {"signals": {}}
+    grid = np.arange(int(math.floor(times[-1] / hop)) + 1) * hop
+    # the sample nearest each grid step (an embedding is not interpolated)
+    nearest = np.abs(grid[:, None] - np.asarray(times)[None, :]).argmin(axis=1)
+    values = np.asarray(rows)[nearest]
+    return {
+        "signals": {
+            PICTURE_CONTENT: {
+                "name": PICTURE_CONTENT,
+                "label": SIGNAL_LABELS[PICTURE_CONTENT],
+                "domain": "video",
+                "t0": 0.0,
+                "hop_s": round(hop, 6),
+                "n": int(values.shape[0]),
+                "dim": int(values.shape[1]),
+                "values": np.round(values, _EMBED_DECIMALS).tolist(),
+            }
         }
     }
 
@@ -851,6 +1019,11 @@ def cache_key(kind: str) -> str:
             f"f{BEAT_SIGNALS_FORMAT}-{FACE_FPS:g}fps-w{FACE_WIDTH}"
             f"-cv{_opencv_version()}-{Path(_HAAR_CASCADE).stem}"
             f"-s{_HAAR_SCALE:g}-n{_HAAR_NEIGHBORS}-m{_HAAR_MIN_PX}"
+        )
+    if kind == VARIETY:
+        return (
+            f"e{BEAT_SIGNALS_FORMAT}-{VARIETY_FPS:g}fps-w{VARIETY_WIDTH}"
+            f"-{SIGLIP_MODEL.replace('/', '_')}-tf{_package_version('transformers')}"
         )
     if kind == SHOTS:
         return f"c{BEAT_SIGNALS_FORMAT}-h{SHOT_HOP_S:g}-sd{_package_version('scenedetect')}"
@@ -898,6 +1071,13 @@ def cached_signals(
 
 __all__ = [
     "ACTIVITY",
+    "EmbedderUnavailable",
+    "PICTURE_CONTENT",
+    "VARIETY",
+    "siglip_embedder",
+    "unit_rows",
+    "variety_embedder_missing",
+    "variety_signal",
     "ACTIVITY_HITS",
     "SHOTS",
     "SHOT_CUTS",
