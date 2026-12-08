@@ -2111,3 +2111,14 @@ def test_the_clip_ceiling_adapts_to_depth_and_range():
         dtype = np.dtype("<u2") if "16le" in fmt else np.uint8
         got = int(np.frombuffer(out, dtype)[0])
         assert got == want, f"{fmt}: ceiling reads {got}, expected {want}"
+
+
+def test_the_escaper_is_looks_and_keeps_edge_whitespace():
+    """One escaper (looks#82): a title ending in a space is not trimmed by ffmpeg."""
+    from looks.ffmpeg import escape_filter_value as looks_escape
+
+    from muvid.visualize.canvas import escape_filter_value
+
+    for value in ("Song: Part 1", "title ", " lead", "it's [x];y"):
+        assert escape_filter_value(value) == looks_escape(value)
+    assert escape_filter_value("title ").endswith("\\ ")

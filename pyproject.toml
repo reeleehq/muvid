@@ -99,7 +99,9 @@ dependencies = [
     # which the drift tests read against `looks.effects()`.
     # 0.0.46 carries `looks.fflex`, the filtergraph parse the gate and the LUT binding read
     # (it was muvid.footage.fflex until muvid#406).
-    "looks>=0.0.46",
+    # 0.0.47: escape_filter_value keeps whitespace at a value's ends (looks#82); muvid
+    # delegates its own escaper (muvid.visualize.canvas) to it.
+    "looks>=0.0.47",
 ]
 
 [project.scripts]
