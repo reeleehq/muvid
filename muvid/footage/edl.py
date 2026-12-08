@@ -3070,6 +3070,34 @@ def _look_cost(look: str, canvas) -> "tuple[float, list[tuple[str, float]]]":
     return total, shares
 
 
+#: An option key in a link's arguments: at the start or after a ``:``, past any quotes,
+#: backslashes or white space ffmpeg strips from it.
+_FILE_OPTION_KEY = re.compile(r"(?:^|:)[\s'\"\\]*/")
+
+
+def _validate_look_no_file_options(i, look: str) -> None:
+    """Refuse an option whose name starts with ``/``. Raises ``ValueError``.
+
+    Since ffmpeg 7, ``/name=path`` sets option ``name`` from the file at ``path``, on
+    every filter: ``hue=/s=/etc/passwd`` reads the host's file, and the parse error
+    quotes it back to the caller. Only some filters' option names are checked against
+    a list, so this applies to every link. It reads key positions on the raw text, so
+    a ``\\:/`` inside a value is refused too (fails closed).
+
+    >>> _validate_look_no_file_options(0, "hue=s=0,eq=contrast=1.1:brightness=0.02")
+    >>> _validate_look_no_file_options(0, "hue=/s=/etc/passwd")
+    Traceback (most recent call last):
+    ...
+    ValueError: EDL entry 0: look link 'hue' loads an option from a file ('/' before an option name), which a look may never do.
+    """
+    for name, args in fflex.links(look):
+        if _FILE_OPTION_KEY.search(args or ""):
+            raise ValueError(
+                f"EDL entry {i}: look link {name!r} loads an option from a file ('/' "
+                "before an option name), which a look may never do."
+            )
+
+
 def _validate_look_links(i, look: str, canvas) -> None:
     """Bound how many filter links a look carries and what it costs in memory. Raises.
 
@@ -3374,6 +3402,7 @@ def _validate_look(i, e, canvas) -> None:
             "filter genuinely belongs on this seam add it to "
             "muvid.footage.edl.LOOK_FILTERS deliberately — it must name no file."
         )
+    _validate_look_no_file_options(i, look)
     # the size first: an expression or an oversized frame is refused for what it is,
     # not reported as a link count the tracker can only guess at
     _validate_look_size(i, look, canvas)
