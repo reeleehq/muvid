@@ -1464,17 +1464,32 @@ def fill_spans(
         # anywhere in it); how many cuts still cross a measured shot boundary (0 unless
         # a video offered no stretch without one); which videos had shots measured.
         "channels": dict(channels or {}),
-        "on_beat_channels": {
-            cid: {n: round(float(np.mean(v)), 3) for n, v in sorted(per.items()) if v}
-            for cid, per in sorted(chan_fits.items())
-            if per
-        },
+        "on_beat_channels": _per_video_means(chan_fits, CHANNELS),
+        # a presence channel's number is the share of its cuts showing it (0 to 1),
+        # not an on-the-beat ratio, so it is reported apart
+        "presence_channels": _per_video_means(chan_fits, PRESENCE_CHANNELS),
+        "faces_measured": sorted(
+            c for c, e in envelopes.items() if e is not None and e.faces is not None
+        ),
         "shot_crossings": {cid: n for cid, n in sorted(crossings.items()) if n},
         "shots_measured": sorted(
             c for c, e in envelopes.items() if e is not None and e.cuts
         ),
     }
     return MusicCut(entries=entries, report=report)
+
+
+def _per_video_means(fits, names: Sequence[str]) -> dict:
+    """``{clip_id: {channel: mean}}`` over the channels in ``names`` that were measured."""
+    means = {
+        cid: {
+            n: round(float(np.mean(v)), 3)
+            for n, v in sorted(per.items())
+            if v and n in names
+        }
+        for cid, per in sorted(fits.items())
+    }
+    return {cid: per for cid, per in means.items() if per}
 
 
 def _hold_slots(slots, every: int) -> list:

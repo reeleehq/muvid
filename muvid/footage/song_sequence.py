@@ -431,6 +431,8 @@ def merged_report(seq: SongSequence) -> dict:
         shot_crossings=added("shot_crossings"),
         on_beat=averaged("on_beat"),
         on_beat_channels=averaged("on_beat_channels"),
+        presence_channels=averaged("presence_channels"),
+        faces_measured=sorted({c for p in plans for c in p.get("faces_measured", [])}),
         measured_pictures=sorted(
             {c for p in plans for c in p.get("measured_pictures", [])}
         ),

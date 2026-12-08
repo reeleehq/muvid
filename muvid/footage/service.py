@@ -1214,7 +1214,7 @@ def _music_fill(
 ):
     """Replace the gap entries of ``entries`` with free cuts of ``sources`` cut to the
     music; ``(entries, report)``. The synced cuts are untouched. ``channels`` weighs the
-    subject/camera picture channels and ``shots`` holds every cut to its video's shot
+    subject/camera/faces picture channels and ``shots`` holds every cut to its video's shot
     boundaries (muvid#132; both off by default, so a plan is what it was)."""
     from muvid.footage.assemble import DEFAULT_FPS
     from muvid.footage.edl import MAX_EDL_ENTRIES, fill_gaps

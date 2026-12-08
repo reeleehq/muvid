@@ -114,6 +114,7 @@ SIGNAL_LABELS = {
     ACTIVITY: "Picture change",
     ACTIVITY_HITS: "Picture change hits",
     SHARPNESS: "Sharpness",
+    FACE_PRESENCE: "Face on screen",
 }
 
 
@@ -713,6 +714,11 @@ def shot_signal(path, *, detector: "Optional[ShotDetector]" = None) -> dict:
     }
 
 
+#: The default face detector's cascade and settings (all part of its cache key).
+_HAAR_CASCADE = "haarcascade_frontalface_default.xml"
+_HAAR_SCALE = 1.1
+_HAAR_NEIGHBORS = 5
+_HAAR_MIN_PX = 32
 #: How often a frame is looked at for faces: a face does not come and go between frames,
 #: and detection costs far more than a frame difference.
 FACE_FPS = 2.0
@@ -734,7 +740,7 @@ def haar_face_detector() -> FaceDetector:
 
     if not hasattr(cv2, "CascadeClassifier"):
         raise ValueError("this OpenCV build has no cascade classifier")
-    path = Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml"
+    path = Path(cv2.data.haarcascades) / _HAAR_CASCADE
     cascade = cv2.CascadeClassifier(str(path))
     if cascade.empty():
         raise ValueError(f"cannot load the face cascade: {path}")
@@ -742,11 +748,23 @@ def haar_face_detector() -> FaceDetector:
     def count(frame) -> int:
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY) if frame.ndim == 3 else frame
         found = cascade.detectMultiScale(
-            cv2.equalizeHist(gray), scaleFactor=1.1, minNeighbors=5, minSize=(32, 32)
+            cv2.equalizeHist(gray),
+            scaleFactor=_HAAR_SCALE,
+            minNeighbors=_HAAR_NEIGHBORS,
+            minSize=(_HAAR_MIN_PX, _HAAR_MIN_PX),
         )
         return len(found)
 
     return count
+
+
+def _opencv_version() -> str:
+    """The version of the ``cv2`` that is imported, whichever wheel it came from."""
+    try:
+        import cv2  # lazy: the 'scoring' extra
+    except ImportError:
+        return "0"
+    return str(getattr(cv2, "__version__", "0"))
 
 
 def face_signal(
@@ -759,7 +777,8 @@ def face_signal(
 ) -> dict:
     """``{signals: {face_presence}}``: 1.0 where a frame shows a face, else 0.0, on a
     regular grid of ``1 / sample_fps`` seconds. ``detector`` (default
-    :func:`haar_face_detector`) is the seam another model replaces."""
+    :func:`haar_face_detector`) is the seam another model replaces; one that caches
+    its output needs its own record kind, since ``FACES`` names the default's."""
     import cv2  # lazy: the 'scoring' extra
 
     detector = detector or haar_face_detector()
@@ -783,7 +802,8 @@ def face_signal(
                 frame = cv2.resize(frame, (width, max(1, int(round(h * width / w)))))
             times.append(t)
             seen.append(1.0 if detector(frame) else 0.0)
-            next_t += hop
+            # past a jump in the timestamps, do not detect on every frame to catch up
+            next_t = max(next_t + hop, t + hop / 2)
     finally:
         cap.release()
     if not seen:
@@ -829,8 +849,8 @@ def cache_key(kind: str) -> str:
     if kind == FACES:
         return (
             f"f{BEAT_SIGNALS_FORMAT}-{FACE_FPS:g}fps-w{FACE_WIDTH}"
-            f"-cv{_package_version('opencv-contrib-python')}"
-            f"-{_package_version('opencv-python')}"
+            f"-cv{_opencv_version()}-{Path(_HAAR_CASCADE).stem}"
+            f"-s{_HAAR_SCALE:g}-n{_HAAR_NEIGHBORS}-m{_HAAR_MIN_PX}"
         )
     if kind == SHOTS:
         return f"c{BEAT_SIGNALS_FORMAT}-h{SHOT_HOP_S:g}-sd{_package_version('scenedetect')}"

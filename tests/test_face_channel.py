@@ -83,3 +83,18 @@ def test_faces_is_a_channel_a_caller_may_weigh():
     from muvid.footage import service
 
     assert service._checked_channels({"faces": 2}) == {"faces": 2.0}
+
+
+def test_a_face_share_is_not_reported_as_an_on_beat_score():
+    from muvid.footage import music_cut as mc
+
+    fits = {"a": {"faces": [1.0, 0.5], "camera": [1.4]}, "b": {"faces": []}}
+    assert mc._per_video_means(fits, mc.CHANNELS) == {"a": {"camera": 1.4}}
+    assert mc._per_video_means(fits, mc.PRESENCE_CHANNELS) == {"a": {"faces": 0.75}}
+
+
+def test_the_cache_key_carries_the_detector_settings_and_the_opencv_in_use():
+    cv2 = pytest.importorskip("cv2")
+    key = bs.cache_key(bs.FACES)
+    assert cv2.__version__ in key and f"-n{bs._HAAR_NEIGHBORS}-" in key
+    assert "/" not in key
