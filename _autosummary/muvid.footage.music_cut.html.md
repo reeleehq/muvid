@@ -42,15 +42,16 @@ envelopes, salient boxes) come in through keyword seams with working defaults.
 |--------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`CHANNELS`](#muvid.footage.music_cut.CHANNELS)          | The extra picture channels a cut's in-point may be scored on, besides the hits on the beat of the whole picture: `subject` (the part of the change the camera's move does not explain: a person moving) and `camera` (a pan or a whip arriving). |
 | [`PRESENCE_CHANNELS`](#muvid.footage.music_cut.PRESENCE_CHANNELS) | the share of a stretch that shows it.                                                                                                                                                                                                            |
+| [`SEQUENCE_CHANNELS`](#muvid.footage.music_cut.SEQUENCE_CHANNELS) | `variety`, how little the stretch shows what the previous cut showed (1 - the cosine of their image embeddings), so near-identical shots are not cut next to each other.                                                                         |
 | [`ALL_CHANNELS`](#muvid.footage.music_cut.ALL_CHANNELS)      | Every channel a caller may weigh.                                                                                                                                                                                                                |
 
 ### Functions
 
-| [`channel_fits`](#muvid.footage.music_cut.channel_fits)(env, s_in, \*, length, beat_offsets)   | The hits-on-the-beat term of each measured channel at `s_in` (what the report's `on_beat_channels` averages), scored as [`choose_source_in()`](#muvid.footage.music_cut.choose_source_in) scores it; for a presence channel, the share of the stretch that shows it.   |
-|------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`choose_source_in`](#muvid.footage.music_cut.choose_source_in)(env, \*, clip_duration, length)    | Where in a video a cut of `length` seconds should start: `(source_in, fit)`.                                                                                                                                                                                             |
-| [`fill_spans`](#muvid.footage.music_cut.fill_spans)(song_path, sources, \*[, spans, ...])    | Free cuts of `sources` covering `spans` of the song (default: all of it).                                                                                                                                                                                                |
-| [`pick_archetype`](#muvid.footage.music_cut.pick_archetype)(analysis)                            | The cutting style for a song: a slow dissolve below `SLOW_TEMPO_BPM`, hard cuts on the beat otherwise.                                                                                                                                                                   |
+| [`channel_fits`](#muvid.footage.music_cut.channel_fits)(env, s_in, \*, length, beat_offsets)   | The hits-on-the-beat term of each measured channel at `s_in` (what the report's `on_beat_channels` averages), scored as [`choose_source_in()`](#muvid.footage.music_cut.choose_source_in) scores it; for a presence channel, the share of the stretch that shows it; for a sequence channel, how far it is from `previous` (the cut before's content row).   |
+|------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`choose_source_in`](#muvid.footage.music_cut.choose_source_in)(env, \*, clip_duration, length)    | Where in a video a cut of `length` seconds should start: `(source_in, fit)`.                                                                                                                                                                                                                                                                                   |
+| [`fill_spans`](#muvid.footage.music_cut.fill_spans)(song_path, sources, \*[, spans, ...])    | Free cuts of `sources` covering `spans` of the song (default: all of it).                                                                                                                                                                                                                                                                                      |
+| [`pick_archetype`](#muvid.footage.music_cut.pick_archetype)(analysis)                            | The cutting style for a song: a slow dissolve below `SLOW_TEMPO_BPM`, hard cuts on the beat otherwise.                                                                                                                                                                                                                                                         |
 
 ### Classes
 
@@ -59,7 +60,7 @@ envelopes, salient boxes) come in through keyword seams with working defaults.
 | [`FreeSource`](#muvid.footage.music_cut.FreeSource)(clip_id, path[, kind, ...])              | One picture source a montage may cut to: a video (`duration_s` its length) or a still (`kind="still"`, `duration_s=None` — it can be held for any span). |
 | [`MusicCut`](#muvid.footage.music_cut.MusicCut)([entries, report])                         | The result: free cuts for the requested spans, and an account of how they were chosen (tempo, style, how well each video's picture landed on the beat).  |
 
-### muvid.footage.music_cut.ALL_CHANNELS *= ('subject', 'camera', 'faces')*
+### muvid.footage.music_cut.ALL_CHANNELS *= ('subject', 'camera', 'faces', 'variety')*
 
 Every channel a caller may weigh.
 
@@ -74,7 +75,7 @@ of the whole picture: `subject` (the part of the change the camera’s move does
 explain: a person moving) and `camera` (a pan or a whip arriving). A channel is on
 when `channels` gives it a weight; none is on by default.
 
-### *class* muvid.footage.music_cut.Envelope(hop_s, activity, hits, sharpness=None, cuts=(), subject=None, faces=None)
+### *class* muvid.footage.music_cut.Envelope(hop_s, activity, hits, sharpness=None, cuts=(), subject=None, faces=None, content=None, content_hop_s=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -97,11 +98,36 @@ where positive), so a pan arriving and a person moving are separate events.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[`ndarray`]
 
+#### content *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[ndarray]* *= None*
+
+unit embedding rows on their own grid of
+`content_hop_s` seconds (`muvid.footage.beats.PICTURE_CONTENT`).
+
+* **Type:**
+  What the picture shows
+
+#### content_of(starts, length)
+
+For each in-point (grid step in `starts`), what the next `length` seconds
+show: the mean of the content rows in that stretch (the nearest one when none
+falls in it), as a unit row; `None` when it was not measured.
+
+```pycon
+>>> env = Envelope(hop_s=1.0, activity=np.zeros(4), hits=np.zeros(4),
+...                content=np.array([[1.0, 0.0], [1.0, 0.0], [0.0, 1.0]]),
+...                content_hop_s=1.0)
+>>> env.content_of(np.array([0, 2]), 2.0).round(3).tolist()
+[[1.0, 0.0], [0.0, 1.0]]
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[`ndarray`]
+
 #### *classmethod* from_signals(record)
 
 From [`muvid.footage.beats.activity_signal()`](muvid.footage.beats.html.md#muvid.footage.beats.activity_signal)’s `signals` mapping, plus,
-when it holds them, `shot_cuts`, `motion` (the visual pass) and
-`face_presence`.
+when it holds them, `shot_cuts`, `motion` (the visual pass),
+`face_presence` and `picture_content`.
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Envelope`](#muvid.footage.music_cut.Envelope)]
@@ -126,6 +152,24 @@ was not measured.
 
 How many shot boundaries fall inside `[start, start + length]` (past
 `SHOT_MARGIN_S` from either end); `start` may be an array of starts.
+
+#### variety(starts, length, previous)
+
+For each in-point, how little the stretch shows what `previous` (the cut
+before’s content row) showed: `1 - cosine`, clipped to [0, 1] (0: the same
+picture, 1: nothing in common); `None` when either was not measured. Not
+rescaled: SigLIP’s image cosines cluster in a narrow band, so this spreads less
+than a `faces` share and its weight may need to be higher to compete.
+
+```pycon
+>>> env = Envelope(hop_s=1.0, activity=np.zeros(2), hits=np.zeros(2),
+...                content=np.array([[1.0, 0.0], [0.0, 1.0]]), content_hop_s=1.0)
+>>> env.variety(np.array([0, 1]), 1.0, np.array([1.0, 0.0])).tolist()
+[0.0, 1.0]
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[`ndarray`]
 
 ### *class* muvid.footage.music_cut.FreeSource(clip_id, path, kind='video', duration_s=None, taken_at=None, taken_source='')
 
@@ -158,16 +202,26 @@ stretch that shows it. `faces`: a face is on screen.
 * **Type:**
   Channels that are about what is IN the picture, not when it changes
 
-### muvid.footage.music_cut.channel_fits(env, s_in, , length, beat_offsets, names=('subject', 'camera'))
+### muvid.footage.music_cut.SEQUENCE_CHANNELS *= ('variety',)*
+
+`variety`, how
+little the stretch shows what the previous cut showed (1 - the cosine of their image
+embeddings), so near-identical shots are not cut next to each other.
+
+* **Type:**
+  Channels about how a cut’s picture differs from the cut before it
+
+### muvid.footage.music_cut.channel_fits(env, s_in, , length, beat_offsets, names=('subject', 'camera'), previous=None)
 
 The hits-on-the-beat term of each measured channel at `s_in` (what the report’s
 `on_beat_channels` averages), scored as [`choose_source_in()`](#muvid.footage.music_cut.choose_source_in) scores it; for a
-presence channel, the share of the stretch that shows it.
+presence channel, the share of the stretch that shows it; for a sequence channel,
+how far it is from `previous` (the cut before’s content row).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### muvid.footage.music_cut.choose_source_in(env, , clip_duration, length, beat_offsets=(), used=(), energy=0.0, room=None, ordinal=0, channels=None)
+### muvid.footage.music_cut.choose_source_in(env, , clip_duration, length, beat_offsets=(), used=(), energy=0.0, room=None, ordinal=0, channels=None, previous=None)
 
 Where in a video a cut of `length` seconds should start: `(source_in, fit)`.
 
@@ -186,7 +240,9 @@ Two more channels, each a seam that does nothing until it is measured or asked f
 unless every stretch does, and then the one crossing fewest wins; **channels**
 (`{"subject": w, "camera": w}`, [`CHANNELS`](#muvid.footage.music_cut.CHANNELS)) add the hits term of that channel
 (`env.channel_hits`) times its weight; a presence channel (`faces`) adds the
-share of the stretch that shows it (`env.presence`) times its weight.
+share of the stretch that shows it (`env.presence`) times its weight; a sequence
+channel (`variety`) adds how little the stretch shows what the cut before showed
+(`env.variety` against `previous`, that cut’s content row) times its weight.
 
 `fit` is the hits term at the chosen point (0 when there are no inner beats or no
 envelope). Without an envelope it falls back to a golden-ratio stride over the
@@ -233,7 +289,8 @@ as one picture (`_hold_slots()`) until it fits, and the report’s `held` and
 certain to refuse.
 
 `channels` (muvid#132, default off) weighs more picture channels in each cut’s
-in-point ([`choose_source_in()`](#muvid.footage.music_cut.choose_source_in)): `{"subject": 0.5, "camera": 0.5}`; the shot
+in-point ([`choose_source_in()`](#muvid.footage.music_cut.choose_source_in)): `{"subject": 0.5, "camera": 0.5}`, and the
+presence (`faces`) and sequence (`variety`) channels; the shot
 boundaries `envelope_of` carries (`Envelope.cuts`) are a hard rule whenever they
 are measured. The report says per video how each channel landed on the beats
 (`on_beat_channels`) and how many shot boundaries a cut still crosses

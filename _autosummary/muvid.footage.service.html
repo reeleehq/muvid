@@ -1129,11 +1129,16 @@ on the bar) or <code class="docutils literal notranslate"><span class="pre">acce
 accented beat near it (a drum hit, a tabla phrase; muvid#275), for a song whose
 accents are what the picture should lock to.
 <code class="docutils literal notranslate"><span class="pre">channels</span></code> (muvid#132, default none) weighs more of what the picture does when a
-cut picks where in a video to start: <code class="docutils literal notranslate"><span class="pre">{"subject":</span> <span class="pre">w,</span> <span class="pre">"camera":</span> <span class="pre">w,</span> <span class="pre">"faces":</span> <span class="pre">w}</span></code>
-with weights &gt;= 0 (<code class="docutils literal notranslate"><span class="pre">subject</span></code>: a person moving, the part of the change the camera’s
-move does not explain; <code class="docutils literal notranslate"><span class="pre">camera</span></code>: a pan or a whip arriving; <code class="docutils literal notranslate"><span class="pre">faces</span></code>: prefer the
-stretches with a face on screen, found by OpenCV’s frontal-face detector, which
-misses profiles and distant faces); <code class="docutils literal notranslate"><span class="pre">shots</span></code> (default false) holds
+cut picks where in a video to start: <code class="docutils literal notranslate"><span class="pre">{"subject":</span> <span class="pre">w,</span> <span class="pre">"camera":</span> <span class="pre">w,</span> <span class="pre">"faces":</span> <span class="pre">w,</span>
+<span class="pre">"variety":</span> <span class="pre">w}</span></code> with weights &gt;= 0 (<code class="docutils literal notranslate"><span class="pre">subject</span></code>: a person moving, the part of the
+change the camera’s move does not explain; <code class="docutils literal notranslate"><span class="pre">camera</span></code>: a pan or a whip arriving;
+<code class="docutils literal notranslate"><span class="pre">faces</span></code>: prefer the stretches with a face on screen, found by OpenCV’s frontal-face
+detector, which misses profiles and distant faces; <code class="docutils literal notranslate"><span class="pre">variety</span></code>: prefer the stretch
+that shows least of what the cut before showed, by SigLIP image embeddings, which
+needs the <code class="docutils literal notranslate"><span class="pre">variety</span></code> extra and its weights cached, refused at the door when
+either is missing; SigLIP’s image cosines sit close together, so its <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">cos</span></code>
+spreads less than a face share does and may want a higher weight); <code class="docutils literal notranslate"><span class="pre">shots</span></code>
+(default false) holds
 every cut to its video’s shot boundaries, so none crosses one (measured once per
 video, needs the <code class="docutils literal notranslate"><span class="pre">scoring-shots</span></code> extra; without it no cut is held, and <code class="docutils literal notranslate"><span class="pre">music</span></code>
 reports no shot boundaries). Both act only on spans cut to the music.
@@ -1834,7 +1839,7 @@ capped like any song’s. Returns what <code class="docutils literal notranslate
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=7a1c24d3"></script>
+<script src="../_static/documentation_options.js?v=de64a0ca"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

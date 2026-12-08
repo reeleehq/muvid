@@ -772,11 +772,16 @@ on the bar) or `accents` — the same number of cuts, each moved onto the most
 accented beat near it (a drum hit, a tabla phrase; muvid#275), for a song whose
 accents are what the picture should lock to.
 `channels` (muvid#132, default none) weighs more of what the picture does when a
-cut picks where in a video to start: `{"subject": w, "camera": w, "faces": w}`
-with weights >= 0 (`subject`: a person moving, the part of the change the camera’s
-move does not explain; `camera`: a pan or a whip arriving; `faces`: prefer the
-stretches with a face on screen, found by OpenCV’s frontal-face detector, which
-misses profiles and distant faces); `shots` (default false) holds
+cut picks where in a video to start: `{"subject": w, "camera": w, "faces": w,
+"variety": w}` with weights >= 0 (`subject`: a person moving, the part of the
+change the camera’s move does not explain; `camera`: a pan or a whip arriving;
+`faces`: prefer the stretches with a face on screen, found by OpenCV’s frontal-face
+detector, which misses profiles and distant faces; `variety`: prefer the stretch
+that shows least of what the cut before showed, by SigLIP image embeddings, which
+needs the `variety` extra and its weights cached, refused at the door when
+either is missing; SigLIP’s image cosines sit close together, so its `1 - cos`
+spreads less than a face share does and may want a higher weight); `shots`
+(default false) holds
 every cut to its video’s shot boundaries, so none crosses one (measured once per
 video, needs the `scoring-shots` extra; without it no cut is held, and `music`
 reports no shot boundaries). Both act only on spans cut to the music.

@@ -63,40 +63,71 @@ beside `peaks/` — derived from media the project holds, expensive to make, che
 
 ### Module Attributes
 
-| [`SIGNAL_LABELS`](#muvid.footage.beats.SIGNAL_LABELS)   | What each signal is, in the words a screen can use.   |
-|------------------------------------------------------------------|-------------------------------------------------------|
-| [`SHOTS`](#muvid.footage.beats.SHOTS)           | The record kind (and cache name) of shot boundaries.  |
+| [`SIGNAL_LABELS`](#muvid.footage.beats.SIGNAL_LABELS)   | What each signal is, in the words a screen can use.                                                                                |
+|------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| [`SHOTS`](#muvid.footage.beats.SHOTS)           | The record kind (and cache name) of shot boundaries.                                                                               |
+| [`VARIETY`](#muvid.footage.beats.VARIETY)         | The record kind (and cache name) of what the picture shows, for the `variety` channel (muvid#132): one image embedding per sample. |
 
 ### Functions
 
-| [`scenedetect_detector`](#muvid.footage.beats.scenedetect_detector)(path)                         | Shot boundaries by PySceneDetect's content detector (`scenedetect`, BSD-3, the optional `shots` extra): `(cut times, duration)` in seconds.                                                                                                                                          |
-|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`shot_signal`](#muvid.footage.beats.shot_signal)(path, \*[, detector])                  | `{signals: {shot_cuts}}`: a video's shot boundaries as a regular signal (1.0 at the step each cut falls in, `SHOT_HOP_S` s steps), so the record is cached and read like every other (an empty signal would not be kept, and a video with no cut must be remembered as having none). |
-| [`peek_signals`](#muvid.footage.beats.peek_signals)(root, media_hash, kind)               | The record for `(media, kind)` if it was measured before, else `None`: a read, never a measurement (for the signals a feature uses when they are there).                                                                                                                             |
-| [`activity_signal`](#muvid.footage.beats.activity_signal)(path, \*[, sample_fps, ...])       | `{signals: {activity, activity_hits, sharpness}}` — how much the WHOLE picture changes, and how sharp it is while it does.                                                                                                                                                           |
-| [`audio_signals`](#muvid.footage.beats.audio_signals)(path)                                | `{signals: {audio_onset}, beats, tempo_bpm}` for a media file's soundtrack, from `mixing.audio.beat_grid`.                                                                                                                                                                           |
-| [`visual_signals`](#muvid.footage.beats.visual_signals)(path, \*[, sample_fps, ...])        | `{signals: {motion, motion_stops, motion_stops_local}}` for a video, in one decode pass.                                                                                                                                                                                             |
-| [`has_audio`](#muvid.footage.beats.has_audio)(path)                                    | Whether a media file carries an audio stream (an unprobeable file: no).                                                                                                                                                                                                              |
-| [`fitted_tempo`](#muvid.footage.beats.fitted_tempo)(beats, \*[, min_beats])               | The tempo (BPM) of a steady beat train, fitted to ALL its beats — or `None` when the beats are too few or not steady enough to have one tempo.                                                                                                                                       |
-| [`novelty_signal`](#muvid.footage.beats.novelty_signal)(path)                               | `{signals: {novelty}}` — Foote's checkerboard novelty of a song: a Gaussian- tapered checkerboard kernel slid along the diagonal of the cosine self-similarity of per-frame timbre (20 MFCCs) and harmony (12 chroma), each standardised.                                            |
-| [`checkerboard_novelty`](#muvid.footage.beats.checkerboard_novelty)(features, \*[, half])         | Novelty along a feature sequence `[dims, frames]`: the correlation of a Gaussian-tapered checkerboard kernel (`half` frames each side) with the cosine self-similarity matrix around each frame.                                                                                     |
-| [`direction_histogram`](#muvid.footage.beats.direction_histogram)(fx, fy, \*[, bins])            | Flow magnitude summed per direction bin, divided by the pixel count: how much of the picture moves which way.                                                                                                                                                                        |
-| [`stop_strength`](#muvid.footage.beats.stop_strength)(hists)                               | Per sample, the motion that stopped since the previous one, summed over the columns of `hists` (`sum(max(0, h[t-1] - h[t]))`) — directions of a flow direction histogram (`motion_stops`) or cells of a grid (`motion_stops_local`).                                                 |
-| [`region_speeds`](#muvid.footage.beats.region_speeds)(fx, fy, \*[, grid])                  | Mean flow speed in each cell of a `cols x rows` grid, row-major.                                                                                                                                                                                                                     |
-| [`signal_record`](#muvid.footage.beats.signal_record)(values, \*, t0, hop_s, name, domain) | One signal on a regular grid: sample `i` is at `t0 + i * hop_s` seconds of the media's own time.                                                                                                                                                                                     |
-| [`decimated`](#muvid.footage.beats.decimated)(record, max_points)                      | A signal with at most `max_points` samples: each kept sample is the MAX of the `k` it stands for (a beat is a peak; averaging would erase it), on a grid whose hop grows by `k` and whose `t0` moves to the centre of the first block — so a pooled peak stays where it was.         |
-| [`cached_signals`](#muvid.footage.beats.cached_signals)(root, media_hash, kind, compute)    | The record for `(media, kind)`: a file read when it was made before, else `compute()` written atomically under `<root>/beats/`.                                                                                                                                                      |
-| [`cache_key`](#muvid.footage.beats.cache_key)(kind)                                    | Every parameter that changes the bytes, so a new setting is a new file: the record format, the audio estimator's versions (`mixing` and `librosa` — a record must never disagree with a fresh `beat_grid`), and every constant of the visual pass.                                   |
-| [`has_signal`](#muvid.footage.beats.has_signal)(record)                                 | Whether a measured record carries at least one sample of anything.                                                                                                                                                                                                                   |
-| [`binned_visual_signals`](#muvid.footage.beats.binned_visual_signals)(mids, motion, hists, ...)    | Per-pair rates (at pair midpoints `mids`) averaged into `hop`-second bins.                                                                                                                                                                                                           |
+| [`siglip_embedder`](#muvid.footage.beats.siglip_embedder)(\*[, model, allow_download])       | SigLIP's image embeddings (`transformers` + `torch`, the `variety` extra): two frames that show the same thing get vectors pointing the same way.                                                                                                                                     |
+|-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`unit_rows`](#muvid.footage.beats.unit_rows)(vectors)                                 | `vectors` as float rows of length 1 (a zero row stays zero).                                                                                                                                                                                                                          |
+| [`variety_embedder_missing`](#muvid.footage.beats.variety_embedder_missing)(\*[, model, ...])         | Why the default embedder ([`siglip_embedder()`](#muvid.footage.beats.siglip_embedder)) cannot be built here, or `None` when it can: its packages missing, `transformers` older than SigLIP, or (unless downloads are allowed) the model's files not in the Hugging Face cache. |
+| [`variety_signal`](#muvid.footage.beats.variety_signal)(path, \*[, embedder, ...])          | `{signals: {picture_content}}`: what the picture shows, as a unit embedding vector per sample on a regular grid of `1 / sample_fps` seconds (the record's `values` are rows, `dim` their length).                                                                                     |
+| [`scenedetect_detector`](#muvid.footage.beats.scenedetect_detector)(path)                         | Shot boundaries by PySceneDetect's content detector (`scenedetect`, BSD-3, the optional `shots` extra): `(cut times, duration)` in seconds.                                                                                                                                           |
+| [`shot_signal`](#muvid.footage.beats.shot_signal)(path, \*[, detector])                  | `{signals: {shot_cuts}}`: a video's shot boundaries as a regular signal (1.0 at the step each cut falls in, `SHOT_HOP_S` s steps), so the record is cached and read like every other (an empty signal would not be kept, and a video with no cut must be remembered as having none).  |
+| [`peek_signals`](#muvid.footage.beats.peek_signals)(root, media_hash, kind)               | The record for `(media, kind)` if it was measured before, else `None`: a read, never a measurement (for the signals a feature uses when they are there).                                                                                                                              |
+| [`activity_signal`](#muvid.footage.beats.activity_signal)(path, \*[, sample_fps, ...])       | `{signals: {activity, activity_hits, sharpness}}` — how much the WHOLE picture changes, and how sharp it is while it does.                                                                                                                                                            |
+| [`audio_signals`](#muvid.footage.beats.audio_signals)(path)                                | `{signals: {audio_onset}, beats, tempo_bpm}` for a media file's soundtrack, from `mixing.audio.beat_grid`.                                                                                                                                                                            |
+| [`visual_signals`](#muvid.footage.beats.visual_signals)(path, \*[, sample_fps, ...])        | `{signals: {motion, motion_stops, motion_stops_local}}` for a video, in one decode pass.                                                                                                                                                                                              |
+| [`has_audio`](#muvid.footage.beats.has_audio)(path)                                    | Whether a media file carries an audio stream (an unprobeable file: no).                                                                                                                                                                                                               |
+| [`fitted_tempo`](#muvid.footage.beats.fitted_tempo)(beats, \*[, min_beats])               | The tempo (BPM) of a steady beat train, fitted to ALL its beats — or `None` when the beats are too few or not steady enough to have one tempo.                                                                                                                                        |
+| [`novelty_signal`](#muvid.footage.beats.novelty_signal)(path)                               | `{signals: {novelty}}` — Foote's checkerboard novelty of a song: a Gaussian- tapered checkerboard kernel slid along the diagonal of the cosine self-similarity of per-frame timbre (20 MFCCs) and harmony (12 chroma), each standardised.                                             |
+| [`checkerboard_novelty`](#muvid.footage.beats.checkerboard_novelty)(features, \*[, half])         | Novelty along a feature sequence `[dims, frames]`: the correlation of a Gaussian-tapered checkerboard kernel (`half` frames each side) with the cosine self-similarity matrix around each frame.                                                                                      |
+| [`direction_histogram`](#muvid.footage.beats.direction_histogram)(fx, fy, \*[, bins])            | Flow magnitude summed per direction bin, divided by the pixel count: how much of the picture moves which way.                                                                                                                                                                         |
+| [`stop_strength`](#muvid.footage.beats.stop_strength)(hists)                               | Per sample, the motion that stopped since the previous one, summed over the columns of `hists` (`sum(max(0, h[t-1] - h[t]))`) — directions of a flow direction histogram (`motion_stops`) or cells of a grid (`motion_stops_local`).                                                  |
+| [`region_speeds`](#muvid.footage.beats.region_speeds)(fx, fy, \*[, grid])                  | Mean flow speed in each cell of a `cols x rows` grid, row-major.                                                                                                                                                                                                                      |
+| [`signal_record`](#muvid.footage.beats.signal_record)(values, \*, t0, hop_s, name, domain) | One signal on a regular grid: sample `i` is at `t0 + i * hop_s` seconds of the media's own time.                                                                                                                                                                                      |
+| [`decimated`](#muvid.footage.beats.decimated)(record, max_points)                      | A signal with at most `max_points` samples: each kept sample is the MAX of the `k` it stands for (a beat is a peak; averaging would erase it), on a grid whose hop grows by `k` and whose `t0` moves to the centre of the first block — so a pooled peak stays where it was.          |
+| [`cached_signals`](#muvid.footage.beats.cached_signals)(root, media_hash, kind, compute)    | The record for `(media, kind)`: a file read when it was made before, else `compute()` written atomically under `<root>/beats/`.                                                                                                                                                       |
+| [`cache_key`](#muvid.footage.beats.cache_key)(kind)                                    | Every parameter that changes the bytes, so a new setting is a new file: the record format, the audio estimator's versions (`mixing` and `librosa` — a record must never disagree with a fresh `beat_grid`), and every constant of the visual pass.                                    |
+| [`has_signal`](#muvid.footage.beats.has_signal)(record)                                 | Whether a measured record carries at least one sample of anything.                                                                                                                                                                                                                    |
+| [`binned_visual_signals`](#muvid.footage.beats.binned_visual_signals)(mids, motion, hists, ...)    | Per-pair rates (at pair midpoints `mids`) averaged into `hop`-second bins.                                                                                                                                                                                                            |
+
+### Exceptions
+
+| [`EmbedderError`](#muvid.footage.beats.EmbedderError)       | The embedder failed (not the video): a channel that was asked for cannot be measured, which is a refusal, not a video to skip.                      |
+|----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`EmbedderUnavailable`](#muvid.footage.beats.EmbedderUnavailable) | The default embedder cannot run here: its packages are not installed (or too old), or its weights are not cached and fetching them was not allowed. |
+
+### *exception* muvid.footage.beats.EmbedderError
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+The embedder failed (not the video): a channel that was asked for cannot be
+measured, which is a refusal, not a video to skip.
+
+### *exception* muvid.footage.beats.EmbedderUnavailable
+
+Bases: [`EmbedderError`](#muvid.footage.beats.EmbedderError)
+
+The default embedder cannot run here: its packages are not installed (or too
+old), or its weights are not cached and fetching them was not allowed. The message
+says what to do.
 
 ### muvid.footage.beats.SHOTS *= 'shots'*
 
 The record kind (and cache name) of shot boundaries.
 
-### muvid.footage.beats.SIGNAL_LABELS *= {'activity': 'Picture change', 'activity_hits': 'Picture change hits', 'audio_onset': 'Sound hits', 'face_presence': 'Face on screen', 'motion': 'Movement', 'motion_stops': 'Moves that stop or turn', 'motion_stops_local': 'Moves that stop, place by place', 'novelty': 'Section changes', 'sharpness': 'Sharpness'}*
+### muvid.footage.beats.SIGNAL_LABELS *= {'activity': 'Picture change', 'activity_hits': 'Picture change hits', 'audio_onset': 'Sound hits', 'face_presence': 'Face on screen', 'motion': 'Movement', 'motion_stops': 'Moves that stop or turn', 'motion_stops_local': 'Moves that stop, place by place', 'novelty': 'Section changes', 'picture_content': 'What the picture shows', 'sharpness': 'Sharpness'}*
 
 What each signal is, in the words a screen can use.
+
+### muvid.footage.beats.VARIETY *= 'variety'*
+
+The record kind (and cache name) of what the picture shows, for the `variety`
+channel (muvid#132): one image embedding per sample.
 
 ### muvid.footage.beats.activity_signal(path, , sample_fps=12.0, width=160, max_seconds=900.0)
 
@@ -279,6 +310,19 @@ the seam a test or another detector replaces.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### muvid.footage.beats.siglip_embedder(, model='google/siglip-base-patch16-224', allow_download=False)
+
+SigLIP’s image embeddings (`transformers` + `torch`, the `variety` extra):
+two frames that show the same thing get vectors pointing the same way.
+
+muvid never downloads weights unasked: unless `allow_download` (or
+`MUVID_ALLOW_WEIGHT_DOWNLOAD=1`), the model must already be in the Hugging Face
+cache. [`EmbedderUnavailable`](#muvid.footage.beats.EmbedderUnavailable) says which of the two is missing. The model is
+loaded once per process and setting, however many videos it embeds.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Sequence`](https://docs.python.org/3/library/typing.html#typing.Sequence)[[`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]], [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
 ### muvid.footage.beats.signal_record(values, , t0, hop_s, name, domain)
 
 One signal on a regular grid: sample `i` is at `t0 + i * hop_s` seconds of the
@@ -297,6 +341,44 @@ a NaN row, is NaN.
 
 * **Return type:**
   `ndarray`
+
+### muvid.footage.beats.unit_rows(vectors)
+
+`vectors` as float rows of length 1 (a zero row stays zero).
+
+```pycon
+>>> unit_rows([[3.0, 4.0], [0.0, 0.0]]).tolist()
+[[0.6, 0.8], [0.0, 0.0]]
+```
+
+* **Return type:**
+  `ndarray`
+
+### muvid.footage.beats.variety_embedder_missing(, model='google/siglip-base-patch16-224', allow_download=False)
+
+Why the default embedder ([`siglip_embedder()`](#muvid.footage.beats.siglip_embedder)) cannot be built here, or
+`None` when it can: its packages missing, `transformers` older than SigLIP, or
+(unless downloads are allowed) the model’s files not in the Hugging Face cache.
+Cheap enough to ask before any work: it imports neither torch nor transformers.
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### muvid.footage.beats.variety_signal(path, , embedder=None, sample_fps=1.0, width=320, batch=16, max_seconds=900.0)
+
+`{signals: {picture_content}}`: what the picture shows, as a unit embedding
+vector per sample on a regular grid of `1 / sample_fps` seconds (the record’s
+`values` are rows, `dim` their length). Two stretches whose vectors point the
+same way show the same thing, which is what the `variety` channel keeps from
+being cut next to each other.
+
+`embedder` (default [`siglip_embedder()`](#muvid.footage.beats.siglip_embedder)) is the seam another model replaces;
+one that caches its output needs its own record kind, since `VARIETY` names the
+default’s. Anything the embedder raises comes back as [`EmbedderError`](#muvid.footage.beats.EmbedderError) (the
+channel cannot be measured); a video that cannot be decoded raises as it did.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 ### muvid.footage.beats.visual_signals(path, , sample_fps=15.0, max_seconds=900.0, downscale=4, bins=8, should_cancel=None)
 

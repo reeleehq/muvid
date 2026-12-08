@@ -10,11 +10,16 @@ muvid.footage.beats
    
       SIGNAL_LABELS
       SHOTS
+      VARIETY
    
    .. rubric:: Functions
 
    .. autosummary::
    
+      siglip_embedder
+      unit_rows
+      variety_embedder_missing
+      variety_signal
       scenedetect_detector
       shot_signal
       peek_signals
@@ -34,4 +39,11 @@ muvid.footage.beats
       cache_key
       has_signal
       binned_visual_signals
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      EmbedderError
+      EmbedderUnavailable
    
