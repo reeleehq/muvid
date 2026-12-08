@@ -1,4 +1,4 @@
-> built 2026-12-08 10:26 UTC from 200d1d9 (main) · muvid 0.0.235. Details: build_info.json
+> built 2026-12-08 10:59 UTC from df70f41 (main) · muvid 0.0.236. Details: build_info.json
 
 # index.html.md
 
@@ -3219,7 +3219,7 @@ beside `peaks/` — derived from media the project holds, expensive to make, che
 
 The record kind (and cache name) of shot boundaries.
 
-### muvid.footage.beats.SIGNAL_LABELS *= {'activity': 'Picture change', 'activity_hits': 'Picture change hits', 'audio_onset': 'Sound hits', 'motion': 'Movement', 'motion_stops': 'Moves that stop or turn', 'motion_stops_local': 'Moves that stop, place by place', 'novelty': 'Section changes', 'sharpness': 'Sharpness'}*
+### muvid.footage.beats.SIGNAL_LABELS *= {'activity': 'Picture change', 'activity_hits': 'Picture change hits', 'audio_onset': 'Sound hits', 'face_presence': 'Face on screen', 'motion': 'Movement', 'motion_stops': 'Moves that stop or turn', 'motion_stops_local': 'Moves that stop, place by place', 'novelty': 'Section changes', 'sharpness': 'Sharpness'}*
 
 What each signal is, in the words a screen can use.
 
@@ -7745,17 +7745,19 @@ envelopes, salient boxes) come in through keyword seams with working defaults.
 
 ### Module Attributes
 
-| [`ARCHETYPE_AUTO`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.ARCHETYPE_AUTO)   | Pick the cutting style from the song (see [`pick_archetype()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.pick_archetype)).                                                                                                                                    |
-|-------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`CHANNELS`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.CHANNELS)         | The extra picture channels a cut's in-point may be scored on, besides the hits on the beat of the whole picture: `subject` (the part of the change the camera's move does not explain: a person moving) and `camera` (a pan or a whip arriving). |
+| [`ARCHETYPE_AUTO`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.ARCHETYPE_AUTO)    | Pick the cutting style from the song (see [`pick_archetype()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.pick_archetype)).                                                                                                                                    |
+|--------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`CHANNELS`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.CHANNELS)          | The extra picture channels a cut's in-point may be scored on, besides the hits on the beat of the whole picture: `subject` (the part of the change the camera's move does not explain: a person moving) and `camera` (a pan or a whip arriving). |
+| [`PRESENCE_CHANNELS`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.PRESENCE_CHANNELS) | the share of a stretch that shows it.                                                                                                                                                                                                            |
+| [`ALL_CHANNELS`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.ALL_CHANNELS)      | Every channel a caller may weigh.                                                                                                                                                                                                                |
 
 ### Functions
 
-| [`channel_fits`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.channel_fits)(env, s_in, \*, length, beat_offsets)   | The hits-on-the-beat term of each measured channel at `s_in` (what the report's `on_beat_channels` averages), scored as [`choose_source_in()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.choose_source_in) scores it.   |
-|------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`choose_source_in`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.choose_source_in)(env, \*, clip_duration, length)    | Where in a video a cut of `length` seconds should start: `(source_in, fit)`.                                                                                                                             |
-| [`fill_spans`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans)(song_path, sources, \*[, spans, ...])    | Free cuts of `sources` covering `spans` of the song (default: all of it).                                                                                                                                |
-| [`pick_archetype`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.pick_archetype)(analysis)                            | The cutting style for a song: a slow dissolve below `SLOW_TEMPO_BPM`, hard cuts on the beat otherwise.                                                                                                   |
+| [`channel_fits`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.channel_fits)(env, s_in, \*, length, beat_offsets)   | The hits-on-the-beat term of each measured channel at `s_in` (what the report's `on_beat_channels` averages), scored as [`choose_source_in()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.choose_source_in) scores it; for a presence channel, the share of the stretch that shows it.   |
+|------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`choose_source_in`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.choose_source_in)(env, \*, clip_duration, length)    | Where in a video a cut of `length` seconds should start: `(source_in, fit)`.                                                                                                                                                                                             |
+| [`fill_spans`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.fill_spans)(song_path, sources, \*[, spans, ...])    | Free cuts of `sources` covering `spans` of the song (default: all of it).                                                                                                                                                                                                |
+| [`pick_archetype`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.pick_archetype)(analysis)                            | The cutting style for a song: a slow dissolve below `SLOW_TEMPO_BPM`, hard cuts on the beat otherwise.                                                                                                                                                                   |
 
 ### Classes
 
@@ -7763,6 +7765,10 @@ envelopes, salient boxes) come in through keyword seams with working defaults.
 |------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`FreeSource`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.FreeSource)(clip_id, path[, kind, ...])              | One picture source a montage may cut to: a video (`duration_s` its length) or a still (`kind="still"`, `duration_s=None` — it can be held for any span). |
 | [`MusicCut`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.MusicCut)([entries, report])                         | The result: free cuts for the requested spans, and an account of how they were chosen (tempo, style, how well each video's picture landed on the beat).  |
+
+### muvid.footage.music_cut.ALL_CHANNELS *= ('subject', 'camera', 'faces')*
+
+Every channel a caller may weigh.
 
 ### muvid.footage.music_cut.ARCHETYPE_AUTO *= 'auto'*
 
@@ -7775,7 +7781,7 @@ of the whole picture: `subject` (the part of the change the camera’s move does
 explain: a person moving) and `camera` (a pan or a whip arriving). A channel is on
 when `channels` gives it a weight; none is on by default.
 
-### *class* muvid.footage.music_cut.Envelope(hop_s, activity, hits, sharpness=None, cuts=(), subject=None)
+### *class* muvid.footage.music_cut.Envelope(hop_s, activity, hits, sharpness=None, cuts=(), subject=None, faces=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -7801,10 +7807,27 @@ where positive), so a pan arriving and a person moving are separate events.
 #### *classmethod* from_signals(record)
 
 From [`muvid.footage.beats.activity_signal()`](_autosummary/muvid.footage.beats.html.md#muvid.footage.beats.activity_signal)’s `signals` mapping, plus,
-when it holds them, `shot_cuts` and `motion` (the visual pass).
+when it holds them, `shot_cuts`, `motion` (the visual pass) and
+`face_presence`.
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Envelope`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.Envelope)]
+
+#### presence(name, starts, length)
+
+For each in-point (grid step in `starts`), the share of the next `length`
+seconds that shows what presence channel `name` looks for; `None` when it
+was not measured.
+
+```pycon
+>>> env = Envelope(hop_s=1.0, activity=np.zeros(4), hits=np.zeros(4),
+...                faces=np.array([0.0, 0.0, 1.0, 1.0]))
+>>> env.presence("faces", np.array([0, 1, 2]), 2.0).tolist()
+[0.0, 0.5, 1.0]
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[`ndarray`]
 
 #### shots_crossed(start, length)
 
@@ -7834,10 +7857,19 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 The result: free cuts for the requested spans, and an account of how they were
 chosen (tempo, style, how well each video’s picture landed on the beat).
 
+### muvid.footage.music_cut.PRESENCE_CHANNELS *= ('faces',)*
+
+the share of a
+stretch that shows it. `faces`: a face is on screen.
+
+* **Type:**
+  Channels that are about what is IN the picture, not when it changes
+
 ### muvid.footage.music_cut.channel_fits(env, s_in, , length, beat_offsets, names=('subject', 'camera'))
 
 The hits-on-the-beat term of each measured channel at `s_in` (what the report’s
-`on_beat_channels` averages), scored as [`choose_source_in()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.choose_source_in) scores it.
+`on_beat_channels` averages), scored as [`choose_source_in()`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.choose_source_in) scores it; for a
+presence channel, the share of the stretch that shows it.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
@@ -7860,7 +7892,8 @@ Two more channels, each a seam that does nothing until it is measured or asked f
 **shot boundaries** (`env.cuts`) are a HARD rule: a stretch that crosses one is out
 unless every stretch does, and then the one crossing fewest wins; **channels**
 (`{"subject": w, "camera": w}`, [`CHANNELS`](_autosummary/muvid.footage.music_cut.html.md#muvid.footage.music_cut.CHANNELS)) add the hits term of that channel
-(`env.channel_hits`) times its weight.
+(`env.channel_hits`) times its weight; a presence channel (`faces`) adds the
+share of the stretch that shows it (`env.presence`) times its weight.
 
 `fit` is the hits term at the chosen point (0 when there are no inner beats or no
 envelope). Without an envelope it falls back to a golden-ratio stride over the
@@ -10594,9 +10627,11 @@ on the bar) or `accents` — the same number of cuts, each moved onto the most
 accented beat near it (a drum hit, a tabla phrase; muvid#275), for a song whose
 accents are what the picture should lock to.
 `channels` (muvid#132, default none) weighs more of what the picture does when a
-cut picks where in a video to start: `{"subject": w, "camera": w}` with weights
->= 0 (`subject`: a person moving, the part of the change the camera’s move does
-not explain; `camera`: a pan or a whip arriving); `shots` (default false) holds
+cut picks where in a video to start: `{"subject": w, "camera": w, "faces": w}`
+with weights >= 0 (`subject`: a person moving, the part of the change the camera’s
+move does not explain; `camera`: a pan or a whip arriving; `faces`: prefer the
+stretches with a face on screen, found by OpenCV’s frontal-face detector, which
+misses profiles and distant faces); `shots` (default false) holds
 every cut to its video’s shot boundaries, so none crosses one (measured once per
 video, needs the `scoring-shots` extra; without it no cut is held, and `music`
 reports no shot boundaries). Both act only on spans cut to the music.
@@ -22821,7 +22856,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-08 10:26 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/200d1d9bb09d0246d45d0b669a084f3e876275c4"><code>200d1d9</code></a> on branch <code>main</code>, for **muvid 0.0.235** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:59 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/df70f414345dfe989984a09bd94444ebff669d15"><code>df70f41</code></a> on branch <code>main</code>, for **muvid 0.0.236** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -22830,9 +22865,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/200d1d9bb09d0246d45d0b669a084f3e876275c4"><code>200d1d9bb09d0246d45d0b669a084f3e876275c4</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/df70f414345dfe989984a09bd94444ebff669d15"><code>df70f414345dfe989984a09bd94444ebff669d15</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.235</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.236</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22841,9 +22876,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48037393193">48037393193</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48043642038">48043642038</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>b4f65ac4729109dca44b702c2c91d51a26330766</code> (in the history of the built commit) |
+| Event commit | <code>6c8cd76719330ddfe32cf168e9e9be1e2d00a2d4</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -22868,13 +22903,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.235/">0.0.235</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.236/">0.0.236</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 200d1d9bb09d0246d45d0b669a084f3e876275c4
+git checkout df70f414345dfe989984a09bd94444ebff669d15
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

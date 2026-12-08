@@ -10,6 +10,8 @@ muvid.footage.music\_cut
    
       ARCHETYPE_AUTO
       CHANNELS
+      PRESENCE_CHANNELS
+      ALL_CHANNELS
    
    .. rubric:: Functions
 

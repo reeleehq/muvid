@@ -2,7 +2,7 @@
 
 # About this build
 
-This documentation was built on **2026-12-08 10:26 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/200d1d9bb09d0246d45d0b669a084f3e876275c4"><code>200d1d9</code></a> on branch <code>main</code>, for **muvid 0.0.235** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:59 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/df70f414345dfe989984a09bd94444ebff669d15"><code>df70f41</code></a> on branch <code>main</code>, for **muvid 0.0.236** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -11,9 +11,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/200d1d9bb09d0246d45d0b669a084f3e876275c4"><code>200d1d9bb09d0246d45d0b669a084f3e876275c4</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/df70f414345dfe989984a09bd94444ebff669d15"><code>df70f414345dfe989984a09bd94444ebff669d15</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.235</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.236</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48037393193">48037393193</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48043642038">48043642038</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>b4f65ac4729109dca44b702c2c91d51a26330766</code> (in the history of the built commit) |
+| Event commit | <code>6c8cd76719330ddfe32cf168e9e9be1e2d00a2d4</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.235/">0.0.235</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.236/">0.0.236</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 200d1d9bb09d0246d45d0b669a084f3e876275c4
+git checkout df70f414345dfe989984a09bd94444ebff669d15
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
