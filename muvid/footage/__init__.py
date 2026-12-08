@@ -17,6 +17,7 @@ Modules:
 - :mod:`muvid.footage.look` — the ``looks`` seam: compile a grade, a LUT or an
   in-shot punch-in (muvid#66) into the per-cut ``-vf`` fragment the assembler splices.
 - :mod:`muvid.footage.assemble` — the bounded single-ffmpeg-pass assembler.
+- :mod:`muvid.footage.gap_fill` — what a gap shows (black, a held frame, the visualizer).
 - :mod:`muvid.footage.workspace` — the per-user stateful project (song + clips + manifest).
 """
 
