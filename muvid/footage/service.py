@@ -5379,6 +5379,7 @@ def assemble(
     span: Optional[tuple[float, float]] = None,
     should_cancel=None,
     sound: str = "song",
+    gap_fill: str = "black",
 ) -> dict:
     """Assemble and render a music video — auto (a ``strategy``) or an explicit ``edl``.
 
@@ -5391,12 +5392,19 @@ def assemble(
     the transport's hook for keys only it can fill (the MCP download claim) — merged into
     the meta before it is written. ``span`` (an explicit ``edl``'s part of the song)
     renders only that stretch: the video AND the song cut to it, the song faded out over
-    :data:`TAIL_FADE_S` when the span ends before the song does.
+    :data:`TAIL_FADE_S` when the span ends before the song does. ``gap_fill`` names
+    what a gap shows (:func:`muvid.footage.gap_fill.list_gap_fills`; ``"black"`` by
+    default) and is recorded in the meta.
     """
     from muvid.footage.assemble import assemble_music_video as _assemble
+    from muvid.footage.gap_fill import list_gap_fills
 
     if sound not in SOUNDS:
         raise FootageError(f"sound must be one of {list(SOUNDS)}, got {sound!r}")
+    if gap_fill not in list_gap_fills():
+        raise FootageError(
+            f"gap_fill must be one of {list_gap_fills()}, got {gap_fill!r}"
+        )
     from muvid.footage.edl import (
         UnreliableAlignmentError,
         derive_cuts,
@@ -5506,6 +5514,8 @@ def assemble(
     if should_cancel is not None:
         # polled between cuts by the assembler, which raises FootageCancelled
         tail["should_cancel"] = should_cancel
+    if gap_fill != "black":  # passed only when asked: a black render is what it was
+        tail["gap_fill"] = gap_fill
     try:
         out = _assemble(
             cuts,
@@ -5553,6 +5563,7 @@ def assemble(
         "video": str(out),
         "strategy": used_strategy,
         "canvas": list(canvas_wh),
+        "gap_fill": gap_fill,
         # "rendered", not "covered": after gap-filling this is the edit's whole span
         # (the whole song unless the edit was trimmed).
         "rendered_span": [
@@ -5617,13 +5628,16 @@ def render(
     annotate=None,
     should_cancel=None,
     sound: Literal["song", "song_and_clips"] = "song",
+    gap_fill: str = "black",
 ) -> dict:
     """Make the video: render a saved edit onto the canvas, over the clean song.
 
     Slow (minutes of encoding for a full song), so hosts run it in the background. The
     video is exactly as long as the part of the song the edit covers (its ``span``,
     default the whole song; see ``set_span``), with the song cut to match and faded out
-    at the end when it stops early; gaps render black. ``canvas`` ("landscape" /
+    at the end when it stops early. Gaps render black unless ``gap_fill`` says
+    ``"hold"`` (a freeze of the shot beside the gap) or ``"visualizer"`` (the song's
+    audio-reactive picture); the song plays across them either way. ``canvas`` ("landscape" /
     "portrait" / "square") re-renders the same edit in another shape; default: the
     project's.
 
@@ -5659,6 +5673,7 @@ def render(
         span=_span_of(record),
         should_cancel=should_cancel,
         sound=sound,
+        gap_fill=gap_fill,
     )
     return public_render(fp, meta)
 
