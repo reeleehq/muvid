@@ -2177,7 +2177,7 @@ class ExcludedSpan:
     was set aside, *where*, and *on what numbers*. The numbers are the same three
     :func:`vouches_for` reached its verdict on, so the report and the gate can never
     disagree about why. ``song_verdict`` is the fingerprint's second opinion (muvid#251),
-    which can set a span aside while those three numbers pass.
+    which can set a span aside while those three numbers pass (judged when reported).
     """
 
     clip_id: str
