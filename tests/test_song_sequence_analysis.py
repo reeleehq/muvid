@@ -247,25 +247,39 @@ def test_a_songs_carried_note_is_on_the_joint_clock_and_names_the_song():
     assert said == note
 
 
-def test_explain_gives_each_songs_pace_and_the_style_it_picked():
+def _explained(joined, selection):
     from muvid.footage.edl import EdlEntry
     from muvid.footage.explain import explain
-    from muvid.footage.music_cut import SLOW_TEMPO_BPM
 
-    assert BPM_A < SLOW_TEMPO_BPM <= BPM_B  # one song of fades, one of hard cuts
-    joined = sequence_analysis(_songs(), crossfade_s=CROSSFADE_S)
     entries = [EdlEntry(float(a), float(a + 2), "v", source_in=0.0) for a in (0, 2, 4)]
-    out = explain(
+    return explain(
         entries,
         analysis=joined,
         song_duration=joined.duration,
         clips={"v": {"name": "v", "kind": "video", "role": None}},
-        selection={"strategy": "music"},
-    )
-    said = out["summary"]
+        selection=selection,
+    )["summary"]
+
+
+def test_explain_gives_each_songs_pace_where_each_song_picked_its_style():
+    from muvid.footage.explain import SONG_BY_SONG
+    from muvid.footage.music_cut import SLOW_TEMPO_BPM
+
+    assert BPM_A < SLOW_TEMPO_BPM <= BPM_B  # one song of fades, one of hard cuts
+    joined = sequence_analysis(_songs(), crossfade_s=CROSSFADE_S)
+    said = _explained(joined, {"strategy": "music", SONG_BY_SONG: True})
     assert "Song 1 is about 72 beats a minute, so Reelee picked fades" in said
     assert "song 2 is about 150 beats a minute, so Reelee picked hard cuts" in said
     assert f"about {round(joined.tempo_bpm)} beats" not in said  # no averaged pace
+
+
+def test_a_joined_song_cut_as_one_is_explained_by_its_one_pace():
+    """Videos synced to the joined song: the rest was cut as ONE song, its style
+    picked from the joint tempo, so that is the pace explain gives."""
+    joined = sequence_analysis(_songs(), crossfade_s=CROSSFADE_S)
+    said = _explained(joined, {"strategy": "music"})
+    assert f"The song is about {round(joined.tempo_bpm)} beats a minute" in said
+    assert "Song 1 is about" not in said
 
 
 def _flat(dur: float, bpm: float, source: str = "energy") -> Analysis:
@@ -287,6 +301,10 @@ def test_two_flat_songs_are_no_shape_and_differing_sources_are_mixed(fp, monkeyp
     assert len(shape["sections"]) == 2  # one per song ...
     assert shape["sections_source"] == "none"  # ... but neither song has a shape
     assert shape["sections_basis"] == "energy"
+    # explain judges the one-long-stretch rule song by song too (each ~half the whole)
+    said = _explained(service.song_analysis(fp), {"strategy": "music"})
+    assert "Song 1 was heard as one long stretch" in said
+    assert "Song 2 was heard as one long stretch" in said
     flat["b"] = _flat(DUR_B, BPM_B, source="structure")  # one structural section stands
     shape = service._song_shape(fp)
     assert shape["sections_source"] == "measured"
@@ -329,3 +347,18 @@ def test_a_promo_dissolve_follows_the_pace_of_the_song_playing():
     assert slow == pytest.approx(60.0 / BPM_A, abs=1e-3)  # one beat of song a
     assert fast == pytest.approx(0.4)  # one beat of song b (0.4 s), the floor
     assert slow > fast
+
+
+def test_an_edit_cut_song_by_song_is_recorded_and_explained_so(fp, tmp_path):
+    from muvid.footage.explain import SONG_BY_SONG
+
+    for cid in ("v1", "v2"):
+        clip = tmp_path / f"{cid}.mp4"
+        clip.write_bytes(cid.encode())
+        service.add_clip(fp, path=str(clip), clip_id=cid, duration_s=30.0)
+        service.set_has_song(fp, clip_id=cid, has_song="no")
+    made = service.propose_edit(fp)
+    record = fp.read_edit(made["edit_id"])
+    assert record["selection"].get(SONG_BY_SONG) is True
+    said = service.explain_edit(fp, edit_id=made["edit_id"])["summary"]
+    assert "Song 1 is about 72 beats a minute" in said

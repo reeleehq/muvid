@@ -39,6 +39,12 @@ LONG_HOLD_BARS, LONG_HOLD_S = 4, 8.0
 REPEAT_FRACTION = 0.5
 #: A beat "hit" by the picture: a change at least this many times the clip's typical.
 HIT_FACTOR = 2.0
+#: One section longer than this share of the song (or of one song of a joined song) is
+#: the song heard as one long stretch: no shape found to pace the cuts by.
+ONE_STRETCH_SHARE = 0.75
+#: The edit's ``selection`` key saying each song of a joined song was cut on its own,
+#: with its own style (muvid#136); absent, a joined song was cut as one.
+SONG_BY_SONG = "song_by_song"
 
 #: What each flag says, for a chip.
 FLAG_WORDS = {
@@ -157,6 +163,7 @@ def explain(
     black outside it is not counted as shots.
     """
     grid = _Grid(analysis.beats, analysis.downbeats)
+    parts = tuple(getattr(analysis, "parts", ()) or ())
     bar_s = grid.bar_s()
     sections = list(getattr(analysis, "sections", ()) or ())
     section_starts = {round(s.start, 2): s.label for s in sections[1:]}
@@ -192,9 +199,12 @@ def explain(
         length,
         selection,
         grid_note,
-        # a joined song's songs each chose their own style (muvid#136): one pace each
-        [x.tempo_bpm for x in getattr(analysis, "parts", ())]
-        or [getattr(analysis, "tempo_bpm", None)],
+        # one pace per song only where each song chose its own style: a joined song
+        # cut as one (videos synced to it) took ONE style from the joint tempo
+        [x.tempo_bpm for x in parts]
+        if parts and selection.get(SONG_BY_SONG)
+        else [getattr(analysis, "tempo_bpm", None)],
+        songs=[(x.start, x.end) for x in parts],
     )
     cuts = within(in_scope, window)
     return {"summary": summary, "times": summary_times, "cuts": cuts}
@@ -455,7 +465,9 @@ def _paces_said(tempos) -> str:
     return said[0].upper() + said[1:] + "."
 
 
-def _summary(cuts, sections, song_duration, selection, grid_note, tempos):
+def _summary(cuts, sections, song_duration, selection, grid_note, tempos, *, songs=()):
+    """The edit in a few sentences. ``songs`` are the ``(start, end)`` of each song of a
+    joined song (``()`` for one song): its shape is judged song by song."""
 
     times: list[dict] = []
 
@@ -524,11 +536,26 @@ def _summary(cuts, sections, song_duration, selection, grid_note, tempos):
         said.append(f"You chose {' and '.join(chose)}.")
     elif all(tempos) and selection.get("strategy") and any(c.get("free") for c in cuts):
         said.append(_paces_said(tempos))
-    if sections:
-        big = max(sections, key=lambda s: s.end - s.start)
-        if (big.end - big.start) > 0.75 * song_duration:
+    eps = 1e-6
+    stretches = (
+        [
+            (
+                f"Song {i}",
+                [x for x in sections if a - eps <= x.start and x.end <= b + eps],
+                b - a,
+            )
+            for i, (a, b) in enumerate(songs, 1)
+        ]
+        if songs
+        else [("The song", sections, song_duration)]
+    )
+    for who, secs, length in stretches:
+        if not secs:
+            continue
+        big = max(secs, key=lambda s: s.end - s.start)
+        if (big.end - big.start) > ONE_STRETCH_SHARE * length:
             said.append(
-                f"The song was heard as one long stretch from {t(big.start)} to {t(big.end)}, so the pace hardly "
+                f"{who} was heard as one long stretch from {t(big.start)} to {t(big.end)}, so the pace hardly "
                 "changes — when the song's shape is found better, quiet parts will get fewer cuts and loud parts more."
             )
     if grid_note:

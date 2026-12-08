@@ -3669,6 +3669,7 @@ def propose_edit(
         "warnings": [exclusion_note(x) for x in excluded]
         + _unverified_notes(window, aligns),
     }
+    from muvid.footage.explain import SONG_BY_SONG
     from muvid.footage.select_score import selection_notice
 
     notice = selection_notice(context)
@@ -3697,6 +3698,8 @@ def propose_edit(
             ("cut_on", music.get("cut_on", "") if cut_to_music and cut_on else ""),
             ("channels", channels if cut_to_music else None),
             ("shots", True if cut_to_music and shots else None),
+            # each song of a joined song cut with its own style (explain says so)
+            (SONG_BY_SONG, True if cut_to_music and music.get("sequence") else None),
         ):
             if value:
                 selection[key] = value
