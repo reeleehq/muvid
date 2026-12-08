@@ -5160,15 +5160,16 @@ def correct_drift(fp, *, edit_id: str) -> dict:
 
     Cuts that an earlier version of this operation retimed one by one (their
     ``slip_s`` and ``rate`` exactly what the stored drift asks) are returned to an
-    ordinary cut in EVERY edit of the project, since the placement now carries the
-    drift for all of them; this runs for a drift stored by an earlier call too.
+    ordinary cut in EVERY edit of the project made before the drift was stored, once
+    per stored drift, since the placement now carries the drift for all of them.
 
     Returns the edit plus ``drift``: per video what was found (``status``:
     ``drifting`` (now stored), ``in_sync``, ``stored`` (already), or ``unknown`` when
     the video is too short or its windows do not agree), the ``stored`` videos, how
     many of the edit's cuts now follow a stored drift (``retimed``), the ``skipped``
     videos with why (moved while being listened to), and per edit the per-cut
-    retimings ``reset`` (and any edit the gate ``refused`` to take back, with why)."""
+    retimings ``reset`` (and, under ``invalid``, any edit reset that the gate still
+    refuses for another cut, with why: fix that cut)."""
     from muvid.footage.drift import measure_drift
     from muvid.footage.edl import DECLARED
 
@@ -5266,7 +5267,12 @@ def placement_with_drift(a: FootageAlignment, d, *, song_duration: float):
         moved,
         coverage=(lo, hi) if overlaps else (lo, lo),
         overlaps=overlaps,
-        drift={**d.to_dict(), "measured_offset_s": a.offset_s},
+        # when: an edit made after it cannot hold a cut retimed for it one by one
+        drift={
+            **d.to_dict(),
+            "measured_offset_s": a.offset_s,
+            "stored_at": time.time(),
+        },
     )
 
 
@@ -5306,16 +5312,28 @@ def _store_drift(fp, *, drifting, measured_on, song_hash, song_duration):
     return stored, skipped
 
 
+#: The key, on an edit record, naming the stored drifts its cuts were already checked
+#: against (``{clip_id: stored_at}``): each edit is swept once per stored drift.
+DRIFT_SWEPT_KEY = "drift_swept"
+
+
 @_edits_locked
 def _reset_per_cut_drift(fp) -> dict:
-    """Return to an ordinary cut every cut, in EVERY edit of the project, whose own
-    ``slip_s`` and ``rate`` are the per-cut retiming of a drift now stored on its
-    placement (what ``correct_drift`` wrote before the drift was stored there): left
-    as they are, the stored drift would be applied twice. A drift is shared by every
-    edit, so one edit's run must not leave the others double-corrected.
+    """Return to an ordinary cut every cut, in EVERY edit of the project, that still
+    carries the per-cut retiming ``correct_drift`` wrote before the drift was stored
+    on its placement: left as it is, the stored drift would be applied twice. A drift
+    is shared by every edit, so one edit's run must not leave the others doubled.
 
-    Returns ``{edit_id: number of cuts reset}`` for the edits changed, and
-    ``{edit_id: why}`` under ``"refused"`` for any the gate would not take back."""
+    A cut matches when its own ``rate`` is the stored clock (within
+    :data:`PER_CUT_RATE_TOLERANCE`); its rate goes back to 1 and the slip that retiming
+    added is taken out of its ``slip_s``, so a slip a person added on top is kept.
+    Only edits made BEFORE the drift was stored can hold such a cut, and each is swept
+    once per stored drift (marked under :data:`DRIFT_SWEPT_KEY`), so a speed a person
+    sets afterwards is never taken back.
+
+    Returns ``{edit_id: number of cuts reset}`` under ``"reset"``, and under
+    ``"invalid"`` ``{edit_id: why}`` for an edit reset that the gate refuses for
+    another reason (a cut the stored drift put past its video's end): fix that cut."""
     drifted = {
         a.clip_id: a
         for a in fp.load_alignments()
@@ -5323,46 +5341,70 @@ def _reset_per_cut_drift(fp) -> dict:
         and isinstance(a.drift, dict)
         and isinstance(a.drift.get("measured_offset_s"), (int, float))
     }
-    out, refused = {}, {}
+    out, invalid = {}, {}
     if not drifted:
-        return {"reset": out, "refused": refused}
+        return {"reset": out, "invalid": invalid}
 
-    def per_cut(e) -> bool:
-        p = drifted.get(e.clip_id)
-        if p is None or e.is_gap or e.is_free or e.rate == 1.0:
-            return False
+    def stamp(p):
+        return p.drift.get("stored_at", "unstamped")
+
+    def due(record) -> set:
+        """The drifted clips this edit has not been swept against yet."""
+        swept = record.get(DRIFT_SWEPT_KEY) or {}
+        created = record.get("created")
+        return {
+            cid
+            for cid, p in drifted.items()
+            if swept.get(cid) != stamp(p)
+            and not (
+                isinstance(created, (int, float))
+                and isinstance(stamp(p), (int, float))
+                and created > stamp(p)
+            )
+        }
+
+    def unretimed(e, p):
+        """``e`` without the per-cut retiming of ``p``'s drift, or ``None``."""
+        if e.is_gap or e.is_free or abs(e.rate - p.rate) > PER_CUT_RATE_TOLERANCE:
+            return None
         old = song_to_clip(p, e.song_start) - (
             e.song_start - p.drift["measured_offset_s"]
         )
-        return (
-            abs(e.rate - p.rate) <= PER_CUT_RATE_TOLERANCE
-            and abs(e.slip_s - old) <= DRIFT_WORTH_FIXING_S
-        )
+        slip = e.slip_s - old
+        return replace(e, slip_s=0.0 if abs(slip) < 1e-4 else round(slip, 4), rate=1.0)
 
     for previous in fp.list_edit_records():
         edit_id = previous["edit_id"]
+        clips = due(previous)
+        if not clips:
+            continue
         try:
             _, entries = _edit_entries(fp, edit_id)
         except FootageError:
             continue  # an unreadable edit is the edit tools' to report
-        hits = [i for i, e in enumerate(entries) if per_cut(e)]
+        changed, hits = [], 0
+        for e in entries:
+            fixed = unretimed(e, drifted[e.clip_id]) if e.clip_id in clips else None
+            changed.append(e if fixed is None else fixed)
+            hits += fixed is not None
+        swept = dict(previous.get(DRIFT_SWEPT_KEY) or {})
+        swept.update({cid: stamp(drifted[cid]) for cid in clips})
+        record = dict(previous, **{DRIFT_SWEPT_KEY: swept})
         if not hits:
+            fp.write_edit(edit_id, record)  # only the mark: not a step of its history
             continue
-        changed = [
-            replace(e, slip_s=0.0, rate=1.0) if i in hits else e
-            for i, e in enumerate(entries)
-        ]
         try:
-            validated = _validated_entries(fp, [edl_json(x) for x in changed])
+            edl = [
+                edl_json(e)
+                for e in _validated_entries(fp, [edl_json(x) for x in changed])
+            ]
         except FootageError as why:
-            refused[edit_id] = str(why)
-            continue
-        record = dict(
-            previous, edl=[edl_json(e) for e in validated], modified=time.time()
-        )
-        _commit(fp, previous, record)
-        out[edit_id] = len(hits)
-    return {"reset": out, "refused": refused}
+            # reset anyway: left doubled, the cut shows the wrong footage either way
+            invalid[edit_id] = str(why)
+            edl = [edl_json(e) for e in changed]
+        _commit(fp, previous, dict(record, edl=edl, modified=time.time()))
+        out[edit_id] = hits
+    return {"reset": out, "invalid": invalid}
 
 
 def _crop_at(e, at_s: float):

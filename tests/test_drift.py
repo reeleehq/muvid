@@ -173,7 +173,7 @@ def test_an_offset_set_by_hand_is_left_alone(project):
         "retimed": 0,
         "skipped": [],
         "reset": {},
-        "refused": {},
+        "invalid": {},
     }
     assert fp.load_alignments()[0].rate == 1.0
 

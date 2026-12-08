@@ -52,27 +52,123 @@ def test_a_stored_drift_is_not_applied_twice_in_another_edit(project, monkeypatc
         assert clip_rate_of(e, placed) == pytest.approx(d.rate, abs=1e-6)
 
 
-@needs_ffmpeg
-def test_an_edit_retimed_after_the_drift_was_stored_is_reset_too(project, monkeypatch):
-    """The reviewer's repro: edit B still holds the old retiming when its own run finds
-    the drift already stored."""
+def _store(service, fp, cid, monkeypatch, d):
+    """Store ``d`` on the placement through an edit of its own; that edit's id."""
     from muvid.footage import drift
-    from muvid.footage.edl import _as_entry, clip_in_of
 
-    service, fp, cid = project
-    d = Drift(k=K, offset_s=FIT_OFFSET, residual_s=0.0, n=8)
     a = service.save_edit(
         fp, edl=[{"song_start": 20.0, "song_end": 30.0, "clip_id": cid}]
     )
     monkeypatch.setattr(drift, "measure_drift", lambda *x, **k: d)
     service.correct_drift(fp, edit_id=a["edit_id"])
-    b = service.save_edit(fp, edl=[_old_retiming(cid, d)])  # e.g. restored from history
-    again = service.correct_drift(fp, edit_id=b["edit_id"])
-    assert again["drift"]["videos"][cid]["status"] == "stored"
+    return a["edit_id"]
+
+
+def _cut(service, fp, edit_id):
+    from muvid.footage.edl import _as_entry
+
+    (e,) = [
+        _as_entry(x)
+        for x in service.get_edit(fp, edit_id=edit_id)["edl"]
+        if x["clip_id"]
+    ]
+    return e
+
+
+@needs_ffmpeg
+def test_a_speed_set_after_the_drift_was_stored_is_never_taken_back(
+    project, monkeypatch
+):
+    service, fp, cid = project
+    d = Drift(k=K, offset_s=FIT_OFFSET, residual_s=0.0, n=8)
+    first = _store(service, fp, cid, monkeypatch, d)
+    # a person's speed equal to the clock, in an edit made after the drift was stored
+    c = service.save_edit(
+        fp,
+        edl=[{"song_start": 53.0, "song_end": 60.0, "clip_id": cid, "rate": 0.997}],
+    )
+    # ... and in an edit already swept
+    service.set_cut(fp, edit_id=first, index=_index(service, fp, first), rate=0.997)
+    out = service.correct_drift(fp, edit_id=first)
+    assert out["drift"]["reset"] == {}
+    assert _cut(service, fp, c["edit_id"]).rate == 0.997
+    assert _cut(service, fp, first).rate == 0.997
+
+
+def _cut_at(service, fp, edit_id, n):
+    """The ``n``-th cut (gaps not counted) of an edit, as an entry."""
+    from muvid.footage.edl import _as_entry
+
+    edl = service.get_edit(fp, edit_id=edit_id)["edl"]
+    return [_as_entry(x) for x in edl if x["clip_id"]][n]
+
+
+def _index(service, fp, edit_id):
+    edl = service.get_edit(fp, edit_id=edit_id)["edl"]
+    return next(i for i, x in enumerate(edl) if x["clip_id"])
+
+
+@needs_ffmpeg
+def test_a_slip_added_to_an_old_retiming_is_kept(project, monkeypatch):
+    from muvid.footage.edl import clip_in_of
+
+    service, fp, cid = project
+    d = Drift(k=K, offset_s=FIT_OFFSET, residual_s=0.0, n=8)
+    old = _old_retiming(cid, d)
+    b = service.save_edit(fp, edl=[old | {"slip_s": round(old["slip_s"] + 0.2, 4)}])
+    _store(service, fp, cid, monkeypatch, d)
+    e = _cut(service, fp, b["edit_id"])
     (placed,) = fp.load_alignments()
-    (e,) = [_as_entry(x) for x in again["edl"] if x["clip_id"]]
-    assert (e.slip_s, e.rate) == (0.0, 1.0)
-    assert clip_in_of(e, placed) == pytest.approx(d.clip_time(80.0), abs=1 / 30)
+    assert e.rate == 1.0 and e.slip_s == pytest.approx(0.2, abs=1e-3)
+    assert clip_in_of(e, placed) == pytest.approx(d.clip_time(80.0) + 0.2, abs=1e-3)
+
+
+@needs_ffmpeg
+def test_an_edit_the_gate_refuses_is_reset_all_the_same(project, monkeypatch):
+    from muvid.footage.edl import clip_in_of
+
+    service, fp, cid = project
+    # a clock running fast: the take's placement ends earlier on the song once stored
+    d = Drift(k=-K, offset_s=10.26, residual_s=0.0, n=8)
+    old = _old_retiming(cid, d) | {"song_end": 85.0}
+    edge = {"song_start": 95.0, "song_end": 100.1, "clip_id": cid}
+    b = service.save_edit(fp, edl=[old, edge])
+    a = service.save_edit(
+        fp, edl=[{"song_start": 20.0, "song_end": 30.0, "clip_id": cid}]
+    )
+    from muvid.footage import drift
+
+    monkeypatch.setattr(drift, "measure_drift", lambda *x, **k: d)
+    out = service.correct_drift(fp, edit_id=a["edit_id"])
+    assert out["drift"]["reset"] == {b["edit_id"]: 1}
+    assert "does not contain" in out["drift"]["invalid"][b["edit_id"]]
+    (placed,) = fp.load_alignments()
+    first = _cut_at(service, fp, b["edit_id"], 0)
+    assert (first.slip_s, first.rate) == (0.0, 1.0)
+    assert clip_in_of(first, placed) == pytest.approx(d.clip_time(80.0), abs=1e-3)
+
+
+def test_the_vocal_slice_is_played_at_the_videos_clock(tmp_path):
+    np = pytest.importorskip("numpy")
+    sf = pytest.importorskip("soundfile")
+    from muvid.footage.scoring.lipsync import _slice_stem
+
+    sr = 16000
+    sf.write(tmp_path / "v.wav", np.zeros(sr * 60, dtype="float32"), sr)
+    clock = 1 / 1.003
+    # 30 s of the clip's own time span 30 / clock s of song
+    out = _slice_stem(
+        str(tmp_path / "v.wav"),
+        start_s=5.0,
+        dur_s=30.0 / clock,
+        out_dir=str(tmp_path),
+        rate=clock,
+    )
+    assert sf.info(out).duration == pytest.approx(30.0, abs=1e-3)
+    same = _slice_stem(
+        str(tmp_path / "v.wav"), start_s=5.0, dur_s=30.0, out_dir=str(tmp_path)
+    )
+    assert sf.info(same).samplerate == sr
 
 
 def test_lipsync_maps_frames_through_the_stored_clock(monkeypatch, tmp_path):

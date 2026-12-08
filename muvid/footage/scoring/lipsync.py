@@ -88,12 +88,21 @@ def separate_master_vocals(song_path: str, *, out_dir: str) -> Path | None:
 
 
 def _slice_stem(
-    vocal_stem_path: str, *, start_s: float, dur_s: float, out_dir: str
+    vocal_stem_path: str,
+    *,
+    start_s: float,
+    dur_s: float,
+    out_dir: str,
+    rate: float = 1.0,
 ) -> str:
     """Write the ``[start_s, start_s+dur_s]`` slice of the master vocal stem to a temp wav.
 
     So SyncNet's audio-frame-0 lines up with the clip's video-frame-0 (the clip is aligned to
     the master at ``offset_s``). Falls back to the whole stem if soundfile is unavailable.
+    On a video whose clock runs at ``rate`` (muvid#18) the slice is played at that clock
+    (written at ``samplerate / rate``: ``dur_s`` of song becomes ``dur_s * rate`` of the
+    clip's own time, a pitch change of a fraction of a percent), so it stays with the
+    clip's frames along the whole take.
     """
     try:
         import soundfile as sf  # lazy
@@ -107,7 +116,7 @@ def _slice_stem(
         data, _ = sf.read(vocal_stem_path, start=a, stop=b, dtype="float32")
         out = Path(out_dir) / "vocals_slice.wav"
         out.parent.mkdir(parents=True, exist_ok=True)
-        sf.write(str(out), data, sr)
+        sf.write(str(out), data, int(round(sr / rate)))
         return str(out)
     except Exception:
         return vocal_stem_path
@@ -152,6 +161,7 @@ def lipsync_tracks(
             start_s=max(0.0, offset_s),
             dur_s=duration_s / rate,  # the song time the clip spans at its clock
             out_dir=tmp,
+            rate=rate,  # ... played back in the clip's own time
         )
         try:
             pipeline = SyncNetPipeline(
