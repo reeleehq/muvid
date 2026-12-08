@@ -49,6 +49,7 @@ __all__ = [
     "Song",
     "SongSequence",
     "audio_filtergraph",
+    "merged_report",
     "mux_sequence_audio",
     "plan_sequence",
     "share_footage",
@@ -62,6 +63,9 @@ DFLT_TRANSITION_CURVE = "fade"
 #: The ffmpeg ``acrossfade`` curve of both sides: ``qsin`` (quarter sine) is the equal-power
 #: pair for two unrelated songs (``tri``, ffmpeg's own default, dips about 3 dB in the middle).
 DFLT_AUDIO_CURVE = "qsin"
+#: The one format every song is brought to before they are joined: ``acrossfade``
+#: otherwise gives the whole join the FIRST input's rate and channels.
+DFLT_AUDIO_FORMAT = "sample_rates=48000:channel_layouts=stereo"
 #: Label the audio filtergraph's result carries.
 AUDIO_OUT = "aout"
 
@@ -120,11 +124,13 @@ def audio_filtergraph(
     crossfade_s: float = DFLT_CROSSFADE_S,
     curve: str = DFLT_AUDIO_CURVE,
     input_offset: int = 0,
+    input_format: Optional[str] = None,
 ) -> str:
     """The ffmpeg ``-filter_complex`` that joins the songs' audio, ``input_offset``
     (default 0) the index of the first song among ffmpeg's inputs, with an ``acrossfade``
     at each boundary, its result labelled ``[aout]``. The durations are the audio FILES'
-    (``acrossfade`` needs each input longer than the fade).
+    (``acrossfade`` needs each input longer than the fade). ``input_format`` (an
+    ``aformat`` argument) brings every input to one format first.
 
     >>> audio_filtergraph([30.0, 30.0, 30.0], crossfade_s=3.0).count("acrossfade")
     2
@@ -137,17 +143,20 @@ def audio_filtergraph(
         raise ValueError("no songs")
     xf = _crossfade(durations, crossfade_s)
     n, k0 = len(durations), int(input_offset)
+    ins = [f"[{k0 + i}:a]" for i in range(n)]
+    parts: list[str] = []
+    if input_format:
+        parts = [f"{x}aformat={input_format}[f{i}]" for i, x in enumerate(ins)]
+        ins = [f"[f{i}]" for i in range(n)]
     if n == 1:
-        return f"[{k0}:a]anull[{AUDIO_OUT}]"
+        return ";".join([*parts, f"{ins[0]}anull[{AUDIO_OUT}]"])
     if xf <= 0:
-        ins = "".join(f"[{k0 + i}:a]" for i in range(n))
-        return f"{ins}concat=n={n}:v=0:a=1[{AUDIO_OUT}]"
-    parts, left = [], f"[{k0}:a]"
+        join = f"{''.join(ins)}concat=n={n}:v=0:a=1[{AUDIO_OUT}]"
+        return ";".join([*parts, join])
+    left = ins[0]
     for i in range(1, n):
         out = f"[{AUDIO_OUT}]" if i == n - 1 else f"[a{i}]"
-        parts.append(
-            f"{left}[{k0 + i}:a]acrossfade=d={xf:.6f}:c1={curve}:c2={curve}{out}"
-        )
+        parts.append(f"{left}{ins[i]}acrossfade=d={xf:.6f}:c1={curve}:c2={curve}{out}")
         left = out
     return ";".join(parts)
 
@@ -160,6 +169,8 @@ def mux_sequence_audio(
     curve: str = DFLT_AUDIO_CURVE,
     durations: Optional[Sequence[float]] = None,
     run: Optional[Callable[[list[str]], Any]] = None,
+    output_args: Sequence[str] = (),
+    input_format: Optional[str] = DFLT_AUDIO_FORMAT,
 ) -> float:
     """Join the song FILES ``songs`` into one audio file ``out`` (an ffmpeg run of
     :func:`audio_filtergraph`) and return the joint length in seconds: the songs'
@@ -169,7 +180,8 @@ def mux_sequence_audio(
     ``durations`` (default: probed from the files) are the audio files' own lengths.
     ``run`` (default :func:`muvid.visualize.ffmpeg.run_ffmpeg`) takes the argument list
     after ffmpeg's global flags, so a caller or a test can see or replace the run. The
-    output's format is its extension's. Raises ``ValueError`` for no songs, or for
+    output's format is its extension's; ``output_args`` are ffmpeg's output options
+    (codec, bitrate) for it. Raises ``ValueError`` for no songs, or for
     ``durations`` that do not match them.
     """
     paths = [str(p) for p in songs]
@@ -182,11 +194,14 @@ def mux_sequence_audio(
         durations = durations or [media_duration(p) for p in paths]
     if len(durations) != len(paths):
         raise ValueError(f"{len(durations)} durations for {len(paths)} songs")
-    graph = audio_filtergraph(durations, crossfade_s=crossfade_s, curve=curve)
+    graph = audio_filtergraph(
+        durations, crossfade_s=crossfade_s, curve=curve, input_format=input_format
+    )
     args: list[str] = []
     for p in paths:
         args += ["-i", p]
-    args += ["-filter_complex", graph, "-map", f"[{AUDIO_OUT}]", str(out)]
+    args += ["-filter_complex", graph, "-map", f"[{AUDIO_OUT}]"]
+    args += [*output_args, str(out)]
     run(args)
     return song_spans(durations, crossfade_s=crossfade_s)[-1][1]
 
@@ -341,6 +356,107 @@ def plan_sequence(
     )
 
 
+def merged_report(seq: SongSequence) -> dict:
+    """``seq`` as ONE music-cut report, in the shape
+    :func:`~muvid.footage.music_cut.fill_spans` reports a single song, so what reads a
+    report need not know there were several: counts added up, per-video measures
+    gathered, times moved onto the joint timeline. What differs song by song (tempo,
+    style, beats) is the first song's here and each song's own under ``sequence``."""
+    songs = seq.report["songs"]
+    plans = [s["plan"] for s in songs]
+    out = dict(plans[0]) if plans else {}
+
+    def averaged(key):
+        """Per video, over the songs it was cut into, weighted by its cuts in each."""
+        seen: dict = {}
+        for p in plans:
+            for cid, v in p.get(key, {}).items():
+                seen.setdefault(cid, []).append((v, p.get("uses", {}).get(cid, 1)))
+
+        def mean(pairs):
+            if isinstance(pairs[0][0], dict):
+                names = {n for v, _ in pairs for n in v}
+                return {n: mean([(v[n], w) for v, w in pairs if n in v]) for n in names}
+            return round(sum(v * w for v, w in pairs) / sum(w for _, w in pairs), 3)
+
+        return {cid: mean(pairs) for cid, pairs in sorted(seen.items())}
+
+    def added(key):
+        total: dict = {}
+        for p in plans:
+            for k, n in p.get(key, {}).items():
+                total[k] = total.get(k, 0) + n
+        return dict(sorted(total.items()))
+
+    def shifted(key):
+        return [
+            {**row, "start": row["start"] + start, "end": row["end"] + start}
+            for (start, _), p in zip(seq.spans, plans)
+            for row in p.get(key, [])
+        ]
+
+    def notes(key):
+        return "; ".join(dict.fromkeys(p[key] for p in plans if p.get(key)))
+
+    fits = [
+        (p["affect_fit"], s["shown"][1] - s["shown"][0])
+        for p, s in zip(plans, songs)
+        if p.get("affect_fit") is not None
+    ]
+    out.update(
+        n_cuts=len(seq.entries),
+        uncovered_s=round(sum(p.get("uncovered_s", 0.0) for p in plans), 2),
+        held=max((p.get("held", 1) for p in plans), default=1),
+        grid_note=notes("grid_note"),
+        cap_note=notes("cap_note"),
+        order_note=notes("order_note"),
+        affect=any(p.get("affect") for p in plans),
+        affect_fit=(
+            sum(f * w for f, w in fits) / sum(w for _, w in fits) if fits else None
+        ),
+        affect_withheld=shifted("affect_withheld"),
+        # a song's sections only where the picture shows it, so none overlaps the next's
+        sections=[
+            {
+                **row,
+                "start": start + max(row["start"], s["shown"][0] - start),
+                "end": start + min(row["end"], s["shown"][1] - start),
+            }
+            for (start, _), p, s in zip(seq.spans, plans, songs)
+            for row in p.get("sections", [])
+            if row["end"] > s["shown"][0] - start and row["start"] < s["shown"][1] - start
+        ],
+        uses=added("uses"),
+        shot_crossings=added("shot_crossings"),
+        on_beat=averaged("on_beat"),
+        on_beat_channels=averaged("on_beat_channels"),
+        measured_pictures=sorted(
+            {c for p in plans for c in p.get("measured_pictures", [])}
+        ),
+        shots_measured=sorted({c for p in plans for c in p.get("shots_measured", [])}),
+        sequence={
+            "crossfade_s": seq.report["crossfade_s"],
+            "boundaries": seq.report["boundaries"],
+            "songs": [
+                {
+                    "span": s["span"],
+                    "clips": s["clips"],
+                    "cuts": s["cuts"],
+                    "tempo_bpm": s["plan"].get("tempo_bpm"),
+                    "style": s["plan"].get("style"),
+                }
+                for s in songs
+            ],
+            **(
+                {"share_note": seq.report["share_note"]}
+                if seq.report.get("share_note")
+                else {}
+            ),
+        },
+    )
+    return out
+
+
 def _is_lead(entry: Any, boundaries: Sequence[dict]) -> bool:
     return any(abs(entry.song_start - b["at"]) < 1e-6 for b in boundaries)
 
@@ -385,13 +501,14 @@ def _fit_in(
 ) -> Any:
     """``entry`` with its ``source_in`` inside the gate's bounds for its clip (the cutter's
     choice kept when it is inside; moved, and no longer the cutter's, when it is not), or
-    ``None`` when the clip cannot hold the cut and its blends. A still, or a cut with no
+    ``None`` when the clip cannot hold the cut and its blends. A cut with no
     in-point, has nothing to fit."""
     at = getattr(entry, "source_in", None)
-    if at is None or clip is None or not clip.duration_s:
+    if at is None or clip is None:
         return entry
+    # a still is the gate's clip of STILL_DURATION_S: it needs its blend room too
     room = in_point_bounds(
-        entry, clip_duration_s=float(clip.duration_s), next_transition=next_t
+        entry, clip_duration_s=_seconds(clip), next_transition=next_t
     )
     if room is None:
         return None
