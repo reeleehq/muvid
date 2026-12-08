@@ -9,9 +9,9 @@ the other (they compare unequal, and neither unpacks to a tuple).
 The map between them is the clip's offset: ``song = clip + offset_s`` (the sign convention
 of :func:`muvid.footage.edl.clip_in_of`). :func:`subsegment` applies it to a stretch of
 song time and refuses, naming both intervals, a stretch the clip does not hold. It is
-pure (no I/O), and TRANSLATION ONLY: the map is not affine (there is no ``rate``), so a
-clip that drifts against the song is outside what this can promise; that belongs to the
-spans work (muvid#16), not here.
+pure (no I/O), and TRANSLATION ONLY: a clip whose clock drifts against the song is
+outside what this promises; :mod:`muvid.footage.drift` measures that, and retimes an
+edit's cuts around it.
 """
 
 from __future__ import annotations
