@@ -2176,7 +2176,8 @@ class ExcludedSpan:
     because "your video is shorter than the song" is only actionable next to *which* clip
     was set aside, *where*, and *on what numbers*. The numbers are the same three
     :func:`vouches_for` reached its verdict on, so the report and the gate can never
-    disagree about why.
+    disagree about why. ``song_verdict`` is the fingerprint's second opinion (muvid#251),
+    which can set a span aside while those three numbers pass.
     """
 
     clip_id: str
@@ -2186,9 +2187,12 @@ class ExcludedSpan:
     confidence: float = 0.0
     support: float | None = None
     margin: float | None = None
+    song_verdict: str | None = None
 
     def to_dict(self) -> dict:
-        """JSON-ready. ``support``/``margin`` stay ``None`` — "not measured" is not zero."""
+        """JSON-ready. ``support``/``margin`` stay ``None`` — "not measured" is not zero;
+        ``song_verdict`` is left out when there is no fingerprint."""
+        heard = {"song_verdict": self.song_verdict} if self.song_verdict else {}
         return {
             "clip_id": self.clip_id,
             "song_start": self.song_start,
@@ -2197,6 +2201,7 @@ class ExcludedSpan:
             "confidence": self.confidence,
             "support": self.support,
             "margin": self.margin,
+            **heard,
         }
 
 
@@ -2271,6 +2276,7 @@ def exclude_unvouched(
                 confidence=a.confidence,
                 support=a.support,
                 margin=a.margin,
+                song_verdict=judge_song_match(a.song_match),
             )
         )
     if not any(not e.is_gap for e in kept):
