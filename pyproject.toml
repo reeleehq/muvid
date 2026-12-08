@@ -192,6 +192,15 @@ mcp = [
 shots = [
     "scenedetect>=0.6.1",
 ]
+# The `variety` picture channel for cutting to the music (muvid#132): SigLIP image
+# embeddings (Apache-2.0 weights, `google/siglip-base-patch16-224`, about 0.8 GB) through
+# `transformers` (4.37 is where SigLIP arrived). TORCH, so never on the prod connector;
+# `propose_edit` refuses the channel without this extra, and the weights are fetched only
+# with MUVID_ALLOW_WEIGHT_DOWNLOAD=1. Imports are lazy (`beats.siglip_embedder`).
+variety = [
+    "torch",
+    "transformers>=4.37",
+]
 scoring = [
     "mediapipe",
     "mixing[beats]>=0.0.30",

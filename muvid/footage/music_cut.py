@@ -54,6 +54,7 @@ __all__ = [
     "ALL_CHANNELS",
     "CHANNELS",
     "PRESENCE_CHANNELS",
+    "SEQUENCE_CHANNELS",
     "channel_fits",
     "choose_source_in",
     "fill_spans",
@@ -89,8 +90,12 @@ CHANNELS = ("subject", "camera")
 #: Channels that are about what is IN the picture, not when it changes: the share of a
 #: stretch that shows it. ``faces``: a face is on screen.
 PRESENCE_CHANNELS = ("faces",)
+#: Channels about how a cut's picture differs from the cut before it: ``variety``, how
+#: little the stretch shows what the previous cut showed (1 - the cosine of their image
+#: embeddings), so near-identical shots are not cut next to each other.
+SEQUENCE_CHANNELS = ("variety",)
 #: Every channel a caller may weigh.
-ALL_CHANNELS = CHANNELS + PRESENCE_CHANNELS
+ALL_CHANNELS = CHANNELS + PRESENCE_CHANNELS + SEQUENCE_CHANNELS
 #: How far a still's camera move goes (zoom factor; the named looks cap it at 1.15).
 STILL_ZOOM = 1.12
 #: The camera moves a still cycles through, by how often the still has been used, when
@@ -159,19 +164,25 @@ class Envelope:
     cuts: tuple = ()
     subject: Optional[np.ndarray] = None
     faces: Optional[np.ndarray] = None
+    #: What the picture shows: unit embedding rows on their own grid of
+    #: ``content_hop_s`` seconds (:data:`muvid.footage.beats.PICTURE_CONTENT`).
+    content: Optional[np.ndarray] = None
+    content_hop_s: float = 0.0
 
     @classmethod
     def from_signals(cls, record: Mapping) -> "Optional[Envelope]":
         """From :func:`muvid.footage.beats.activity_signal`'s ``signals`` mapping, plus,
-        when it holds them, ``shot_cuts``, ``motion`` (the visual pass) and
-        ``face_presence``."""
+        when it holds them, ``shot_cuts``, ``motion`` (the visual pass),
+        ``face_presence`` and ``picture_content``."""
         from muvid.footage.beats import (
             ACTIVITY,
             ACTIVITY_HITS,
             FACE_PRESENCE,
             MOTION,
+            PICTURE_CONTENT,
             SHARPNESS,
             SHOT_CUTS,
+            unit_rows,
         )
 
         a, h, f = record.get(ACTIVITY), record.get(ACTIVITY_HITS), record.get(SHARPNESS)
@@ -212,7 +223,14 @@ class Envelope:
             faces = np.interp(
                 np.arange(int(a["n"])) * hop, at, np.nan_to_num(arr(seen), nan=0.0)
             )
+        content, content_hop = None, 0.0
+        shown = record.get(PICTURE_CONTENT)
+        if shown and shown.get("n") and shown.get("values"):
+            content = unit_rows(shown["values"])
+            content_hop = float(shown["hop_s"])
         return cls(
+            content=content,
+            content_hop_s=content_hop,
             faces=faces,
             hop_s=hop,
             activity=arr(a),
@@ -265,6 +283,52 @@ class Envelope:
         csum = np.concatenate([[0.0], np.cumsum(series)])
         starts = np.asarray(starts)
         return (csum[np.clip(starts + w, 0, n)] - csum[np.clip(starts, 0, n)]) / w
+
+    def content_of(self, starts, length: float) -> "Optional[np.ndarray]":
+        """For each in-point (grid step in ``starts``), what the next ``length`` seconds
+        show: the mean of the content rows in that stretch (the nearest one when none
+        falls in it), as a unit row; ``None`` when it was not measured.
+
+        >>> env = Envelope(hop_s=1.0, activity=np.zeros(4), hits=np.zeros(4),
+        ...                content=np.array([[1.0, 0.0], [1.0, 0.0], [0.0, 1.0]]),
+        ...                content_hop_s=1.0)
+        >>> env.content_of(np.array([0, 2]), 2.0).round(3).tolist()
+        [[1.0, 0.0], [0.0, 1.0]]
+        """
+        from muvid.footage.beats import unit_rows
+
+        rows = self.content
+        if rows is None or not rows.size or self.content_hop_s <= 0:
+            return None
+        m, eh = rows.shape[0], self.content_hop_s
+        t = np.asarray(starts, dtype=float) * self.hop_s
+        lo = np.clip(np.ceil(t / eh - _SAME_FLOAT).astype(int), 0, m - 1)
+        hi = np.clip(np.ceil((t + length) / eh - _SAME_FLOAT).astype(int), lo + 1, m)
+        csum = np.concatenate([np.zeros((1, rows.shape[1])), np.cumsum(rows, axis=0)])
+        return unit_rows((csum[hi] - csum[lo]) / (hi - lo)[:, None])
+
+    def variety(self, starts, length: float, previous) -> "Optional[np.ndarray]":
+        """For each in-point, how little the stretch shows what ``previous`` (the cut
+        before's content row) showed: ``1 - cosine``, clipped to [0, 1] (0: the same
+        picture, 1: nothing in common); ``None`` when either was not measured. Not
+        rescaled: SigLIP's image cosines cluster in a narrow band, so this spreads less
+        than a ``faces`` share and its weight may need to be higher to compete.
+
+        >>> env = Envelope(hop_s=1.0, activity=np.zeros(2), hits=np.zeros(2),
+        ...                content=np.array([[1.0, 0.0], [0.0, 1.0]]), content_hop_s=1.0)
+        >>> env.variety(np.array([0, 1]), 1.0, np.array([1.0, 0.0])).tolist()
+        [0.0, 1.0]
+        """
+        if previous is None:
+            return None
+        rows = self.content_of(starts, length)
+        if rows is None:
+            return None
+        prev = np.asarray(previous, dtype=float)
+        norm = float(np.linalg.norm(prev))
+        if not norm or prev.size != rows.shape[1]:
+            return None
+        return np.clip(1.0 - rows @ (prev / norm), 0.0, 1.0)
 
     def shots_crossed(self, start, length: float):
         """How many shot boundaries fall inside ``[start, start + length]`` (past
@@ -338,6 +402,7 @@ def choose_source_in(
     room: "Optional[tuple[float, float]]" = None,
     ordinal: int = 0,
     channels: "Optional[Mapping[str, float]]" = None,
+    previous: "Optional[np.ndarray]" = None,
 ) -> tuple[float, float]:
     """Where in a video a cut of ``length`` seconds should start: ``(source_in, fit)``.
 
@@ -356,7 +421,9 @@ def choose_source_in(
     unless every stretch does, and then the one crossing fewest wins; **channels**
     (``{"subject": w, "camera": w}``, :data:`CHANNELS`) add the hits term of that channel
     (``env.channel_hits``) times its weight; a presence channel (``faces``) adds the
-    share of the stretch that shows it (``env.presence``) times its weight.
+    share of the stretch that shows it (``env.presence``) times its weight; a sequence
+    channel (``variety``) adds how little the stretch shows what the cut before showed
+    (``env.variety`` against ``previous``, that cut's content row) times its weight.
 
     ``fit`` is the hits term at the chosen point (0 when there are no inner beats or no
     envelope). Without an envelope it falls back to a golden-ratio stride over the
@@ -430,6 +497,11 @@ def choose_source_in(
             if share is not None and weight:
                 score = score + float(weight) * share
             continue
+        if name in SEQUENCE_CHANNELS:
+            apart = env.variety(starts, length, previous)
+            if apart is not None and weight:
+                score = score + float(weight) * apart
+            continue
         series = env.channel_hits(name)
         if series is None or not weight or not offsets:
             continue
@@ -471,10 +543,12 @@ def channel_fits(
     length: float,
     beat_offsets: Sequence[float],
     names: Sequence[str] = CHANNELS,
+    previous: "Optional[np.ndarray]" = None,
 ) -> dict[str, float]:
     """The hits-on-the-beat term of each measured channel at ``s_in`` (what the report's
     ``on_beat_channels`` averages), scored as :func:`choose_source_in` scores it; for a
-    presence channel, the share of the stretch that shows it."""
+    presence channel, the share of the stretch that shows it; for a sequence channel,
+    how far it is from ``previous`` (the cut before's content row)."""
     out: dict[str, float] = {}
     offsets = [o for o in beat_offsets if 0.0 < o < length]
     if env is None:
@@ -485,6 +559,11 @@ def channel_fits(
             share = env.presence(name, start, length)
             if share is not None:
                 out[name] = float(share[0])
+            continue
+        if name in SEQUENCE_CHANNELS:
+            apart = env.variety(start, length, previous)
+            if apart is not None:
+                out[name] = float(apart[0])
             continue
         if not offsets:
             continue
@@ -1231,7 +1310,8 @@ def fill_spans(
     certain to refuse.
 
     ``channels`` (muvid#132, default off) weighs more picture channels in each cut's
-    in-point (:func:`choose_source_in`): ``{"subject": 0.5, "camera": 0.5}``; the shot
+    in-point (:func:`choose_source_in`): ``{"subject": 0.5, "camera": 0.5}``, and the
+    presence (``faces``) and sequence (``variety``) channels; the shot
     boundaries ``envelope_of`` carries (``Envelope.cuts``) are a hard rule whenever they
     are measured. The report says per video how each channel landed on the beats
     (``on_beat_channels``) and how many shot boundaries a cut still crosses
@@ -1341,6 +1421,7 @@ def fill_spans(
         fits: dict[str, list[float]] = {}
         chan_fits.clear()
         crossings.clear()
+        chan_state["previous"] = None
         uses: dict[str, int] = {}
         pieces: list[dict] = []
         for slot in slots:
@@ -1500,6 +1581,12 @@ def fill_spans(
         "presence_channels": _per_video_means(chan_fits, PRESENCE_CHANNELS),
         "faces_measured": sorted(
             c for c, e in envelopes.items() if e is not None and e.faces is not None
+        ),
+        # a sequence channel's number is how far its cuts were from the cut before
+        # (variety: 0 the same picture, 1 nothing in common), reported apart likewise
+        "sequence_channels": _per_video_means(chan_fits, SEQUENCE_CHANNELS),
+        "variety_measured": sorted(
+            c for c, e in envelopes.items() if e is not None and e.content is not None
         ),
         "shot_crossings": {cid: n for cid, n in sorted(crossings.items()) if n},
         "shots_measured": sorted(
@@ -1824,6 +1911,11 @@ def _one_cut(
     )
     use = uses.get(src.clip_id, 0)
     uses[src.clip_id] = use + 1
+    # what the cut just before showed, when it ends where this one starts (variety)
+    before = (channels or {}).get("previous")
+    previous = before[1] if before and abs(before[0] - start) <= _SAME_FLOAT else None
+    if channels is not None:
+        channels["previous"] = None  # unless this cut's content is measured, below
     if src.is_still:
         name = MOTION_TO_LOOK.get(motion) or STILL_MOVES[use % len(STILL_MOVES)]
         spec: dict = {"name": name, "zoom": STILL_ZOOM}
@@ -1862,6 +1954,7 @@ def _one_cut(
         room=_room(draft, clip_duration=clip_duration, next_transition=next_transition),
         ordinal=k,
         channels=(channels or {}).get("weights"),
+        previous=previous,
     )
     used.setdefault(src.clip_id, []).append((s_in, s_in + length))
     if inner:
@@ -1871,7 +1964,12 @@ def _one_cut(
         # per-channel fits are reported for the channels asked for
         asked = tuple(n for n, w in (channels.get("weights") or {}).items() if w)
         for name, value in channel_fits(
-            env, s_in, length=length, beat_offsets=inner, names=asked
+            env,
+            s_in,
+            length=length,
+            beat_offsets=inner,
+            names=asked,
+            previous=previous,
         ).items():
             channels["fits"].setdefault(src.clip_id, {}).setdefault(name, []).append(
                 value
@@ -1881,6 +1979,9 @@ def _one_cut(
             channels["crossings"][src.clip_id] = (
                 channels["crossings"].get(src.clip_id, 0) + n
             )
+        shown = env.content_of(np.array([int(round(s_in / env.hop_s))]), length)
+        if shown is not None:
+            channels["previous"] = (end, shown[0])
     return replace(draft, source_in=round(s_in, 4), source_in_by_cutter=True)
 
 

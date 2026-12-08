@@ -1035,14 +1035,18 @@ def _free_sources(fp, placements) -> list:
     return out
 
 
-def _activity_envelope(fp, source, *, shots: bool = False, faces: bool = False):
+def _activity_envelope(
+    fp, source, *, shots: bool = False, faces: bool = False, variety: bool = False
+):
     """A video's picture-change envelope, measured once and kept (``beats/``).
 
     It carries the video's subject motion when the visual pass already measured it (read,
     never measured here: that pass runs optical flow), and, with ``shots=True``, its shot
     boundaries (measured once with PySceneDetect, the optional ``shots`` extra; without it
     the envelope has none and no cut is held to them). With ``faces=True`` it also says
-    where a face is on screen (measured once, OpenCV's own cascade)."""
+    where a face is on screen (measured once, OpenCV's own cascade), and with
+    ``variety=True`` what the picture shows (SigLIP embeddings, measured once; the
+    ``variety`` extra and cached weights, else a :class:`FootageError` that says how)."""
     from muvid.footage import beats as bs
     from muvid.footage.music_cut import Envelope
 
@@ -1076,6 +1080,17 @@ def _activity_envelope(fp, source, *, shots: bool = False, faces: bool = False):
             )
             signals.update(found.get("signals") or {})
         except Exception:  # noqa: BLE001 — no cascade or a decoder's own: unmeasured
+            pass
+    if variety:
+        try:
+            found = bs.cached_signals(
+                fp.root, media_hash, bs.VARIETY, lambda: bs.variety_signal(path)
+            )
+            signals.update(found.get("signals") or {})
+        except bs.EmbedderError as e:  # asked for and cannot run: say so, and how
+            raise FootageError(str(e)) from e
+        except Exception:  # noqa: BLE001 — this video's decoder: it alone is unmeasured
+            # (variety_signal raises everything else as EmbedderError, above)
             pass
     return Envelope.from_signals(signals)
 
@@ -1249,7 +1264,11 @@ def _music_fill(
         cut_on=cut_on,
         order=order or DEFAULT_ORDER,
         envelope_of=lambda s: _activity_envelope(
-            fp, s, shots=shots, faces=bool((channels or {}).get("faces"))
+            fp,
+            s,
+            shots=shots,
+            faces=bool((channels or {}).get("faces")),
+            variety=bool((channels or {}).get("variety")),
         ),
         channels=channels,
         canvas=canvas or fp.canvas(),
@@ -3328,6 +3347,12 @@ def _checked_channels(channels) -> Optional[dict[str, float]]:
             raise FootageError(f"channel {name!r} needs a weight >= 0, got {w!r}")
         if w:
             out[name] = float(w)
+    if "variety" in out:
+        from muvid.footage.beats import variety_embedder_missing
+
+        missing = variety_embedder_missing()
+        if missing:
+            raise FootageError(missing)
     return out or None
 
 
@@ -3586,11 +3611,16 @@ def propose_edit(
     accented beat near it (a drum hit, a tabla phrase; muvid#275), for a song whose
     accents are what the picture should lock to.
     ``channels`` (muvid#132, default none) weighs more of what the picture does when a
-    cut picks where in a video to start: ``{"subject": w, "camera": w, "faces": w}``
-    with weights >= 0 (``subject``: a person moving, the part of the change the camera's
-    move does not explain; ``camera``: a pan or a whip arriving; ``faces``: prefer the
-    stretches with a face on screen, found by OpenCV's frontal-face detector, which
-    misses profiles and distant faces); ``shots`` (default false) holds
+    cut picks where in a video to start: ``{"subject": w, "camera": w, "faces": w,
+    "variety": w}`` with weights >= 0 (``subject``: a person moving, the part of the
+    change the camera's move does not explain; ``camera``: a pan or a whip arriving;
+    ``faces``: prefer the stretches with a face on screen, found by OpenCV's frontal-face
+    detector, which misses profiles and distant faces; ``variety``: prefer the stretch
+    that shows least of what the cut before showed, by SigLIP image embeddings, which
+    needs the ``variety`` extra and its weights cached, refused at the door when
+    either is missing; SigLIP's image cosines sit close together, so its ``1 - cos``
+    spreads less than a face share does and may want a higher weight); ``shots``
+    (default false) holds
     every cut to its video's shot boundaries, so none crosses one (measured once per
     video, needs the ``scoring-shots`` extra; without it no cut is held, and ``music``
     reports no shot boundaries). Both act only on spans cut to the music.
