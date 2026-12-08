@@ -40,6 +40,7 @@ from typing import Any, Mapping, Sequence
 __all__ = [
     "Analysis",
     "Media",
+    "Part",
     "Section",
     "SectionBackendUnavailable",
     "analyze",
@@ -100,6 +101,43 @@ class Section:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Part:
+    """One song of a sequence inside a joined song's analysis (muvid#136): where the
+    picture shows it on the joint timeline (``start`` to ``end``, seconds), its own pace,
+    and where its own beat grid was carried on (``carried``, joint seconds) with the
+    note saying so (``grid_note``). Its beats are already carried: nothing is carried
+    across a part boundary."""
+
+    start: float
+    end: float
+    tempo_bpm: float
+    beats_per_bar: int = DEFAULT_BEATS_PER_BAR
+    carried: tuple[tuple[float, float], ...] = ()
+    grid_note: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "start": round(self.start, 4),
+            "end": round(self.end, 4),
+            "tempo_bpm": round(self.tempo_bpm, 3),
+            "beats_per_bar": self.beats_per_bar,
+            "carried": [[round(a, 4), round(b, 4)] for a, b in self.carried],
+            "grid_note": self.grid_note,
+        }
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> "Part":
+        return cls(
+            start=float(d["start"]),
+            end=float(d["end"]),
+            tempo_bpm=float(d["tempo_bpm"]),
+            beats_per_bar=int(d.get("beats_per_bar", DEFAULT_BEATS_PER_BAR)),
+            carried=tuple((float(a), float(b)) for a, b in d.get("carried", ())),
+            grid_note=str(d.get("grid_note", "")),
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Media:
     """One pool item, measured.
 
@@ -149,6 +187,27 @@ class Analysis:
     #: Per beat, 0..1: how worth cutting on (onset strength rank; ``()`` if unmeasured).
     cut_rank: tuple[float, ...] = ()
     notes: tuple[str, ...] = field(default_factory=tuple)
+    #: The songs of a joined song, each on its own grid (``()`` for one song): the
+    #: beats above are theirs, laid end to end, and ``tempo_bpm`` their weighted mean.
+    parts: tuple[Part, ...] = ()
+
+    def tempo_at(self, t: float) -> float:
+        """The pace at ``t`` seconds: the tempo of the part playing then, or the song's.
+
+        >>> a = Analysis(duration=8.0, tempo_bpm=90.0, beats=(), downbeats=(),
+        ...              parts=(Part(start=0.0, end=4.0, tempo_bpm=60.0),
+        ...                     Part(start=4.0, end=8.0, tempo_bpm=120.0)))
+        >>> a.tempo_at(1.0), a.tempo_at(4.0), a.tempo_at(9.0)
+        (60.0, 120.0, 120.0)
+        >>> Analysis(duration=8.0, tempo_bpm=90.0, beats=(), downbeats=()).tempo_at(1.0)
+        90.0
+        """
+        if not self.parts:
+            return self.tempo_bpm
+        for p in self.parts:
+            if t < p.end:
+                return p.tempo_bpm
+        return self.parts[-1].tempo_bpm
 
     def ranked_beats(self, keep: float = 0.5) -> tuple[float, ...]:
         """The ``keep`` fraction of beats most worth cutting on, in time order.
@@ -202,6 +261,7 @@ class Analysis:
             bar_energy_db=tuple(float(e) for e in d.get("bar_energy_db", ())),
             cut_rank=tuple(float(r) for r in d.get("cut_rank", ())),
             notes=tuple(str(n) for n in d.get("notes", ())),
+            parts=tuple(Part.from_dict(x) for x in d.get("parts", ())),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -230,6 +290,8 @@ class Analysis:
                 else {}
             ),
             "notes": list(self.notes),
+            # omit-when-absent: one song's record reads (and is cached) as before
+            **({"parts": [p.to_dict() for p in self.parts]} if self.parts else {}),
         }
 
 

@@ -572,6 +572,26 @@ def carried_spans(beats, dur: float) -> list:
     return spans
 
 
+def analysis_carried_spans(analysis, dur: float) -> list:
+    """:func:`carried_spans` of ``analysis``'s grid; for a joined song, each part's own
+    (they were carried part by part, so the whole is not read as one grid).
+
+    >>> from muvid.montage.analysis import Analysis, Part
+    >>> a = Analysis(duration=4.6, tempo_bpm=120.0, beats=(1.0, 1.5, 2.0, 2.5, 3.0),
+    ...              downbeats=(1.0,))
+    >>> analysis_carried_spans(a, 4.6)
+    [[0.0, 1.0], [3.0, 4.6]]
+    >>> j = Analysis(duration=9.0, tempo_bpm=90.0, beats=(), downbeats=(),
+    ...              parts=(Part(start=0.0, end=4.0, tempo_bpm=60.0, carried=((3.0, 4.0),)),))
+    >>> analysis_carried_spans(j, 9.0)
+    [[3.0, 4.0]]
+    """
+    parts = getattr(analysis, "parts", ())
+    if parts:
+        return [[float(a), float(b)] for p in parts for a, b in p.carried]
+    return carried_spans(analysis.beats, dur)
+
+
 def extend_grid(analysis, duration: Optional[float] = None):
     """``analysis`` with its beat grid carried through the quiet passages a beat
     tracker goes silent on, and on to both ends of the song, at its own pace.
@@ -579,7 +599,9 @@ def extend_grid(analysis, duration: Optional[float] = None):
     Without this, a song whose last 25 s are a quiet outro has no beats there: the
     planner cannot cut on them, and the last picture holds to the end (measured: a
     21 s hold on a 4:24 song whose beat was last found at 3:58). Returns
-    ``(analysis, note)``; ``note`` is ``None`` when nothing was added.
+    ``(analysis, note)``; ``note`` is ``None`` when nothing was added. A joined song's
+    analysis (``parts``, :func:`muvid.footage.song_sequence.sequence_analysis`) is
+    returned as it is, with its parts' notes: each part was carried on its own.
 
     >>> from muvid.montage.analysis import Analysis
     >>> a = Analysis(duration=4.6, tempo_bpm=120.0, beats=(1.0, 1.5, 2.0, 2.5, 3.0),
@@ -590,6 +612,12 @@ def extend_grid(analysis, duration: Optional[float] = None):
     """
     from dataclasses import replace
 
+    parts = getattr(analysis, "parts", ())
+    if parts:
+        # a joined song: each part's grid was carried on its own (muvid#136); carrying
+        # the whole again would add beats across a boundary no cut was placed on
+        note = "; ".join(dict.fromkeys(p.grid_note for p in parts if p.grid_note))
+        return analysis, note or None
     beats = list(analysis.beats)
     dur = float(duration if duration is not None else analysis.duration)
     found = _grid_gaps(beats, dur)

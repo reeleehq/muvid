@@ -1083,7 +1083,20 @@ def _activity_envelope(fp, source, *, shots: bool = False, faces: bool = False):
 def song_analysis(fp):
     """The song's beats, bars and sections for cutting to the music
     (:func:`muvid.montage.analysis.analyze`), measured once per song and kept beside the
-    other per-media measurements (``beats/``), keyed on the song's hash."""
+    other per-media measurements (``beats/``), keyed on the song's hash.
+
+    For a song joined from a sequence (``use_song_sequence``) that ``propose_edit`` cuts
+    song by song, it is each song's own analysis (measured once per song) laid onto the
+    joint timeline (:func:`~muvid.footage.song_sequence.sequence_analysis`, its
+    ``parts`` saying each song's span and pace): the very grids the cuts were placed on,
+    so every reader (``explain_edit``, the editor's beat lane, ``propose_promo``) sees
+    them. Otherwise (one song, a declared grid, a song of the sequence gone) it is what
+    it always was (muvid#136)."""
+    parts, crossfade_s, _ = _joined_songs(fp)
+    if parts:
+        from muvid.footage.song_sequence import sequence_analysis
+
+        return sequence_analysis(parts, crossfade_s=crossfade_s)
     return _with_declared_grid(fp, _measured_song_analysis(fp))
 
 
@@ -1248,8 +1261,8 @@ def _music_fill(
     parts, crossfade_s, note = _joined_songs(fp)
     if parts and any(not e.is_gap for e in entries):
         note = (
-            "videos synced to the song break it up, so the rest is cut as one song, "
-            "not song by song"
+            "videos synced to the song break it up, so the rest is cut as one song "
+            "(on each song's own beat), not song by song"
         )
     elif parts:
         # footage is shared out over the songs in the order the pictures will follow
@@ -2021,7 +2034,7 @@ def _song_shape(fp) -> dict:
     two against each other). Not computed for the connector's pinned reply
     (``beat_grid(shape=False)``) nor for callers that only want the beats.
     """
-    from muvid.footage.music_cut import carried_spans
+    from muvid.footage.music_cut import analysis_carried_spans
     from muvid.visualize.ffmpeg import FfmpegError
 
     try:
@@ -2049,7 +2062,7 @@ def _song_shape(fp) -> dict:
         "sections": sections,
         "sections_source": "measured" if found else "none",
         "sections_basis": basis,
-        "carried": carried_spans(analysis.beats, fp.song_duration()),
+        "carried": analysis_carried_spans(analysis, fp.song_duration()),
     }
 
 
