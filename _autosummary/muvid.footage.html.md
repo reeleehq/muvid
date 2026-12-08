@@ -296,7 +296,7 @@ default) is a hard cut, so an EDL written before this field existed is a
 valid EDL now, and one written with it, read by older code, renders hard
 cuts — degraded, never wrong, in both directions.
 
-### *class* muvid.footage.ExcludedSpan(clip_id, song_start, song_end, reason='no_vouched_coverage', confidence=0.0, support=None, margin=None)
+### *class* muvid.footage.ExcludedSpan(clip_id, song_start, song_end, reason='no_vouched_coverage', confidence=0.0, support=None, margin=None, song_verdict=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -306,11 +306,13 @@ A typed record, not a log line: it is returned to the caller (and over the MCP w
 because “your video is shorter than the song” is only actionable next to *which* clip
 was set aside, *where*, and *on what numbers*. The numbers are the same three
 `vouches_for()` reached its verdict on, so the report and the gate can never
-disagree about why.
+disagree about why. `song_verdict` is the fingerprint’s second opinion (muvid#251),
+which can set a span aside while those three numbers pass (judged when reported).
 
 #### to_dict()
 
-JSON-ready. `support`/`margin` stay `None` — “not measured” is not zero.
+JSON-ready. `support`/`margin` stay `None` — “not measured” is not zero;
+`song_verdict` is left out when there is no fingerprint.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

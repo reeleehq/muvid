@@ -1,4 +1,4 @@
-> built 2026-12-08 10:59 UTC from df70f41 (main) · muvid 0.0.236. Details: build_info.json
+> built 2026-12-08 11:33 UTC from 8ca74bc (main) · muvid 0.0.237. Details: build_info.json
 
 # index.html.md
 
@@ -4382,7 +4382,7 @@ default) is a hard cut, so an EDL written before this field existed is a
 valid EDL now, and one written with it, read by older code, renders hard
 cuts — degraded, never wrong, in both directions.
 
-### *class* muvid.footage.edl.ExcludedSpan(clip_id, song_start, song_end, reason='no_vouched_coverage', confidence=0.0, support=None, margin=None)
+### *class* muvid.footage.edl.ExcludedSpan(clip_id, song_start, song_end, reason='no_vouched_coverage', confidence=0.0, support=None, margin=None, song_verdict=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -4392,11 +4392,13 @@ A typed record, not a log line: it is returned to the caller (and over the MCP w
 because “your video is shorter than the song” is only actionable next to *which* clip
 was set aside, *where*, and *on what numbers*. The numbers are the same three
 [`vouches_for()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.vouches_for) reached its verdict on, so the report and the gate can never
-disagree about why.
+disagree about why. `song_verdict` is the fingerprint’s second opinion (muvid#251),
+which can set a span aside while those three numbers pass (judged when reported).
 
 #### to_dict()
 
-JSON-ready. `support`/`margin` stay `None` — “not measured” is not zero.
+JSON-ready. `support`/`margin` stay `None` — “not measured” is not zero;
+`song_verdict` is left out when there is no fingerprint.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -6078,7 +6080,7 @@ default) is a hard cut, so an EDL written before this field existed is a
 valid EDL now, and one written with it, read by older code, renders hard
 cuts — degraded, never wrong, in both directions.
 
-### *class* muvid.footage.ExcludedSpan(clip_id, song_start, song_end, reason='no_vouched_coverage', confidence=0.0, support=None, margin=None)
+### *class* muvid.footage.ExcludedSpan(clip_id, song_start, song_end, reason='no_vouched_coverage', confidence=0.0, support=None, margin=None, song_verdict=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -6088,11 +6090,13 @@ A typed record, not a log line: it is returned to the caller (and over the MCP w
 because “your video is shorter than the song” is only actionable next to *which* clip
 was set aside, *where*, and *on what numbers*. The numbers are the same three
 `vouches_for()` reached its verdict on, so the report and the gate can never
-disagree about why.
+disagree about why. `song_verdict` is the fingerprint’s second opinion (muvid#251),
+which can set a span aside while those three numbers pass (judged when reported).
 
 #### to_dict()
 
-JSON-ready. `support`/`margin` stay `None` — “not measured” is not zero.
+JSON-ready. `support`/`margin` stay `None` — “not measured” is not zero;
+`song_verdict` is left out when there is no fingerprint.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -10783,7 +10787,8 @@ as mixed. `mix` in the record says how the mix was made.
 
 The finished videos, newest first: each one’s `render_id`, speakable `ref`,
 the `edit_id` it was made from, its `label`, canvas, `ok`, the number of
-`warnings`, and `artifact_id` to play it by when the project is hosted.
+`warnings`, and `artifact_id` to play it by when the project is hosted. `sound`
+is there when the video carries more than the song.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -17042,7 +17047,8 @@ replaced later).
 
 The finished videos, newest first: each one’s `render_id`, speakable `ref`,
 the `edit_id` it was made from, its `label`, canvas, `ok`, the number of
-`warnings`, and `artifact_id` to play it by when the project is hosted.
+`warnings`, and `artifact_id` to play it by when the project is hosted. `sound`
+is there when the video carries more than the song.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -22856,7 +22862,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-08 10:59 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/df70f414345dfe989984a09bd94444ebff669d15"><code>df70f41</code></a> on branch <code>main</code>, for **muvid 0.0.236** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 11:33 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/8ca74bc3b6c15727e91227fc341fca85c9aba57a"><code>8ca74bc</code></a> on branch <code>main</code>, for **muvid 0.0.237** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -22865,9 +22871,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/df70f414345dfe989984a09bd94444ebff669d15"><code>df70f414345dfe989984a09bd94444ebff669d15</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/8ca74bc3b6c15727e91227fc341fca85c9aba57a"><code>8ca74bc3b6c15727e91227fc341fca85c9aba57a</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.236</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.237</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -22876,9 +22882,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48043642038">48043642038</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48048526150">48048526150</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>6c8cd76719330ddfe32cf168e9e9be1e2d00a2d4</code> (in the history of the built commit) |
+| Event commit | <code>7e41cd2802125e35ba3553ed083926032dc066c6</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -22903,13 +22909,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.236/">0.0.236</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.237/">0.0.237</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout df70f414345dfe989984a09bd94444ebff669d15
+git checkout 8ca74bc3b6c15727e91227fc341fca85c9aba57a
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

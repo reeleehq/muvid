@@ -621,7 +621,8 @@ replaced later).
 
 The finished videos, newest first: each one’s `render_id`, speakable `ref`,
 the `edit_id` it was made from, its `label`, canvas, `ok`, the number of
-`warnings`, and `artifact_id` to play it by when the project is hosted.
+`warnings`, and `artifact_id` to play it by when the project is hosted. `sound`
+is there when the video carries more than the song.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

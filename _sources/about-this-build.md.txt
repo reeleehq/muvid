@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-08 10:59 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/df70f414345dfe989984a09bd94444ebff669d15"><code>df70f41</code></a> on branch <code>main</code>, for **muvid 0.0.236** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 11:33 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/8ca74bc3b6c15727e91227fc341fca85c9aba57a"><code>8ca74bc</code></a> on branch <code>main</code>, for **muvid 0.0.237** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,9 +15,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/reeleehq/muvid/commit/df70f414345dfe989984a09bd94444ebff669d15"><code>df70f414345dfe989984a09bd94444ebff669d15</code></a> |
+| Commit | <a href="https://github.com/reeleehq/muvid/commit/8ca74bc3b6c15727e91227fc341fca85c9aba57a"><code>8ca74bc3b6c15727e91227fc341fca85c9aba57a</code></a> |
 | Branch | <code>main</code> |
-| Tags at this commit | <code>0.0.236</code> |
+| Tags at this commit | <code>0.0.237</code> |
 | Working tree | clean |
 | Remote | <code>https://github.com/reeleehq/muvid</code> |
 
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>reeleehq/muvid</code> |
-| Run | <a href="https://github.com/reeleehq/muvid/actions/runs/48043642038">48043642038</a> |
+| Run | <a href="https://github.com/reeleehq/muvid/actions/runs/48048526150">48048526150</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>6c8cd76719330ddfe32cf168e9e9be1e2d00a2d4</code> (in the history of the built commit) |
+| Event commit | <code>7e41cd2802125e35ba3553ed083926032dc066c6</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -53,13 +53,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.236/">0.0.236</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.237/">0.0.237</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout df70f414345dfe989984a09bd94444ebff669d15
+git checkout 8ca74bc3b6c15727e91227fc341fca85c9aba57a
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
