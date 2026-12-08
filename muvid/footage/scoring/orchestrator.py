@@ -194,9 +194,7 @@ def _clip_shots(strategy: str, a, *, path, frame_pass, keep) -> tuple:
         ), strategy
     if frame_pass is not None:
         return (
-            shots_from_frame_pass(
-                frame_pass, offset_s=a.offset_s, rate=clock_rate(a)
-            ),
+            shots_from_frame_pass(frame_pass, offset_s=a.offset_s, rate=clock_rate(a)),
             FRAMES_STRATEGY,
         )
     if keep is not None and a.clip_id in keep.shots:
