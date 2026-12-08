@@ -115,17 +115,24 @@ def test_hold_freezes_the_previous_shot_and_the_head_holds_the_next(
     assert not any("color=black" in a for c in parts for a in c)
     head, tail = parts[0], parts[-1]
     b = cuts[2]
-    # Head gap: B is not before it, A is after it — A's FIRST frame, one frame read.
-    assert _arg(head, "-i") == _PATHS["A"]
-    assert float(_arg(head, "-ss")) == pytest.approx(cuts[1].clip_in, abs=1e-6)
-    # Tail gap: B's LAST frame (one frame before its span ends), one frame read.
-    assert _arg(tail, "-i") == _PATHS["B"]
-    assert float(_arg(tail, "-ss")) == pytest.approx(b.clip_out - 1 / FPS, abs=1e-6)
-    for part in (head, tail):
-        assert float(_arg(part, "-t")) == pytest.approx(1 / FPS, abs=1e-6)
-        assert "setpts=(PTS-STARTPTS)/" not in _arg(
-            part, "-vf"
-        ), "a freeze is not retimed"
+    # Head gap: nothing before it, A after it — the frame on screen at A's in-point.
+    # Tail gap: the frame on screen at B's last output frame. Each read is a window
+    # ENDING at that moment, and its last decoded frame is kept.
+    from muvid.footage.gap_fill import HELD_LOOKBACK_S, HELD_SLACK_S
+
+    for part, path, moment in (
+        (head, _PATHS["A"], cuts[1].clip_in),
+        (tail, _PATHS["B"], b.clip_out - 1 / FPS),
+    ):
+        assert _arg(part, "-i") == path
+        ss = float(_arg(part, "-ss"))
+        assert ss == pytest.approx(max(moment - HELD_LOOKBACK_S, 0.0), abs=1e-6)
+        assert ss + float(_arg(part, "-t")) == pytest.approx(
+            moment + HELD_SLACK_S, abs=1e-6
+        )
+        vf = _arg(part, "-vf")
+        assert vf.startswith("reverse,trim=end_frame=1,"), "keep the LAST frame read"
+        assert "setpts=(PTS-STARTPTS)/" not in vf, "a freeze is not retimed"
         assert "tpad=stop=-1:stop_mode=clone" in _arg(part, "-vf")
         assert int(_arg(part, "-frames:v")) > 1
     # The song is muxed over the whole edit, whatever fills the gaps.
@@ -286,6 +293,8 @@ def test_hold_renders_the_full_song_with_frozen_gaps(tmp_path):
     assert head.mean() > 40 and tail.mean() > 40, "gaps show the held shot, not black"
     assert np.abs(_frame(out, 4.5) - tail).mean() < 2, "the tail gap is a freeze"
     assert np.abs(_frame(out, 0.1) - head).mean() < 2, "the head gap is a freeze"
+    assert _gap_rms(out, 0.1, 0.9) > _AUDIBLE_RMS, "the song plays over the head gap"
+    assert _gap_rms(out, 4.2, 5.8) > _AUDIBLE_RMS, "and over the tail gap"
 
 
 @needs_ffmpeg
@@ -300,6 +309,7 @@ def test_visualizer_renders_the_full_song_with_a_moving_gap(tmp_path):
     assert float(s["audio"]["duration"]) == pytest.approx(6.0, abs=0.1)
     assert int(s["video"]["nb_frames"]) == 6 * FPS
     assert _frame(out, 5.0).mean() > 1, "the tail gap shows the visualizer, not black"
+    assert _gap_rms(out, 4.2, 5.8) > _AUDIBLE_RMS, "the song plays over the gap"
 
 
 # -- the service operation ---------------------------------------------------
@@ -338,3 +348,120 @@ def test_service_forwards_a_named_filler_and_refuses_an_unknown_one(
     assert "gap_fill" not in seen, "the default render passes nothing new"
     with pytest.raises(FootageError, match="gap_fill must be one of"):
         service.assemble(proj, edl=edl, gap_fill="mauve")
+
+
+# -- review follow-ups -------------------------------------------------------
+
+
+def test_a_hold_that_cannot_be_read_falls_back_to_black_and_says_so(
+    monkeypatch, tmp_path
+):
+    import muvid.visualize.ffmpeg as F
+    from muvid.footage.assemble import AssemblyWarning
+
+    cuts = _cuts([EdlEntry(3, 9, "A")], aligns=[_A])
+    calls = _record(monkeypatch)
+
+    def run(args, **k):  # every part is written, and none has a video stream
+        calls.append(list(args))
+        from pathlib import Path
+
+        Path(args[-1]).write_bytes(b"")
+
+    monkeypatch.setattr(F, "run_ffmpeg", run)
+    notes = []
+    with pytest.warns(AssemblyWarning, match="held frame of clip 'A'"):
+        _assemble(cuts, tmp_path, gap_fill="hold", on_note=notes.append)
+    assert any("renders black" in n for n in notes), "the caller is told"
+    assert any("color=black" in a for c in calls for a in c)
+
+
+def test_an_edit_that_cannot_render_fails_before_any_gap_visual(monkeypatch, tmp_path):
+    a = AssemblyCut(0.0, 4.0, "A", 0.0, "/media/a.mp4")
+    gap = AssemblyCut(4.0, 4.1, "", 0.0, "", transition=Transition(1.0))
+    calls = _record(monkeypatch)
+    with pytest.raises(ValueError, match="transitions claim"):
+        _assemble([a, gap], tmp_path, gap_fill="visualizer")
+    assert calls == [], "planned on the unfilled cuts, before any encode"
+
+
+def test_cancel_is_checked_before_each_gap_is_filled(monkeypatch, tmp_path):
+    from muvid.footage.errors import FootageCancelled
+
+    cuts = _cuts([EdlEntry(3, 9, "A"), EdlEntry(9, 16, "B")])
+    calls = _record(monkeypatch)
+    with pytest.raises(FootageCancelled, match="before filling gap 0"):
+        _assemble(cuts, tmp_path, gap_fill="visualizer", should_cancel=lambda: True)
+    assert calls == []
+
+
+def test_a_filler_that_returns_no_cut_is_refused_clearly(monkeypatch, tmp_path):
+    cuts = _cuts([EdlEntry(3, 9, "A")], aligns=[_A])
+    _record(monkeypatch)
+    with pytest.raises(TypeError, match="must return an AssemblyCut.*returned None"):
+        _assemble(cuts, tmp_path, gap_fill=lambda ctx: None)
+
+
+def test_visualizer_seeks_the_song_near_its_gap(monkeypatch, tmp_path):
+    from muvid.footage.gap_fill import VISUAL_PREROLL_S
+
+    cuts = _cuts([EdlEntry(3, 9, "A"), EdlEntry(9, 16, "B")])
+    calls = _record(monkeypatch)
+    _assemble(cuts, tmp_path, gap_fill="visualizer")
+    tail_visual = [c for c in calls if "[vout]" in c][-1]
+    assert float(_arg(tail_visual, "-ss")) == pytest.approx(16.0 - VISUAL_PREROLL_S)
+    assert f"atrim=start={VISUAL_PREROLL_S:.6f}" in _arg(tail_visual, "-filter_complex")
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("rate", ["24", "25"])
+def test_hold_after_a_clip_played_to_its_end_is_not_black(tmp_path, rate):
+    """The frame on screen at the shot's last output frame started BEFORE that moment
+    on a 24/25 fps source; a forward read from it found nothing and went black."""
+    from muvid.footage.assemble import assemble_music_video
+
+    song = _wav_song(tmp_path, 5.0)
+    clip = tmp_path / "A.mp4"
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+            f"testsrc=size=320x240:rate={rate}:duration=3",
+            "-pix_fmt", "yuv420p", str(clip),
+        ],
+        check=True,
+    )  # fmt: skip
+    a = FootageAlignment("A", 0.0, 0.9, 3.0, (0.0, 3.0))
+    entries = validate_edl(fill_gaps([EdlEntry(0, 3, "A")], 5.0), [a], 5.0)
+    cuts = derive_cuts(entries, [a], {"A": str(clip)})
+    notes = []
+    out = assemble_music_video(
+        cuts,
+        str(song),
+        str(tmp_path / "out.mp4"),
+        canvas=(320, 240),
+        gap_fill="hold",
+        on_note=notes.append,
+    )
+    assert not notes
+    gap = _frame(out, 4.5)
+    assert gap.mean() > 40, f"the tail gap after a {rate} fps clip must not be black"
+    assert np.abs(_frame(out, 2.98) - gap).mean() < 2, "it holds the shot's last frame"
+    assert _gap_rms(out, 3.2, 4.8) > _AUDIBLE_RMS
+
+
+#: A gap's audio must be the song, not silence: the test song peaks at 0.5 full scale.
+_AUDIBLE_RMS = 0.05
+
+
+def _gap_rms(video, start, end) -> float:
+    r = subprocess.run(
+        [
+            "ffmpeg", "-v", "error", "-ss", str(start), "-t", str(end - start),
+            "-i", str(video), "-vn", "-ac", "1", "-f", "f32le", "-",
+        ],
+        capture_output=True,
+        check=True,
+    )  # fmt: skip
+    x = np.frombuffer(r.stdout, dtype=np.float32)
+    assert x.size, "the gap has audio samples"
+    return float(np.sqrt(np.mean(x**2)))

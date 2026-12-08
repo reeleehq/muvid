@@ -37,9 +37,17 @@ from typing import Callable, Sequence
 
 from muvid.footage.edl import AssemblyCut
 
-#: How many source frames a held cut reads. One: the frame IS the picture, and the
-#: per-cut chain's ``tpad`` clones it to the gap's frame count.
-HELD_READ_FRAMES = 1
+#: A held cut reads a window of source ENDING at its held moment and keeps the last
+#: frame decoded (the frame on screen then): this far back, so a frame that started
+#: before the moment is in it even at low source rates...
+HELD_LOOKBACK_S = 0.5
+#: ...and this far past it, so a frame starting exactly AT the moment is too.
+HELD_SLACK_S = 1e-3
+
+#: A visualizer gap's song input is seeked this far before the window it draws, and
+#: the rest is cut by ``atrim`` on decoded samples: the song is not decoded from 0 for
+#: every gap, and the visual's analysis has some audio before its first frame.
+VISUAL_PREROLL_S = 1.0
 
 #: The visual :func:`visualizer_fill` draws when none is named: needs no cover image.
 DEFAULT_GAP_VISUAL = "cqt"
@@ -139,13 +147,15 @@ def fill_gap_cuts(
     workdir: Path,
     crf: int,
     preset: str,
+    checkpoint: "Callable[[str], None] | None" = None,
 ) -> list[AssemblyCut]:
     """``cuts`` with every gap replaced by what ``gap_fill`` returns for it.
 
     A gap that owns no frame on the render grid and carries no blend is left alone (it
     renders nothing). Neighbours are the ORIGINAL cuts, so a filler never holds a frame
     of another gap's filler. Song time is untouched: each returned cut spans exactly the
-    gap it replaces.
+    gap it replaces. ``checkpoint(where)`` is called before each gap is filled (the
+    assembler's cancel check: a filler may encode).
     """
     filler = resolve_gap_fill(gap_fill)
     if filler is black_fill:
@@ -157,6 +167,8 @@ def fill_gap_cuts(
         if cut.clip_path or not (owns_frames or cut.transition is not None):
             out.append(cut)
             continue
+        if checkpoint is not None:
+            checkpoint(f"before filling gap {i}")
         ctx = GapContext(
             gap=cut,
             prev=cuts[i - 1] if i > 0 else None,
@@ -171,6 +183,11 @@ def fill_gap_cuts(
             preset=preset,
         )
         filled = filler(ctx)
+        if not isinstance(filled, AssemblyCut):
+            raise TypeError(
+                f"gap_fill must return an AssemblyCut (the gap itself to leave it "
+                f"black); for gap {i} it returned {filled!r}"
+            )
         if (filled.song_start, filled.song_end) != (cut.song_start, cut.song_end):
             raise ValueError(
                 f"gap_fill must keep a gap's span; gap {i} is "
@@ -202,11 +219,12 @@ def hold_fill(ctx: GapContext) -> AssemblyCut:
     and incoming transition. A time-varying look runs its move again over the freeze,
     from its start: a look's clock cannot be stopped from outside the fragment. When the
     held frame cannot be read (a clip whose audio outlives its video), the assembler's
-    usual fallback renders the gap black.
+    usual fallback renders the gap black and says so in its notes.
     """
     gap, prev, nxt = ctx.gap, ctx.prev, ctx.next
     if prev is not None and prev.clip_path:
         shot = prev
+        # The moment of the shot's last output frame; the assembler reads back from it.
         last_frame = max(shot.duration - 1.0 / ctx.fps, 0.0)
         clip_in = shot.clip_in + last_frame * shot.rate
         crop = shot.crop_end or shot.crop
@@ -268,13 +286,15 @@ def visualizer_fill(
     plan = resolve_visual(visual, vctx)
     if plan.still is not None:  # a static picture: the still path needs no render
         return replace(gap, clip_path=str(plan.still), clip_in=0.0)
-    inputs = ["-i", str(ctx.song_path)]
+    seek = max(start - VISUAL_PREROLL_S, 0.0)
+    inputs = (["-ss", f"{seek:.6f}"] if seek else []) + ["-i", str(ctx.song_path)]
     for group in plan.inputs:
         inputs += [str(a) for a in group]
     chains = []
     if plan.uses_audio:
         chains.append(
-            f"[0:a]atrim=start={start:.6f}:end={end:.6f},asetpts=PTS-STARTPTS[aviz]"
+            f"[0:a]atrim=start={start - seek:.6f}:end={end - seek:.6f},"
+            "asetpts=PTS-STARTPTS[aviz]"
         )
     chains += list(plan.filters)
     chains.append(

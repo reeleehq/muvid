@@ -111,7 +111,8 @@ from muvid.footage.colour import (
 )
 from muvid.footage.edl import TRANSITION_SPLIT, AssemblyCut, look_may_resize
 from muvid.footage.gap_fill import (
-    HELD_READ_FRAMES,
+    HELD_LOOKBACK_S,
+    HELD_SLACK_S,
     GapFiller,
     fill_gap_cuts,
     resolve_gap_fill,
@@ -226,7 +227,9 @@ def _runs_on_clock(cut: AssemblyCut) -> bool:
     )
 
 
-def _part_plan(cuts: Sequence[AssemblyCut], fps: int, note=None) -> list[_Part]:
+def _part_plan(
+    cuts: Sequence[AssemblyCut], fps: int, note=None, *, quiet: bool = False
+) -> list[_Part]:
     """The ordered ffmpeg jobs for these cuts. Pure — no encoding, no I/O.
 
     **Per CUT, never per boundary.** The per-boundary reading is the tempting one
@@ -272,7 +275,8 @@ def _part_plan(cuts: Sequence[AssemblyCut], fps: int, note=None) -> list[_Part]:
     text. It exists because ``warnings.warn`` reaches a developer's stderr and
     stops there: the only production caller of this finding is a remote MCP caller
     who has no stderr, so before it, an ``ok`` render came back with the hitch in it
-    and no way to know. See :func:`_emit`.
+    and no way to know. See :func:`_emit`. ``quiet`` re-plans without repeating
+    findings already reported (the assembler plans once before filling gaps, once after).
     """
     counts = _frame_counts(cuts, fps)
 
@@ -281,7 +285,7 @@ def _part_plan(cuts: Sequence[AssemblyCut], fps: int, note=None) -> list[_Part]:
         if t is None:
             return 0
         n = round(t.duration_s * fps)
-        if n == 0:
+        if n == 0 and not quiet:
             # Never a silent no-op: a transition that rounds away at this rate is a
             # direction that did nothing, which is the muvid#44 failure shape.
             _emit(
@@ -504,8 +508,13 @@ def _part_filter(
     crop = _crop_filter(cut)
     rate = getattr(cut, "rate", 1.0)
     colour = getattr(cut, "source_colour", None)
-    # rate 0 is a held frame (muvid.footage.gap_fill): nothing to retime, tpad holds it
-    retime = f"setpts=(PTS-STARTPTS)/{rate:.6f}," if rate not in (0.0, 1.0) else ""
+    if rate == 0.0:
+        # A held frame (muvid.footage.gap_fill): the source window ENDS at the held
+        # moment (:func:`_read_window`), so its LAST decoded frame is the one on screen
+        # then; keep only it, and the chain's tpad holds it for the part.
+        retime = "reverse,trim=end_frame=1,setpts=PTS-STARTPTS,"
+    else:
+        retime = f"setpts=(PTS-STARTPTS)/{rate:.6f}," if rate != 1.0 else ""
     fit = f"scale={w}:{h}:force_original_aspect_ratio=decrease"
     tone_map = getattr(cut, "source_tonemap", None)
     if tone_map:
@@ -592,11 +601,19 @@ def _is_still(path: str) -> bool:
     return Path(path).suffix.lower() in _STILL_SUFFIXES
 
 
-def _read_seconds(seconds: float, *, rate: float, fps: int) -> float:
-    """Seconds of source a part reads: ``seconds``, or :data:`HELD_READ_FRAMES` frames
-    for a held cut (``rate == 0`` reads no time at all, and ``tpad`` clones the frame
-    it does read to the part's count)."""
-    return seconds if rate else HELD_READ_FRAMES / fps
+def _read_window(start: float, seconds: float, *, rate: float) -> tuple[float, float]:
+    """``(in-point, seconds)`` of source a part reads: unchanged for a moving cut.
+
+    A held cut (``rate == 0``) reads a short window ENDING at its held moment
+    ``start`` — :data:`HELD_LOOKBACK_S` back, :data:`HELD_SLACK_S` past — and
+    :func:`_part_filter` keeps its last frame. Reading forward FROM the moment found
+    nothing when the frame on screen there started earlier: a 24 or 25 fps clip played
+    to its end has no frame at or after ``end - 1/30`` s, and the gap fell to black.
+    """
+    if rate:
+        return start, seconds
+    begin = max(start - HELD_LOOKBACK_S, 0.0)
+    return begin, start - begin + HELD_SLACK_S
 
 
 def _source_input(path: str, clip_in: float, seconds: float, *, fps: int) -> list:
@@ -704,9 +721,10 @@ def _render_part(
         rate = getattr(cut, "rate", 1.0)
         args = _source_input(
             str(cut.clip_path),
-            _rewound(cut.clip_in, look_from, fps=fps, rate=rate),
-            _read_seconds(
-                (cut.duration + (look_from + 1.0) / fps) * rate, rate=rate, fps=fps
+            *_read_window(
+                _rewound(cut.clip_in, look_from, fps=fps, rate=rate),
+                (cut.duration + (look_from + 1.0) / fps) * rate,
+                rate=rate,
             ),
             fps=fps,
         ) + ["-vf", vf]
@@ -754,8 +772,11 @@ def _xfade_input(
         rate = getattr(cut, "rate", 1.0)
         return _source_input(
             str(cut.clip_path),
-            _rewound(clip_in, look_from, fps=fps, rate=rate),
-            _read_seconds((look_from + n_frames + 1) / fps * rate, rate=rate, fps=fps),
+            *_read_window(
+                _rewound(clip_in, look_from, fps=fps, rate=rate),
+                (look_from + n_frames + 1) / fps * rate,
+                rate=rate,
+            ),
             fps=fps,
         )
     return [
@@ -821,7 +842,7 @@ def _render_transition(part, out: Path, *, w, h, fps, crf: int, preset: str) -> 
     )
 
 
-def _render_first_usable(candidates, part: Path, **render_kwargs) -> None:
+def _render_first_usable(candidates, part: Path, *, note=None, **render_kwargs) -> None:
     """Render the first candidate that actually yields frames; black if none does.
 
     A candidate is a ``(cut, look_from)`` pair — the cut at the part's in-point and
@@ -863,6 +884,14 @@ def _render_first_usable(candidates, part: Path, **render_kwargs) -> None:
             # IN it?"
             return
         part.unlink(missing_ok=True)
+    held = [c for c, _ in candidates if c.clip_path and c.rate == 0.0]
+    if held:  # a gap the caller asked to fill: going black is a finding, not silence
+        c = held[0]
+        _emit(
+            f"gap [{c.song_start:.3f}, {c.song_end:.3f}] s: the held frame of clip "
+            f"{c.clip_id!r} at {c.clip_in:.3f} s could not be read, so it renders black.",
+            note,
+        )
     _render_part(
         replace(candidates[0][0], clip_path="", clip_in=0.0), part, **render_kwargs
     )
@@ -1010,11 +1039,21 @@ def assemble_music_video(
     # would interleave part files and delete each other's work.
     parts_dir = Path(tempfile.mkdtemp(dir=out.parent, prefix=".parts-"))
     try:
+        def stop_if_asked(where: str) -> None:
+            if should_cancel is not None and should_cancel():
+                from muvid.footage.errors import FootageCancelled
+
+                raise FootageCancelled(f"render stopped {where}")
+
         # Planned in full BEFORE any encoding, so a transition that does not fit at
-        # this fps fails on cut 0 rather than after forty parts are on disk.
-        # Gaps get their picture first, so a filled gap is footage to everything below:
+        # this fps fails on cut 0 rather than after forty parts are on disk. Planned on
+        # the UNFILLED cuts first: a filler keeps every span and blend, so the plan's
+        # findings and refusals are the same, and a gap's visual is never encoded for
+        # an edit that cannot render.
+        _part_plan(cuts, fps, on_note)
+        # Then gaps get their picture, so a filled gap is footage to everything below:
         # its source's colour is read, its blends plan, its part renders like any cut.
-        cuts = fill_gap_cuts(
+        filled = fill_gap_cuts(
             cuts,
             gap_fill,
             song_path=str(song_path),
@@ -1023,17 +1062,12 @@ def assemble_music_video(
             workdir=parts_dir,
             crf=crf,
             preset=preset,
+            checkpoint=stop_if_asked,
         )
-        cuts = _with_source_colour(cuts, on_note, tone_map=tone_map)
-        plan = _part_plan(cuts, fps, on_note)
+        cuts = _with_source_colour(filled, on_note, tone_map=tone_map)
+        plan = _part_plan(cuts, fps, quiet=True)  # its findings were reported above
         if any(p.kind == "xfade" for p in plan):
             require_filter("xfade", needed_for="EDL transitions")
-
-        def stop_if_asked(where: str) -> None:
-            if should_cancel is not None and should_cancel():
-                from muvid.footage.errors import FootageCancelled
-
-                raise FootageCancelled(f"render stopped {where}")
 
         names = []
         for i, p in enumerate(plan):
@@ -1064,6 +1098,7 @@ def assemble_music_video(
                             (replace(p.prev, clip_in=p.prev_in), p.prev_look_from),
                         ],
                         part,
+                        note=on_note,
                         **render_kwargs,
                     )
             else:
@@ -1072,6 +1107,7 @@ def assemble_music_video(
                 _render_first_usable(
                     [(replace(p.cut, clip_in=p.clip_in), p.look_from)],
                     part,
+                    note=on_note,
                     **render_kwargs,
                 )
             names.append(name)
