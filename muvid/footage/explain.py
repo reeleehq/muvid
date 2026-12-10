@@ -45,6 +45,13 @@ ONE_STRETCH_SHARE = 0.75
 #: The edit's ``selection`` key saying each song of a joined song was cut on its own,
 #: with its own style (muvid#136); absent, a joined song was cut as one.
 SONG_BY_SONG = "song_by_song"
+#: The edit's ``selection`` key holding the tempo(s) its style was picked from, one per
+#: song cut on its own (muvid#442): the analysis can be measured differently later, and
+#: the words must name the style the edit used.
+STYLE_TEMPOS = "style_tempos"
+#: ...and the style(s) it picked, in the same order: a recorded tempo is rounded, so at
+#: the threshold it cannot say which style the unrounded one chose.
+STYLES_PICKED = "styles_picked"
 
 #: What each flag says, for a chip.
 FLAG_WORDS = {
@@ -191,6 +198,20 @@ def explain(
         lo, hi = span
         return [c for c in cs if c["end_s"] > lo and c["start_s"] < hi]
 
+    # one pace per song only where each song chose its own style: a joined song cut
+    # as one (videos synced to it) took ONE style from the joint tempo
+    tempos = selection.get(STYLE_TEMPOS)
+    if not tempos:
+        by_song = parts and selection.get(SONG_BY_SONG)
+        tempos = (
+            [x.tempo_bpm for x in parts]
+            if by_song
+            else [getattr(analysis, "tempo_bpm", None)]
+        )
+        if parts and not by_song and not _style_shows(tempos[0], entries):
+            # saved before its tempo was recorded, on a joined song whose pace may
+            # have been measured another way: do not name a style the cuts contradict
+            tempos = [None]
     in_scope = within(cuts, scope)
     length = (scope[1] - scope[0]) if scope is not None else song_duration
     summary, summary_times = _summary(
@@ -199,15 +220,22 @@ def explain(
         length,
         selection,
         grid_note,
-        # one pace per song only where each song chose its own style: a joined song
-        # cut as one (videos synced to it) took ONE style from the joint tempo
-        [x.tempo_bpm for x in parts]
-        if parts and selection.get(SONG_BY_SONG)
-        else [getattr(analysis, "tempo_bpm", None)],
+        tempos,
         songs=[(x.start, x.end) for x in parts],
     )
     cuts = within(in_scope, window)
     return {"summary": summary, "times": summary_times, "cuts": cuts}
+
+
+def _style_shows(tempo, entries) -> bool:
+    """Whether the edit's cuts look like the style ``tempo`` would have picked: fades
+    somewhere for a slow song, none for a faster one."""
+    from muvid.footage.music_cut import SLOW_TEMPO_BPM
+
+    if not tempo:
+        return False
+    fades = any(getattr(e, "transition", None) is not None for e in entries)
+    return fades == (tempo < SLOW_TEMPO_BPM)
 
 
 def _explain_cut(
@@ -440,7 +468,7 @@ def _why_stretch(e, grid, envelope_of, from_s: float) -> str:
     return f", chosen because its picture changes on {k} of the {m} beat{'s' if m > 1 else ''} inside this cut"
 
 
-def _paces_said(tempos) -> str:
+def _paces_said(tempos, styles=()) -> str:
     """Why the song's style was picked, from its pace — one clause per song of a
     joined song, each of which picked its own.
 
@@ -452,17 +480,17 @@ def _paces_said(tempos) -> str:
     """
     from muvid.footage.music_cut import SLOW_TEMPO_BPM
 
-    def because(tempo):
-        picked = (
-            "fades, for a slower song"
-            if tempo < SLOW_TEMPO_BPM
-            else "hard cuts on the beat"
-        )
+    def because(tempo, style):
+        slow = style == "ballad_dissolve" if style else tempo < SLOW_TEMPO_BPM
+        picked = "fades, for a slower song" if slow else "hard cuts on the beat"
         return f"is about {round(tempo)} beats a minute, so Reelee picked {picked}"
 
+    styles = list(styles) if len(styles) == len(tempos) else [None] * len(tempos)
     if len(tempos) == 1:
-        return f"The song {because(tempos[0])}."
-    said = "; ".join(f"song {i} {because(x)}" for i, x in enumerate(tempos, 1))
+        return f"The song {because(tempos[0], styles[0])}."
+    said = "; ".join(
+        f"song {i} {because(x, s)}" for i, (x, s) in enumerate(zip(tempos, styles), 1)
+    )
     return said[0].upper() + said[1:] + "."
 
 
@@ -536,7 +564,7 @@ def _summary(cuts, sections, song_duration, selection, grid_note, tempos, *, son
     if chose:
         said.append(f"You chose {' and '.join(chose)}.")
     elif all(tempos) and selection.get("strategy") and any(c.get("free") for c in cuts):
-        said.append(_paces_said(tempos))
+        said.append(_paces_said(tempos, selection.get(STYLES_PICKED) or ()))
     eps = 1e-6
     stretches = (
         [
