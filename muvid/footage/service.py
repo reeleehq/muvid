@@ -117,7 +117,7 @@ STILL_SUFFIXES = (
 #: no song in it scored at most 0.33 with a positive margin (eight phone clips of a day
 #: out; a 6 s one reached 0.5 at margin 0.0 — hence the margin condition too), while an
 #: off-by-a-bar alias of a real recording scored 0.487 at margin +0.115 (muvid#59). A
-#: first cut, not a calibration — the independent second opinion is thorwhalen/mixing#55.
+#: first cut, not a calibration — the independent second opinion is reeleehq/mixing#55.
 HEARD_SUPPORT = float(os.environ.get("MUVID_HEARD_SUPPORT", "0.4"))
 #: ...and how many windows that vote must have had. A short clip votes with two or three
 #: windows, where support moves in steps of a third or a half: measured, one of six 6 s

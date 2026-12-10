@@ -32,7 +32,7 @@ workspaces: the footage music-video pipeline and the ffmpeg visualizer. Both
 render, both were unreachable, and a caller says ``genre='muvid'`` for either —
 so resolution spans both rather than making the caller know which drawer their
 project is in. (That drawer split is exactly what produced "no project X for
-you" against a project that existed — thorwhalen/muvid#23.)
+you" against a project that existed — reeleehq/muvid#23.)
 
 The visualizer's retrieval was filed as **muvid#8**, deferred behind "a download
 URL depends on the storage backend minting one (``dol.content_url`` is None for

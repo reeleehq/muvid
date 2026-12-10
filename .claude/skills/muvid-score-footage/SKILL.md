@@ -104,7 +104,7 @@ Run on three phone recordings of a dancing crowd, a camera-compensated whole-fra
 envelope showed **no phase concentration at all** — |z| < 2 against a circular-shift null
 at beat, 2-beat, bar and 2-bar periods, and spatially resolved into 48 cells, **0/48**
 reached z > 3. One clip's elevated beat-frequency SNR was most plausibly disco lights
-pulsing, not dancers. (Detail: thorwhalen/muvid#61.)
+pulsing, not dancers. (Detail: reeleehq/muvid#61.)
 
 **Read that as a result about the METHOD, not about the footage.** Perceptually meaningful
 timing lives at 1–20 ms; a frame period is 16.7–33 ms. Literal frame-to-onset mapping

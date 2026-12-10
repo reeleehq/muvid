@@ -2,7 +2,7 @@
 
 Pure (nw only, no ffmpeg): registration, the available-genre-is-ready invariant, the
 Templates, and the project-factory create/rollback contract a host connector drives via
-``nw.create_genre_project`` (thorwhalen/muvid#3).
+``nw.create_genre_project`` (reeleehq/muvid#3).
 """
 
 from __future__ import annotations

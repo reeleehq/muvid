@@ -1,6 +1,6 @@
 """Register muvid's ``music_video`` production genre with nw.
 
-The footage-aligned music-video genre (thorwhalen/reelee#229): a user uploads several
+The footage-aligned music-video genre (reeleehq/reelee#229): a user uploads several
 video clips — each a *different-device* recording of the SAME fixed song — and muvid
 aligns them to the clean song's timeline by audio cross-correlation, then assembles a
 music video. Distinct from the ffmpeg-only ``music_visualizer`` genre (looks over a song):

@@ -1,4 +1,4 @@
-"""Tests for the footage-aligned music_video genre (thorwhalen/reelee#229).
+"""Tests for the footage-aligned music_video genre (reeleehq/reelee#229).
 
 Pure tests (strategy/EDL/genre/import-safety) always run; the align + assemble tests need
 ffmpeg AND mixing's set-aligner (mixing>=0.0.28) and skip otherwise.

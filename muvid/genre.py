@@ -2,7 +2,7 @@
 
 The deterministic, ffmpeg-only half of muvid (:mod:`muvid.visualize`) expressed as
 an :class:`nw.Genre` so any host — the unified reelee AV-production MCP connector
-(thorwhalen/reelee#229, Phase 3) — can offer it alongside other genres straight from
+(reeleehq/reelee#229, Phase 3) — can offer it alongside other genres straight from
 ``nw.genres``. It is the **cheapest** genre: no AI, no network at render time, no API
 keys, **$0** — the clean proof that the multi-genre substrate works end to end
 (catalog → create → render).
@@ -21,7 +21,7 @@ nw.execute pipeline. Its "looks" are :class:`nw.Template`\\ s (one per visual st
 each carrying an opaque ``params={"visual": ...}`` muvid resolves at render time. It
 registers **no strategy_names**: muvid's visuals are muvid-internal ffmpeg strategies,
 not ``nw.renderers`` strategies, so listing them there would make ``is_ready()`` false
-for an ``available`` genre (a wiring bug — see thorwhalen/muvid#3 review).
+for an ``available`` genre (a wiring bug — see reeleehq/muvid#3 review).
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ from nw import Genre, Template, register_genre, register_genre_project_factory
 
 # Registering the footage-aligned `music_video` genre too, so a host's single
 # `import muvid.genre` surfaces both muvid genres in the nw catalog. Import-safe (nw only
-# at module top; heavy align/assemble code is lazy). thorwhalen/reelee#229.
+# at module top; heavy align/assemble code is lazy). reeleehq/reelee#229.
 import muvid.genre_music_video  # noqa: F401,E402 — registers music_video + its factory
 
 # ...and the kinetic-typography `lyric-video` genre, muvid's first SUBGENRE-backed
@@ -158,7 +158,7 @@ def _music_visualizer_project_factory(
       a ``muvid_*`` tool could not find a project the host had placed).
     - ``None`` — a lightweight output bucket in the caller's own muvid workspace
       (:class:`~muvid.mcp.workspace.VisualizerProject`, a folder + manifest), as the MCP
-      connector has always done (thorwhalen/muvid#3).
+      connector has always done (reeleehq/muvid#3).
 
     Lazy-imported so ``import muvid.genre`` stays fastmcp-free. The chosen ``visual``
     rides in the returned info + create's envelope; there is no initializer (render is

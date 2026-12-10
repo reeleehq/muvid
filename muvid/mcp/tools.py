@@ -1,4 +1,4 @@
-"""The ``music_visualizer`` MCP tool surface (thorwhalen/muvid#3).
+"""The ``music_visualizer`` MCP tool surface (reeleehq/muvid#3).
 
 Module-level tool functions a host FastMCP server registers via
 :func:`muvid.mcp.register_tools` (referenced as ``muvid.mcp.tools:<name>``). Every tool

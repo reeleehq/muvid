@@ -110,7 +110,7 @@ def test_assemble_meta_carries_the_download_claim(tmp_path, monkeypatch):
     assert got.path.read_bytes() == b"v"
 
 
-# --- the speakable reference (thorwhalen/reelee#296) -------------------------
+# --- the speakable reference (reeleehq/reelee#296) -------------------------
 #
 # A render id is a uuid4 slice. Nobody can ask for "a bit less of the wide shot
 # in b02fc05417ea", so a render also carries an ordinal rendered as `cut 4`.

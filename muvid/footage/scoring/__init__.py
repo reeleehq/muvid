@@ -1,4 +1,4 @@
-"""Footage scoring — per-clip score tracks on the shared song-time grid (thorwhalen/muvid#13).
+"""Footage scoring — per-clip score tracks on the shared song-time grid (reeleehq/muvid#13).
 
 Resolve every clip's every metric onto ONE fixed-rate song-time grid → a tensor
 ``S[clip, frame, metric]`` that BOTH the auto composer (the ``weighted`` Viterbi selector in

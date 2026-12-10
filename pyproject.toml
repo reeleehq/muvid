@@ -23,7 +23,7 @@ dependencies = [
     "cw>=0.1.1,<0.2",
     # 0.0.46 is where `align_clips_to_reference` puts each clip's analysis WINDOWS to a
     # vote instead of taking one argmax over the whole clip, and reports how much of the
-    # clip agreed as `ClipAlignment.support` (muvid#59, thorwhalen/mixing#30). Below it
+    # clip agreed as `ClipAlignment.support` (muvid#59, reeleehq/mixing#30). Below it
     # there is no support to read, so muvid's trust verdict falls back to the confidence
     # coefficient — which on the shoot behind muvid#59 refuses two of the three wrong
     # offsets and passes the third, 83 s out.
@@ -41,11 +41,11 @@ dependencies = [
     # master in the 12-29 s band, 0.0.46 got 7 of 15 WRONG and left all of them unvoted,
     # while 0.0.48 got 21/21 right and voted on all of them.
     #
-    # 0.0.49 GRADES that vote (thorwhalen/mixing#45): a window contributes 1.0 when its
+    # 0.0.49 GRADES that vote (reeleehq/mixing#45): a window contributes 1.0 when its
     # own argmax reached the offset and at most 0.5 when the offset was merely on its
     # ballot, which is what makes `support` readable at a fitted window.
     #
-    # 0.0.51 is the floor because it adds `ClipAlignment.margin` (thorwhalen/mixing#47) —
+    # 0.0.51 is the floor because it adds `ClipAlignment.margin` (reeleehq/mixing#47) —
     # the same graded tally at the answer minus the tally at the best offset OUTSIDE the
     # tolerance. `support` says how much evidence reaches this offset; `margin` says
     # whether anything disputes it, which is the quantity muvid#59 was actually made of
@@ -118,9 +118,9 @@ muvid = "muvid.__main__:main"
 text = "mit"
 
 [project.urls]
-Homepage = "https://github.com/thorwhalen/muvid"
-Repository = "https://github.com/thorwhalen/muvid"
-Documentation = "https://thorwhalen.github.io/muvid"
+Homepage = "https://github.com/reeleehq/muvid"
+Repository = "https://github.com/reeleehq/muvid"
+Documentation = "https://reeleehq.github.io/muvid"
 
 # muvid's own subgenre is registered through the SAME entry-point mechanism a
 # third party uses — the reference plugin has to be ON the mechanism it is the
@@ -154,7 +154,7 @@ ai = [
 ]
 # The MCP tool surface (muvid.mcp) + the nw genre registration (muvid.genre) that
 # lets a host connector serve the ffmpeg-only `music_visualizer` genre. `import muvid`
-# never pulls these; only serving/aggregating does (thorwhalen/muvid#3). nw>=0.0.15 has
+# never pulls these; only serving/aggregating does (reeleehq/muvid#3). nw>=0.0.15 has
 # the genre project-factory registry; py2mcp>=0.1.9 has the aggregation helpers.
 mcp = [
     "fastmcp",
@@ -164,8 +164,8 @@ mcp = [
     # ImportError at import time rather than serving a wrong shape, which is the
     # right failure: the previous arrangement had muvid returning its OWN
     # dataclass to a host typed `-> Path`, so every download 500'd while both
-    # sides' tests stayed green (thorwhalen/reelee#296).
-    # 0.0.61 is where `nw.GenreOp` has `host_params` + `run` (thorwhalen/nw#93; the
+    # sides' tests stayed green (reeleehq/reelee#296).
+    # 0.0.61 is where `nw.GenreOp` has `host_params` + `run` (reeleehq/nw#93; the
     # registry itself is 0.0.60, nw#91): `muvid.genre_music_video` registers its
     # operations at import with the upload ops' `path`/`filename` as HOST parameters, so
     # an older nw fails at `import muvid.genre` — loudly, which is the right failure.
@@ -187,7 +187,7 @@ mcp = [
     # for a project the host placed, so the host drops its duplicate (muvid#334).
     "nw>=0.0.151",
 ]
-# The footage SCORING layer's TORCH-FREE core tier (thorwhalen/muvid#13): quality gates +
+# The footage SCORING layer's TORCH-FREE core tier (reeleehq/muvid#13): quality gates +
 # motion-to-beat + the Viterbi selector + editor score-tracks. This is what the prod
 # connector installs. `mediapipe` provides face detection AND opencv-contrib-python (the cv2
 # the CV kernels use — the same wheel mixing[media] brings; capped in `dependencies`).
@@ -225,7 +225,7 @@ scoring-shots = [
     "opencv-python<5",  # scenedetect brings it uncapped; see the cap in `dependencies`
 ]
 # The lacing-native multichannel EDITOR bridge (muvid.footage.lacing_bridge,
-# thorwhalen/muvid#31): exports a project's alignments/score-tracks/EDL as lacing standoff
+# reeleehq/muvid#31): exports a project's alignments/score-tracks/EDL as lacing standoff
 # annotations for a multitrack editor (reelee-web#203), and reads a DECISION tier back into
 # an EDL. Heavy import is lazy, so `import muvid`/`muvid.mcp` never pulls lacing.
 editor = [
