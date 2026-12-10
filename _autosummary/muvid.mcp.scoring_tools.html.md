@@ -1,6 +1,6 @@
 # muvid.mcp.scoring_tools
 
-MCP tools for the footage SCORING layer (thorwhalen/muvid#13).
+MCP tools for the footage SCORING layer (reeleehq/muvid#13).
 
 A background scoring job (via `nw.jobs` — the federation’s durable/cancellable async
 facade, reused rather than a second system) computes per-clip score tracks; the editor +

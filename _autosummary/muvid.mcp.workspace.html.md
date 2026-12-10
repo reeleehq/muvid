@@ -7,7 +7,7 @@ and address work by `project_id` (never a path). The visualizer is itself statel
 — a render is a pure function of (audio, cover, visual) — so a “project” here is just a
 **lightweight bucket** where a caller’s renders land, not a full nw/muvid project (no
 graph, no asset store). That keeps the `music_visualizer` genre the cheapest possible
-2nd genre (thorwhalen/muvid#3); a richer per-user asset library (content-addressed
+2nd genre (reeleehq/muvid#3); a richer per-user asset library (content-addressed
 uploads shared across genres) is a deliberate follow-up.
 
 Layout (default root `~/.local/share/muvid`; override via `MUVID_DATA_HOME`):

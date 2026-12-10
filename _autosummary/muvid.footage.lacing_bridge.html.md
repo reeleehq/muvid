@@ -2,7 +2,7 @@
 
 muvid project → lacing standoff records, and the DECISION tier back to an EDL.
 
-The multichannel editor (thorwhalen/reelee-web#203) renders three record kinds that
+The multichannel editor (reeleehq/reelee-web#203) renders three record kinds that
 until now existed only as prose in the design docs (muvid#31): `clip-alignment/v1`
 (where each clip sits on the song), `clip-score-track/v1` (one (clip, metric) curve on
 the shared song-time grid), and `music-video-edl/v1` (the DECISION lane — one entry

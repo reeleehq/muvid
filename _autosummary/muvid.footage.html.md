@@ -2,7 +2,7 @@
 
 Footage-aligned music video — align several device recordings of one song, assemble.
 
-The engine behind muvid’s `music_video` genre (thorwhalen/reelee#229): a user uploads
+The engine behind muvid’s `music_video` genre (reeleehq/reelee#229): a user uploads
 several video clips, each a *different-device* recording of the SAME fixed song (so the
 captured audio is time-shifted, noisy, drifting — never a perfect match). Each clip is
 aligned to the clean song’s timeline by audio cross-correlation (`mixing.audio`), and a
@@ -530,7 +530,7 @@ Note what this does NOT yet claim. The verdict is only as good as
 produces. That fallback would have caught two of muvid#59’s three wrong
 offsets and missed the third. The refusal is the half that makes a bad
 measurement stop being silent; the half that makes the measurement good is
-the windowed consensus in thorwhalen/mixing#30.
+the windowed consensus in reeleehq/mixing#30.
 
 A refusal is NOT a removal: the clip keeps its record, its coverage and its
 place in the project (see [`FootageAlignment`](#muvid.footage.FootageAlignment)). What it loses is the
@@ -958,7 +958,7 @@ Returns the normalized list of [`EdlEntry`](#muvid.footage.EdlEntry).
 | [`music_cut`](muvid.footage.music_cut.html.md#module-muvid.footage.music_cut)             | Cut footage to the music — the montage half of a music video.                                                                                                       |
 | [`named_looks`](muvid.footage.named_looks.html.md#module-muvid.footage.named_looks)         | Named looks — the camera moves and grades a person can pick for a cut.                                                                                              |
 | [`promo`](muvid.footage.promo.html.md#module-muvid.footage.promo)                     | A promo cut: chosen shots, in a chosen order, held for phrases of the music.                                                                                        |
-| [`scoring`](muvid.footage.scoring.html.md#module-muvid.footage.scoring)                 | Footage scoring — per-clip score tracks on the shared song-time grid (thorwhalen/muvid#13).                                                                         |
+| [`scoring`](muvid.footage.scoring.html.md#module-muvid.footage.scoring)                 | Footage scoring — per-clip score tracks on the shared song-time grid (reeleehq/muvid#13).                                                                           |
 | [`select_score`](muvid.footage.select_score.html.md#module-muvid.footage.select_score)       | The score-driven `weighted` selection strategy: a beat-snapped semi-Markov Viterbi DP.                                                                              |
 | [`service`](muvid.footage.service.html.md#module-muvid.footage.service)                 | The footage operations — one function per thing you can do to a music-video project.                                                                                |
 | [`song_sequence`](muvid.footage.song_sequence.html.md#module-muvid.footage.song_sequence)     | Several songs, one after another: the plan for a footage edit cut to a playlist (muvid#136).                                                                        |

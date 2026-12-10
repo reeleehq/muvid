@@ -1,4 +1,4 @@
-> built 2026-12-10 06:49 UTC from 3eed528 (main) · muvid 0.0.246. Details: build_info.json
+> built 2026-12-10 18:16 UTC from fb58bb6 (main) · muvid 0.0.247. Details: build_info.json
 
 # index.html.md
 
@@ -44,7 +44,7 @@ currently ships three subgenres:
 | [`muvid.montage`]()               | a song + a pool of photos/clips → a montage cut on the beat, with Ken Burns, crossfades and grids  | `ffmpeg`                    |
 
 Three of the four are free, deterministic and key-free, and are registered
-[`nw`](https://github.com/thorwhalen/nw) genres — so a host connector serves them
+[`nw`](https://github.com/reeleehq/nw) genres — so a host connector serves them
 directly. The AI narrative pipeline is the generative one. The lyric video is free
 by default; only its optional LLM creative director spends money.
 
@@ -107,7 +107,7 @@ Every knob is overridable (`visual`, `size`, `fps`, `normalize`,
 except Ken Burns (via `burns`, which comes with `mixing`).
 
 Publishing these to YouTube (single song or a whole folder as an album) is the
-[`yb`](https://github.com/thorwhalen/yb) package’s job — it renders through
+[`yb`](https://github.com/reeleehq/yb) package’s job — it renders through
 `muvid.visualize` and uploads.
 
 ## The `music_video` genre — footage assembly
@@ -190,7 +190,7 @@ three it skips cleanly rather than scoring zero.
 
 **As an editor document.** `pip install 'muvid[editor]'` adds
 `muvid.footage.lacing_bridge`, which exports a project as
-[`lacing`](https://github.com/thorwhalen/lacing) standoff annotations — three body
+[`lacing`](https://github.com/reeleehq/lacing) standoff annotations — three body
 schemas, `clip-alignment/v1`, `clip-score-track/v1` and `music-video-edl/v1`, all in song
 time on one axis — and reads an edited `DECISION` tier back into an EDL. Annotate → edit
 → export → render round-trips to the same cuts, transitions included.
@@ -5113,7 +5113,7 @@ Note what this does NOT yet claim. The verdict is only as good as
 produces. That fallback would have caught two of muvid#59’s three wrong
 offsets and missed the third. The refusal is the half that makes a bad
 measurement stop being silent; the half that makes the measurement good is
-the windowed consensus in thorwhalen/mixing#30.
+the windowed consensus in reeleehq/mixing#30.
 
 A refusal is NOT a removal: the clip keeps its record, its coverage and its
 place in the project (see [`FootageAlignment`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.FootageAlignment)). What it loses is the
@@ -6267,7 +6267,7 @@ such as `tint`).
 
 Footage-aligned music video — align several device recordings of one song, assemble.
 
-The engine behind muvid’s `music_video` genre (thorwhalen/reelee#229): a user uploads
+The engine behind muvid’s `music_video` genre (reeleehq/reelee#229): a user uploads
 several video clips, each a *different-device* recording of the SAME fixed song (so the
 captured audio is time-shifted, noisy, drifting — never a perfect match). Each clip is
 aligned to the clean song’s timeline by audio cross-correlation (`mixing.audio`), and a
@@ -6795,7 +6795,7 @@ Note what this does NOT yet claim. The verdict is only as good as
 produces. That fallback would have caught two of muvid#59’s three wrong
 offsets and missed the third. The refusal is the half that makes a bad
 measurement stop being silent; the half that makes the measurement good is
-the windowed consensus in thorwhalen/mixing#30.
+the windowed consensus in reeleehq/mixing#30.
 
 A refusal is NOT a removal: the clip keeps its record, its coverage and its
 place in the project (see [`FootageAlignment`](_autosummary/muvid.footage.html.md#muvid.footage.FootageAlignment)). What it loses is the
@@ -7223,7 +7223,7 @@ Returns the normalized list of [`EdlEntry`](_autosummary/muvid.footage.html.md#m
 | [`music_cut`](_autosummary/muvid.footage.music_cut.html.md#module-muvid.footage.music_cut)             | Cut footage to the music — the montage half of a music video.                                                                                                       |
 | [`named_looks`](_autosummary/muvid.footage.named_looks.html.md#module-muvid.footage.named_looks)         | Named looks — the camera moves and grades a person can pick for a cut.                                                                                              |
 | [`promo`](_autosummary/muvid.footage.promo.html.md#module-muvid.footage.promo)                     | A promo cut: chosen shots, in a chosen order, held for phrases of the music.                                                                                        |
-| [`scoring`](_autosummary/muvid.footage.scoring.html.md#module-muvid.footage.scoring)                 | Footage scoring — per-clip score tracks on the shared song-time grid (thorwhalen/muvid#13).                                                                         |
+| [`scoring`](_autosummary/muvid.footage.scoring.html.md#module-muvid.footage.scoring)                 | Footage scoring — per-clip score tracks on the shared song-time grid (reeleehq/muvid#13).                                                                           |
 | [`select_score`](_autosummary/muvid.footage.select_score.html.md#module-muvid.footage.select_score)       | The score-driven `weighted` selection strategy: a beat-snapped semi-Markov Viterbi DP.                                                                              |
 | [`service`](_autosummary/muvid.footage.service.html.md#module-muvid.footage.service)                 | The footage operations — one function per thing you can do to a music-video project.                                                                                |
 | [`song_sequence`](_autosummary/muvid.footage.song_sequence.html.md#module-muvid.footage.song_sequence)     | Several songs, one after another: the plan for a footage edit cut to a playlist (muvid#136).                                                                        |
@@ -7344,7 +7344,7 @@ ClipInterval(start=50.0, end=100.0)
 
 muvid project → lacing standoff records, and the DECISION tier back to an EDL.
 
-The multichannel editor (thorwhalen/reelee-web#203) renders three record kinds that
+The multichannel editor (reeleehq/reelee-web#203) renders three record kinds that
 until now existed only as prose in the design docs (muvid#31): `clip-alignment/v1`
 (where each clip sits on the song), `clip-score-track/v1` (one (clip, metric) curve on
 the shared song-time grid), and `music-video-edl/v1` (the DECISION lane — one entry
@@ -8964,7 +8964,7 @@ Decode `clip_path` ONCE, sampling ~\`\`sample_fps\`\` frames → a [`FramePass`]
 The song-time score grid: `ScoreTrack`, resample-to-grid, robust normalization,
 the fused `ScoreTensor`, and crash-consistent persistence.
 
-The keystone of the footage-scoring layer (thorwhalen/muvid#13): every clip’s every metric
+The keystone of the footage-scoring layer (reeleehq/muvid#13): every clip’s every metric
 is resolved onto ONE fixed-rate song-time grid (`t0=0`, `hop_s≈0.1` → ~10 Hz), so tracks
 stack into a tensor `S[clip, frame, metric]` that BOTH the auto composer (the Viterbi
 selector) and the Phase-2 multichannel editor read. Frame `k` ↔ song time `t0 + k*hop_s`,
@@ -9283,7 +9283,7 @@ re-score keeps beside the metrics it recomputes.
 
 # muvid.footage.scoring
 
-Footage scoring — per-clip score tracks on the shared song-time grid (thorwhalen/muvid#13).
+Footage scoring — per-clip score tracks on the shared song-time grid (reeleehq/muvid#13).
 
 Resolve every clip’s every metric onto ONE fixed-rate song-time grid → a tensor
 `S[clip, frame, metric]` that BOTH the auto composer (the `weighted` Viterbi selector in
@@ -17083,7 +17083,7 @@ One copy, read by the prompt, the JSON Schema, the UI and the docs.
 
 # muvid.mcp.footage_tools
 
-MCP tools for the footage-aligned `music_video` genre (thorwhalen/reelee#229).
+MCP tools for the footage-aligned `music_video` genre (reeleehq/reelee#229).
 
 Module-level tool functions (referenced `muvid.mcp.footage_tools:<name>`) a host
 aggregates via [`muvid.mcp.register_tools()`](_autosummary/muvid.mcp.html.md#muvid.mcp.register_tools). All ffmpeg + numpy only, no AI/keys.
@@ -17346,7 +17346,7 @@ running the scoring job. Free.
 
 `score_footage` computes this very grid as its first stage and then decodes every
 clip through cv2 in the background, which is far too much to pay when all a caller
-wants is where the beats are (thorwhalen/muvid#18 item 5) — a fixed-stride cut grid,
+wants is where the beats are (reeleehq/muvid#18 item 5) — a fixed-stride cut grid,
 a check that the tempo came out right, a cut plan of its own. This is one call to
 `mixing.audio.beat_grid` on the song alone (the “compute once on the master”
 invariant: clips map to it through their offsets, never the other way round),
@@ -17439,7 +17439,7 @@ One tier per clip — photos and clips cut to the music included — with its
 plus a `DECISION` tier as `music-video-edl/v1` entries: what `propose_edit`
 would build now, or the saved edit `edit_id` when one is named (an unknown id is
 refused). Everything is referenced to the song by content hash, on one shared
-song-time axis (thorwhalen/reelee-web#203). Needs the `editor` extra
+song-time axis (reeleehq/reelee-web#203). Needs the `editor` extra
 (`lacing`), a song and at least one clip. When the DECISION tier cannot be built
 the rest of the document still is, and `decision_error` says why; `warnings`
 (present only when non-empty) lists what the proposal set aside.
@@ -18139,7 +18139,7 @@ muvid MCP server — the `music_visualizer` tool surface for a remote connector.
 Optional subpackage (extra `muvid[mcp]`: `fastmcp` + `py2mcp` + `nw`).
 `import muvid` never imports this. The connector references the tools by name via
 [`TOOL_REFS`](_autosummary/muvid.mcp.html.md#muvid.mcp.TOOL_REFS); [`register_tools()`](_autosummary/muvid.mcp.html.md#muvid.mcp.register_tools) aggregates them onto a host FastMCP server
-(the unified reelee AV connector, thorwhalen/muvid#3), and [`build_server()`](_autosummary/muvid.mcp.html.md#muvid.mcp.build_server)
+(the unified reelee AV connector, reeleehq/muvid#3), and [`build_server()`](_autosummary/muvid.mcp.html.md#muvid.mcp.build_server)
 assembles a standalone server for local (stdio) testing.
 
 Almost every tool is **free**. The one exception is
@@ -18270,11 +18270,11 @@ Bind the caller identity for the duration of the block (local/stdio/testing).
 
 ### Modules
 
-| [`footage_tools`](_autosummary/muvid.mcp.footage_tools.html.md#module-muvid.mcp.footage_tools)   | MCP tools for the footage-aligned `music_video` genre (thorwhalen/reelee#229).        |
+| [`footage_tools`](_autosummary/muvid.mcp.footage_tools.html.md#module-muvid.mcp.footage_tools)   | MCP tools for the footage-aligned `music_video` genre (reeleehq/reelee#229).          |
 |-------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
 | [`host_workspace`](_autosummary/muvid.mcp.host_workspace.html.md#module-muvid.mcp.host_workspace) | The host's drawer: muvid projects a HOST placed in the caller's own tree (muvid#296). |
 | [`identity`](_autosummary/muvid.mcp.identity.html.md#module-muvid.mcp.identity)             | Caller identity for the muvid MCP tools — resolved from the OAuth token, fail-closed. |
-| [`scoring_tools`](_autosummary/muvid.mcp.scoring_tools.html.md#module-muvid.mcp.scoring_tools)   | MCP tools for the footage SCORING layer (thorwhalen/muvid#13).                        |
+| [`scoring_tools`](_autosummary/muvid.mcp.scoring_tools.html.md#module-muvid.mcp.scoring_tools)   | MCP tools for the footage SCORING layer (reeleehq/muvid#13).                          |
 | [`workspace`](_autosummary/muvid.mcp.workspace.html.md#module-muvid.mcp.workspace)           | Per-user output bucket for the muvid `music_visualizer` MCP genre.                    |
 
 
@@ -18288,7 +18288,7 @@ A hosted connector is multi-user: every tool must place work under the *verified
 caller, never a shared/ambient identity. muvid’s tools resolve the caller via
 [`current_email()`](_autosummary/muvid.mcp.identity.html.md#muvid.mcp.identity.current_email), which reads the fastmcp request’s access token — so they work
 under ANY host middleware, including the shared `enlace_metering.MeteringMiddleware`
-the unified reelee connector installs (thorwhalen/reelee#232), which keys its own
+the unified reelee connector installs (reeleehq/reelee#232), which keys its own
 context var. There is **no fallback** beyond the token: an unauthenticated call is
 failed closed. Mirrors `braidio.mcp.metering.token_email`/`current_email`.
 
@@ -18329,7 +18329,7 @@ Bind the caller identity for the duration of the block (local/stdio/testing).
 
 # muvid.mcp.scoring_tools
 
-MCP tools for the footage SCORING layer (thorwhalen/muvid#13).
+MCP tools for the footage SCORING layer (reeleehq/muvid#13).
 
 A background scoring job (via `nw.jobs` — the federation’s durable/cancellable async
 facade, reused rather than a second system) computes per-clip score tracks; the editor +
@@ -18414,7 +18414,7 @@ and address work by `project_id` (never a path). The visualizer is itself statel
 — a render is a pure function of (audio, cover, visual) — so a “project” here is just a
 **lightweight bucket** where a caller’s renders land, not a full nw/muvid project (no
 graph, no asset store). That keeps the `music_visualizer` genre the cheapest possible
-2nd genre (thorwhalen/muvid#3); a richer per-user asset library (content-addressed
+2nd genre (reeleehq/muvid#3); a richer per-user asset library (content-addressed
 uploads shared across genres) is a deliberate follow-up.
 
 Layout (default root `~/.local/share/muvid`; override via `MUVID_DATA_HOME`):
@@ -23585,7 +23585,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-10 06:49 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/3eed52832baa71ef1c8c15ff763fdff3920ec22e"><code>3eed528</code></a> on branch <code>main</code>, for **muvid 0.0.246** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 18:16 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/fb58bb6802ebfc271fa14621f29858b6a0d9b078"><code>fb58bb6</code></a> on branch <code>main</code>, for **muvid 0.0.247** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -23594,9 +23594,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/3eed52832baa71ef1c8c15ff763fdff3920ec22e"><code>3eed52832baa71ef1c8c15ff763fdff3920ec22e</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/fb58bb6802ebfc271fa14621f29858b6a0d9b078"><code>fb58bb6802ebfc271fa14621f29858b6a0d9b078</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.246</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.247</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -23605,9 +23605,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48488651248">48488651248</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48610401772">48610401772</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>a632e39b1663e6a5f7e18a8db525c4414f8777ec</code> (in the history of the built commit) |
+| Event commit | <code>acde55553468ebd9e2ae8f733f6744a6ecc7d427</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -23632,13 +23632,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.246/">0.0.246</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.247/">0.0.247</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 3eed52832baa71ef1c8c15ff763fdff3920ec22e
+git checkout fb58bb6802ebfc271fa14621f29858b6a0d9b078
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
@@ -23665,54 +23665,54 @@ Skills are folders holding a `SKILL.md` (the [Agent Skills](https://agentskills.
 Make a lyric video — a typographic music video where the words appear in time with the singing — from a song, using muvid. Use when the user has an audio file and wants the lyrics animated, a karaoke video, kinetic typography, a “words on screen” music video, or wants a poem/lyric laid out in a shape that fills in as it is sung. Covers CONCRETE POETRY and CALLIGRAMS — a poem whose shape on the page is the point (Apollinaire’s “Il pleut”, shaped text, word art, ASCII-art-style layouts) — via the `calligram` and `shape_fill` archetypes. Also use to inspect or hand-edit an existing treatment, to choose between treatment options, or when a lyric video came out badly and you need to work out why (usually: the word timings were interpolated rather than measured). Triggers on “lyric video”, “karaoke video”, “animate these lyrics”, “words in time with the music”, “kinetic typography”, “put the lyrics on screen”, “calligram”, “concrete poem”, “concrete poetry”, “shaped text”, “word art”, “make a video of this poem”. If the user has a poem but NO audio, muvid cannot make the song — generate it first with `arioso` (see “You need a song first” below), then come back here.
 
 ```bash
-gh skill install thorwhalen/muvid muvid-lyric-video --agent claude-code
+gh skill install reeleehq/muvid muvid-lyric-video --agent claude-code
 ```
 
-Source: [`muvid/data/skills/muvid-lyric-video`](https://github.com/thorwhalen/muvid/tree/HEAD/muvid/data/skills/muvid-lyric-video) (bundled with the pip package).
+Source: [`muvid/data/skills/muvid-lyric-video`](https://github.com/reeleehq/muvid/tree/HEAD/muvid/data/skills/muvid-lyric-video) (bundled with the pip package).
 
 ### `muvid-montage`
 
 Cut a person’s own videos and photos to a song — the “memories” kind of music video, where the footage does NOT contain the song (a day out, a trip, a party filmed in clips, a folder of photos) and the audio is the song itself. Use when someone has a song plus footage and photos and wants them “put to music”, “cut to the beat”, “made into a memories video”, a slideshow to music, a montage, a recap; when a music video came out mostly black or oddly placed because the clips have no song in their sound; or when deciding whether a clip should be synced to the song or cut to the music. Covers the studio flow, the Python and MCP calls, how each clip’s role is decided (and overridden), photos with Ken Burns moves, the pace knob, how the picture is aligned to the beat, and the research behind it (methods, libraries and licences, apps and market, UX).
 
 ```bash
-gh skill install thorwhalen/muvid muvid-montage --agent claude-code
+gh skill install reeleehq/muvid muvid-montage --agent claude-code
 ```
 
-Source: [`muvid/data/skills/muvid-montage`](https://github.com/thorwhalen/muvid/tree/HEAD/muvid/data/skills/muvid-montage) (bundled with the pip package).
+Source: [`muvid/data/skills/muvid-montage`](https://github.com/reeleehq/muvid/tree/HEAD/muvid/data/skills/muvid-montage) (bundled with the pip package).
 
 ### `muvid-promo`
 
 Cut a short promo, sizzle reel or brand film from phone footage to a music bed, keeping the people’s own sound (talking, breath, the room) under the music and the music removable. A yoga or fitness class, a studio, a venue, a workshop, an event, a retreat. Not a music video. Use on “make a promo/marketing video from these clips”, “a 60 s / 150 s short for the class/studio”, “an Instagram reel or YouTube Short advertising X”, “keep the talking but put music over it”, “music I can replace later”, “stems”, “selects”, “an arc”, “hook, establish, flow, peak, calm”. It covers pulling selects, ordering them into an arc, `propose_promo` (holds on bars and phrases), and `render(sound="song_and_clips")` (ducked music, stems, a no-music version).
 
 ```bash
-gh skill install thorwhalen/muvid muvid-promo --agent claude-code
+gh skill install reeleehq/muvid muvid-promo --agent claude-code
 ```
 
-Source: [`muvid/data/skills/muvid-promo`](https://github.com/thorwhalen/muvid/tree/HEAD/muvid/data/skills/muvid-promo) (bundled with the pip package).
+Source: [`muvid/data/skills/muvid-promo`](https://github.com/reeleehq/muvid/tree/HEAD/muvid/data/skills/muvid-promo) (bundled with the pip package).
 
 ### `muvid`
 
 Use when the user wants to make a music video from a song. Triggers on “make a music video”, “turn this song into a video”, “/muvid”, or any work inside a muvid project folder (look for project.json with muvid schema_version). Drives muvid’s NARRATIVE, shot-by-shot pipeline: transcribing the lyrics off the audio, aligning them, casting characters, establishing environments, writing the script, rendering shots. Also the router to muvid’s one-command surfaces — song in, video out, no project folder: lyric video, karaoke, kinetic typography, concrete poem, CALLIGRAM, audio visualizer, and assembling N phone recordings of one gig. If the user has no audio file, muvid cannot make one — see “muvid needs a song” below.
 
-Source: [`.claude/skills/muvid`](https://github.com/thorwhalen/muvid/tree/HEAD/.claude/skills/muvid).
+Source: [`.claude/skills/muvid`](https://github.com/reeleehq/muvid/tree/HEAD/.claude/skills/muvid).
 
 ### `muvid-choose-footage-segments`
 
 Use when choosing WHICH uploaded footage clip to show over each span of a fixed song in muvid’s `music_video` genre — the scoring + selection layer on top of audio alignment. Triggers on “which clip should be on-air”, “score footage segments”, “auto-choose footage”, “pick the best take”, “footage selection strategy”, “multichannel editor view”, “lip-sync score”, “motion-to-beat / dance-match score”, or building the auto composer / human-editor timeline for aligned footage. ALSO covers what happens to the pixels once a clip is chosen — the per-cut crop window and the `look` seam onto the `looks` package: “punch in”, “in-shot zoom”, “push-in”, “Ken Burns on footage”, “colour grade a cut”, “apply a LUT”, “stylize the edit”. The concrete per-metric scoring recipes live in `muvid-score-footage`; this skill owns the score MENU, the song-time data model, the two-consumer principle, the selection strategy, and the crop/look spatial half.
 
-Source: [`.claude/skills/muvid-choose-footage-segments`](https://github.com/thorwhalen/muvid/tree/HEAD/.claude/skills/muvid-choose-footage-segments).
+Source: [`.claude/skills/muvid-choose-footage-segments`](https://github.com/reeleehq/muvid/tree/HEAD/.claude/skills/muvid-choose-footage-segments).
 
 ### `muvid-score-footage`
 
 Concrete recipes for computing per-clip score curves for muvid’s `music_video` footage selection — the lip-sync score, the motion-to-beat / dance-match score, and the cheap CPU quality tier — each resolved onto the shared song-time grid. Use when IMPLEMENTING a footage score. Triggers on “compute lip-sync score”, “SyncNet / LSE-C”, “motion beat alignment / BAS”, “optical flow motion envelope”, “sharpness / blur / shake / exposure score”, “face framing score”, “beat grid on the master”. The overall menu + selection + data model is `muvid-choose-footage-segments`.
 
-Source: [`.claude/skills/muvid-score-footage`](https://github.com/thorwhalen/muvid/tree/HEAD/.claude/skills/muvid-score-footage).
+Source: [`.claude/skills/muvid-score-footage`](https://github.com/reeleehq/muvid/tree/HEAD/.claude/skills/muvid-score-footage).
 
 ### `muvid-visualize`
 
 Turn a song (+ optional cover) into a video with muvid.visualize — the lightweight, ffmpeg-only half of muvid: a still cover, a Ken Burns pan, or an audio-reactive visualizer (cqt/spectrum/waves/bars/scope) on a 16:9 canvas, loudness-normalized, plus a matching thumbnail. Use when the user wants to render an audio-visualizer or cover video from audio (no AI, no upload), pick or tune a visual, add a custom visualizer, or verify a rendered video. For *publishing* the result to YouTube, see `yb`’s `music2video` skill (it ships at `yb/data/skills/music2video/`, so it may not appear in an enabled-skill list).
 
-Source: [`.claude/skills/muvid-visualize`](https://github.com/thorwhalen/muvid/tree/HEAD/.claude/skills/muvid-visualize).
+Source: [`.claude/skills/muvid-visualize`](https://github.com/reeleehq/muvid/tree/HEAD/.claude/skills/muvid-visualize).
 
 The bundled skills are also on disk after `pip install muvid`, under the package’s `data/skills/` directory; link them into an agent without network access with `skill link-skills <that directory>`.
 
@@ -23720,16 +23720,16 @@ The bundled skills are also on disk after `pip install muvid`, under the package
 
 Files agents read before working in this repository.
 
-- [`.claude/CLAUDE.md`](https://github.com/thorwhalen/muvid/tree/HEAD/.claude/CLAUDE.md): read by Claude Code
+- [`.claude/CLAUDE.md`](https://github.com/reeleehq/muvid/tree/HEAD/.claude/CLAUDE.md): read by Claude Code
 
 ## Machine-readable documentation
 
 This site publishes the same documentation in forms that fit an agent’s context window:
 
-- [`llms.txt`](https://thorwhalen.github.io/muvid/llms.txt): an index of every page with a one-line description ([llms.txt](https://llmstxt.org) format)
-- [`muvid.md`](https://thorwhalen.github.io/muvid/muvid.md): the whole documentation as one Markdown file
+- [`llms.txt`](https://reeleehq.github.io/muvid/llms.txt): an index of every page with a one-line description ([llms.txt](https://llmstxt.org) format)
+- [`muvid.md`](https://reeleehq.github.io/muvid/muvid.md): the whole documentation as one Markdown file
 - `<page>.html.md`: a rendered Markdown twin of every page, advertised from each page’s `<head>` with `<link rel="alternate" type="text/markdown">`
-- [`objects.inv`](https://thorwhalen.github.io/muvid/objects.inv): the Sphinx inventory: a symbol-to-URL index (`sphobjinv convert plain objects.inv -`)
+- [`objects.inv`](https://reeleehq.github.io/muvid/objects.inv): the Sphinx inventory: a symbol-to-URL index (`sphobjinv convert plain objects.inv -`)
 
 
 # api.html.md

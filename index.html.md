@@ -40,7 +40,7 @@ currently ships three subgenres:
 | [`muvid.montage`]()               | a song + a pool of photos/clips → a montage cut on the beat, with Ken Burns, crossfades and grids  | `ffmpeg`                    |
 
 Three of the four are free, deterministic and key-free, and are registered
-[`nw`](https://github.com/thorwhalen/nw) genres — so a host connector serves them
+[`nw`](https://github.com/reeleehq/nw) genres — so a host connector serves them
 directly. The AI narrative pipeline is the generative one. The lyric video is free
 by default; only its optional LLM creative director spends money.
 
@@ -103,7 +103,7 @@ Every knob is overridable (`visual`, `size`, `fps`, `normalize`,
 except Ken Burns (via `burns`, which comes with `mixing`).
 
 Publishing these to YouTube (single song or a whole folder as an album) is the
-[`yb`](https://github.com/thorwhalen/yb) package’s job — it renders through
+[`yb`](https://github.com/reeleehq/yb) package’s job — it renders through
 `muvid.visualize` and uploads.
 
 ## The `music_video` genre — footage assembly
@@ -186,7 +186,7 @@ three it skips cleanly rather than scoring zero.
 
 **As an editor document.** `pip install 'muvid[editor]'` adds
 `muvid.footage.lacing_bridge`, which exports a project as
-[`lacing`](https://github.com/thorwhalen/lacing) standoff annotations — three body
+[`lacing`](https://github.com/reeleehq/lacing) standoff annotations — three body
 schemas, `clip-alignment/v1`, `clip-score-track/v1` and `music-video-edl/v1`, all in song
 time on one axis — and reads an edited `DECISION` tier back into an EDL. Annotate → edit
 → export → render round-trips to the same cuts, transitions included.

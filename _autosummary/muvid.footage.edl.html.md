@@ -1143,7 +1143,7 @@ Note what this does NOT yet claim. The verdict is only as good as
 produces. That fallback would have caught two of muvid#59’s three wrong
 offsets and missed the third. The refusal is the half that makes a bad
 measurement stop being silent; the half that makes the measurement good is
-the windowed consensus in thorwhalen/mixing#30.
+the windowed consensus in reeleehq/mixing#30.
 
 A refusal is NOT a removal: the clip keeps its record, its coverage and its
 place in the project (see [`FootageAlignment`](#muvid.footage.edl.FootageAlignment)). What it loses is the

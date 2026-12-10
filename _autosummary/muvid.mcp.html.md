@@ -5,7 +5,7 @@ muvid MCP server — the `music_visualizer` tool surface for a remote connector.
 Optional subpackage (extra `muvid[mcp]`: `fastmcp` + `py2mcp` + `nw`).
 `import muvid` never imports this. The connector references the tools by name via
 [`TOOL_REFS`](#muvid.mcp.TOOL_REFS); [`register_tools()`](#muvid.mcp.register_tools) aggregates them onto a host FastMCP server
-(the unified reelee AV connector, thorwhalen/muvid#3), and [`build_server()`](#muvid.mcp.build_server)
+(the unified reelee AV connector, reeleehq/muvid#3), and [`build_server()`](#muvid.mcp.build_server)
 assembles a standalone server for local (stdio) testing.
 
 Almost every tool is **free**. The one exception is
@@ -136,9 +136,9 @@ Bind the caller identity for the duration of the block (local/stdio/testing).
 
 ### Modules
 
-| [`footage_tools`](muvid.mcp.footage_tools.html.md#module-muvid.mcp.footage_tools)   | MCP tools for the footage-aligned `music_video` genre (thorwhalen/reelee#229).        |
+| [`footage_tools`](muvid.mcp.footage_tools.html.md#module-muvid.mcp.footage_tools)   | MCP tools for the footage-aligned `music_video` genre (reeleehq/reelee#229).          |
 |-------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
 | [`host_workspace`](muvid.mcp.host_workspace.html.md#module-muvid.mcp.host_workspace) | The host's drawer: muvid projects a HOST placed in the caller's own tree (muvid#296). |
 | [`identity`](muvid.mcp.identity.html.md#module-muvid.mcp.identity)             | Caller identity for the muvid MCP tools — resolved from the OAuth token, fail-closed. |
-| [`scoring_tools`](muvid.mcp.scoring_tools.html.md#module-muvid.mcp.scoring_tools)   | MCP tools for the footage SCORING layer (thorwhalen/muvid#13).                        |
+| [`scoring_tools`](muvid.mcp.scoring_tools.html.md#module-muvid.mcp.scoring_tools)   | MCP tools for the footage SCORING layer (reeleehq/muvid#13).                          |
 | [`workspace`](muvid.mcp.workspace.html.md#module-muvid.mcp.workspace)           | Per-user output bucket for the muvid `music_visualizer` MCP genre.                    |

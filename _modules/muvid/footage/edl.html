@@ -48,7 +48,7 @@
     <div class="hidden mr-4 md:flex">
       <a href="../../../index.html" class="flex items-center mr-6"><span class="hidden font-bold sm:inline-block text-clip whitespace-nowrap">muvid</span>
       </a><nav class="flex items-center gap-6 text-sm font-medium">
-        <a href="https://github.com/thorwhalen/muvid" class="transition-colors hover:text-foreground/80 text-foreground/60" rel="noopener nofollow">GitHub</a>
+        <a href="https://github.com/reeleehq/muvid" class="transition-colors hover:text-foreground/80 text-foreground/60" rel="noopener nofollow">GitHub</a>
       </nav></div><button
       class="inline-flex items-center justify-center h-10 px-0 py-2 mr-2 text-base font-medium transition-colors rounded-md hover:text-accent-foreground hover:bg-transparent md:hidden"
       type="button" @click="showSidebar = true">
@@ -109,7 +109,7 @@
 
     <div class="relative overflow-hidden md:overflow-auto my-4 md:my-0">
       <div class="overflow-y-auto h-full w-full relative pr-6"><nav class="flex md:hidden flex-col font-medium mt-4">
-  <a href="https://github.com/thorwhalen/muvid" rel="nofollow noopener">GitHub</a>
+  <a href="https://github.com/reeleehq/muvid" rel="nofollow noopener">GitHub</a>
 </nav><nav class="table w-full min-w-full my-6 lg:my-8">
   <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a><ul>
@@ -550,7 +550,7 @@
 </span><span id="line-362"><span class="c1">#: ``MIN_SUPPORT`` used to be qualified by the window it was measured at, because an</span>
 </span><span id="line-363"><span class="c1">#: argmax headcount at a 4 s window was a weaker statistic than the same fraction at</span>
 </span><span id="line-364"><span class="c1">#: 20 s. **That qualifier is deliberately gone.** ``mixing``'s graded tally</span>
-</span><span id="line-365"><span class="c1">#: (thorwhalen/mixing#45) is what made a fitted window usable, and keeping a</span>
+</span><span id="line-365"><span class="c1">#: (reeleehq/mixing#45) is what made a fitted window usable, and keeping a</span>
 </span><span id="line-366"><span class="c1">#: window-based guard alongside it is not merely redundant — it is HARMFUL, because</span>
 </span><span id="line-367"><span class="c1">#: the guard routes short clips to the confidence fallback, and that fallback is the</span>
 </span><span id="line-368"><span class="c1">#: weaker instrument. Measured on six pure-noise clips at a fitted 6.67 s window:</span>
@@ -739,7 +739,7 @@
 </span><span id="line-546"><span class="sd">    produces. That fallback would have caught two of muvid#59's three wrong</span>
 </span><span id="line-547"><span class="sd">    offsets and missed the third. The refusal is the half that makes a bad</span>
 </span><span id="line-548"><span class="sd">    measurement stop being silent; the half that makes the measurement good is</span>
-</span><span id="line-549"><span class="sd">    the windowed consensus in thorwhalen/mixing#30.</span>
+</span><span id="line-549"><span class="sd">    the windowed consensus in reeleehq/mixing#30.</span>
 </span><span id="line-550">
 </span><span id="line-551"><span class="sd">    A refusal is NOT a removal: the clip keeps its record, its coverage and its</span>
 </span><span id="line-552"><span class="sd">    place in the project (see :class:`FootageAlignment`). What it loses is the</span>
@@ -4176,7 +4176,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=15ed3007"></script>
+    <script src="../../../_static/documentation_options.js?v=b195b41e"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -3,7 +3,7 @@
 The song-time score grid: `ScoreTrack`, resample-to-grid, robust normalization,
 the fused `ScoreTensor`, and crash-consistent persistence.
 
-The keystone of the footage-scoring layer (thorwhalen/muvid#13): every clip’s every metric
+The keystone of the footage-scoring layer (reeleehq/muvid#13): every clip’s every metric
 is resolved onto ONE fixed-rate song-time grid (`t0=0`, `hop_s≈0.1` → ~10 Hz), so tracks
 stack into a tensor `S[clip, frame, metric]` that BOTH the auto composer (the Viterbi
 selector) and the Phase-2 multichannel editor read. Frame `k` ↔ song time `t0 + k*hop_s`,

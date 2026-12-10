@@ -48,7 +48,7 @@
     <div class="hidden mr-4 md:flex">
       <a href="../../../index.html" class="flex items-center mr-6"><span class="hidden font-bold sm:inline-block text-clip whitespace-nowrap">muvid</span>
       </a><nav class="flex items-center gap-6 text-sm font-medium">
-        <a href="https://github.com/thorwhalen/muvid" class="transition-colors hover:text-foreground/80 text-foreground/60" rel="noopener nofollow">GitHub</a>
+        <a href="https://github.com/reeleehq/muvid" class="transition-colors hover:text-foreground/80 text-foreground/60" rel="noopener nofollow">GitHub</a>
       </nav></div><button
       class="inline-flex items-center justify-center h-10 px-0 py-2 mr-2 text-base font-medium transition-colors rounded-md hover:text-accent-foreground hover:bg-transparent md:hidden"
       type="button" @click="showSidebar = true">
@@ -109,7 +109,7 @@
 
     <div class="relative overflow-hidden md:overflow-auto my-4 md:my-0">
       <div class="overflow-y-auto h-full w-full relative pr-6"><nav class="flex md:hidden flex-col font-medium mt-4">
-  <a href="https://github.com/thorwhalen/muvid" rel="nofollow noopener">GitHub</a>
+  <a href="https://github.com/reeleehq/muvid" rel="nofollow noopener">GitHub</a>
 </nav><nav class="table w-full min-w-full my-6 lg:my-8">
   <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a><ul>
@@ -189,7 +189,7 @@
 
     <div id="content" role="main">
       <h1>Source code for muvid.mcp.footage_tools</h1><div class="highlight"><pre>
-<span></span><code><span id="line-1"><span class="sd">"""MCP tools for the footage-aligned ``music_video`` genre (thorwhalen/reelee#229).</span>
+<span></span><code><span id="line-1"><span class="sd">"""MCP tools for the footage-aligned ``music_video`` genre (reeleehq/reelee#229).</span>
 </span><span id="line-2">
 </span><span id="line-3"><span class="sd">Module-level tool functions (referenced ``muvid.mcp.footage_tools:&lt;name&gt;``) a host</span>
 </span><span id="line-4"><span class="sd">aggregates via :func:`muvid.mcp.register_tools`. All ffmpeg + numpy only, no AI/keys.</span>
@@ -857,7 +857,7 @@
 </span><span id="line-648">            <span class="c1"># remote caller; the claim is the caller's handle.</span>
 </span><span id="line-649">            <span class="s2">"download"</span><span class="p">:</span> <span class="n">claim</span><span class="p">(</span><span class="n">project_id</span><span class="p">,</span> <span class="n">render_id</span><span class="p">),</span>
 </span><span id="line-650">            <span class="c1"># What the caller should DO next, naming the tool that does it</span>
-</span><span id="line-651">            <span class="c1"># (thorwhalen/reelee#322).</span>
+</span><span id="line-651">            <span class="c1"># (reeleehq/reelee#322).</span>
 </span><span id="line-652">            <span class="s2">"note"</span><span class="p">:</span> <span class="p">(</span>
 </span><span id="line-653">                <span class="sa">f</span><span class="s2">"Call `reelee_get_download_url(genre='muvid', project_id='</span><span class="si">{</span><span class="n">project_id</span><span class="si">}</span><span class="s2">', "</span>
 </span><span id="line-654">                <span class="sa">f</span><span class="s2">"artifact_id='</span><span class="si">{</span><span class="n">render_id</span><span class="si">}</span><span class="s2">')` for a link to watch and download this. "</span>
@@ -1066,7 +1066,7 @@
 </span><span id="line-846">
 </span><span id="line-847"><span class="sd">    ``score_footage`` computes this very grid as its first stage and then decodes every</span>
 </span><span id="line-848"><span class="sd">    clip through cv2 in the background, which is far too much to pay when all a caller</span>
-</span><span id="line-849"><span class="sd">    wants is where the beats are (thorwhalen/muvid#18 item 5) — a fixed-stride cut grid,</span>
+</span><span id="line-849"><span class="sd">    wants is where the beats are (reeleehq/muvid#18 item 5) — a fixed-stride cut grid,</span>
 </span><span id="line-850"><span class="sd">    a check that the tempo came out right, a cut plan of its own. This is one call to</span>
 </span><span id="line-851"><span class="sd">    ``mixing.audio.beat_grid`` on the song alone (the "compute once on the master"</span>
 </span><span id="line-852"><span class="sd">    invariant: clips map to it through their offsets, never the other way round),</span>
@@ -1210,7 +1210,7 @@
 </span><span id="line-978"><span class="sd">    plus a ``DECISION`` tier as ``music-video-edl/v1`` entries: what ``propose_edit``</span>
 </span><span id="line-979"><span class="sd">    would build now, or the saved edit ``edit_id`` when one is named (an unknown id is</span>
 </span><span id="line-980"><span class="sd">    refused). Everything is referenced to the song by content hash, on one shared</span>
-</span><span id="line-981"><span class="sd">    song-time axis (thorwhalen/reelee-web#203). Needs the ``editor`` extra</span>
+</span><span id="line-981"><span class="sd">    song-time axis (reeleehq/reelee-web#203). Needs the ``editor`` extra</span>
 </span><span id="line-982"><span class="sd">    (``lacing``), a song and at least one clip. When the DECISION tier cannot be built</span>
 </span><span id="line-983"><span class="sd">    the rest of the document still is, and ``decision_error`` says why; ``warnings``</span>
 </span><span id="line-984"><span class="sd">    (present only when non-empty) lists what the proposal set aside.</span>
@@ -1291,7 +1291,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=15ed3007"></script>
+    <script src="../../../_static/documentation_options.js?v=b195b41e"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>

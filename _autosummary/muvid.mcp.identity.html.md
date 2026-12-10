@@ -6,7 +6,7 @@ A hosted connector is multi-user: every tool must place work under the *verified
 caller, never a shared/ambient identity. muvid’s tools resolve the caller via
 [`current_email()`](#muvid.mcp.identity.current_email), which reads the fastmcp request’s access token — so they work
 under ANY host middleware, including the shared `enlace_metering.MeteringMiddleware`
-the unified reelee connector installs (thorwhalen/reelee#232), which keys its own
+the unified reelee connector installs (reeleehq/reelee#232), which keys its own
 context var. There is **no fallback** beyond the token: an unauthenticated call is
 failed closed. Mirrors `braidio.mcp.metering.token_email`/`current_email`.
 

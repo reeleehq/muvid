@@ -1,6 +1,6 @@
 # muvid.mcp.footage_tools
 
-MCP tools for the footage-aligned `music_video` genre (thorwhalen/reelee#229).
+MCP tools for the footage-aligned `music_video` genre (reeleehq/reelee#229).
 
 Module-level tool functions (referenced `muvid.mcp.footage_tools:<name>`) a host
 aggregates via [`muvid.mcp.register_tools()`](muvid.mcp.html.md#muvid.mcp.register_tools). All ffmpeg + numpy only, no AI/keys.
@@ -263,7 +263,7 @@ running the scoring job. Free.
 
 `score_footage` computes this very grid as its first stage and then decodes every
 clip through cv2 in the background, which is far too much to pay when all a caller
-wants is where the beats are (thorwhalen/muvid#18 item 5) — a fixed-stride cut grid,
+wants is where the beats are (reeleehq/muvid#18 item 5) — a fixed-stride cut grid,
 a check that the tempo came out right, a cut plan of its own. This is one call to
 `mixing.audio.beat_grid` on the song alone (the “compute once on the master”
 invariant: clips map to it through their offsets, never the other way round),
@@ -356,7 +356,7 @@ One tier per clip — photos and clips cut to the music included — with its
 plus a `DECISION` tier as `music-video-edl/v1` entries: what `propose_edit`
 would build now, or the saved edit `edit_id` when one is named (an unknown id is
 refused). Everything is referenced to the song by content hash, on one shared
-song-time axis (thorwhalen/reelee-web#203). Needs the `editor` extra
+song-time axis (reeleehq/reelee-web#203). Needs the `editor` extra
 (`lacing`), a song and at least one clip. When the DECISION tier cannot be built
 the rest of the document still is, and `decision_error` says why; `warnings`
 (present only when non-empty) lists what the proposal set aside.

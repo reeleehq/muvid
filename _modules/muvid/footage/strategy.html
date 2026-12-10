@@ -48,7 +48,7 @@
     <div class="hidden mr-4 md:flex">
       <a href="../../../index.html" class="flex items-center mr-6"><span class="hidden font-bold sm:inline-block text-clip whitespace-nowrap">muvid</span>
       </a><nav class="flex items-center gap-6 text-sm font-medium">
-        <a href="https://github.com/thorwhalen/muvid" class="transition-colors hover:text-foreground/80 text-foreground/60" rel="noopener nofollow">GitHub</a>
+        <a href="https://github.com/reeleehq/muvid" class="transition-colors hover:text-foreground/80 text-foreground/60" rel="noopener nofollow">GitHub</a>
       </nav></div><button
       class="inline-flex items-center justify-center h-10 px-0 py-2 mr-2 text-base font-medium transition-colors rounded-md hover:text-accent-foreground hover:bg-transparent md:hidden"
       type="button" @click="showSidebar = true">
@@ -109,7 +109,7 @@
 
     <div class="relative overflow-hidden md:overflow-auto my-4 md:my-0">
       <div class="overflow-y-auto h-full w-full relative pr-6"><nav class="flex md:hidden flex-col font-medium mt-4">
-  <a href="https://github.com/thorwhalen/muvid" rel="nofollow noopener">GitHub</a>
+  <a href="https://github.com/reeleehq/muvid" rel="nofollow noopener">GitHub</a>
 </nav><nav class="table w-full min-w-full my-6 lg:my-8">
   <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a><ul>
@@ -246,7 +246,7 @@
 </span><span id="line-58"><span class="n">_STRATEGIES</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">SelectionStrategy</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 </span><span id="line-59"><span class="c1">#: Lazily-loaded strategies: slug -&gt; ``"module:func"``. Resolved (imported) only on first</span>
 </span><span id="line-60"><span class="c1">#: use, so listing/registering the score-driven ``weighted`` strategy never pulls numpy onto</span>
-</span><span id="line-61"><span class="c1">#: the import-light path (thorwhalen/muvid#13; keeps ``import muvid.footage`` cv2/numpy-free).</span>
+</span><span id="line-61"><span class="c1">#: the import-light path (reeleehq/muvid#13; keeps ``import muvid.footage`` cv2/numpy-free).</span>
 </span><span id="line-62"><span class="n">_LAZY_STRATEGIES</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 </span><span id="line-63"><span class="c1">#: Each strategy's name in words — what a screen labels it with and what ``explain``</span>
 </span><span id="line-64"><span class="c1">#: says when one cut a video (muvid#217), so the two share one wording.</span>
@@ -664,7 +664,7 @@
 </span><span id="line-437">    <span class="n">title</span><span class="o">=</span><span class="s2">"Prefer </span><span class="si">{argument}</span><span class="s2">"</span><span class="p">,</span>
 </span><span id="line-438"><span class="p">)</span>
 </span><span id="line-439">
-</span><span id="line-440"><span class="c1"># The score-driven beat-snapped semi-Markov Viterbi selector (thorwhalen/muvid#13). Lazy:</span>
+</span><span id="line-440"><span class="c1"># The score-driven beat-snapped semi-Markov Viterbi selector (reeleehq/muvid#13). Lazy:</span>
 </span><span id="line-441"><span class="c1"># its module pulls numpy, so it is registered by reference and imported only when resolved —</span>
 </span><span id="line-442"><span class="c1"># keeping `import muvid.footage` numpy-free (and `list_strategies()` shows it regardless).</span>
 </span><span id="line-443"><span class="n">register_lazy_strategy</span><span class="p">(</span>
@@ -688,7 +688,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=15ed3007"></script>
+    <script src="../../../_static/documentation_options.js?v=b195b41e"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
