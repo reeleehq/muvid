@@ -58,7 +58,7 @@ SelectionStrategy = Callable[..., "list[EdlEntry]"]
 _STRATEGIES: dict[str, SelectionStrategy] = {}
 #: Lazily-loaded strategies: slug -> ``"module:func"``. Resolved (imported) only on first
 #: use, so listing/registering the score-driven ``weighted`` strategy never pulls numpy onto
-#: the import-light path (thorwhalen/muvid#13; keeps ``import muvid.footage`` cv2/numpy-free).
+#: the import-light path (reeleehq/muvid#13; keeps ``import muvid.footage`` cv2/numpy-free).
 _LAZY_STRATEGIES: dict[str, str] = {}
 #: Each strategy's name in words — what a screen labels it with and what ``explain``
 #: says when one cut a video (muvid#217), so the two share one wording.
@@ -437,7 +437,7 @@ register_parameterised_strategy(
     title="Prefer {argument}",
 )
 
-# The score-driven beat-snapped semi-Markov Viterbi selector (thorwhalen/muvid#13). Lazy:
+# The score-driven beat-snapped semi-Markov Viterbi selector (reeleehq/muvid#13). Lazy:
 # its module pulls numpy, so it is registered by reference and imported only when resolved —
 # keeping `import muvid.footage` numpy-free (and `list_strategies()` shows it regardless).
 register_lazy_strategy(

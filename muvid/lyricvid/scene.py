@@ -905,7 +905,7 @@ def _calligram(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
     version — a text/typography subgenre in ``an``, where glyphs are first-class
     animatable objects that can appear, transform and move under a declared
     parameterisation, and of which this fan is one preset — is proposed as
-    thorwhalen/an#155. If that lands, this archetype should become a thin caller
+    reeleehq/an#155. If that lands, this archetype should become a thin caller
     of it rather than growing more geometry of its own. Do not add a second
     layout family here; add it there.
 

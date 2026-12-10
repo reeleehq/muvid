@@ -3,7 +3,7 @@
 Optional subpackage (extra ``muvid[mcp]``: ``fastmcp`` + ``py2mcp`` + ``nw``).
 ``import muvid`` never imports this. The connector references the tools by name via
 :data:`TOOL_REFS`; :func:`register_tools` aggregates them onto a host FastMCP server
-(the unified reelee AV connector, thorwhalen/muvid#3), and :func:`build_server`
+(the unified reelee AV connector, reeleehq/muvid#3), and :func:`build_server`
 assembles a standalone server for local (stdio) testing.
 
 Almost every tool is **free**. The one exception is
@@ -51,7 +51,7 @@ VISUALIZER_TOOLS = [
 
 #: The footage-aligned ``music_video`` genre tools (muvid.mcp.footage_tools) and the
 #: footage SCORING tools (muvid.mcp.scoring_tools — the background scoring job + the
-#: editor's score-track reads, thorwhalen/muvid#13). Both lists are DERIVED from the
+#: editor's score-track reads, reeleehq/muvid#13). Both lists are DERIVED from the
 #: operations catalogue (``muvid.footage.service.FOOTAGE_OP_SPECS``) plus the named
 #: transport-only tools — see :mod:`muvid.mcp._footage_ops`; never list them by hand.
 from muvid.mcp._footage_ops import FOOTAGE_TOOLS, SCORING_TOOLS  # noqa: E402

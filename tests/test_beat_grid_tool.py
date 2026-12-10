@@ -1,4 +1,4 @@
-"""Tests for the ``beat_grid`` MCP tool (thorwhalen/muvid#18 item 5).
+"""Tests for the ``beat_grid`` MCP tool (reeleehq/muvid#18 item 5).
 
 The song's beat grid used to be reachable only as a side effect of ``score_footage`` —
 a background, cv2-heavy, per-clip decode pass — although ``mixing.audio.beat_grid`` is

@@ -1,5 +1,5 @@
 """Tests for the beat signals (:mod:`muvid.footage.beats` and ``service.beat_signals``,
-thorwhalen/muvid#124).
+reeleehq/muvid#124).
 
 What is pinned: a signal is continuous and unnormalised with its stats beside it, and
 an unmeasured sample is ``None`` (never zero). Pooling keeps peaks. The movement accent is

@@ -362,7 +362,7 @@ MIN_MARGIN = float(os.environ.get("MUVID_FOOTAGE_MIN_MARGIN", "0.0"))
 #: ``MIN_SUPPORT`` used to be qualified by the window it was measured at, because an
 #: argmax headcount at a 4 s window was a weaker statistic than the same fraction at
 #: 20 s. **That qualifier is deliberately gone.** ``mixing``'s graded tally
-#: (thorwhalen/mixing#45) is what made a fitted window usable, and keeping a
+#: (reeleehq/mixing#45) is what made a fitted window usable, and keeping a
 #: window-based guard alongside it is not merely redundant — it is HARMFUL, because
 #: the guard routes short clips to the confidence fallback, and that fallback is the
 #: weaker instrument. Measured on six pure-noise clips at a fitted 6.67 s window:
@@ -546,7 +546,7 @@ class UnreliableAlignmentError(ValueError):
     produces. That fallback would have caught two of muvid#59's three wrong
     offsets and missed the third. The refusal is the half that makes a bad
     measurement stop being silent; the half that makes the measurement good is
-    the windowed consensus in thorwhalen/mixing#30.
+    the windowed consensus in reeleehq/mixing#30.
 
     A refusal is NOT a removal: the clip keeps its record, its coverage and its
     place in the project (see :class:`FootageAlignment`). What it loses is the

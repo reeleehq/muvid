@@ -1,4 +1,4 @@
-"""A cut's speed (``EdlEntry.rate``, thorwhalen/muvid#61): each cut's footage time is
+"""A cut's speed (``EdlEntry.rate``, reeleehq/muvid#61): each cut's footage time is
 an affine map of song time, ``clip_in_of(e) + rate * (t - song_start)``.
 
 What is pinned, beside the plain round trip:

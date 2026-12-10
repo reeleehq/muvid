@@ -1,6 +1,6 @@
 """Footage-aligned music video — align several device recordings of one song, assemble.
 
-The engine behind muvid's ``music_video`` genre (thorwhalen/reelee#229): a user uploads
+The engine behind muvid's ``music_video`` genre (reeleehq/reelee#229): a user uploads
 several video clips, each a *different-device* recording of the SAME fixed song (so the
 captured audio is time-shifted, noisy, drifting — never a perfect match). Each clip is
 aligned to the clean song's timeline by audio cross-correlation (``mixing.audio``), and a
