@@ -976,479 +976,484 @@
 </span><span id="line-743">    <span class="kn">import</span><span class="w"> </span><span class="nn">cv2</span>  <span class="c1"># lazy: the 'scoring' extra</span>
 </span><span id="line-744">
 </span><span id="line-745">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">cv2</span><span class="p">,</span> <span class="s2">"CascadeClassifier"</span><span class="p">):</span>
-</span><span id="line-746">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"this OpenCV build has no cascade classifier"</span><span class="p">)</span>
-</span><span id="line-747">    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">cv2</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">haarcascades</span><span class="p">)</span> <span class="o">/</span> <span class="n">_HAAR_CASCADE</span>
-</span><span id="line-748">    <span class="n">cascade</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">CascadeClassifier</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
-</span><span id="line-749">    <span class="k">if</span> <span class="n">cascade</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
-</span><span id="line-750">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot load the face cascade: </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-751">
-</span><span id="line-752">    <span class="k">def</span><span class="w"> </span><span class="nf">count</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-</span><span id="line-753">        <span class="n">gray</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_BGR2GRAY</span><span class="p">)</span> <span class="k">if</span> <span class="n">frame</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span> <span class="k">else</span> <span class="n">frame</span>
-</span><span id="line-754">        <span class="n">found</span> <span class="o">=</span> <span class="n">cascade</span><span class="o">.</span><span class="n">detectMultiScale</span><span class="p">(</span>
-</span><span id="line-755">            <span class="n">cv2</span><span class="o">.</span><span class="n">equalizeHist</span><span class="p">(</span><span class="n">gray</span><span class="p">),</span>
-</span><span id="line-756">            <span class="n">scaleFactor</span><span class="o">=</span><span class="n">_HAAR_SCALE</span><span class="p">,</span>
-</span><span id="line-757">            <span class="n">minNeighbors</span><span class="o">=</span><span class="n">_HAAR_NEIGHBORS</span><span class="p">,</span>
-</span><span id="line-758">            <span class="n">minSize</span><span class="o">=</span><span class="p">(</span><span class="n">_HAAR_MIN_PX</span><span class="p">,</span> <span class="n">_HAAR_MIN_PX</span><span class="p">),</span>
-</span><span id="line-759">        <span class="p">)</span>
-</span><span id="line-760">        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span>
-</span><span id="line-761">
-</span><span id="line-762">    <span class="k">return</span> <span class="n">count</span>
-</span><span id="line-763">
-</span><span id="line-764">
-</span><span id="line-765"><span class="k">def</span><span class="w"> </span><span class="nf">_opencv_version</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-766"><span class="w">    </span><span class="sd">"""The version of the ``cv2`` that is imported, whichever wheel it came from."""</span>
-</span><span id="line-767">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-768">        <span class="kn">import</span><span class="w"> </span><span class="nn">cv2</span>  <span class="c1"># lazy: the 'scoring' extra</span>
-</span><span id="line-769">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
-</span><span id="line-770">        <span class="k">return</span> <span class="s2">"0"</span>
-</span><span id="line-771">    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">cv2</span><span class="p">,</span> <span class="s2">"__version__"</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">))</span>
-</span><span id="line-772">
-</span><span id="line-773">
-</span><span id="line-774"><span class="k">def</span><span class="w"> </span><span class="nf">_sampled_frames</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">hop</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">max_seconds</span><span class="p">:</span> <span class="nb">float</span><span class="p">):</span>
-</span><span id="line-775"><span class="w">    </span><span class="sd">"""``(t, frame)`` about every ``hop`` seconds of a video (BGR frames shrunk to at</span>
-</span><span id="line-776"><span class="sd">    most ``width`` pixels wide), for the passes that look at a few frames a second</span>
-</span><span id="line-777"><span class="sd">    rather than at every one."""</span>
-</span><span id="line-778">    <span class="kn">import</span><span class="w"> </span><span class="nn">cv2</span>  <span class="c1"># lazy: the 'scoring' extra</span>
-</span><span id="line-779">
-</span><span id="line-780">    <span class="n">cap</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">VideoCapture</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
-</span><span id="line-781">    <span class="k">if</span> <span class="ow">not</span> <span class="n">cap</span><span class="o">.</span><span class="n">isOpened</span><span class="p">():</span>
-</span><span id="line-782">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot open video: </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-783">    <span class="n">next_t</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span id="line-784">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-785">        <span class="k">while</span> <span class="n">cap</span><span class="o">.</span><span class="n">grab</span><span class="p">():</span>
-</span><span id="line-786">            <span class="n">t</span> <span class="o">=</span> <span class="n">cap</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cv2</span><span class="o">.</span><span class="n">CAP_PROP_POS_MSEC</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1000.0</span>
-</span><span id="line-787">            <span class="k">if</span> <span class="n">t</span> <span class="o">&gt;</span> <span class="n">max_seconds</span><span class="p">:</span>
-</span><span id="line-788">                <span class="k">break</span>
-</span><span id="line-789">            <span class="k">if</span> <span class="n">t</span> <span class="o">+</span> <span class="mf">1e-9</span> <span class="o">&lt;</span> <span class="n">next_t</span><span class="p">:</span>
-</span><span id="line-790">                <span class="k">continue</span>
-</span><span id="line-791">            <span class="n">ok</span><span class="p">,</span> <span class="n">frame</span> <span class="o">=</span> <span class="n">cap</span><span class="o">.</span><span class="n">retrieve</span><span class="p">()</span>
-</span><span id="line-792">            <span class="k">if</span> <span class="ow">not</span> <span class="n">ok</span><span class="p">:</span>
+</span><span id="line-746">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-747">            <span class="sa">f</span><span class="s2">"OpenCV </span><span class="si">{</span><span class="n">_opencv_version</span><span class="p">()</span><span class="si">}</span><span class="s2"> has no cascade classifier: another OpenCV "</span>
+</span><span id="line-748">            <span class="s2">"wheel (opencv-python 5 or opencv-python-headless 5) has overwritten cv2. "</span>
+</span><span id="line-749">            <span class="s2">"Uninstall it, then: pip install --force-reinstall "</span>
+</span><span id="line-750">            <span class="s2">"'opencv-contrib-python&lt;5'"</span>
+</span><span id="line-751">        <span class="p">)</span>
+</span><span id="line-752">    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">cv2</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">haarcascades</span><span class="p">)</span> <span class="o">/</span> <span class="n">_HAAR_CASCADE</span>
+</span><span id="line-753">    <span class="n">cascade</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">CascadeClassifier</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+</span><span id="line-754">    <span class="k">if</span> <span class="n">cascade</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
+</span><span id="line-755">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot load the face cascade: </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-756">
+</span><span id="line-757">    <span class="k">def</span><span class="w"> </span><span class="nf">count</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span id="line-758">        <span class="n">gray</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_BGR2GRAY</span><span class="p">)</span> <span class="k">if</span> <span class="n">frame</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span> <span class="k">else</span> <span class="n">frame</span>
+</span><span id="line-759">        <span class="n">found</span> <span class="o">=</span> <span class="n">cascade</span><span class="o">.</span><span class="n">detectMultiScale</span><span class="p">(</span>
+</span><span id="line-760">            <span class="n">cv2</span><span class="o">.</span><span class="n">equalizeHist</span><span class="p">(</span><span class="n">gray</span><span class="p">),</span>
+</span><span id="line-761">            <span class="n">scaleFactor</span><span class="o">=</span><span class="n">_HAAR_SCALE</span><span class="p">,</span>
+</span><span id="line-762">            <span class="n">minNeighbors</span><span class="o">=</span><span class="n">_HAAR_NEIGHBORS</span><span class="p">,</span>
+</span><span id="line-763">            <span class="n">minSize</span><span class="o">=</span><span class="p">(</span><span class="n">_HAAR_MIN_PX</span><span class="p">,</span> <span class="n">_HAAR_MIN_PX</span><span class="p">),</span>
+</span><span id="line-764">        <span class="p">)</span>
+</span><span id="line-765">        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span>
+</span><span id="line-766">
+</span><span id="line-767">    <span class="k">return</span> <span class="n">count</span>
+</span><span id="line-768">
+</span><span id="line-769">
+</span><span id="line-770"><span class="k">def</span><span class="w"> </span><span class="nf">_opencv_version</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-771"><span class="w">    </span><span class="sd">"""The version of the ``cv2`` that is imported, whichever wheel it came from."""</span>
+</span><span id="line-772">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-773">        <span class="kn">import</span><span class="w"> </span><span class="nn">cv2</span>  <span class="c1"># lazy: the 'scoring' extra</span>
+</span><span id="line-774">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+</span><span id="line-775">        <span class="k">return</span> <span class="s2">"0"</span>
+</span><span id="line-776">    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">cv2</span><span class="p">,</span> <span class="s2">"__version__"</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">))</span>
+</span><span id="line-777">
+</span><span id="line-778">
+</span><span id="line-779"><span class="k">def</span><span class="w"> </span><span class="nf">_sampled_frames</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">hop</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">max_seconds</span><span class="p">:</span> <span class="nb">float</span><span class="p">):</span>
+</span><span id="line-780"><span class="w">    </span><span class="sd">"""``(t, frame)`` about every ``hop`` seconds of a video (BGR frames shrunk to at</span>
+</span><span id="line-781"><span class="sd">    most ``width`` pixels wide), for the passes that look at a few frames a second</span>
+</span><span id="line-782"><span class="sd">    rather than at every one."""</span>
+</span><span id="line-783">    <span class="kn">import</span><span class="w"> </span><span class="nn">cv2</span>  <span class="c1"># lazy: the 'scoring' extra</span>
+</span><span id="line-784">
+</span><span id="line-785">    <span class="n">cap</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">VideoCapture</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+</span><span id="line-786">    <span class="k">if</span> <span class="ow">not</span> <span class="n">cap</span><span class="o">.</span><span class="n">isOpened</span><span class="p">():</span>
+</span><span id="line-787">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot open video: </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-788">    <span class="n">next_t</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span id="line-789">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-790">        <span class="k">while</span> <span class="n">cap</span><span class="o">.</span><span class="n">grab</span><span class="p">():</span>
+</span><span id="line-791">            <span class="n">t</span> <span class="o">=</span> <span class="n">cap</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cv2</span><span class="o">.</span><span class="n">CAP_PROP_POS_MSEC</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1000.0</span>
+</span><span id="line-792">            <span class="k">if</span> <span class="n">t</span> <span class="o">&gt;</span> <span class="n">max_seconds</span><span class="p">:</span>
 </span><span id="line-793">                <span class="k">break</span>
-</span><span id="line-794">            <span class="n">h</span><span class="p">,</span> <span class="n">w</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span>
-</span><span id="line-795">            <span class="k">if</span> <span class="n">w</span> <span class="o">&gt;</span> <span class="n">width</span><span class="p">:</span>
-</span><span id="line-796">                <span class="n">frame</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="p">(</span><span class="n">width</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">h</span> <span class="o">*</span> <span class="n">width</span> <span class="o">/</span> <span class="n">w</span><span class="p">)))))</span>
-</span><span id="line-797">            <span class="k">yield</span> <span class="n">t</span><span class="p">,</span> <span class="n">frame</span>
-</span><span id="line-798">            <span class="c1"># past a jump in the timestamps, do not look at every frame to catch up</span>
-</span><span id="line-799">            <span class="n">next_t</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">next_t</span> <span class="o">+</span> <span class="n">hop</span><span class="p">,</span> <span class="n">t</span> <span class="o">+</span> <span class="n">hop</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
-</span><span id="line-800">    <span class="k">finally</span><span class="p">:</span>
-</span><span id="line-801">        <span class="n">cap</span><span class="o">.</span><span class="n">release</span><span class="p">()</span>
-</span><span id="line-802">
-</span><span id="line-803">
-</span><span id="line-804"><span class="k">def</span><span class="w"> </span><span class="nf">face_signal</span><span class="p">(</span>
-</span><span id="line-805">    <span class="n">path</span><span class="p">,</span>
-</span><span id="line-806">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-807">    <span class="n">detector</span><span class="p">:</span> <span class="s2">"Optional[FaceDetector]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-808">    <span class="n">sample_fps</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">FACE_FPS</span><span class="p">,</span>
-</span><span id="line-809">    <span class="n">width</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">FACE_WIDTH</span><span class="p">,</span>
-</span><span id="line-810">    <span class="n">max_seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">VISUAL_MAX_SECONDS</span><span class="p">,</span>
-</span><span id="line-811"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-812"><span class="w">    </span><span class="sd">"""``{signals: {face_presence}}``: 1.0 where a frame shows a face, else 0.0, on a</span>
-</span><span id="line-813"><span class="sd">    regular grid of ``1 / sample_fps`` seconds. ``detector`` (default</span>
-</span><span id="line-814"><span class="sd">    :func:`haar_face_detector`) is the seam another model replaces; one that caches</span>
-</span><span id="line-815"><span class="sd">    its output needs its own record kind, since ``FACES`` names the default's."""</span>
-</span><span id="line-816">    <span class="n">detector</span> <span class="o">=</span> <span class="n">detector</span> <span class="ow">or</span> <span class="n">haar_face_detector</span><span class="p">()</span>
-</span><span id="line-817">    <span class="n">hop</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="nb">float</span><span class="p">(</span><span class="n">sample_fps</span><span class="p">)</span>
-</span><span id="line-818">    <span class="n">times</span><span class="p">,</span> <span class="n">seen</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
-</span><span id="line-819">    <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">_sampled_frames</span><span class="p">(</span>
-</span><span id="line-820">        <span class="n">path</span><span class="p">,</span> <span class="n">hop</span><span class="o">=</span><span class="n">hop</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="n">width</span><span class="p">,</span> <span class="n">max_seconds</span><span class="o">=</span><span class="n">max_seconds</span>
-</span><span id="line-821">    <span class="p">):</span>
-</span><span id="line-822">        <span class="n">times</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
-</span><span id="line-823">        <span class="n">seen</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">1.0</span> <span class="k">if</span> <span class="n">detector</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">)</span>
-</span><span id="line-824">    <span class="k">if</span> <span class="ow">not</span> <span class="n">seen</span><span class="p">:</span>
-</span><span id="line-825">        <span class="k">return</span> <span class="p">{</span><span class="s2">"signals"</span><span class="p">:</span> <span class="p">{}}</span>
-</span><span id="line-826">    <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">hop</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">hop</span>
-</span><span id="line-827">    <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">times</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">seen</span><span class="p">))</span>
-</span><span id="line-828">    <span class="k">return</span> <span class="p">{</span>
-</span><span id="line-829">        <span class="s2">"signals"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-830">            <span class="n">FACE_PRESENCE</span><span class="p">:</span> <span class="n">signal_record</span><span class="p">(</span>
-</span><span id="line-831">                <span class="n">values</span><span class="p">,</span> <span class="n">t0</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">hop_s</span><span class="o">=</span><span class="n">hop</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">FACE_PRESENCE</span><span class="p">,</span> <span class="n">domain</span><span class="o">=</span><span class="s2">"video"</span>
-</span><span id="line-832">            <span class="p">)</span>
-</span><span id="line-833">        <span class="p">}</span>
-</span><span id="line-834">    <span class="p">}</span>
-</span><span id="line-835">
-</span><span id="line-836">
-</span><span id="line-837"><span class="c1">#: The record kind (and cache name) of what the picture shows, for the ``variety``</span>
-</span><span id="line-838"><span class="c1">#: channel (muvid#132): one image embedding per sample.</span>
-</span><span id="line-839"><span class="n">VARIETY</span> <span class="o">=</span> <span class="s2">"variety"</span>
-</span><span id="line-840"><span class="c1">#: How often a frame is embedded: what a shot shows changes over seconds, not frames,</span>
-</span><span id="line-841"><span class="c1">#: and an embedding costs a neural network's forward pass.</span>
-</span><span id="line-842"><span class="n">VARIETY_FPS</span> <span class="o">=</span> <span class="mf">1.0</span>
-</span><span id="line-843"><span class="c1">#: The width frames are shrunk to before embedding (the model resizes to its own input,</span>
-</span><span id="line-844"><span class="c1">#: 224 px for the default, so a larger frame only costs decoding).</span>
-</span><span id="line-845"><span class="n">VARIETY_WIDTH</span> <span class="o">=</span> <span class="mi">320</span>
-</span><span id="line-846"><span class="c1">#: Frames embedded per forward pass.</span>
-</span><span id="line-847"><span class="n">VARIETY_BATCH</span> <span class="o">=</span> <span class="mi">16</span>
-</span><span id="line-848"><span class="c1">#: Decimals kept of each embedding component on disk (unit vectors: 4 is plenty).</span>
-</span><span id="line-849"><span class="n">_EMBED_DECIMALS</span> <span class="o">=</span> <span class="mi">4</span>
-</span><span id="line-850"><span class="c1">#: The default embedder's model: SigLIP (Apache-2.0) through ``transformers``.</span>
-</span><span id="line-851"><span class="n">SIGLIP_MODEL</span> <span class="o">=</span> <span class="s2">"google/siglip-base-patch16-224"</span>
-</span><span id="line-852"><span class="c1">#: The oldest ``transformers`` with SigLIP (older ones refuse the model by name).</span>
-</span><span id="line-853"><span class="n">SIGLIP_MIN_TRANSFORMERS</span> <span class="o">=</span> <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">37</span><span class="p">)</span>
-</span><span id="line-854"><span class="c1">#: The extra that installs the default embedder, and the command that does it.</span>
-</span><span id="line-855"><span class="n">VARIETY_EXTRA</span> <span class="o">=</span> <span class="s2">"variety"</span>
-</span><span id="line-856"><span class="n">VARIETY_INSTALL</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"pip install 'muvid[</span><span class="si">{</span><span class="n">VARIETY_EXTRA</span><span class="si">}</span><span class="s2">]'"</span>
-</span><span id="line-857"><span class="c1">#: The environment switch muvid reads before it fetches any model weights.</span>
-</span><span id="line-858"><span class="n">ALLOW_DOWNLOAD_ENV</span> <span class="o">=</span> <span class="s2">"MUVID_ALLOW_WEIGHT_DOWNLOAD"</span>
-</span><span id="line-859"><span class="c1">#: Looks at a batch of frames (BGR arrays): one vector per frame, ``(n, d)``.</span>
-</span><span id="line-860"><span class="n">Embedder</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">Any</span><span class="p">]],</span> <span class="n">Any</span><span class="p">]</span>
-</span><span id="line-861">
-</span><span id="line-862">
-<div class="viewcode-block" id="EmbedderError">
-<a class="viewcode-back" href="../../../_autosummary/muvid.footage.beats.html#muvid.footage.beats.EmbedderError">[docs]</a>
-</span><span id="line-863"><span class="k">class</span><span class="w"> </span><span class="nc">EmbedderError</span><span class="p">(</span><span class="ne">RuntimeError</span><span class="p">):</span>
-</span><span id="line-864"><span class="w">    </span><span class="sd">"""The embedder failed (not the video): a channel that was asked for cannot be</span>
-</span><span id="line-865"><span class="sd">    measured, which is a refusal, not a video to skip."""</span></div>
-
+</span><span id="line-794">            <span class="k">if</span> <span class="n">t</span> <span class="o">+</span> <span class="mf">1e-9</span> <span class="o">&lt;</span> <span class="n">next_t</span><span class="p">:</span>
+</span><span id="line-795">                <span class="k">continue</span>
+</span><span id="line-796">            <span class="n">ok</span><span class="p">,</span> <span class="n">frame</span> <span class="o">=</span> <span class="n">cap</span><span class="o">.</span><span class="n">retrieve</span><span class="p">()</span>
+</span><span id="line-797">            <span class="k">if</span> <span class="ow">not</span> <span class="n">ok</span><span class="p">:</span>
+</span><span id="line-798">                <span class="k">break</span>
+</span><span id="line-799">            <span class="n">h</span><span class="p">,</span> <span class="n">w</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span>
+</span><span id="line-800">            <span class="k">if</span> <span class="n">w</span> <span class="o">&gt;</span> <span class="n">width</span><span class="p">:</span>
+</span><span id="line-801">                <span class="n">frame</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="p">(</span><span class="n">width</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">h</span> <span class="o">*</span> <span class="n">width</span> <span class="o">/</span> <span class="n">w</span><span class="p">)))))</span>
+</span><span id="line-802">            <span class="k">yield</span> <span class="n">t</span><span class="p">,</span> <span class="n">frame</span>
+</span><span id="line-803">            <span class="c1"># past a jump in the timestamps, do not look at every frame to catch up</span>
+</span><span id="line-804">            <span class="n">next_t</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">next_t</span> <span class="o">+</span> <span class="n">hop</span><span class="p">,</span> <span class="n">t</span> <span class="o">+</span> <span class="n">hop</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
+</span><span id="line-805">    <span class="k">finally</span><span class="p">:</span>
+</span><span id="line-806">        <span class="n">cap</span><span class="o">.</span><span class="n">release</span><span class="p">()</span>
+</span><span id="line-807">
+</span><span id="line-808">
+</span><span id="line-809"><span class="k">def</span><span class="w"> </span><span class="nf">face_signal</span><span class="p">(</span>
+</span><span id="line-810">    <span class="n">path</span><span class="p">,</span>
+</span><span id="line-811">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-812">    <span class="n">detector</span><span class="p">:</span> <span class="s2">"Optional[FaceDetector]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-813">    <span class="n">sample_fps</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">FACE_FPS</span><span class="p">,</span>
+</span><span id="line-814">    <span class="n">width</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">FACE_WIDTH</span><span class="p">,</span>
+</span><span id="line-815">    <span class="n">max_seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">VISUAL_MAX_SECONDS</span><span class="p">,</span>
+</span><span id="line-816"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-817"><span class="w">    </span><span class="sd">"""``{signals: {face_presence}}``: 1.0 where a frame shows a face, else 0.0, on a</span>
+</span><span id="line-818"><span class="sd">    regular grid of ``1 / sample_fps`` seconds. ``detector`` (default</span>
+</span><span id="line-819"><span class="sd">    :func:`haar_face_detector`) is the seam another model replaces; one that caches</span>
+</span><span id="line-820"><span class="sd">    its output needs its own record kind, since ``FACES`` names the default's."""</span>
+</span><span id="line-821">    <span class="n">detector</span> <span class="o">=</span> <span class="n">detector</span> <span class="ow">or</span> <span class="n">haar_face_detector</span><span class="p">()</span>
+</span><span id="line-822">    <span class="n">hop</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="nb">float</span><span class="p">(</span><span class="n">sample_fps</span><span class="p">)</span>
+</span><span id="line-823">    <span class="n">times</span><span class="p">,</span> <span class="n">seen</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+</span><span id="line-824">    <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">_sampled_frames</span><span class="p">(</span>
+</span><span id="line-825">        <span class="n">path</span><span class="p">,</span> <span class="n">hop</span><span class="o">=</span><span class="n">hop</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="n">width</span><span class="p">,</span> <span class="n">max_seconds</span><span class="o">=</span><span class="n">max_seconds</span>
+</span><span id="line-826">    <span class="p">):</span>
+</span><span id="line-827">        <span class="n">times</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
+</span><span id="line-828">        <span class="n">seen</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">1.0</span> <span class="k">if</span> <span class="n">detector</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">)</span>
+</span><span id="line-829">    <span class="k">if</span> <span class="ow">not</span> <span class="n">seen</span><span class="p">:</span>
+</span><span id="line-830">        <span class="k">return</span> <span class="p">{</span><span class="s2">"signals"</span><span class="p">:</span> <span class="p">{}}</span>
+</span><span id="line-831">    <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">hop</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">hop</span>
+</span><span id="line-832">    <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">times</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">seen</span><span class="p">))</span>
+</span><span id="line-833">    <span class="k">return</span> <span class="p">{</span>
+</span><span id="line-834">        <span class="s2">"signals"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-835">            <span class="n">FACE_PRESENCE</span><span class="p">:</span> <span class="n">signal_record</span><span class="p">(</span>
+</span><span id="line-836">                <span class="n">values</span><span class="p">,</span> <span class="n">t0</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">hop_s</span><span class="o">=</span><span class="n">hop</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">FACE_PRESENCE</span><span class="p">,</span> <span class="n">domain</span><span class="o">=</span><span class="s2">"video"</span>
+</span><span id="line-837">            <span class="p">)</span>
+</span><span id="line-838">        <span class="p">}</span>
+</span><span id="line-839">    <span class="p">}</span>
+</span><span id="line-840">
+</span><span id="line-841">
+</span><span id="line-842"><span class="c1">#: The record kind (and cache name) of what the picture shows, for the ``variety``</span>
+</span><span id="line-843"><span class="c1">#: channel (muvid#132): one image embedding per sample.</span>
+</span><span id="line-844"><span class="n">VARIETY</span> <span class="o">=</span> <span class="s2">"variety"</span>
+</span><span id="line-845"><span class="c1">#: How often a frame is embedded: what a shot shows changes over seconds, not frames,</span>
+</span><span id="line-846"><span class="c1">#: and an embedding costs a neural network's forward pass.</span>
+</span><span id="line-847"><span class="n">VARIETY_FPS</span> <span class="o">=</span> <span class="mf">1.0</span>
+</span><span id="line-848"><span class="c1">#: The width frames are shrunk to before embedding (the model resizes to its own input,</span>
+</span><span id="line-849"><span class="c1">#: 224 px for the default, so a larger frame only costs decoding).</span>
+</span><span id="line-850"><span class="n">VARIETY_WIDTH</span> <span class="o">=</span> <span class="mi">320</span>
+</span><span id="line-851"><span class="c1">#: Frames embedded per forward pass.</span>
+</span><span id="line-852"><span class="n">VARIETY_BATCH</span> <span class="o">=</span> <span class="mi">16</span>
+</span><span id="line-853"><span class="c1">#: Decimals kept of each embedding component on disk (unit vectors: 4 is plenty).</span>
+</span><span id="line-854"><span class="n">_EMBED_DECIMALS</span> <span class="o">=</span> <span class="mi">4</span>
+</span><span id="line-855"><span class="c1">#: The default embedder's model: SigLIP (Apache-2.0) through ``transformers``.</span>
+</span><span id="line-856"><span class="n">SIGLIP_MODEL</span> <span class="o">=</span> <span class="s2">"google/siglip-base-patch16-224"</span>
+</span><span id="line-857"><span class="c1">#: The oldest ``transformers`` with SigLIP (older ones refuse the model by name).</span>
+</span><span id="line-858"><span class="n">SIGLIP_MIN_TRANSFORMERS</span> <span class="o">=</span> <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">37</span><span class="p">)</span>
+</span><span id="line-859"><span class="c1">#: The extra that installs the default embedder, and the command that does it.</span>
+</span><span id="line-860"><span class="n">VARIETY_EXTRA</span> <span class="o">=</span> <span class="s2">"variety"</span>
+</span><span id="line-861"><span class="n">VARIETY_INSTALL</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"pip install 'muvid[</span><span class="si">{</span><span class="n">VARIETY_EXTRA</span><span class="si">}</span><span class="s2">]'"</span>
+</span><span id="line-862"><span class="c1">#: The environment switch muvid reads before it fetches any model weights.</span>
+</span><span id="line-863"><span class="n">ALLOW_DOWNLOAD_ENV</span> <span class="o">=</span> <span class="s2">"MUVID_ALLOW_WEIGHT_DOWNLOAD"</span>
+</span><span id="line-864"><span class="c1">#: Looks at a batch of frames (BGR arrays): one vector per frame, ``(n, d)``.</span>
+</span><span id="line-865"><span class="n">Embedder</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">Any</span><span class="p">]],</span> <span class="n">Any</span><span class="p">]</span>
 </span><span id="line-866">
 </span><span id="line-867">
+<div class="viewcode-block" id="EmbedderError">
+<a class="viewcode-back" href="../../../_autosummary/muvid.footage.beats.html#muvid.footage.beats.EmbedderError">[docs]</a>
+</span><span id="line-868"><span class="k">class</span><span class="w"> </span><span class="nc">EmbedderError</span><span class="p">(</span><span class="ne">RuntimeError</span><span class="p">):</span>
+</span><span id="line-869"><span class="w">    </span><span class="sd">"""The embedder failed (not the video): a channel that was asked for cannot be</span>
+</span><span id="line-870"><span class="sd">    measured, which is a refusal, not a video to skip."""</span></div>
+
+</span><span id="line-871">
+</span><span id="line-872">
 <div class="viewcode-block" id="EmbedderUnavailable">
 <a class="viewcode-back" href="../../../_autosummary/muvid.footage.beats.html#muvid.footage.beats.EmbedderUnavailable">[docs]</a>
-</span><span id="line-868"><span class="k">class</span><span class="w"> </span><span class="nc">EmbedderUnavailable</span><span class="p">(</span><span class="n">EmbedderError</span><span class="p">):</span>
-</span><span id="line-869"><span class="w">    </span><span class="sd">"""The default embedder cannot run here: its packages are not installed (or too</span>
-</span><span id="line-870"><span class="sd">    old), or its weights are not cached and fetching them was not allowed. The message</span>
-</span><span id="line-871"><span class="sd">    says what to do."""</span></div>
+</span><span id="line-873"><span class="k">class</span><span class="w"> </span><span class="nc">EmbedderUnavailable</span><span class="p">(</span><span class="n">EmbedderError</span><span class="p">):</span>
+</span><span id="line-874"><span class="w">    </span><span class="sd">"""The default embedder cannot run here: its packages are not installed (or too</span>
+</span><span id="line-875"><span class="sd">    old), or its weights are not cached and fetching them was not allowed. The message</span>
+</span><span id="line-876"><span class="sd">    says what to do."""</span></div>
 
-</span><span id="line-872">
-</span><span id="line-873">
-</span><span id="line-874"><span class="k">def</span><span class="w"> </span><span class="nf">_allowed_download</span><span class="p">(</span><span class="n">allow_download</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="line-875">    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">allow_download</span><span class="p">)</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ALLOW_DOWNLOAD_ENV</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"1"</span>
-</span><span id="line-876">
 </span><span id="line-877">
-</span><span id="line-878"><span class="k">def</span><span class="w"> </span><span class="nf">_version_tuple</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-</span><span id="line-879"><span class="w">    </span><span class="sd">"""The leading numbers of a version string.</span>
-</span><span id="line-880">
-</span><span id="line-881"><span class="sd">    &gt;&gt;&gt; _version_tuple("4.37.0.dev0"), _version_tuple("4.9"), _version_tuple("4.36rc1")</span>
-</span><span id="line-882"><span class="sd">    ((4, 37, 0), (4, 9), (4, 36))</span>
-</span><span id="line-883"><span class="sd">    """</span>
-</span><span id="line-884">    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-885">    <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">):</span>
-</span><span id="line-886">        <span class="n">lead</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d+"</span><span class="p">,</span> <span class="n">part</span><span class="p">)</span>
-</span><span id="line-887">        <span class="k">if</span> <span class="ow">not</span> <span class="n">lead</span><span class="p">:</span>
-</span><span id="line-888">            <span class="k">break</span>
-</span><span id="line-889">        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">lead</span><span class="o">.</span><span class="n">group</span><span class="p">()))</span>
-</span><span id="line-890">        <span class="k">if</span> <span class="n">lead</span><span class="o">.</span><span class="n">end</span><span class="p">()</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">part</span><span class="p">):</span>  <span class="c1"># "36rc1": a pre-release of 36, nothing after it</span>
-</span><span id="line-891">            <span class="k">break</span>
-</span><span id="line-892">    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
-</span><span id="line-893">
-</span><span id="line-894">
+</span><span id="line-878">
+</span><span id="line-879"><span class="k">def</span><span class="w"> </span><span class="nf">_allowed_download</span><span class="p">(</span><span class="n">allow_download</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-880">    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">allow_download</span><span class="p">)</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ALLOW_DOWNLOAD_ENV</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"1"</span>
+</span><span id="line-881">
+</span><span id="line-882">
+</span><span id="line-883"><span class="k">def</span><span class="w"> </span><span class="nf">_version_tuple</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+</span><span id="line-884"><span class="w">    </span><span class="sd">"""The leading numbers of a version string.</span>
+</span><span id="line-885">
+</span><span id="line-886"><span class="sd">    &gt;&gt;&gt; _version_tuple("4.37.0.dev0"), _version_tuple("4.9"), _version_tuple("4.36rc1")</span>
+</span><span id="line-887"><span class="sd">    ((4, 37, 0), (4, 9), (4, 36))</span>
+</span><span id="line-888"><span class="sd">    """</span>
+</span><span id="line-889">    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-890">    <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">):</span>
+</span><span id="line-891">        <span class="n">lead</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d+"</span><span class="p">,</span> <span class="n">part</span><span class="p">)</span>
+</span><span id="line-892">        <span class="k">if</span> <span class="ow">not</span> <span class="n">lead</span><span class="p">:</span>
+</span><span id="line-893">            <span class="k">break</span>
+</span><span id="line-894">        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">lead</span><span class="o">.</span><span class="n">group</span><span class="p">()))</span>
+</span><span id="line-895">        <span class="k">if</span> <span class="n">lead</span><span class="o">.</span><span class="n">end</span><span class="p">()</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">part</span><span class="p">):</span>  <span class="c1"># "36rc1": a pre-release of 36, nothing after it</span>
+</span><span id="line-896">            <span class="k">break</span>
+</span><span id="line-897">    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+</span><span id="line-898">
+</span><span id="line-899">
 <div class="viewcode-block" id="variety_embedder_missing">
 <a class="viewcode-back" href="../../../_autosummary/muvid.footage.beats.html#muvid.footage.beats.variety_embedder_missing">[docs]</a>
-</span><span id="line-895"><span class="k">def</span><span class="w"> </span><span class="nf">variety_embedder_missing</span><span class="p">(</span>
-</span><span id="line-896">    <span class="o">*</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">SIGLIP_MODEL</span><span class="p">,</span> <span class="n">allow_download</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="line-897"><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Optional[str]"</span><span class="p">:</span>
-</span><span id="line-898"><span class="w">    </span><span class="sd">"""Why the default embedder (:func:`siglip_embedder`) cannot be built here, or</span>
-</span><span id="line-899"><span class="sd">    ``None`` when it can: its packages missing, ``transformers`` older than SigLIP, or</span>
-</span><span id="line-900"><span class="sd">    (unless downloads are allowed) the model's files not in the Hugging Face cache.</span>
-</span><span id="line-901"><span class="sd">    Cheap enough to ask before any work: it imports neither torch nor transformers."""</span>
-</span><span id="line-902">    <span class="kn">from</span><span class="w"> </span><span class="nn">importlib.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_spec</span>
-</span><span id="line-903">
-</span><span id="line-904">    <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">m</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">)</span> <span class="k">if</span> <span class="n">find_spec</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
-</span><span id="line-905">    <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
-</span><span id="line-906">        <span class="k">return</span> <span class="p">(</span>
-</span><span id="line-907">            <span class="sa">f</span><span class="s2">"the 'variety' channel embeds frames with SigLIP, which needs </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2"> "</span>
-</span><span id="line-908">            <span class="sa">f</span><span class="s2">"(not installed); install the '</span><span class="si">{</span><span class="n">VARIETY_EXTRA</span><span class="si">}</span><span class="s2">' extra: </span><span class="si">{</span><span class="n">VARIETY_INSTALL</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-909">        <span class="p">)</span>
-</span><span id="line-910">    <span class="n">have</span> <span class="o">=</span> <span class="n">_package_version</span><span class="p">(</span><span class="s2">"transformers"</span><span class="p">)</span>
-</span><span id="line-911">    <span class="k">if</span> <span class="n">_version_tuple</span><span class="p">(</span><span class="n">have</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">SIGLIP_MIN_TRANSFORMERS</span><span class="p">:</span>
-</span><span id="line-912">        <span class="n">floor</span> <span class="o">=</span> <span class="s2">"."</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">SIGLIP_MIN_TRANSFORMERS</span><span class="p">))</span>
-</span><span id="line-913">        <span class="k">return</span> <span class="p">(</span>
-</span><span id="line-914">            <span class="sa">f</span><span class="s2">"the 'variety' channel needs transformers&gt;=</span><span class="si">{</span><span class="n">floor</span><span class="si">}</span><span class="s2"> (SigLIP), found </span><span class="si">{</span><span class="n">have</span><span class="si">}</span><span class="s2">; "</span>
-</span><span id="line-915">            <span class="sa">f</span><span class="s2">"upgrade with: </span><span class="si">{</span><span class="n">VARIETY_INSTALL</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-916">        <span class="p">)</span>
-</span><span id="line-917">    <span class="k">if</span> <span class="n">_allowed_download</span><span class="p">(</span><span class="n">allow_download</span><span class="p">):</span>
-</span><span id="line-918">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-919">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-920">        <span class="kn">from</span><span class="w"> </span><span class="nn">huggingface_hub</span><span class="w"> </span><span class="kn">import</span> <span class="n">try_to_load_from_cache</span>
-</span><span id="line-921">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>  <span class="c1"># transformers brings it; without it, siglip_embedder decides</span>
-</span><span id="line-922">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-923">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">try_to_load_from_cache</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="s2">"config.json"</span><span class="p">),</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-924">        <span class="k">return</span> <span class="n">_weights_missing</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
-</span><span id="line-925">    <span class="k">return</span> <span class="kc">None</span></div>
+</span><span id="line-900"><span class="k">def</span><span class="w"> </span><span class="nf">variety_embedder_missing</span><span class="p">(</span>
+</span><span id="line-901">    <span class="o">*</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">SIGLIP_MODEL</span><span class="p">,</span> <span class="n">allow_download</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="line-902"><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Optional[str]"</span><span class="p">:</span>
+</span><span id="line-903"><span class="w">    </span><span class="sd">"""Why the default embedder (:func:`siglip_embedder`) cannot be built here, or</span>
+</span><span id="line-904"><span class="sd">    ``None`` when it can: its packages missing, ``transformers`` older than SigLIP, or</span>
+</span><span id="line-905"><span class="sd">    (unless downloads are allowed) the model's files not in the Hugging Face cache.</span>
+</span><span id="line-906"><span class="sd">    Cheap enough to ask before any work: it imports neither torch nor transformers."""</span>
+</span><span id="line-907">    <span class="kn">from</span><span class="w"> </span><span class="nn">importlib.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_spec</span>
+</span><span id="line-908">
+</span><span id="line-909">    <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">m</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">)</span> <span class="k">if</span> <span class="n">find_spec</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+</span><span id="line-910">    <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+</span><span id="line-911">        <span class="k">return</span> <span class="p">(</span>
+</span><span id="line-912">            <span class="sa">f</span><span class="s2">"the 'variety' channel embeds frames with SigLIP, which needs </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2"> "</span>
+</span><span id="line-913">            <span class="sa">f</span><span class="s2">"(not installed); install the '</span><span class="si">{</span><span class="n">VARIETY_EXTRA</span><span class="si">}</span><span class="s2">' extra: </span><span class="si">{</span><span class="n">VARIETY_INSTALL</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-914">        <span class="p">)</span>
+</span><span id="line-915">    <span class="n">have</span> <span class="o">=</span> <span class="n">_package_version</span><span class="p">(</span><span class="s2">"transformers"</span><span class="p">)</span>
+</span><span id="line-916">    <span class="k">if</span> <span class="n">_version_tuple</span><span class="p">(</span><span class="n">have</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">SIGLIP_MIN_TRANSFORMERS</span><span class="p">:</span>
+</span><span id="line-917">        <span class="n">floor</span> <span class="o">=</span> <span class="s2">"."</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">SIGLIP_MIN_TRANSFORMERS</span><span class="p">))</span>
+</span><span id="line-918">        <span class="k">return</span> <span class="p">(</span>
+</span><span id="line-919">            <span class="sa">f</span><span class="s2">"the 'variety' channel needs transformers&gt;=</span><span class="si">{</span><span class="n">floor</span><span class="si">}</span><span class="s2"> (SigLIP), found </span><span class="si">{</span><span class="n">have</span><span class="si">}</span><span class="s2">; "</span>
+</span><span id="line-920">            <span class="sa">f</span><span class="s2">"upgrade with: </span><span class="si">{</span><span class="n">VARIETY_INSTALL</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-921">        <span class="p">)</span>
+</span><span id="line-922">    <span class="k">if</span> <span class="n">_allowed_download</span><span class="p">(</span><span class="n">allow_download</span><span class="p">):</span>
+</span><span id="line-923">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-924">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-925">        <span class="kn">from</span><span class="w"> </span><span class="nn">huggingface_hub</span><span class="w"> </span><span class="kn">import</span> <span class="n">try_to_load_from_cache</span>
+</span><span id="line-926">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>  <span class="c1"># transformers brings it; without it, siglip_embedder decides</span>
+</span><span id="line-927">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-928">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">try_to_load_from_cache</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="s2">"config.json"</span><span class="p">),</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-929">        <span class="k">return</span> <span class="n">_weights_missing</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+</span><span id="line-930">    <span class="k">return</span> <span class="kc">None</span></div>
 
-</span><span id="line-926">
-</span><span id="line-927">
-</span><span id="line-928"><span class="k">def</span><span class="w"> </span><span class="nf">_weights_missing</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-929">    <span class="k">return</span> <span class="p">(</span>
-</span><span id="line-930">        <span class="sa">f</span><span class="s2">"the weights of </span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2"> (Apache-2.0, about 0.8 GB) are not cached and muvid "</span>
-</span><span id="line-931">        <span class="sa">f</span><span class="s2">"never downloads weights unasked; set </span><span class="si">{</span><span class="n">ALLOW_DOWNLOAD_ENV</span><span class="si">}</span><span class="s2">=1 to fetch them once"</span>
-</span><span id="line-932">    <span class="p">)</span>
-</span><span id="line-933">
-</span><span id="line-934">
+</span><span id="line-931">
+</span><span id="line-932">
+</span><span id="line-933"><span class="k">def</span><span class="w"> </span><span class="nf">_weights_missing</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-934">    <span class="k">return</span> <span class="p">(</span>
+</span><span id="line-935">        <span class="sa">f</span><span class="s2">"the weights of </span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2"> (Apache-2.0, about 0.8 GB) are not cached and muvid "</span>
+</span><span id="line-936">        <span class="sa">f</span><span class="s2">"never downloads weights unasked; set </span><span class="si">{</span><span class="n">ALLOW_DOWNLOAD_ENV</span><span class="si">}</span><span class="s2">=1 to fetch them once"</span>
+</span><span id="line-937">    <span class="p">)</span>
+</span><span id="line-938">
+</span><span id="line-939">
 <div class="viewcode-block" id="siglip_embedder">
 <a class="viewcode-back" href="../../../_autosummary/muvid.footage.beats.html#muvid.footage.beats.siglip_embedder">[docs]</a>
-</span><span id="line-935"><span class="k">def</span><span class="w"> </span><span class="nf">siglip_embedder</span><span class="p">(</span>
-</span><span id="line-936">    <span class="o">*</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">SIGLIP_MODEL</span><span class="p">,</span> <span class="n">allow_download</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="line-937"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Embedder</span><span class="p">:</span>
-</span><span id="line-938"><span class="w">    </span><span class="sd">"""SigLIP's image embeddings (``transformers`` + ``torch``, the ``variety`` extra):</span>
-</span><span id="line-939"><span class="sd">    two frames that show the same thing get vectors pointing the same way.</span>
-</span><span id="line-940">
-</span><span id="line-941"><span class="sd">    muvid never downloads weights unasked: unless ``allow_download`` (or</span>
-</span><span id="line-942"><span class="sd">    ``MUVID_ALLOW_WEIGHT_DOWNLOAD=1``), the model must already be in the Hugging Face</span>
-</span><span id="line-943"><span class="sd">    cache. :class:`EmbedderUnavailable` says which of the two is missing. The model is</span>
-</span><span id="line-944"><span class="sd">    loaded once per process and setting, however many videos it embeds."""</span>
-</span><span id="line-945">    <span class="k">return</span> <span class="n">_loaded_siglip</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">_allowed_download</span><span class="p">(</span><span class="n">allow_download</span><span class="p">))</span></div>
+</span><span id="line-940"><span class="k">def</span><span class="w"> </span><span class="nf">siglip_embedder</span><span class="p">(</span>
+</span><span id="line-941">    <span class="o">*</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">SIGLIP_MODEL</span><span class="p">,</span> <span class="n">allow_download</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="line-942"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Embedder</span><span class="p">:</span>
+</span><span id="line-943"><span class="w">    </span><span class="sd">"""SigLIP's image embeddings (``transformers`` + ``torch``, the ``variety`` extra):</span>
+</span><span id="line-944"><span class="sd">    two frames that show the same thing get vectors pointing the same way.</span>
+</span><span id="line-945">
+</span><span id="line-946"><span class="sd">    muvid never downloads weights unasked: unless ``allow_download`` (or</span>
+</span><span id="line-947"><span class="sd">    ``MUVID_ALLOW_WEIGHT_DOWNLOAD=1``), the model must already be in the Hugging Face</span>
+</span><span id="line-948"><span class="sd">    cache. :class:`EmbedderUnavailable` says which of the two is missing. The model is</span>
+</span><span id="line-949"><span class="sd">    loaded once per process and setting, however many videos it embeds."""</span>
+</span><span id="line-950">    <span class="k">return</span> <span class="n">_loaded_siglip</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">_allowed_download</span><span class="p">(</span><span class="n">allow_download</span><span class="p">))</span></div>
 
-</span><span id="line-946">
-</span><span id="line-947">
-</span><span id="line-948"><span class="nd">@lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
-</span><span id="line-949"><span class="k">def</span><span class="w"> </span><span class="nf">_loaded_siglip</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">allow</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Embedder</span><span class="p">:</span>
-</span><span id="line-950"><span class="w">    </span><span class="sd">""":func:`siglip_embedder`'s model, loaded once (a failure is not kept: the next</span>
-</span><span id="line-951"><span class="sd">    call tries again)."""</span>
-</span><span id="line-952">    <span class="n">reason</span> <span class="o">=</span> <span class="n">variety_embedder_missing</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">allow_download</span><span class="o">=</span><span class="n">allow</span><span class="p">)</span>
-</span><span id="line-953">    <span class="k">if</span> <span class="n">reason</span><span class="p">:</span>
-</span><span id="line-954">        <span class="k">raise</span> <span class="n">EmbedderUnavailable</span><span class="p">(</span><span class="n">reason</span><span class="p">)</span>
-</span><span id="line-955">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-956">        <span class="c1"># lazy: the 'variety' extra; a broken install can raise anything on import</span>
-</span><span id="line-957">        <span class="c1"># (a missing shared library is an OSError), and that is the embedder's failure</span>
-</span><span id="line-958">        <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-</span><span id="line-959">        <span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoImageProcessor</span><span class="p">,</span> <span class="n">AutoModel</span>
-</span><span id="line-960">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001</span>
-</span><span id="line-961">        <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot import torch/transformers for SigLIP: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span id="line-962">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-963">        <span class="n">processor</span> <span class="o">=</span> <span class="n">AutoImageProcessor</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
-</span><span id="line-964">            <span class="n">model</span><span class="p">,</span> <span class="n">local_files_only</span><span class="o">=</span><span class="ow">not</span> <span class="n">allow</span>
-</span><span id="line-965">        <span class="p">)</span>
-</span><span id="line-966">        <span class="n">net</span> <span class="o">=</span> <span class="n">AutoModel</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">local_files_only</span><span class="o">=</span><span class="ow">not</span> <span class="n">allow</span><span class="p">)</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
-</span><span id="line-967">    <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="line-968">        <span class="k">if</span> <span class="n">allow</span><span class="p">:</span>
-</span><span id="line-969">            <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot load </span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span id="line-970">        <span class="k">raise</span> <span class="n">EmbedderUnavailable</span><span class="p">(</span><span class="n">_weights_missing</span><span class="p">(</span><span class="n">model</span><span class="p">))</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span id="line-971">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 — a transformers that cannot build it</span>
-</span><span id="line-972">        <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot load </span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span id="line-973">
-</span><span id="line-974">    <span class="k">def</span><span class="w"> </span><span class="nf">embed</span><span class="p">(</span><span class="n">frames</span><span class="p">):</span>
-</span><span id="line-975">        <span class="n">rgb</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="line-976">            <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="p">::</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">f</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
-</span><span id="line-977">            <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">frames</span>
-</span><span id="line-978">        <span class="p">]</span>
-</span><span id="line-979">        <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
-</span><span id="line-980">            <span class="n">out</span> <span class="o">=</span> <span class="n">net</span><span class="o">.</span><span class="n">get_image_features</span><span class="p">(</span><span class="o">**</span><span class="n">processor</span><span class="p">(</span><span class="n">images</span><span class="o">=</span><span class="n">rgb</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">))</span>
-</span><span id="line-981">        <span class="n">out</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="s2">"pooler_output"</span><span class="p">,</span> <span class="n">out</span><span class="p">)</span>  <span class="c1"># an output object in newer releases</span>
-</span><span id="line-982">        <span class="k">return</span> <span class="n">out</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
-</span><span id="line-983">
-</span><span id="line-984">    <span class="k">return</span> <span class="n">embed</span>
-</span><span id="line-985">
-</span><span id="line-986">
+</span><span id="line-951">
+</span><span id="line-952">
+</span><span id="line-953"><span class="nd">@lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+</span><span id="line-954"><span class="k">def</span><span class="w"> </span><span class="nf">_loaded_siglip</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">allow</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Embedder</span><span class="p">:</span>
+</span><span id="line-955"><span class="w">    </span><span class="sd">""":func:`siglip_embedder`'s model, loaded once (a failure is not kept: the next</span>
+</span><span id="line-956"><span class="sd">    call tries again)."""</span>
+</span><span id="line-957">    <span class="n">reason</span> <span class="o">=</span> <span class="n">variety_embedder_missing</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">allow_download</span><span class="o">=</span><span class="n">allow</span><span class="p">)</span>
+</span><span id="line-958">    <span class="k">if</span> <span class="n">reason</span><span class="p">:</span>
+</span><span id="line-959">        <span class="k">raise</span> <span class="n">EmbedderUnavailable</span><span class="p">(</span><span class="n">reason</span><span class="p">)</span>
+</span><span id="line-960">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-961">        <span class="c1"># lazy: the 'variety' extra; a broken install can raise anything on import</span>
+</span><span id="line-962">        <span class="c1"># (a missing shared library is an OSError), and that is the embedder's failure</span>
+</span><span id="line-963">        <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+</span><span id="line-964">        <span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoImageProcessor</span><span class="p">,</span> <span class="n">AutoModel</span>
+</span><span id="line-965">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001</span>
+</span><span id="line-966">        <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot import torch/transformers for SigLIP: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span id="line-967">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-968">        <span class="n">processor</span> <span class="o">=</span> <span class="n">AutoImageProcessor</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+</span><span id="line-969">            <span class="n">model</span><span class="p">,</span> <span class="n">local_files_only</span><span class="o">=</span><span class="ow">not</span> <span class="n">allow</span>
+</span><span id="line-970">        <span class="p">)</span>
+</span><span id="line-971">        <span class="n">net</span> <span class="o">=</span> <span class="n">AutoModel</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">local_files_only</span><span class="o">=</span><span class="ow">not</span> <span class="n">allow</span><span class="p">)</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+</span><span id="line-972">    <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span id="line-973">        <span class="k">if</span> <span class="n">allow</span><span class="p">:</span>
+</span><span id="line-974">            <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot load </span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span id="line-975">        <span class="k">raise</span> <span class="n">EmbedderUnavailable</span><span class="p">(</span><span class="n">_weights_missing</span><span class="p">(</span><span class="n">model</span><span class="p">))</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span id="line-976">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 — a transformers that cannot build it</span>
+</span><span id="line-977">        <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot load </span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span id="line-978">
+</span><span id="line-979">    <span class="k">def</span><span class="w"> </span><span class="nf">embed</span><span class="p">(</span><span class="n">frames</span><span class="p">):</span>
+</span><span id="line-980">        <span class="n">rgb</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="line-981">            <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="p">::</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">f</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="line-982">            <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">frames</span>
+</span><span id="line-983">        <span class="p">]</span>
+</span><span id="line-984">        <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+</span><span id="line-985">            <span class="n">out</span> <span class="o">=</span> <span class="n">net</span><span class="o">.</span><span class="n">get_image_features</span><span class="p">(</span><span class="o">**</span><span class="n">processor</span><span class="p">(</span><span class="n">images</span><span class="o">=</span><span class="n">rgb</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">))</span>
+</span><span id="line-986">        <span class="n">out</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="s2">"pooler_output"</span><span class="p">,</span> <span class="n">out</span><span class="p">)</span>  <span class="c1"># an output object in newer releases</span>
+</span><span id="line-987">        <span class="k">return</span> <span class="n">out</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+</span><span id="line-988">
+</span><span id="line-989">    <span class="k">return</span> <span class="n">embed</span>
+</span><span id="line-990">
+</span><span id="line-991">
 <div class="viewcode-block" id="unit_rows">
 <a class="viewcode-back" href="../../../_autosummary/muvid.footage.beats.html#muvid.footage.beats.unit_rows">[docs]</a>
-</span><span id="line-987"><span class="k">def</span><span class="w"> </span><span class="nf">unit_rows</span><span class="p">(</span><span class="n">vectors</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="line-988"><span class="w">    </span><span class="sd">"""``vectors`` as float rows of length 1 (a zero row stays zero).</span>
-</span><span id="line-989">
-</span><span id="line-990"><span class="sd">    &gt;&gt;&gt; unit_rows([[3.0, 4.0], [0.0, 0.0]]).tolist()</span>
-</span><span id="line-991"><span class="sd">    [[0.6, 0.8], [0.0, 0.0]]</span>
-</span><span id="line-992"><span class="sd">    """</span>
-</span><span id="line-993">    <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">vectors</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span>
-</span><span id="line-994">    <span class="n">norm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-995">    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">divide</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">norm</span><span class="p">,</span> <span class="n">out</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">arr</span><span class="p">),</span> <span class="n">where</span><span class="o">=</span><span class="n">norm</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span></div>
+</span><span id="line-992"><span class="k">def</span><span class="w"> </span><span class="nf">unit_rows</span><span class="p">(</span><span class="n">vectors</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="line-993"><span class="w">    </span><span class="sd">"""``vectors`` as float rows of length 1 (a zero row stays zero).</span>
+</span><span id="line-994">
+</span><span id="line-995"><span class="sd">    &gt;&gt;&gt; unit_rows([[3.0, 4.0], [0.0, 0.0]]).tolist()</span>
+</span><span id="line-996"><span class="sd">    [[0.6, 0.8], [0.0, 0.0]]</span>
+</span><span id="line-997"><span class="sd">    """</span>
+</span><span id="line-998">    <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">vectors</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span>
+</span><span id="line-999">    <span class="n">norm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-1000">    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">divide</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">norm</span><span class="p">,</span> <span class="n">out</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">arr</span><span class="p">),</span> <span class="n">where</span><span class="o">=</span><span class="n">norm</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span></div>
 
-</span><span id="line-996">
-</span><span id="line-997">
+</span><span id="line-1001">
+</span><span id="line-1002">
 <div class="viewcode-block" id="variety_signal">
 <a class="viewcode-back" href="../../../_autosummary/muvid.footage.beats.html#muvid.footage.beats.variety_signal">[docs]</a>
-</span><span id="line-998"><span class="k">def</span><span class="w"> </span><span class="nf">variety_signal</span><span class="p">(</span>
-</span><span id="line-999">    <span class="n">path</span><span class="p">,</span>
-</span><span id="line-1000">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-1001">    <span class="n">embedder</span><span class="p">:</span> <span class="s2">"Optional[Embedder]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-1002">    <span class="n">sample_fps</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">VARIETY_FPS</span><span class="p">,</span>
-</span><span id="line-1003">    <span class="n">width</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">VARIETY_WIDTH</span><span class="p">,</span>
-</span><span id="line-1004">    <span class="n">batch</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">VARIETY_BATCH</span><span class="p">,</span>
-</span><span id="line-1005">    <span class="n">max_seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">VISUAL_MAX_SECONDS</span><span class="p">,</span>
-</span><span id="line-1006"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-1007"><span class="w">    </span><span class="sd">"""``{signals: {picture_content}}``: what the picture shows, as a unit embedding</span>
-</span><span id="line-1008"><span class="sd">    vector per sample on a regular grid of ``1 / sample_fps`` seconds (the record's</span>
-</span><span id="line-1009"><span class="sd">    ``values`` are rows, ``dim`` their length). Two stretches whose vectors point the</span>
-</span><span id="line-1010"><span class="sd">    same way show the same thing, which is what the ``variety`` channel keeps from</span>
-</span><span id="line-1011"><span class="sd">    being cut next to each other.</span>
-</span><span id="line-1012">
-</span><span id="line-1013"><span class="sd">    ``embedder`` (default :func:`siglip_embedder`) is the seam another model replaces;</span>
-</span><span id="line-1014"><span class="sd">    one that caches its output needs its own record kind, since ``VARIETY`` names the</span>
-</span><span id="line-1015"><span class="sd">    default's. Anything the embedder raises comes back as :class:`EmbedderError` (the</span>
-</span><span id="line-1016"><span class="sd">    channel cannot be measured); a video that cannot be decoded raises as it did."""</span>
-</span><span id="line-1017">    <span class="k">if</span> <span class="n">embedder</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-1018">        <span class="k">try</span><span class="p">:</span>
-</span><span id="line-1019">            <span class="n">embedder</span> <span class="o">=</span> <span class="n">siglip_embedder</span><span class="p">()</span>
-</span><span id="line-1020">        <span class="k">except</span> <span class="n">EmbedderError</span><span class="p">:</span>
-</span><span id="line-1021">            <span class="k">raise</span>
-</span><span id="line-1022">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 — the model's, not the video's</span>
-</span><span id="line-1023">            <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot build the default embedder: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span id="line-1024">    <span class="n">hop</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="nb">float</span><span class="p">(</span><span class="n">sample_fps</span><span class="p">)</span>
-</span><span id="line-1025">    <span class="n">times</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">pending</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
-</span><span id="line-1026">
-</span><span id="line-1027">    <span class="k">def</span><span class="w"> </span><span class="nf">flush</span><span class="p">():</span>
-</span><span id="line-1028">        <span class="k">if</span> <span class="n">pending</span><span class="p">:</span>
-</span><span id="line-1029">            <span class="k">try</span><span class="p">:</span>
-</span><span id="line-1030">                <span class="n">vectors</span> <span class="o">=</span> <span class="n">embedder</span><span class="p">(</span><span class="n">pending</span><span class="p">)</span>
-</span><span id="line-1031">            <span class="k">except</span> <span class="n">EmbedderError</span><span class="p">:</span>
-</span><span id="line-1032">                <span class="k">raise</span>
-</span><span id="line-1033">            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 — the model's, not the video's</span>
-</span><span id="line-1034">                <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the embedder failed on </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span id="line-1035">            <span class="n">rows</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">unit_rows</span><span class="p">(</span><span class="n">vectors</span><span class="p">))</span>
-</span><span id="line-1036">            <span class="n">pending</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-</span><span id="line-1037">
-</span><span id="line-1038">    <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">_sampled_frames</span><span class="p">(</span>
-</span><span id="line-1039">        <span class="n">path</span><span class="p">,</span> <span class="n">hop</span><span class="o">=</span><span class="n">hop</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="n">width</span><span class="p">,</span> <span class="n">max_seconds</span><span class="o">=</span><span class="n">max_seconds</span>
-</span><span id="line-1040">    <span class="p">):</span>
-</span><span id="line-1041">        <span class="n">times</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
-</span><span id="line-1042">        <span class="n">pending</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
-</span><span id="line-1043">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pending</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">batch</span><span class="p">:</span>
-</span><span id="line-1044">            <span class="n">flush</span><span class="p">()</span>
-</span><span id="line-1045">    <span class="n">flush</span><span class="p">()</span>
-</span><span id="line-1046">    <span class="k">if</span> <span class="ow">not</span> <span class="n">rows</span><span class="p">:</span>
-</span><span id="line-1047">        <span class="k">return</span> <span class="p">{</span><span class="s2">"signals"</span><span class="p">:</span> <span class="p">{}}</span>
-</span><span id="line-1048">    <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">hop</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">hop</span>
-</span><span id="line-1049">    <span class="c1"># the sample nearest each grid step (an embedding is not interpolated)</span>
-</span><span id="line-1050">    <span class="n">nearest</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">grid</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">times</span><span class="p">)[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:])</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-</span><span id="line-1051">    <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">rows</span><span class="p">)[</span><span class="n">nearest</span><span class="p">]</span>
-</span><span id="line-1052">    <span class="k">return</span> <span class="p">{</span>
-</span><span id="line-1053">        <span class="s2">"signals"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-1054">            <span class="n">PICTURE_CONTENT</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-1055">                <span class="s2">"name"</span><span class="p">:</span> <span class="n">PICTURE_CONTENT</span><span class="p">,</span>
-</span><span id="line-1056">                <span class="s2">"label"</span><span class="p">:</span> <span class="n">SIGNAL_LABELS</span><span class="p">[</span><span class="n">PICTURE_CONTENT</span><span class="p">],</span>
-</span><span id="line-1057">                <span class="s2">"domain"</span><span class="p">:</span> <span class="s2">"video"</span><span class="p">,</span>
-</span><span id="line-1058">                <span class="s2">"t0"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
-</span><span id="line-1059">                <span class="s2">"hop_s"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">hop</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span>
-</span><span id="line-1060">                <span class="s2">"n"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
-</span><span id="line-1061">                <span class="s2">"dim"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
-</span><span id="line-1062">                <span class="s2">"values"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">_EMBED_DECIMALS</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
-</span><span id="line-1063">            <span class="p">}</span>
-</span><span id="line-1064">        <span class="p">}</span>
-</span><span id="line-1065">    <span class="p">}</span></div>
+</span><span id="line-1003"><span class="k">def</span><span class="w"> </span><span class="nf">variety_signal</span><span class="p">(</span>
+</span><span id="line-1004">    <span class="n">path</span><span class="p">,</span>
+</span><span id="line-1005">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-1006">    <span class="n">embedder</span><span class="p">:</span> <span class="s2">"Optional[Embedder]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-1007">    <span class="n">sample_fps</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">VARIETY_FPS</span><span class="p">,</span>
+</span><span id="line-1008">    <span class="n">width</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">VARIETY_WIDTH</span><span class="p">,</span>
+</span><span id="line-1009">    <span class="n">batch</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">VARIETY_BATCH</span><span class="p">,</span>
+</span><span id="line-1010">    <span class="n">max_seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">VISUAL_MAX_SECONDS</span><span class="p">,</span>
+</span><span id="line-1011"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-1012"><span class="w">    </span><span class="sd">"""``{signals: {picture_content}}``: what the picture shows, as a unit embedding</span>
+</span><span id="line-1013"><span class="sd">    vector per sample on a regular grid of ``1 / sample_fps`` seconds (the record's</span>
+</span><span id="line-1014"><span class="sd">    ``values`` are rows, ``dim`` their length). Two stretches whose vectors point the</span>
+</span><span id="line-1015"><span class="sd">    same way show the same thing, which is what the ``variety`` channel keeps from</span>
+</span><span id="line-1016"><span class="sd">    being cut next to each other.</span>
+</span><span id="line-1017">
+</span><span id="line-1018"><span class="sd">    ``embedder`` (default :func:`siglip_embedder`) is the seam another model replaces;</span>
+</span><span id="line-1019"><span class="sd">    one that caches its output needs its own record kind, since ``VARIETY`` names the</span>
+</span><span id="line-1020"><span class="sd">    default's. Anything the embedder raises comes back as :class:`EmbedderError` (the</span>
+</span><span id="line-1021"><span class="sd">    channel cannot be measured); a video that cannot be decoded raises as it did."""</span>
+</span><span id="line-1022">    <span class="k">if</span> <span class="n">embedder</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-1023">        <span class="k">try</span><span class="p">:</span>
+</span><span id="line-1024">            <span class="n">embedder</span> <span class="o">=</span> <span class="n">siglip_embedder</span><span class="p">()</span>
+</span><span id="line-1025">        <span class="k">except</span> <span class="n">EmbedderError</span><span class="p">:</span>
+</span><span id="line-1026">            <span class="k">raise</span>
+</span><span id="line-1027">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 — the model's, not the video's</span>
+</span><span id="line-1028">            <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot build the default embedder: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span id="line-1029">    <span class="n">hop</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="nb">float</span><span class="p">(</span><span class="n">sample_fps</span><span class="p">)</span>
+</span><span id="line-1030">    <span class="n">times</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">pending</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+</span><span id="line-1031">
+</span><span id="line-1032">    <span class="k">def</span><span class="w"> </span><span class="nf">flush</span><span class="p">():</span>
+</span><span id="line-1033">        <span class="k">if</span> <span class="n">pending</span><span class="p">:</span>
+</span><span id="line-1034">            <span class="k">try</span><span class="p">:</span>
+</span><span id="line-1035">                <span class="n">vectors</span> <span class="o">=</span> <span class="n">embedder</span><span class="p">(</span><span class="n">pending</span><span class="p">)</span>
+</span><span id="line-1036">            <span class="k">except</span> <span class="n">EmbedderError</span><span class="p">:</span>
+</span><span id="line-1037">                <span class="k">raise</span>
+</span><span id="line-1038">            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 — the model's, not the video's</span>
+</span><span id="line-1039">                <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the embedder failed on </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span id="line-1040">            <span class="n">rows</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">unit_rows</span><span class="p">(</span><span class="n">vectors</span><span class="p">))</span>
+</span><span id="line-1041">            <span class="n">pending</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+</span><span id="line-1042">
+</span><span id="line-1043">    <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">_sampled_frames</span><span class="p">(</span>
+</span><span id="line-1044">        <span class="n">path</span><span class="p">,</span> <span class="n">hop</span><span class="o">=</span><span class="n">hop</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="n">width</span><span class="p">,</span> <span class="n">max_seconds</span><span class="o">=</span><span class="n">max_seconds</span>
+</span><span id="line-1045">    <span class="p">):</span>
+</span><span id="line-1046">        <span class="n">times</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
+</span><span id="line-1047">        <span class="n">pending</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+</span><span id="line-1048">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pending</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">batch</span><span class="p">:</span>
+</span><span id="line-1049">            <span class="n">flush</span><span class="p">()</span>
+</span><span id="line-1050">    <span class="n">flush</span><span class="p">()</span>
+</span><span id="line-1051">    <span class="k">if</span> <span class="ow">not</span> <span class="n">rows</span><span class="p">:</span>
+</span><span id="line-1052">        <span class="k">return</span> <span class="p">{</span><span class="s2">"signals"</span><span class="p">:</span> <span class="p">{}}</span>
+</span><span id="line-1053">    <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">hop</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">hop</span>
+</span><span id="line-1054">    <span class="c1"># the sample nearest each grid step (an embedding is not interpolated)</span>
+</span><span id="line-1055">    <span class="n">nearest</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">grid</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">times</span><span class="p">)[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:])</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="line-1056">    <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">rows</span><span class="p">)[</span><span class="n">nearest</span><span class="p">]</span>
+</span><span id="line-1057">    <span class="k">return</span> <span class="p">{</span>
+</span><span id="line-1058">        <span class="s2">"signals"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-1059">            <span class="n">PICTURE_CONTENT</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-1060">                <span class="s2">"name"</span><span class="p">:</span> <span class="n">PICTURE_CONTENT</span><span class="p">,</span>
+</span><span id="line-1061">                <span class="s2">"label"</span><span class="p">:</span> <span class="n">SIGNAL_LABELS</span><span class="p">[</span><span class="n">PICTURE_CONTENT</span><span class="p">],</span>
+</span><span id="line-1062">                <span class="s2">"domain"</span><span class="p">:</span> <span class="s2">"video"</span><span class="p">,</span>
+</span><span id="line-1063">                <span class="s2">"t0"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
+</span><span id="line-1064">                <span class="s2">"hop_s"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">hop</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span>
+</span><span id="line-1065">                <span class="s2">"n"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
+</span><span id="line-1066">                <span class="s2">"dim"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+</span><span id="line-1067">                <span class="s2">"values"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">_EMBED_DECIMALS</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
+</span><span id="line-1068">            <span class="p">}</span>
+</span><span id="line-1069">        <span class="p">}</span>
+</span><span id="line-1070">    <span class="p">}</span></div>
 
-</span><span id="line-1066">
-</span><span id="line-1067">
+</span><span id="line-1071">
+</span><span id="line-1072">
 <div class="viewcode-block" id="peek_signals">
 <a class="viewcode-back" href="../../../_autosummary/muvid.footage.beats.html#muvid.footage.beats.peek_signals">[docs]</a>
-</span><span id="line-1068"><span class="k">def</span><span class="w"> </span><span class="nf">peek_signals</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">media_hash</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Optional[dict]"</span><span class="p">:</span>
-</span><span id="line-1069"><span class="w">    </span><span class="sd">"""The record for ``(media, kind)`` if it was measured before, else ``None``: a read,</span>
-</span><span id="line-1070"><span class="sd">    never a measurement (for the signals a feature uses when they are there)."""</span>
-</span><span id="line-1071">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.media_views</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_json</span>
-</span><span id="line-1072">
-</span><span id="line-1073">    <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">media_hash</span><span class="p">[:</span><span class="n">_HASH_PREFIX</span><span class="p">]</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">cache_key</span><span class="p">(</span><span class="n">kind</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1074">    <span class="k">return</span> <span class="n">read_json</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="o">/</span> <span class="n">_DIRNAME</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.json"</span><span class="p">)</span></div>
+</span><span id="line-1073"><span class="k">def</span><span class="w"> </span><span class="nf">peek_signals</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">media_hash</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Optional[dict]"</span><span class="p">:</span>
+</span><span id="line-1074"><span class="w">    </span><span class="sd">"""The record for ``(media, kind)`` if it was measured before, else ``None``: a read,</span>
+</span><span id="line-1075"><span class="sd">    never a measurement (for the signals a feature uses when they are there)."""</span>
+</span><span id="line-1076">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.media_views</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_json</span>
+</span><span id="line-1077">
+</span><span id="line-1078">    <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">media_hash</span><span class="p">[:</span><span class="n">_HASH_PREFIX</span><span class="p">]</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">cache_key</span><span class="p">(</span><span class="n">kind</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1079">    <span class="k">return</span> <span class="n">read_json</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="o">/</span> <span class="n">_DIRNAME</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.json"</span><span class="p">)</span></div>
 
-</span><span id="line-1075">
-</span><span id="line-1076">
+</span><span id="line-1080">
+</span><span id="line-1081">
 <div class="viewcode-block" id="cache_key">
 <a class="viewcode-back" href="../../../_autosummary/muvid.footage.beats.html#muvid.footage.beats.cache_key">[docs]</a>
-</span><span id="line-1077"><span class="k">def</span><span class="w"> </span><span class="nf">cache_key</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-1078"><span class="w">    </span><span class="sd">"""Every parameter that changes the bytes, so a new setting is a new file: the</span>
-</span><span id="line-1079"><span class="sd">    record format, the audio estimator's versions (``mixing`` and ``librosa`` — a</span>
-</span><span id="line-1080"><span class="sd">    record must never disagree with a fresh ``beat_grid``), and every constant of the</span>
-</span><span id="line-1081"><span class="sd">    visual pass."""</span>
-</span><span id="line-1082">    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"audio"</span><span class="p">:</span>
-</span><span id="line-1083">        <span class="k">return</span> <span class="p">(</span>
-</span><span id="line-1084">            <span class="sa">f</span><span class="s2">"a</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-mix</span><span class="si">{</span><span class="n">_package_version</span><span class="p">(</span><span class="s1">'mixing'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1085">            <span class="sa">f</span><span class="s2">"-lr</span><span class="si">{</span><span class="n">_package_version</span><span class="p">(</span><span class="s1">'librosa'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1086">        <span class="p">)</span>
-</span><span id="line-1087">    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"structure"</span><span class="p">:</span>
+</span><span id="line-1082"><span class="k">def</span><span class="w"> </span><span class="nf">cache_key</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-1083"><span class="w">    </span><span class="sd">"""Every parameter that changes the bytes, so a new setting is a new file: the</span>
+</span><span id="line-1084"><span class="sd">    record format, the audio estimator's versions (``mixing`` and ``librosa`` — a</span>
+</span><span id="line-1085"><span class="sd">    record must never disagree with a fresh ``beat_grid``), and every constant of the</span>
+</span><span id="line-1086"><span class="sd">    visual pass."""</span>
+</span><span id="line-1087">    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"audio"</span><span class="p">:</span>
 </span><span id="line-1088">        <span class="k">return</span> <span class="p">(</span>
-</span><span id="line-1089">            <span class="sa">f</span><span class="s2">"s</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-lr</span><span class="si">{</span><span class="n">_package_version</span><span class="p">(</span><span class="s1">'librosa'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1090">            <span class="sa">f</span><span class="s2">"-h</span><span class="si">{</span><span class="n">NOVELTY_HOP_S</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">-k</span><span class="si">{</span><span class="n">NOVELTY_KERNEL_S</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1091">            <span class="sa">f</span><span class="s2">"-r</span><span class="si">{</span><span class="n">_NOVELTY_SAMPLE_RATE</span><span class="si">}</span><span class="s2">-m</span><span class="si">{</span><span class="n">NOVELTY_MFCC</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1092">        <span class="p">)</span>
-</span><span id="line-1093">    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">ACTIVITY</span><span class="p">:</span>
-</span><span id="line-1094">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"t</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">ACTIVITY_FPS</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">fps-w</span><span class="si">{</span><span class="n">ACTIVITY_WIDTH</span><span class="si">}</span><span class="s2">-s1"</span>
-</span><span id="line-1095">    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">FACES</span><span class="p">:</span>
-</span><span id="line-1096">        <span class="k">return</span> <span class="p">(</span>
-</span><span id="line-1097">            <span class="sa">f</span><span class="s2">"f</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">FACE_FPS</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">fps-w</span><span class="si">{</span><span class="n">FACE_WIDTH</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1098">            <span class="sa">f</span><span class="s2">"-cv</span><span class="si">{</span><span class="n">_opencv_version</span><span class="p">()</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">Path</span><span class="p">(</span><span class="n">_HAAR_CASCADE</span><span class="p">)</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1099">            <span class="sa">f</span><span class="s2">"-s</span><span class="si">{</span><span class="n">_HAAR_SCALE</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">-n</span><span class="si">{</span><span class="n">_HAAR_NEIGHBORS</span><span class="si">}</span><span class="s2">-m</span><span class="si">{</span><span class="n">_HAAR_MIN_PX</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1100">        <span class="p">)</span>
-</span><span id="line-1101">    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">VARIETY</span><span class="p">:</span>
-</span><span id="line-1102">        <span class="k">return</span> <span class="p">(</span>
-</span><span id="line-1103">            <span class="sa">f</span><span class="s2">"e</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">VARIETY_FPS</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">fps-w</span><span class="si">{</span><span class="n">VARIETY_WIDTH</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1104">            <span class="sa">f</span><span class="s2">"-</span><span class="si">{</span><span class="n">SIGLIP_MODEL</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'/'</span><span class="p">,</span><span class="w"> </span><span class="s1">'_'</span><span class="p">)</span><span class="si">}</span><span class="s2">-tf</span><span class="si">{</span><span class="n">_package_version</span><span class="p">(</span><span class="s1">'transformers'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1089">            <span class="sa">f</span><span class="s2">"a</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-mix</span><span class="si">{</span><span class="n">_package_version</span><span class="p">(</span><span class="s1">'mixing'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1090">            <span class="sa">f</span><span class="s2">"-lr</span><span class="si">{</span><span class="n">_package_version</span><span class="p">(</span><span class="s1">'librosa'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1091">        <span class="p">)</span>
+</span><span id="line-1092">    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"structure"</span><span class="p">:</span>
+</span><span id="line-1093">        <span class="k">return</span> <span class="p">(</span>
+</span><span id="line-1094">            <span class="sa">f</span><span class="s2">"s</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-lr</span><span class="si">{</span><span class="n">_package_version</span><span class="p">(</span><span class="s1">'librosa'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1095">            <span class="sa">f</span><span class="s2">"-h</span><span class="si">{</span><span class="n">NOVELTY_HOP_S</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">-k</span><span class="si">{</span><span class="n">NOVELTY_KERNEL_S</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1096">            <span class="sa">f</span><span class="s2">"-r</span><span class="si">{</span><span class="n">_NOVELTY_SAMPLE_RATE</span><span class="si">}</span><span class="s2">-m</span><span class="si">{</span><span class="n">NOVELTY_MFCC</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1097">        <span class="p">)</span>
+</span><span id="line-1098">    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">ACTIVITY</span><span class="p">:</span>
+</span><span id="line-1099">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"t</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">ACTIVITY_FPS</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">fps-w</span><span class="si">{</span><span class="n">ACTIVITY_WIDTH</span><span class="si">}</span><span class="s2">-s1"</span>
+</span><span id="line-1100">    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">FACES</span><span class="p">:</span>
+</span><span id="line-1101">        <span class="k">return</span> <span class="p">(</span>
+</span><span id="line-1102">            <span class="sa">f</span><span class="s2">"f</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">FACE_FPS</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">fps-w</span><span class="si">{</span><span class="n">FACE_WIDTH</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1103">            <span class="sa">f</span><span class="s2">"-cv</span><span class="si">{</span><span class="n">_opencv_version</span><span class="p">()</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">Path</span><span class="p">(</span><span class="n">_HAAR_CASCADE</span><span class="p">)</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1104">            <span class="sa">f</span><span class="s2">"-s</span><span class="si">{</span><span class="n">_HAAR_SCALE</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">-n</span><span class="si">{</span><span class="n">_HAAR_NEIGHBORS</span><span class="si">}</span><span class="s2">-m</span><span class="si">{</span><span class="n">_HAAR_MIN_PX</span><span class="si">}</span><span class="s2">"</span>
 </span><span id="line-1105">        <span class="p">)</span>
-</span><span id="line-1106">    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">SHOTS</span><span class="p">:</span>
-</span><span id="line-1107">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"c</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-h</span><span class="si">{</span><span class="n">SHOT_HOP_S</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">-sd</span><span class="si">{</span><span class="n">_package_version</span><span class="p">(</span><span class="s1">'scenedetect'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1108">    <span class="k">return</span> <span class="p">(</span>
-</span><span id="line-1109">        <span class="sa">f</span><span class="s2">"v</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">VISUAL_SAMPLE_FPS</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">fps-d</span><span class="si">{</span><span class="n">FLOW_DOWNSCALE</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1110">        <span class="sa">f</span><span class="s2">"-b</span><span class="si">{</span><span class="n">DIRECTION_BINS</span><span class="si">}</span><span class="s2">-m</span><span class="si">{</span><span class="n">VISUAL_MAX_SECONDS</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">s-p</span><span class="si">{</span><span class="n">_MAX_PAIR_RATE</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1111">        <span class="sa">f</span><span class="s2">"-n</span><span class="si">{</span><span class="n">_FLOW_NOISE_PX</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">-g</span><span class="si">{</span><span class="n">REGION_GRID</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">x</span><span class="si">{</span><span class="n">REGION_GRID</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1112">    <span class="p">)</span></div>
-
-</span><span id="line-1113">
-</span><span id="line-1114">
-<div class="viewcode-block" id="has_signal">
-<a class="viewcode-back" href="../../../_autosummary/muvid.footage.beats.html#muvid.footage.beats.has_signal">[docs]</a>
-</span><span id="line-1115"><span class="k">def</span><span class="w"> </span><span class="nf">has_signal</span><span class="p">(</span><span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="line-1116"><span class="w">    </span><span class="sd">"""Whether a measured record carries at least one sample of anything."""</span>
-</span><span id="line-1117">    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">sig</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"n"</span><span class="p">)</span> <span class="k">for</span> <span class="n">sig</span> <span class="ow">in</span> <span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"signals"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">values</span><span class="p">())</span></div>
+</span><span id="line-1106">    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">VARIETY</span><span class="p">:</span>
+</span><span id="line-1107">        <span class="k">return</span> <span class="p">(</span>
+</span><span id="line-1108">            <span class="sa">f</span><span class="s2">"e</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">VARIETY_FPS</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">fps-w</span><span class="si">{</span><span class="n">VARIETY_WIDTH</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1109">            <span class="sa">f</span><span class="s2">"-</span><span class="si">{</span><span class="n">SIGLIP_MODEL</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'/'</span><span class="p">,</span><span class="w"> </span><span class="s1">'_'</span><span class="p">)</span><span class="si">}</span><span class="s2">-tf</span><span class="si">{</span><span class="n">_package_version</span><span class="p">(</span><span class="s1">'transformers'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1110">        <span class="p">)</span>
+</span><span id="line-1111">    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">SHOTS</span><span class="p">:</span>
+</span><span id="line-1112">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"c</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-h</span><span class="si">{</span><span class="n">SHOT_HOP_S</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">-sd</span><span class="si">{</span><span class="n">_package_version</span><span class="p">(</span><span class="s1">'scenedetect'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1113">    <span class="k">return</span> <span class="p">(</span>
+</span><span id="line-1114">        <span class="sa">f</span><span class="s2">"v</span><span class="si">{</span><span class="n">BEAT_SIGNALS_FORMAT</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">VISUAL_SAMPLE_FPS</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">fps-d</span><span class="si">{</span><span class="n">FLOW_DOWNSCALE</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1115">        <span class="sa">f</span><span class="s2">"-b</span><span class="si">{</span><span class="n">DIRECTION_BINS</span><span class="si">}</span><span class="s2">-m</span><span class="si">{</span><span class="n">VISUAL_MAX_SECONDS</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">s-p</span><span class="si">{</span><span class="n">_MAX_PAIR_RATE</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1116">        <span class="sa">f</span><span class="s2">"-n</span><span class="si">{</span><span class="n">_FLOW_NOISE_PX</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">-g</span><span class="si">{</span><span class="n">REGION_GRID</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">x</span><span class="si">{</span><span class="n">REGION_GRID</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1117">    <span class="p">)</span></div>
 
 </span><span id="line-1118">
 </span><span id="line-1119">
+<div class="viewcode-block" id="has_signal">
+<a class="viewcode-back" href="../../../_autosummary/muvid.footage.beats.html#muvid.footage.beats.has_signal">[docs]</a>
+</span><span id="line-1120"><span class="k">def</span><span class="w"> </span><span class="nf">has_signal</span><span class="p">(</span><span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-1121"><span class="w">    </span><span class="sd">"""Whether a measured record carries at least one sample of anything."""</span>
+</span><span id="line-1122">    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">sig</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"n"</span><span class="p">)</span> <span class="k">for</span> <span class="n">sig</span> <span class="ow">in</span> <span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"signals"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">values</span><span class="p">())</span></div>
+
+</span><span id="line-1123">
+</span><span id="line-1124">
 <div class="viewcode-block" id="cached_signals">
 <a class="viewcode-back" href="../../../_autosummary/muvid.footage.beats.html#muvid.footage.beats.cached_signals">[docs]</a>
-</span><span id="line-1120"><span class="k">def</span><span class="w"> </span><span class="nf">cached_signals</span><span class="p">(</span>
-</span><span id="line-1121">    <span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">media_hash</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">compute</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="nb">dict</span><span class="p">]</span>
-</span><span id="line-1122"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-1123"><span class="w">    </span><span class="sd">"""The record for ``(media, kind)``: a file read when it was made before, else</span>
-</span><span id="line-1124"><span class="sd">    ``compute()`` written atomically under ``&lt;root&gt;/beats/``.</span>
-</span><span id="line-1125">
-</span><span id="line-1126"><span class="sd">    One computation per record at a time: a second request for the same record waits</span>
-</span><span id="line-1127"><span class="sd">    on a lock and then reads what the first wrote, instead of starting a second</span>
-</span><span id="line-1128"><span class="sd">    minutes-long pass (an editor opening every video's channel at once, twice, would</span>
-</span><span id="line-1129"><span class="sd">    otherwise run each pass twice). A record with nothing in it is NOT kept — a</span>
-</span><span id="line-1130"><span class="sd">    truncated file or an unreadable stream must be measured again next time, not be</span>
-</span><span id="line-1131"><span class="sd">    remembered as silence — and ``compute`` should refuse rather than return one."""</span>
-</span><span id="line-1132">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.media_views</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_json</span><span class="p">,</span> <span class="n">write_json</span>
-</span><span id="line-1133">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.workspace</span><span class="w"> </span><span class="kn">import</span> <span class="n">file_lock</span>
-</span><span id="line-1134">
-</span><span id="line-1135">    <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">media_hash</span><span class="p">[:</span><span class="n">_HASH_PREFIX</span><span class="p">]</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">cache_key</span><span class="p">(</span><span class="n">kind</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1136">    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="o">/</span> <span class="n">_DIRNAME</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.json"</span>
-</span><span id="line-1137">    <span class="n">cached</span> <span class="o">=</span> <span class="n">read_json</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-</span><span id="line-1138">    <span class="k">if</span> <span class="n">cached</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-1139">        <span class="k">return</span> <span class="n">cached</span>
-</span><span id="line-1140">    <span class="k">with</span> <span class="n">file_lock</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.lock"</span><span class="p">)):</span>
-</span><span id="line-1141">        <span class="n">cached</span> <span class="o">=</span> <span class="n">read_json</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-</span><span id="line-1142">        <span class="k">if</span> <span class="n">cached</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-1143">            <span class="k">return</span> <span class="n">cached</span>
-</span><span id="line-1144">        <span class="n">record</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"media_hash"</span><span class="p">:</span> <span class="n">media_hash</span><span class="p">,</span> <span class="s2">"kind"</span><span class="p">:</span> <span class="n">kind</span><span class="p">,</span> <span class="o">**</span><span class="n">compute</span><span class="p">()}</span>
-</span><span id="line-1145">        <span class="k">if</span> <span class="n">has_signal</span><span class="p">(</span><span class="n">record</span><span class="p">):</span>
-</span><span id="line-1146">            <span class="n">write_json</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">record</span><span class="p">)</span>
-</span><span id="line-1147">    <span class="k">return</span> <span class="n">record</span></div>
+</span><span id="line-1125"><span class="k">def</span><span class="w"> </span><span class="nf">cached_signals</span><span class="p">(</span>
+</span><span id="line-1126">    <span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">media_hash</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">compute</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="nb">dict</span><span class="p">]</span>
+</span><span id="line-1127"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-1128"><span class="w">    </span><span class="sd">"""The record for ``(media, kind)``: a file read when it was made before, else</span>
+</span><span id="line-1129"><span class="sd">    ``compute()`` written atomically under ``&lt;root&gt;/beats/``.</span>
+</span><span id="line-1130">
+</span><span id="line-1131"><span class="sd">    One computation per record at a time: a second request for the same record waits</span>
+</span><span id="line-1132"><span class="sd">    on a lock and then reads what the first wrote, instead of starting a second</span>
+</span><span id="line-1133"><span class="sd">    minutes-long pass (an editor opening every video's channel at once, twice, would</span>
+</span><span id="line-1134"><span class="sd">    otherwise run each pass twice). A record with nothing in it is NOT kept — a</span>
+</span><span id="line-1135"><span class="sd">    truncated file or an unreadable stream must be measured again next time, not be</span>
+</span><span id="line-1136"><span class="sd">    remembered as silence — and ``compute`` should refuse rather than return one."""</span>
+</span><span id="line-1137">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.media_views</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_json</span><span class="p">,</span> <span class="n">write_json</span>
+</span><span id="line-1138">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.workspace</span><span class="w"> </span><span class="kn">import</span> <span class="n">file_lock</span>
+</span><span id="line-1139">
+</span><span id="line-1140">    <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">media_hash</span><span class="p">[:</span><span class="n">_HASH_PREFIX</span><span class="p">]</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">cache_key</span><span class="p">(</span><span class="n">kind</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1141">    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="o">/</span> <span class="n">_DIRNAME</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.json"</span>
+</span><span id="line-1142">    <span class="n">cached</span> <span class="o">=</span> <span class="n">read_json</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span id="line-1143">    <span class="k">if</span> <span class="n">cached</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-1144">        <span class="k">return</span> <span class="n">cached</span>
+</span><span id="line-1145">    <span class="k">with</span> <span class="n">file_lock</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.lock"</span><span class="p">)):</span>
+</span><span id="line-1146">        <span class="n">cached</span> <span class="o">=</span> <span class="n">read_json</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span id="line-1147">        <span class="k">if</span> <span class="n">cached</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-1148">            <span class="k">return</span> <span class="n">cached</span>
+</span><span id="line-1149">        <span class="n">record</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"media_hash"</span><span class="p">:</span> <span class="n">media_hash</span><span class="p">,</span> <span class="s2">"kind"</span><span class="p">:</span> <span class="n">kind</span><span class="p">,</span> <span class="o">**</span><span class="n">compute</span><span class="p">()}</span>
+</span><span id="line-1150">        <span class="k">if</span> <span class="n">has_signal</span><span class="p">(</span><span class="n">record</span><span class="p">):</span>
+</span><span id="line-1151">            <span class="n">write_json</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">record</span><span class="p">)</span>
+</span><span id="line-1152">    <span class="k">return</span> <span class="n">record</span></div>
 
-</span><span id="line-1148">
-</span><span id="line-1149">
-</span><span id="line-1150"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="line-1151">    <span class="s2">"ACTIVITY"</span><span class="p">,</span>
-</span><span id="line-1152">    <span class="s2">"EmbedderError"</span><span class="p">,</span>
-</span><span id="line-1153">    <span class="s2">"EmbedderUnavailable"</span><span class="p">,</span>
-</span><span id="line-1154">    <span class="s2">"PICTURE_CONTENT"</span><span class="p">,</span>
-</span><span id="line-1155">    <span class="s2">"VARIETY"</span><span class="p">,</span>
-</span><span id="line-1156">    <span class="s2">"siglip_embedder"</span><span class="p">,</span>
-</span><span id="line-1157">    <span class="s2">"unit_rows"</span><span class="p">,</span>
-</span><span id="line-1158">    <span class="s2">"variety_embedder_missing"</span><span class="p">,</span>
-</span><span id="line-1159">    <span class="s2">"variety_signal"</span><span class="p">,</span>
-</span><span id="line-1160">    <span class="s2">"ACTIVITY_HITS"</span><span class="p">,</span>
-</span><span id="line-1161">    <span class="s2">"SHOTS"</span><span class="p">,</span>
-</span><span id="line-1162">    <span class="s2">"SHOT_CUTS"</span><span class="p">,</span>
-</span><span id="line-1163">    <span class="s2">"scenedetect_detector"</span><span class="p">,</span>
-</span><span id="line-1164">    <span class="s2">"shot_signal"</span><span class="p">,</span>
-</span><span id="line-1165">    <span class="s2">"peek_signals"</span><span class="p">,</span>
-</span><span id="line-1166">    <span class="s2">"activity_signal"</span><span class="p">,</span>
-</span><span id="line-1167">    <span class="s2">"AUDIO_ONSET"</span><span class="p">,</span>
-</span><span id="line-1168">    <span class="s2">"MOTION"</span><span class="p">,</span>
-</span><span id="line-1169">    <span class="s2">"MOTION_STOPS"</span><span class="p">,</span>
-</span><span id="line-1170">    <span class="s2">"SIGNAL_LABELS"</span><span class="p">,</span>
-</span><span id="line-1171">    <span class="s2">"audio_signals"</span><span class="p">,</span>
-</span><span id="line-1172">    <span class="s2">"visual_signals"</span><span class="p">,</span>
-</span><span id="line-1173">    <span class="s2">"has_audio"</span><span class="p">,</span>
-</span><span id="line-1174">    <span class="s2">"fitted_tempo"</span><span class="p">,</span>
-</span><span id="line-1175">    <span class="s2">"novelty_signal"</span><span class="p">,</span>
-</span><span id="line-1176">    <span class="s2">"checkerboard_novelty"</span><span class="p">,</span>
-</span><span id="line-1177">    <span class="s2">"NOVELTY"</span><span class="p">,</span>
-</span><span id="line-1178">    <span class="s2">"MOTION_STOPS_LOCAL"</span><span class="p">,</span>
-</span><span id="line-1179">    <span class="s2">"direction_histogram"</span><span class="p">,</span>
-</span><span id="line-1180">    <span class="s2">"stop_strength"</span><span class="p">,</span>
-</span><span id="line-1181">    <span class="s2">"region_speeds"</span><span class="p">,</span>
-</span><span id="line-1182">    <span class="s2">"signal_record"</span><span class="p">,</span>
-</span><span id="line-1183">    <span class="s2">"decimated"</span><span class="p">,</span>
-</span><span id="line-1184">    <span class="s2">"cached_signals"</span><span class="p">,</span>
-</span><span id="line-1185">    <span class="s2">"cache_key"</span><span class="p">,</span>
-</span><span id="line-1186">    <span class="s2">"has_signal"</span><span class="p">,</span>
-</span><span id="line-1187">    <span class="s2">"binned_visual_signals"</span><span class="p">,</span>
-</span><span id="line-1188"><span class="p">]</span>
+</span><span id="line-1153">
+</span><span id="line-1154">
+</span><span id="line-1155"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="line-1156">    <span class="s2">"ACTIVITY"</span><span class="p">,</span>
+</span><span id="line-1157">    <span class="s2">"EmbedderError"</span><span class="p">,</span>
+</span><span id="line-1158">    <span class="s2">"EmbedderUnavailable"</span><span class="p">,</span>
+</span><span id="line-1159">    <span class="s2">"PICTURE_CONTENT"</span><span class="p">,</span>
+</span><span id="line-1160">    <span class="s2">"VARIETY"</span><span class="p">,</span>
+</span><span id="line-1161">    <span class="s2">"siglip_embedder"</span><span class="p">,</span>
+</span><span id="line-1162">    <span class="s2">"unit_rows"</span><span class="p">,</span>
+</span><span id="line-1163">    <span class="s2">"variety_embedder_missing"</span><span class="p">,</span>
+</span><span id="line-1164">    <span class="s2">"variety_signal"</span><span class="p">,</span>
+</span><span id="line-1165">    <span class="s2">"ACTIVITY_HITS"</span><span class="p">,</span>
+</span><span id="line-1166">    <span class="s2">"SHOTS"</span><span class="p">,</span>
+</span><span id="line-1167">    <span class="s2">"SHOT_CUTS"</span><span class="p">,</span>
+</span><span id="line-1168">    <span class="s2">"scenedetect_detector"</span><span class="p">,</span>
+</span><span id="line-1169">    <span class="s2">"shot_signal"</span><span class="p">,</span>
+</span><span id="line-1170">    <span class="s2">"peek_signals"</span><span class="p">,</span>
+</span><span id="line-1171">    <span class="s2">"activity_signal"</span><span class="p">,</span>
+</span><span id="line-1172">    <span class="s2">"AUDIO_ONSET"</span><span class="p">,</span>
+</span><span id="line-1173">    <span class="s2">"MOTION"</span><span class="p">,</span>
+</span><span id="line-1174">    <span class="s2">"MOTION_STOPS"</span><span class="p">,</span>
+</span><span id="line-1175">    <span class="s2">"SIGNAL_LABELS"</span><span class="p">,</span>
+</span><span id="line-1176">    <span class="s2">"audio_signals"</span><span class="p">,</span>
+</span><span id="line-1177">    <span class="s2">"visual_signals"</span><span class="p">,</span>
+</span><span id="line-1178">    <span class="s2">"has_audio"</span><span class="p">,</span>
+</span><span id="line-1179">    <span class="s2">"fitted_tempo"</span><span class="p">,</span>
+</span><span id="line-1180">    <span class="s2">"novelty_signal"</span><span class="p">,</span>
+</span><span id="line-1181">    <span class="s2">"checkerboard_novelty"</span><span class="p">,</span>
+</span><span id="line-1182">    <span class="s2">"NOVELTY"</span><span class="p">,</span>
+</span><span id="line-1183">    <span class="s2">"MOTION_STOPS_LOCAL"</span><span class="p">,</span>
+</span><span id="line-1184">    <span class="s2">"direction_histogram"</span><span class="p">,</span>
+</span><span id="line-1185">    <span class="s2">"stop_strength"</span><span class="p">,</span>
+</span><span id="line-1186">    <span class="s2">"region_speeds"</span><span class="p">,</span>
+</span><span id="line-1187">    <span class="s2">"signal_record"</span><span class="p">,</span>
+</span><span id="line-1188">    <span class="s2">"decimated"</span><span class="p">,</span>
+</span><span id="line-1189">    <span class="s2">"cached_signals"</span><span class="p">,</span>
+</span><span id="line-1190">    <span class="s2">"cache_key"</span><span class="p">,</span>
+</span><span id="line-1191">    <span class="s2">"has_signal"</span><span class="p">,</span>
+</span><span id="line-1192">    <span class="s2">"binned_visual_signals"</span><span class="p">,</span>
+</span><span id="line-1193"><span class="p">]</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -1462,7 +1467,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=4de4aeb9"></script>
+    <script src="../../../_static/documentation_options.js?v=866d3e74"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
