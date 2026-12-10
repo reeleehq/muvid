@@ -120,23 +120,19 @@ def test_hold_freezes_the_previous_shot_and_the_head_holds_the_next(
     assert not any("color=black" in a for c in parts for a in c)
     head, tail = parts[0], parts[-1]
     b = cuts[2]
-    # Head gap: nothing before it, A after it — the frame on screen at A's in-point.
-    # Tail gap: the frame on screen at B's last output frame. Each read is a window
-    # ENDING at that moment, and its last decoded frame is kept.
-    from muvid.footage.gap_fill import HELD_LOOKBACK_S, HELD_SLACK_S
-
-    for part, path, moment in (
-        (head, _PATHS["A"], cuts[1].clip_in),
-        (tail, _PATHS["B"], b.clip_out - 1 / FPS),
+    # Head gap: nothing before it, A after it — A's first output frame.
+    # Tail gap: B's last output frame. Each replays the shot's own read and keeps it.
+    for part, path, shot, index in (
+        (head, _PATHS["A"], cuts[1], 0),
+        (tail, _PATHS["B"], b, round(b.duration * FPS) - 1),
     ):
         assert _arg(part, "-i") == path
-        ss = float(_arg(part, "-ss"))
-        assert ss == pytest.approx(max(moment - HELD_LOOKBACK_S, 0.0), abs=1e-6)
-        assert ss + float(_arg(part, "-t")) == pytest.approx(
-            moment + HELD_SLACK_S, abs=1e-6
+        assert float(_arg(part, "-ss")) == pytest.approx(shot.clip_in, abs=1e-6)
+        assert float(_arg(part, "-t")) == pytest.approx(
+            shot.duration + 1 / FPS, abs=1e-6
         )
         vf = _arg(part, "-vf")
-        assert vf.startswith("reverse,trim=end_frame=1,"), "keep the LAST frame read"
+        assert f"trim=start_frame={index}:end_frame={index + 1}," in vf
         assert "setpts=(PTS-STARTPTS)/" not in vf, "a freeze is not retimed"
         assert "tpad=stop=-1:stop_mode=clone" in _arg(part, "-vf")
         assert int(_arg(part, "-frames:v")) > 1
@@ -169,7 +165,7 @@ def test_a_held_frame_stays_put_across_a_blend(monkeypatch, tmp_path):
     )
     assert held.transition == Transition(0.5), "the gap's own entrance is kept"
     plan = _part_plan([a, held], FPS)
-    frozen = a.clip_in + (a.duration - 1 / FPS)
+    frozen = a.clip_in  # the shot's own in-point; HeldFrame says which frame of it
     assert [p.kind for p in plan] == ["solo", "xfade", "solo"]
     assert plan[1].clip_in == pytest.approx(frozen)
     assert plan[2].clip_in == pytest.approx(frozen)
@@ -470,3 +466,42 @@ def _gap_rms(video, start, end) -> float:
     x = np.frombuffer(r.stdout, dtype=np.float32)
     assert x.size, "the gap has audio samples"
     return float(np.sqrt(np.mean(x**2)))
+
+
+def _numbered_clip(tmp_path, rate):
+    """3 s whose every frame is a different flat grey, so frames cannot be mistaken."""
+    clip = tmp_path / "numbered.mp4"
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+            f"color=size=64x48:rate={rate}:duration=3,format=yuv420p,"
+            "geq=lum='mod(N*37,200)+30':cb=128:cr=128",
+            "-g", "12", str(clip),
+        ],
+        check=True,
+    )  # fmt: skip
+    return clip
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("clip_in", [0.0, 0.37, 0.9])
+@pytest.mark.parametrize("rate", ["24000/1001", "24", "25", "30000/1001", "60"])
+def test_a_held_frame_is_the_one_the_moving_cut_showed(tmp_path, rate, clip_in):
+    """muvid#443: a mid-clip end held one source frame LATER than the cut had shown."""
+    from muvid.footage.assemble import assemble_music_video
+
+    song = _wav_song(tmp_path, 3.0)
+    clip = _numbered_clip(tmp_path, rate)
+    # footage over song [1, 2]; a held gap before it and one after it
+    a = FootageAlignment("A", 1.0 - clip_in, 0.9, 3.0, (1.0 - clip_in, 3.0))
+    entries = validate_edl(fill_gaps([EdlEntry(1, 2, "A")], 3.0), [a], 3.0)
+    out = assemble_music_video(
+        derive_cuts(entries, [a], {"A": str(clip)}),
+        str(song),
+        str(tmp_path / "out.mp4"),
+        canvas=(64, 48),
+        gap_fill="hold",
+    )
+    shown = lambda k: _frame(out, (k - 0.1) / FPS).mean()  # noqa: E731
+    assert abs(shown(15) - shown(FPS)) < 3, "the head holds the first moving frame"
+    assert abs(shown(2 * FPS + 15) - shown(2 * FPS - 1)) < 3, "the tail holds the last"

@@ -1462,6 +1462,18 @@ class EdlEntry:
 
 
 @dataclass(frozen=True)
+class HeldFrame:
+    """Which frame a held cut (``AssemblyCut.rate == 0``) freezes: output frame
+    ``index`` of a shot read from the cut's ``clip_in`` for ``source_s`` seconds at
+    speed ``rate``. The assembler replays that shot's own decode and frame grid, so the
+    freeze is the very frame the moving cut showed (muvid#443)."""
+
+    index: int = 0
+    rate: float = 1.0
+    source_s: float = 0.5
+
+
+@dataclass(frozen=True)
 class AssemblyCut:
     """A validated cut ready to render: the EDL span + the derived in-point + clip path."""
 
@@ -1500,6 +1512,10 @@ class AssemblyCut:
     #: ``rate`` is only its clock was not retimed by anyone: its own sound still plays,
     #: at that clock (:mod:`muvid.footage.sound`).
     clock: float = 1.0
+    #: NOT from the EDL: for a held cut (``rate == 0``,
+    #: :func:`muvid.footage.gap_fill.hold_fill`), the frame it freezes. ``None`` on a
+    #: held cut means the first frame at or after ``clip_in``.
+    held: "HeldFrame | None" = None
     #: NOT from the EDL: this cut's source's colour as the assembler probed it once per
     #: render (:class:`muvid.footage.colour.SourceColour` — the matrix to convert FROM
     #: when the source's tag cannot be trusted, an HDR transfer and its missing tags).

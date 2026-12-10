@@ -15,8 +15,8 @@ downstream of this module knows a gap was filled. Built-ins, by name:
 
 - ``"black"`` (the default) — the gap renders black, as it always has.
 - ``"hold"`` — a freeze of the shot beside it: the previous shot's last frame, or the
-  next shot's first frame for a gap at the head of the song. A held frame is a cut at
-  speed ZERO (``rate=0``): every in-point the assembler derives is ``clip_in + k * rate``,
+  next shot's first frame for a gap at the head of the song — the frame the moving cut
+  itself put on screen there. A held frame is a cut at speed ZERO (``rate=0``): every in-point the assembler derives is ``clip_in + k * rate``,
   so the frame stays put across any blend that splits the gap into parts.
 - ``"visualizer"`` — the song's own audio-reactive picture over the gap
   (:mod:`muvid.visualize.visuals`, ``"cqt"`` unless told otherwise), rendered once per gap
@@ -35,14 +35,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Sequence
 
-from muvid.footage.edl import AssemblyCut
-
-#: A held cut reads a window of source ENDING at its held moment and keeps the last
-#: frame decoded (the frame on screen then): this far back, so a frame that started
-#: before the moment is in it even at low source rates...
-HELD_LOOKBACK_S = 0.5
-#: ...and this far past it, so a frame starting exactly AT the moment is too.
-HELD_SLACK_S = 1e-3
+from muvid.footage.edl import AssemblyCut, HeldFrame
 
 #: A visualizer gap's song input is seeked this far before the window it draws, and
 #: the rest is cut by ``atrim`` on decoded samples: the song is not decoded from 0 for
@@ -224,22 +217,27 @@ def hold_fill(ctx: GapContext) -> AssemblyCut:
     gap, prev, nxt = ctx.gap, ctx.prev, ctx.next
     if prev is not None and prev.clip_path:
         shot = prev
-        # The moment of the shot's last output frame; the assembler reads back from it.
-        last_frame = max(shot.duration - 1.0 / ctx.fps, 0.0)
-        clip_in = shot.clip_in + last_frame * shot.rate
+        # its last output frame, on the render grid
+        n = round(shot.song_end * ctx.fps) - round(shot.song_start * ctx.fps)
+        index = max(n - 1, 0)
         crop = shot.crop_end or shot.crop
     elif nxt is not None and nxt.clip_path:
         shot = nxt
-        clip_in = shot.clip_in
+        index = 0
         crop = shot.crop
     else:
         return gap
+    held = HeldFrame(
+        index=index,
+        rate=shot.rate,
+        source_s=(shot.duration + 1.0 / ctx.fps) * shot.rate,  # the shot's own read
+    )
     return replace(
         shot,
         song_start=gap.song_start,
         song_end=gap.song_end,
-        clip_in=clip_in,
         rate=0.0,  # a held frame is a cut at speed zero (see the module docstring)
+        held=held,
         crop=crop,
         crop_end=None,
         look_time_varying=False,
