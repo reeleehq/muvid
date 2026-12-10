@@ -65,10 +65,12 @@ dependencies = [
     # uses for the song-fingerprint second opinion (muvid#251); below it align fails.
     # NOT 0.0.105: that wheel was published from a commit before #174 (a release race).
     "mixing[media]>=0.0.106",
-    # A cap, not a new dependency (mixing[media] already brings it): OpenCV 5 dropped the
-    # Haar cascade classifier and its XML files, which `beats.haar_face_detector` reads
-    # (muvid#445). Every cv2 wheel writes the same `cv2` folder, so the `opencv-python`
-    # the shot extras bring is capped with it.
+    # A cap, not a new dependency (mixing[media] already brings it), and a stopgap
+    # (muvid#445): every cv2 wheel writes the same `cv2` folder, so whichever installs
+    # last wins, and `opencv-python` 5 has no Haar cascade classifier (contrib 5 does),
+    # which `beats.haar_face_detector` needs. Both wheels stay on 4.x until one OpenCV
+    # distribution is enough (scenedetect requires `opencv-python` today). The cap also
+    # holds back any mediapipe release that would need contrib 5.
     "opencv-contrib-python<5",
     "numpy",
     # 0.1.44 is where `graze.content_kind` exists alongside `graze.share_links`. muvid
