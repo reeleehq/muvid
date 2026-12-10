@@ -743,7 +743,12 @@ def haar_face_detector() -> FaceDetector:
     import cv2  # lazy: the 'scoring' extra
 
     if not hasattr(cv2, "CascadeClassifier"):
-        raise ValueError("this OpenCV build has no cascade classifier")
+        raise ValueError(
+            f"OpenCV {_opencv_version()} has no cascade classifier: another OpenCV "
+            "wheel (opencv-python 5 or opencv-python-headless 5) has overwritten cv2. "
+            "Uninstall it, then: pip install --force-reinstall "
+            "'opencv-contrib-python<5'"
+        )
     path = Path(cv2.data.haarcascades) / _HAAR_CASCADE
     cascade = cv2.CascadeClassifier(str(path))
     if cascade.empty():
