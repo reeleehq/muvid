@@ -109,10 +109,8 @@ from muvid.footage.colour import (
     read_source_colour,
     tonemap_chain,
 )
-from muvid.footage.edl import TRANSITION_SPLIT, AssemblyCut, look_may_resize
+from muvid.footage.edl import TRANSITION_SPLIT, AssemblyCut, HeldFrame, look_may_resize
 from muvid.footage.gap_fill import (
-    HELD_LOOKBACK_S,
-    HELD_SLACK_S,
     GapFiller,
     fill_gap_cuts,
     resolve_gap_fill,
@@ -509,10 +507,7 @@ def _part_filter(
     rate = getattr(cut, "rate", 1.0)
     colour = getattr(cut, "source_colour", None)
     if rate == 0.0:
-        # A held frame (muvid.footage.gap_fill): the source window ENDS at the held
-        # moment (:func:`_read_window`), so its LAST decoded frame is the one on screen
-        # then; keep only it, and the chain's tpad holds it for the part.
-        retime = "reverse,trim=end_frame=1,setpts=PTS-STARTPTS,"
+        retime = _held_filter(cut, fps=fps)
     else:
         retime = f"setpts=(PTS-STARTPTS)/{rate:.6f}," if rate != 1.0 else ""
     fit = f"scale={w}:{h}:force_original_aspect_ratio=decrease"
@@ -601,19 +596,28 @@ def _is_still(path: str) -> bool:
     return Path(path).suffix.lower() in _STILL_SUFFIXES
 
 
-def _read_window(start: float, seconds: float, *, rate: float) -> tuple[float, float]:
-    """``(in-point, seconds)`` of source a part reads: unchanged for a moving cut.
+def _held_filter(cut: AssemblyCut, *, fps: int) -> str:
+    """The head of a held cut's chain (``rate == 0``, :mod:`muvid.footage.gap_fill`):
+    replay the shot's retiming and frame grid and keep one frame, which the chain's
+    ``tpad`` then holds for the part. The clone pad before the ``trim`` makes a clip
+    that ends early give its last frame, as it does under the moving cut; it is bounded,
+    because ``trim`` does not stop an endless input (muvid#443)."""
+    held = getattr(cut, "held", None) or HeldFrame()
+    retime = f"setpts=(PTS-STARTPTS)/{held.rate:.6f}," if held.rate != 1.0 else ""
+    return (
+        f"{retime}fps={fps},tpad=stop={held.index + 1}:stop_mode=clone,"
+        f"trim=start_frame={held.index}:end_frame={held.index + 1},"
+        "setpts=PTS-STARTPTS,"
+    )
 
-    A held cut (``rate == 0``) reads a short window ENDING at its held moment
-    ``start`` — :data:`HELD_LOOKBACK_S` back, :data:`HELD_SLACK_S` past — and
-    :func:`_part_filter` keeps its last frame. Reading forward FROM the moment found
-    nothing when the frame on screen there started earlier: a 24 or 25 fps clip played
-    to its end has no frame at or after ``end - 1/30`` s, and the gap fell to black.
-    """
-    if rate:
+
+def _read_window(cut: AssemblyCut, start: float, seconds: float) -> tuple[float, float]:
+    """``(in-point, seconds)`` of source a part reads: unchanged for a moving cut, and
+    for a held cut the read of the shot whose frame it freezes."""
+    if cut.rate:
         return start, seconds
-    begin = max(start - HELD_LOOKBACK_S, 0.0)
-    return begin, start - begin + HELD_SLACK_S
+    held = getattr(cut, "held", None) or HeldFrame()
+    return start, held.source_s
 
 
 def _source_input(path: str, clip_in: float, seconds: float, *, fps: int) -> list:
@@ -722,9 +726,9 @@ def _render_part(
         args = _source_input(
             str(cut.clip_path),
             *_read_window(
+                cut,
                 _rewound(cut.clip_in, look_from, fps=fps, rate=rate),
                 (cut.duration + (look_from + 1.0) / fps) * rate,
-                rate=rate,
             ),
             fps=fps,
         ) + ["-vf", vf]
@@ -773,9 +777,9 @@ def _xfade_input(
         return _source_input(
             str(cut.clip_path),
             *_read_window(
+                cut,
                 _rewound(clip_in, look_from, fps=fps, rate=rate),
                 (look_from + n_frames + 1) / fps * rate,
-                rate=rate,
             ),
             fps=fps,
         )
@@ -887,9 +891,11 @@ def _render_first_usable(candidates, part: Path, *, note=None, **render_kwargs) 
     held = [c for c, _ in candidates if c.clip_path and c.rate == 0.0]
     if held:  # a gap the caller asked to fill: going black is a finding, not silence
         c = held[0]
+        at = c.held or HeldFrame()  # clip_in is where the replayed shot starts
         _emit(
             f"gap [{c.song_start:.3f}, {c.song_end:.3f}] s: the held frame of clip "
-            f"{c.clip_id!r} at {c.clip_in:.3f} s could not be read, so it renders black.",
+            f"{c.clip_id!r} at {c.clip_in + at.index / render_kwargs['fps'] * at.rate:.3f}"
+            " s could not be read, so it renders black.",
             note,
         )
     _render_part(
