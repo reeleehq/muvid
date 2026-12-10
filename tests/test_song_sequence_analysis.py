@@ -200,6 +200,14 @@ def test_the_readers_get_the_beats_propose_edit_cut_on(fp, monkeypatch):
     assert carried == [list(c) for p in read.parts for c in p.carried]
 
 
+def test_the_report_names_each_songs_tempo(fp):
+    """What propose_edit records as the tempos that chose each style (muvid#442)."""
+    sources = [FreeSource(c, f"/{c}.jpg", kind="still") for c in ("p", "q")]
+    _, report = service._music_fill(fp, [], sources, fp.song_duration())
+    songs = report["sequence"]["songs"]
+    assert [x["tempo_bpm"] for x in songs] == [BPM_A, BPM_B]
+
+
 def test_a_join_not_cut_song_by_song_reads_as_one_song(fp, monkeypatch):
     whole = _grid(100.0, DUR_A + DUR_B - CROSSFADE_S)
     monkeypatch.setattr(service, "_joined_songs", lambda fp: (None, 0.0, ""))
@@ -247,11 +255,15 @@ def test_a_songs_carried_note_is_on_the_joint_clock_and_names_the_song():
     assert said == note
 
 
-def _explained(joined, selection):
-    from muvid.footage.edl import EdlEntry
+def _explained(joined, selection, *, fades=False):
+    from muvid.footage.edl import EdlEntry, Transition
     from muvid.footage.explain import explain
 
-    entries = [EdlEntry(float(a), float(a + 2), "v", source_in=0.0) for a in (0, 2, 4)]
+    fade = Transition(0.5) if fades else None
+    entries = [
+        EdlEntry(float(a), float(a + 2), "v", source_in=0.0, transition=a and fade or None)
+        for a in (0, 2, 4)
+    ]
     return explain(
         entries,
         analysis=joined,
@@ -280,6 +292,24 @@ def test_a_joined_song_cut_as_one_is_explained_by_its_one_pace():
     said = _explained(joined, {"strategy": "music"})
     assert f"The song is about {round(joined.tempo_bpm)} beats a minute" in said
     assert "Song 1 is about" not in said
+
+
+def test_the_tempo_an_edit_recorded_wins_over_a_recomputed_one():
+    """muvid#442: an edit's own tempo, not the analysis of today."""
+    from muvid.footage.explain import STYLE_TEMPOS
+
+    joined = sequence_analysis(_songs(), crossfade_s=CROSSFADE_S)
+    said = _explained(joined, {"strategy": "music", STYLE_TEMPOS: [80.0]}, fades=True)
+    assert "about 80 beats a minute, so Reelee picked fades" in said
+
+
+def test_an_unrecorded_pace_the_cuts_contradict_is_not_named():
+    from muvid.footage.music_cut import SLOW_TEMPO_BPM
+
+    joined = sequence_analysis(_songs(), crossfade_s=CROSSFADE_S)
+    assert joined.tempo_bpm >= SLOW_TEMPO_BPM  # would say hard cuts
+    said = _explained(joined, {"strategy": "music"}, fades=True)
+    assert "beats a minute" not in said
 
 
 def _flat(dur: float, bpm: float, source: str = "energy") -> Analysis:
