@@ -3703,7 +3703,7 @@ def propose_edit(
         "warnings": [exclusion_note(x) for x in excluded]
         + _unverified_notes(window, aligns),
     }
-    from muvid.footage.explain import SONG_BY_SONG, STYLE_TEMPOS
+    from muvid.footage.explain import SONG_BY_SONG, STYLE_TEMPOS, STYLES_PICKED
     from muvid.footage.select_score import selection_notice
 
     notice = selection_notice(context)
@@ -3742,6 +3742,7 @@ def propose_edit(
             tempos = [s.get("tempo_bpm") for s in songs]
             if all(tempos):
                 selection[STYLE_TEMPOS] = tempos
+                selection[STYLES_PICKED] = [s.get("style") for s in songs]
         how = f"cut automatically ({strat}{', ' + preset if preset else ''}"
         how += ", the rest cut to the music)" if cut_to_music else ")"
         record = _new_edit_record(

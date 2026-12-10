@@ -303,6 +303,16 @@ def test_the_tempo_an_edit_recorded_wins_over_a_recomputed_one():
     assert "about 80 beats a minute, so Reelee picked fades" in said
 
 
+def test_the_recorded_style_wins_at_the_threshold():
+    """91.996 bpm picked fades and is recorded as 92.0."""
+    from muvid.footage.explain import STYLE_TEMPOS, STYLES_PICKED
+
+    joined = sequence_analysis(_songs(), crossfade_s=CROSSFADE_S)
+    selection = {STYLE_TEMPOS: [92.0], STYLES_PICKED: ["ballad_dissolve"]}
+    said = _explained(joined, {"strategy": "music", **selection}, fades=True)
+    assert "about 92 beats a minute, so Reelee picked fades" in said
+
+
 def test_an_unrecorded_pace_the_cuts_contradict_is_not_named():
     from muvid.footage.music_cut import SLOW_TEMPO_BPM
 
