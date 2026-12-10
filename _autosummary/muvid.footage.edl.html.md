@@ -116,6 +116,7 @@ implicitly, so spans stay one-per-song-span and nothing about reading an EDL cha
 | [`EdlEntry`](#muvid.footage.edl.EdlEntry)(song_start, song_end, clip_id[, ...])    | One cut: show `clip_id` over the song span `[song_start, song_end]`.                                                                                                                                                                                                                                                                                                                                                           |
 | [`ExcludedSpan`](#muvid.footage.edl.ExcludedSpan)(clip_id, song_start, song_end)       | One span an AUTO-selected edit gave up rather than cut to unvouched footage (muvid#88).                                                                                                                                                                                                                                                                                                                                        |
 | [`FootageAlignment`](#muvid.footage.edl.FootageAlignment)(clip_id, offset_s, ...[, ...])   | Where one uploaded clip sits on the song timeline (muvid's per-clip record).                                                                                                                                                                                                                                                                                                                                                   |
+| [`HeldFrame`](#muvid.footage.edl.HeldFrame)([index, rate, source_s])                | Which frame a held cut (`AssemblyCut.rate == 0`) freezes: output frame `index` of a shot read from the cut's `clip_in` for `source_s` seconds at speed `rate`.                                                                                                                                                                                                                                                                 |
 | [`MeasuredSpan`](#muvid.footage.edl.MeasuredSpan)(clip_start_s, clip_end_s, ...)       | One stretch of a clip that aligns to the song, measured window by window (`mixing.audio.aligned_spans`; muvid#16 slice 1).                                                                                                                                                                                                                                                                                                     |
 | [`Transition`](#muvid.footage.edl.Transition)(duration_s[, curve])                   | How this entry blends IN from its predecessor.                                                                                                                                                                                                                                                                                                                                                                                 |
 | [`WeakStretch`](#muvid.footage.edl.WeakStretch)(song_start, song_end, why[, measure]) | A stretch of a synced cut showing footage whose sync is not trustworthy there (muvid#20 clause b): `why` is [`UNVOUCHED_STRETCH`](#muvid.footage.edl.UNVOUCHED_STRETCH) (the aligner does not vouch for the clip's offset — `measure` names the number that failed, with its threshold) or [`UNVERIFIED_STRETCH`](#muvid.footage.edl.UNVERIFIED_STRETCH) (the measured spans do not confirm the placement there). |
@@ -125,7 +126,7 @@ implicitly, so spans stay one-per-song-span and nothing about reading an EDL cha
 | [`UnreliableAlignmentError`](#muvid.footage.edl.UnreliableAlignmentError)(unvouched)   | An edit cuts to a clip whose OFFSET the aligner could not vouch for (muvid#59).   |
 |----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
 
-### *class* muvid.footage.edl.AssemblyCut(song_start, song_end, clip_id, clip_in, clip_path, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, rate=1.0, clock=1.0, source_colour=None, source_tonemap=None, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
+### *class* muvid.footage.edl.AssemblyCut(song_start, song_end, clip_id, clip_in, clip_path, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, rate=1.0, clock=1.0, held=None, source_colour=None, source_tonemap=None, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -155,6 +156,15 @@ at that clock ([`muvid.footage.sound`](muvid.footage.sound.html.md#module-muvid.
 Carried through from the EDL entry, unchanged — the assembler compiles these
 to a `crop` filter, because normalised fractions only become pixels once
 you know the source dimensions, which only ffmpeg knows.
+
+#### held *: [HeldFrame](#muvid.footage.edl.HeldFrame) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+for a held cut (`rate == 0`,
+[`muvid.footage.gap_fill.hold_fill()`](muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.hold_fill)), the frame it freezes. `None` on a
+held cut means the first frame at or after `clip_in`.
+
+* **Type:**
+  NOT from the EDL
 
 #### look *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -667,6 +677,15 @@ questions. [`vouches_for()`](#muvid.footage.edl.vouches_for) reads `window_s`; `
 the pair is what makes a support fraction reproducible (which windows were
 eligible to agree depends on the hop), and a record that cannot reproduce its own
 measurement is a record you have to take on faith.
+
+### *class* muvid.footage.edl.HeldFrame(index=0, rate=1.0, source_s=0.5)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Which frame a held cut (`AssemblyCut.rate == 0`) freezes: output frame
+`index` of a shot read from the cut’s `clip_in` for `source_s` seconds at
+speed `rate`. The assembler replays that shot’s own decode and frame grid, so the
+freeze is the very frame the moving cut showed (muvid#443).
 
 ### muvid.footage.edl.LOOKS_EFFECTS_NOT_OFFERED *= {'curves': '\`curves\` has \`plot=\`, which WRITES a script to a path the caller names (the \`metadata=file=\` class this allowlist exists to stop), and \`psfile=\`, which reads one. Never allow it by name', 'gate_weave': 'compiles to \`crop=...:exact=1\`, an option the geometry table does not classify, and to \`setsar\`, which is not offered; its \`scale=w=iw+4\` is a size expression the frame bound refuses besides', 'halation': 'compiles to split/blend with pad labels, which the one-linear-chain rule refuses', 'region': "compiles to split/pixelize/blend with pad labels (looks 0.0.44), which the one-linear-chain rule refuses; the tracked box it needs is not something a cut's look can carry yet", 'ripple': 'compiles to split/blend with pad labels around a \`geq\` (looks 0.0.38), which the one-linear-chain rule refuses; \`geq\` is a per-pixel expression, not yet costed in the memory budget'}*
 

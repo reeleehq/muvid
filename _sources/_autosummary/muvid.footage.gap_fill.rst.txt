@@ -8,8 +8,6 @@ muvid.footage.gap\_fill
 
    .. autosummary::
    
-      HELD_LOOKBACK_S
-      HELD_SLACK_S
       VISUAL_PREROLL_S
       DEFAULT_GAP_VISUAL
       GapFiller

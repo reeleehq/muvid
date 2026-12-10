@@ -1,4 +1,4 @@
-> built 2026-12-10 06:18 UTC from b8e2118 (main) · muvid 0.0.244. Details: build_info.json
+> built 2026-12-10 06:34 UTC from 11d5ea8 (main) · muvid 0.0.245. Details: build_info.json
 
 # index.html.md
 
@@ -4086,6 +4086,7 @@ implicitly, so spans stay one-per-song-span and nothing about reading an EDL cha
 | [`EdlEntry`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)(song_start, song_end, clip_id[, ...])    | One cut: show `clip_id` over the song span `[song_start, song_end]`.                                                                                                                                                                                                                                                                                                                                                           |
 | [`ExcludedSpan`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.ExcludedSpan)(clip_id, song_start, song_end)       | One span an AUTO-selected edit gave up rather than cut to unvouched footage (muvid#88).                                                                                                                                                                                                                                                                                                                                        |
 | [`FootageAlignment`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.FootageAlignment)(clip_id, offset_s, ...[, ...])   | Where one uploaded clip sits on the song timeline (muvid's per-clip record).                                                                                                                                                                                                                                                                                                                                                   |
+| [`HeldFrame`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.HeldFrame)([index, rate, source_s])                | Which frame a held cut (`AssemblyCut.rate == 0`) freezes: output frame `index` of a shot read from the cut's `clip_in` for `source_s` seconds at speed `rate`.                                                                                                                                                                                                                                                                 |
 | [`MeasuredSpan`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.MeasuredSpan)(clip_start_s, clip_end_s, ...)       | One stretch of a clip that aligns to the song, measured window by window (`mixing.audio.aligned_spans`; muvid#16 slice 1).                                                                                                                                                                                                                                                                                                     |
 | [`Transition`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.Transition)(duration_s[, curve])                   | How this entry blends IN from its predecessor.                                                                                                                                                                                                                                                                                                                                                                                 |
 | [`WeakStretch`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.WeakStretch)(song_start, song_end, why[, measure]) | A stretch of a synced cut showing footage whose sync is not trustworthy there (muvid#20 clause b): `why` is [`UNVOUCHED_STRETCH`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.UNVOUCHED_STRETCH) (the aligner does not vouch for the clip's offset — `measure` names the number that failed, with its threshold) or [`UNVERIFIED_STRETCH`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.UNVERIFIED_STRETCH) (the measured spans do not confirm the placement there). |
@@ -4095,7 +4096,7 @@ implicitly, so spans stay one-per-song-span and nothing about reading an EDL cha
 | [`UnreliableAlignmentError`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.UnreliableAlignmentError)(unvouched)   | An edit cuts to a clip whose OFFSET the aligner could not vouch for (muvid#59).   |
 |----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
 
-### *class* muvid.footage.edl.AssemblyCut(song_start, song_end, clip_id, clip_in, clip_path, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, rate=1.0, clock=1.0, source_colour=None, source_tonemap=None, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
+### *class* muvid.footage.edl.AssemblyCut(song_start, song_end, clip_id, clip_in, clip_path, transition=None, crop=None, crop_end=None, look=None, look_time_varying=False, rate=1.0, clock=1.0, held=None, source_colour=None, source_tonemap=None, sound_db=None, sound_lead_s=0.0, sound_tail_s=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -4125,6 +4126,15 @@ at that clock ([`muvid.footage.sound`](_autosummary/muvid.footage.sound.html.md#
 Carried through from the EDL entry, unchanged — the assembler compiles these
 to a `crop` filter, because normalised fractions only become pixels once
 you know the source dimensions, which only ffmpeg knows.
+
+#### held *: [HeldFrame](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.HeldFrame) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+for a held cut (`rate == 0`,
+[`muvid.footage.gap_fill.hold_fill()`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.hold_fill)), the frame it freezes. `None` on a
+held cut means the first frame at or after `clip_in`.
+
+* **Type:**
+  NOT from the EDL
 
 #### look *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -4637,6 +4647,15 @@ questions. [`vouches_for()`](_autosummary/muvid.footage.edl.html.md#muvid.footag
 the pair is what makes a support fraction reproducible (which windows were
 eligible to agree depends on the hop), and a record that cannot reproduce its own
 measurement is a record you have to take on faith.
+
+### *class* muvid.footage.edl.HeldFrame(index=0, rate=1.0, source_s=0.5)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Which frame a held cut (`AssemblyCut.rate == 0`) freezes: output frame
+`index` of a shot read from the cut’s `clip_in` for `source_s` seconds at
+speed `rate`. The assembler replays that shot’s own decode and frame grid, so the
+freeze is the very frame the moving cut showed (muvid#443).
 
 ### muvid.footage.edl.LOOKS_EFFECTS_NOT_OFFERED *= {'curves': '\`curves\` has \`plot=\`, which WRITES a script to a path the caller names (the \`metadata=file=\` class this allowlist exists to stop), and \`psfile=\`, which reads one. Never allow it by name', 'gate_weave': 'compiles to \`crop=...:exact=1\`, an option the geometry table does not classify, and to \`setsar\`, which is not offered; its \`scale=w=iw+4\` is a size expression the frame bound refuses besides', 'halation': 'compiles to split/blend with pad labels, which the one-linear-chain rule refuses', 'region': "compiles to split/pixelize/blend with pad labels (looks 0.0.44), which the one-linear-chain rule refuses; the tracked box it needs is not something a cut's look can carry yet", 'ripple': 'compiles to split/blend with pad labels around a \`geq\` (looks 0.0.38), which the one-linear-chain rule refuses; \`geq\` is a per-pixel expression, not yet costed in the memory budget'}*
 
@@ -6007,8 +6026,8 @@ downstream of this module knows a gap was filled. Built-ins, by name:
 
 - `"black"` (the default) — the gap renders black, as it always has.
 - `"hold"` — a freeze of the shot beside it: the previous shot’s last frame, or the
-  next shot’s first frame for a gap at the head of the song. A held frame is a cut at
-  speed ZERO (`rate=0`): every in-point the assembler derives is `clip_in + k * rate`,
+  next shot’s first frame for a gap at the head of the song — the frame the moving cut
+  itself put on screen there. A held frame is a cut at speed ZERO (`rate=0`): every in-point the assembler derives is `clip_in + k * rate`,
   so the frame stays put across any blend that splits the gap into parts.
 - `"visualizer"` — the song’s own audio-reactive picture over the gap
   ([`muvid.visualize.visuals`](_autosummary/muvid.visualize.visuals.html.md#module-muvid.visualize.visuals), `"cqt"` unless told otherwise), rendered once per gap
@@ -6023,12 +6042,10 @@ Anything else plugs in as a callable — [`functools.partial()`](https://docs.py
 
 ### Module Attributes
 
-| [`HELD_LOOKBACK_S`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.HELD_LOOKBACK_S)    | A held cut reads a window of source ENDING at its held moment and keeps the last frame decoded (the frame on screen then): this far back, so a frame that started before the moment is in it even at low source rates...                       |
-|---------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`HELD_SLACK_S`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.HELD_SLACK_S)       | ...and this far past it, so a frame starting exactly AT the moment is too.                                                                                                                                                                     |
-| [`VISUAL_PREROLL_S`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.VISUAL_PREROLL_S)   | A visualizer gap's song input is seeked this far before the window it draws, and the rest is cut by `atrim` on decoded samples: the song is not decoded from 0 for every gap, and the visual's analysis has some audio before its first frame. |
-| [`DEFAULT_GAP_VISUAL`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.DEFAULT_GAP_VISUAL) | needs no cover image.                                                                                                                                                                                                                          |
-| [`GapFiller`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.GapFiller)          | one gap in, the cut to render in its place out.                                                                                                                                                                                                |
+| [`VISUAL_PREROLL_S`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.VISUAL_PREROLL_S)   | A visualizer gap's song input is seeked this far before the window it draws, and the rest is cut by `atrim` on decoded samples: the song is not decoded from 0 for every gap, and the visual's analysis has some audio before its first frame.   |
+|---------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DEFAULT_GAP_VISUAL`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.DEFAULT_GAP_VISUAL) | needs no cover image.                                                                                                                                                                                                                            |
+| [`GapFiller`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.GapFiller)          | one gap in, the cut to render in its place out.                                                                                                                                                                                                  |
 
 ### Functions
 
@@ -6146,22 +6163,14 @@ Seconds of picture a blend OUT of the gap shows after the gap ends.
 
 ### muvid.footage.gap_fill.GapFiller
 
-one gap in, the cut to render in its place out.
+one gap in, the cut to render in its place out. A filler that freezes a
+frame itself (`rate=0`) with no `held` gets the first frame AT OR AFTER its
+`clip_in`, so `clip_in` must not be the source’s very end.
 
 * **Type:**
   A filler
 
 alias of `Callable`[[[`GapContext`](_autosummary/muvid.footage.gap_fill.html.md#muvid.footage.gap_fill.GapContext)], [`AssemblyCut`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)]
-
-### muvid.footage.gap_fill.HELD_LOOKBACK_S *= 0.5*
-
-A held cut reads a window of source ENDING at its held moment and keeps the last
-frame decoded (the frame on screen then): this far back, so a frame that started
-before the moment is in it even at low source rates…
-
-### muvid.footage.gap_fill.HELD_SLACK_S *= 0.001*
-
-…and this far past it, so a frame starting exactly AT the moment is too.
 
 ### muvid.footage.gap_fill.VISUAL_PREROLL_S *= 1.0*
 
@@ -6197,7 +6206,8 @@ one’s first frame; black when neither neighbour is footage.
 The held cut keeps the shot’s source, colour, look and framing (its END window for a
 moving crop, so the freeze is the frame that was on screen) and the GAP’s own span
 and incoming transition. A time-varying look runs its move again over the freeze,
-from its start: a look’s clock cannot be stopped from outside the fragment. When the
+from its start (so under a moving look the freeze is not the framing the shot ended
+on): a look’s clock cannot be stopped from outside the fragment. When the
 held frame cannot be read (a clip whose audio outlives its video), the assembler’s
 usual fallback renders the gap black and says so in its notes.
 
@@ -23575,7 +23585,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-10 06:18 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/b8e2118dc026f0529ba57958eee36d3cd42eb68a"><code>b8e2118</code></a> on branch <code>main</code>, for **muvid 0.0.244** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 06:34 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/11d5ea8b932c4a12a5528f1971d163d83266971a"><code>11d5ea8</code></a> on branch <code>main</code>, for **muvid 0.0.245** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -23584,9 +23594,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/b8e2118dc026f0529ba57958eee36d3cd42eb68a"><code>b8e2118dc026f0529ba57958eee36d3cd42eb68a</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/11d5ea8b932c4a12a5528f1971d163d83266971a"><code>11d5ea8b932c4a12a5528f1971d163d83266971a</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.244</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.245</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -23595,9 +23605,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48484461100">48484461100</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48486590491">48486590491</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>0d6aa521290e9859a1b82b3b972cffe28e64f9a0</code> (in the history of the built commit) |
+| Event commit | <code>47783aa8fa1c40b3884babfee262ba11503285c0</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -23622,13 +23632,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.244/">0.0.244</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.245/">0.0.245</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout b8e2118dc026f0529ba57958eee36d3cd42eb68a
+git checkout 11d5ea8b932c4a12a5528f1971d163d83266971a
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

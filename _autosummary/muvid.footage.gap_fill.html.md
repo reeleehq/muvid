@@ -17,8 +17,8 @@ downstream of this module knows a gap was filled. Built-ins, by name:
 
 - `"black"` (the default) — the gap renders black, as it always has.
 - `"hold"` — a freeze of the shot beside it: the previous shot’s last frame, or the
-  next shot’s first frame for a gap at the head of the song. A held frame is a cut at
-  speed ZERO (`rate=0`): every in-point the assembler derives is `clip_in + k * rate`,
+  next shot’s first frame for a gap at the head of the song — the frame the moving cut
+  itself put on screen there. A held frame is a cut at speed ZERO (`rate=0`): every in-point the assembler derives is `clip_in + k * rate`,
   so the frame stays put across any blend that splits the gap into parts.
 - `"visualizer"` — the song’s own audio-reactive picture over the gap
   ([`muvid.visualize.visuals`](muvid.visualize.visuals.html.md#module-muvid.visualize.visuals), `"cqt"` unless told otherwise), rendered once per gap
@@ -33,12 +33,10 @@ Anything else plugs in as a callable — [`functools.partial()`](https://docs.py
 
 ### Module Attributes
 
-| [`HELD_LOOKBACK_S`](#muvid.footage.gap_fill.HELD_LOOKBACK_S)    | A held cut reads a window of source ENDING at its held moment and keeps the last frame decoded (the frame on screen then): this far back, so a frame that started before the moment is in it even at low source rates...                       |
-|---------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`HELD_SLACK_S`](#muvid.footage.gap_fill.HELD_SLACK_S)       | ...and this far past it, so a frame starting exactly AT the moment is too.                                                                                                                                                                     |
-| [`VISUAL_PREROLL_S`](#muvid.footage.gap_fill.VISUAL_PREROLL_S)   | A visualizer gap's song input is seeked this far before the window it draws, and the rest is cut by `atrim` on decoded samples: the song is not decoded from 0 for every gap, and the visual's analysis has some audio before its first frame. |
-| [`DEFAULT_GAP_VISUAL`](#muvid.footage.gap_fill.DEFAULT_GAP_VISUAL) | needs no cover image.                                                                                                                                                                                                                          |
-| [`GapFiller`](#muvid.footage.gap_fill.GapFiller)          | one gap in, the cut to render in its place out.                                                                                                                                                                                                |
+| [`VISUAL_PREROLL_S`](#muvid.footage.gap_fill.VISUAL_PREROLL_S)   | A visualizer gap's song input is seeked this far before the window it draws, and the rest is cut by `atrim` on decoded samples: the song is not decoded from 0 for every gap, and the visual's analysis has some audio before its first frame.   |
+|---------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DEFAULT_GAP_VISUAL`](#muvid.footage.gap_fill.DEFAULT_GAP_VISUAL) | needs no cover image.                                                                                                                                                                                                                            |
+| [`GapFiller`](#muvid.footage.gap_fill.GapFiller)          | one gap in, the cut to render in its place out.                                                                                                                                                                                                  |
 
 ### Functions
 
@@ -156,22 +154,14 @@ Seconds of picture a blend OUT of the gap shows after the gap ends.
 
 ### muvid.footage.gap_fill.GapFiller
 
-one gap in, the cut to render in its place out.
+one gap in, the cut to render in its place out. A filler that freezes a
+frame itself (`rate=0`) with no `held` gets the first frame AT OR AFTER its
+`clip_in`, so `clip_in` must not be the source’s very end.
 
 * **Type:**
   A filler
 
 alias of `Callable`[[[`GapContext`](#muvid.footage.gap_fill.GapContext)], [`AssemblyCut`](muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)]
-
-### muvid.footage.gap_fill.HELD_LOOKBACK_S *= 0.5*
-
-A held cut reads a window of source ENDING at its held moment and keeps the last
-frame decoded (the frame on screen then): this far back, so a frame that started
-before the moment is in it even at low source rates…
-
-### muvid.footage.gap_fill.HELD_SLACK_S *= 0.001*
-
-…and this far past it, so a frame starting exactly AT the moment is too.
 
 ### muvid.footage.gap_fill.VISUAL_PREROLL_S *= 1.0*
 
@@ -207,7 +197,8 @@ one’s first frame; black when neither neighbour is footage.
 The held cut keeps the shot’s source, colour, look and framing (its END window for a
 moving crop, so the freeze is the frame that was on screen) and the GAP’s own span
 and incoming transition. A time-varying look runs its move again over the freeze,
-from its start: a look’s clock cannot be stopped from outside the fragment. When the
+from its start (so under a moving look the freeze is not the framing the shot ended
+on): a look’s clock cannot be stopped from outside the fragment. When the
 held frame cannot be read (a clip whose audio outlives its video), the assembler’s
 usual fallback renders the gap black and says so in its notes.
 

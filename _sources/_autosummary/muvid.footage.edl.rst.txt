@@ -93,6 +93,7 @@ muvid.footage.edl
       EdlEntry
       ExcludedSpan
       FootageAlignment
+      HeldFrame
       MeasuredSpan
       Transition
       WeakStretch

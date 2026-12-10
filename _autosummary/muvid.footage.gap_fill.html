@@ -156,8 +156,8 @@ downstream of this module knows a gap was filled. Built-ins, by name:</p>
 <ul>
 <li><p><code class="docutils literal notranslate"><span class="pre">"black"</span></code> (the default) — the gap renders black, as it always has.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">"hold"</span></code> — a freeze of the shot beside it: the previous shot’s last frame, or the
-next shot’s first frame for a gap at the head of the song. A held frame is a cut at
-speed ZERO (<code class="docutils literal notranslate"><span class="pre">rate=0</span></code>): every in-point the assembler derives is <code class="docutils literal notranslate"><span class="pre">clip_in</span> <span class="pre">+</span> <span class="pre">k</span> <span class="pre">*</span> <span class="pre">rate</span></code>,
+next shot’s first frame for a gap at the head of the song — the frame the moving cut
+itself put on screen there. A held frame is a cut at speed ZERO (<code class="docutils literal notranslate"><span class="pre">rate=0</span></code>): every in-point the assembler derives is <code class="docutils literal notranslate"><span class="pre">clip_in</span> <span class="pre">+</span> <span class="pre">k</span> <span class="pre">*</span> <span class="pre">rate</span></code>,
 so the frame stays put across any blend that splits the gap into parts.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">"visualizer"</span></code> — the song’s own audio-reactive picture over the gap
 (<a class="reference internal" href="muvid.visualize.visuals.html#module-muvid.visualize.visuals" title="muvid.visualize.visuals"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.visualize.visuals</span></code></a>, <code class="docutils literal notranslate"><span class="pre">"cqt"</span></code> unless told otherwise), rendered once per gap
@@ -173,12 +173,6 @@ from the song alone, so the gap stays a one-decoder part.</p>
 <p class="rubric">Module Attributes</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.footage.gap_fill.HELD_LOOKBACK_S" title="muvid.footage.gap_fill.HELD_LOOKBACK_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HELD_LOOKBACK_S</span></code></a></p></td>
-<td><p>A held cut reads a window of source ENDING at its held moment and keeps the last frame decoded (the frame on screen then): this far back, so a frame that started before the moment is in it even at low source rates...</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.footage.gap_fill.HELD_SLACK_S" title="muvid.footage.gap_fill.HELD_SLACK_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HELD_SLACK_S</span></code></a></p></td>
-<td><p>...and this far past it, so a frame starting exactly AT the moment is too.</p></td>
-</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#muvid.footage.gap_fill.VISUAL_PREROLL_S" title="muvid.footage.gap_fill.VISUAL_PREROLL_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VISUAL_PREROLL_S</span></code></a></p></td>
 <td><p>A visualizer gap's song input is seeked this far before the window it draws, and the rest is cut by <code class="docutils literal notranslate"><span class="pre">atrim</span></code> on decoded samples: the song is not decoded from 0 for every gap, and the visual's analysis has some audio before its first frame.</p></td>
 </tr>
@@ -365,25 +359,15 @@ from the song alone, so the gap stays a one-decoder part.</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="muvid.footage.gap_fill.GapFiller">
 <span class="sig-prename descclassname"><span class="pre">muvid.footage.gap_fill.</span></span><span class="sig-name descname"><span class="pre">GapFiller</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.gap_fill.GapFiller" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.gap_fill.GapFiller'">¶</a></dt>
-<dd><p>one gap in, the cut to render in its place out.</p>
+<dd><p>one gap in, the cut to render in its place out. A filler that freezes a
+frame itself (<code class="docutils literal notranslate"><span class="pre">rate=0</span></code>) with no <code class="docutils literal notranslate"><span class="pre">held</span></code> gets the first frame AT OR AFTER its
+<code class="docutils literal notranslate"><span class="pre">clip_in</span></code>, so <code class="docutils literal notranslate"><span class="pre">clip_in</span></code> must not be the source’s very end.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A filler</p>
 </dd>
 </dl>
 <p>alias of <code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<a class="reference internal" href="#muvid.footage.gap_fill.GapContext" title="muvid.footage.gap_fill.GapContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">GapContext</span></code></a>], <a class="reference internal" href="muvid.footage.edl.html#muvid.footage.edl.AssemblyCut" title="muvid.footage.edl.AssemblyCut"><code class="xref py py-class docutils literal notranslate"><span class="pre">AssemblyCut</span></code></a>]</p>
-</dd></dl>
-<dl class="py data">
-<dt class="sig sig-object py" id="muvid.footage.gap_fill.HELD_LOOKBACK_S">
-<span class="sig-prename descclassname"><span class="pre">muvid.footage.gap_fill.</span></span><span class="sig-name descname"><span class="pre">HELD_LOOKBACK_S</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.5</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.gap_fill.HELD_LOOKBACK_S" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.gap_fill.HELD_LOOKBACK_S'">¶</a></dt>
-<dd><p>A held cut reads a window of source ENDING at its held moment and keeps the last
-frame decoded (the frame on screen then): this far back, so a frame that started
-before the moment is in it even at low source rates…</p>
-</dd></dl>
-<dl class="py data">
-<dt class="sig sig-object py" id="muvid.footage.gap_fill.HELD_SLACK_S">
-<span class="sig-prename descclassname"><span class="pre">muvid.footage.gap_fill.</span></span><span class="sig-name descname"><span class="pre">HELD_SLACK_S</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.001</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.gap_fill.HELD_SLACK_S" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.gap_fill.HELD_SLACK_S'">¶</a></dt>
-<dd><p>…and this far past it, so a frame starting exactly AT the moment is too.</p>
 </dd></dl>
 <dl class="py data">
 <dt class="sig sig-object py" id="muvid.footage.gap_fill.VISUAL_PREROLL_S">
@@ -425,7 +409,8 @@ one’s first frame; black when neither neighbour is footage.</p>
 <p>The held cut keeps the shot’s source, colour, look and framing (its END window for a
 moving crop, so the freeze is the frame that was on screen) and the GAP’s own span
 and incoming transition. A time-varying look runs its move again over the freeze,
-from its start: a look’s clock cannot be stopped from outside the fragment. When the
+from its start (so under a moving look the freeze is not the framing the shot ended
+on): a look’s clock cannot be stopped from outside the fragment. When the
 held frame cannot be read (a clip whose audio outlives its video), the assembler’s
 usual fallback renders the gap black and says so in its notes.</p>
 <dl class="field-list simple">
@@ -512,8 +497,6 @@ such as <code class="docutils literal notranslate"><span class="pre">tint</span>
 </ul>
 </li>
 <li><a :data-current="activeSection === '#muvid.footage.gap_fill.GapFiller'" class="reference internal" href="#muvid.footage.gap_fill.GapFiller"><code class="docutils literal notranslate"><span class="pre">GapFiller</span></code></a></li>
-<li><a :data-current="activeSection === '#muvid.footage.gap_fill.HELD_LOOKBACK_S'" class="reference internal" href="#muvid.footage.gap_fill.HELD_LOOKBACK_S"><code class="docutils literal notranslate"><span class="pre">HELD_LOOKBACK_S</span></code></a></li>
-<li><a :data-current="activeSection === '#muvid.footage.gap_fill.HELD_SLACK_S'" class="reference internal" href="#muvid.footage.gap_fill.HELD_SLACK_S"><code class="docutils literal notranslate"><span class="pre">HELD_SLACK_S</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.gap_fill.VISUAL_PREROLL_S'" class="reference internal" href="#muvid.footage.gap_fill.VISUAL_PREROLL_S"><code class="docutils literal notranslate"><span class="pre">VISUAL_PREROLL_S</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.gap_fill.black_fill'" class="reference internal" href="#muvid.footage.gap_fill.black_fill"><code class="docutils literal notranslate"><span class="pre">black_fill()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.gap_fill.fill_gap_cuts'" class="reference internal" href="#muvid.footage.gap_fill.fill_gap_cuts"><code class="docutils literal notranslate"><span class="pre">fill_gap_cuts()</span></code></a></li>
@@ -535,7 +518,7 @@ such as <code class="docutils literal notranslate"><span class="pre">tint</span>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=866d3e74"></script>
+<script src="../_static/documentation_options.js?v=2215ba6d"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
