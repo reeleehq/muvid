@@ -891,9 +891,11 @@ def _render_first_usable(candidates, part: Path, *, note=None, **render_kwargs) 
     held = [c for c, _ in candidates if c.clip_path and c.rate == 0.0]
     if held:  # a gap the caller asked to fill: going black is a finding, not silence
         c = held[0]
+        at = c.held or HeldFrame()  # clip_in is where the replayed shot starts
         _emit(
             f"gap [{c.song_start:.3f}, {c.song_end:.3f}] s: the held frame of clip "
-            f"{c.clip_id!r} at {c.clip_in:.3f} s could not be read, so it renders black.",
+            f"{c.clip_id!r} at {c.clip_in + at.index / render_kwargs['fps'] * at.rate:.3f}"
+            " s could not be read, so it renders black.",
             note,
         )
     _render_part(

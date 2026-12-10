@@ -89,7 +89,9 @@ class GapContext:
         return t.duration_s if t is not None else 0.0
 
 
-#: A filler: one gap in, the cut to render in its place out.
+#: A filler: one gap in, the cut to render in its place out. A filler that freezes a
+#: frame itself (``rate=0``) with no ``held`` gets the first frame AT OR AFTER its
+#: ``clip_in``, so ``clip_in`` must not be the source's very end.
 GapFiller = Callable[[GapContext], AssemblyCut]
 
 _GAP_FILLS: dict[str, GapFiller] = {}
@@ -210,7 +212,8 @@ def hold_fill(ctx: GapContext) -> AssemblyCut:
     The held cut keeps the shot's source, colour, look and framing (its END window for a
     moving crop, so the freeze is the frame that was on screen) and the GAP's own span
     and incoming transition. A time-varying look runs its move again over the freeze,
-    from its start: a look's clock cannot be stopped from outside the fragment. When the
+    from its start (so under a moving look the freeze is not the framing the shot ended
+    on): a look's clock cannot be stopped from outside the fragment. When the
     held frame cannot be read (a clip whose audio outlives its video), the assembler's
     usual fallback renders the gap black and says so in its notes.
     """
