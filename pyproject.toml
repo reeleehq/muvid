@@ -65,6 +65,11 @@ dependencies = [
     # uses for the song-fingerprint second opinion (muvid#251); below it align fails.
     # NOT 0.0.105: that wheel was published from a commit before #174 (a release race).
     "mixing[media]>=0.0.106",
+    # A cap, not a new dependency (mixing[media] already brings it): OpenCV 5 dropped the
+    # Haar cascade classifier and its XML files, which `beats.haar_face_detector` reads
+    # (muvid#445). Every cv2 wheel writes the same `cv2` folder, so the `opencv-python`
+    # the shot extras bring is capped with it.
+    "opencv-contrib-python<5",
     "numpy",
     # 0.1.44 is where `graze.content_kind` exists alongside `graze.share_links`. muvid
     # needs both halves: normalise a pasted share link before fetching, then assert the
@@ -183,7 +188,7 @@ mcp = [
 # The footage SCORING layer's TORCH-FREE core tier (thorwhalen/muvid#13): quality gates +
 # motion-to-beat + the Viterbi selector + editor score-tracks. This is what the prod
 # connector installs. `mediapipe` provides face detection AND opencv-contrib-python (the cv2
-# the CV kernels use — coexists with mixing's opencv-python; keep versions aligned).
+# the CV kernels use — the same wheel mixing[media] brings; capped in `dependencies`).
 # `mixing[beats]` adds librosa (ISC) for the master beat/onset grid. No torch → OOM-safe +
 # commercial-clean. Heavy imports are lazy, so `import muvid` never pulls these.
 # Shot boundaries for cutting to the music (muvid#132): PySceneDetect (BSD-3), read
@@ -191,6 +196,7 @@ mcp = [
 # holds no cut to them. Needs opencv, which `scoring` provides.
 shots = [
     "scenedetect>=0.6.1",
+    "opencv-python<5",  # scenedetect brings it uncapped; see the cap in `dependencies`
 ]
 # The `variety` picture channel for cutting to the music (muvid#132): SigLIP image
 # embeddings (Apache-2.0 weights, `google/siglip-base-patch16-224`, about 0.8 GB) through
@@ -214,6 +220,7 @@ scoring = [
 # extra cut candidates). Absent → the mode degrades cleanly to beats-only.
 scoring-shots = [
     "scenedetect",
+    "opencv-python<5",  # scenedetect brings it uncapped; see the cap in `dependencies`
 ]
 # The lacing-native multichannel EDITOR bridge (muvid.footage.lacing_bridge,
 # thorwhalen/muvid#31): exports a project's alignments/score-tracks/EDL as lacing standoff
