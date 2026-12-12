@@ -259,3 +259,31 @@ def test_status_without_job_id_reads_the_newest_scoring_job(tmp_path, monkeypatc
         assert st.footage_score_status("p")["job_id"] == newer
         # and score_footage no longer writes one
         assert json.loads((proj.root / "score_job.json").read_text()) == {"job_id": first}
+
+
+def test_a_scoring_job_records_who_submitted_it(monkeypatch):
+    """muvid#451: the verified caller goes to ``nw.jobs.enqueue`` as ``submitted_by``
+    (an unauthenticated call never gets this far: ``_open`` fails closed)."""
+    pytest.importorskip("fastmcp")
+    pytest.importorskip("nw")
+    from types import SimpleNamespace
+
+    import muvid.footage.scoring.grid as grid
+    import muvid.mcp.scoring_tools as st
+    from muvid.mcp.identity import use_email
+    from nw import jobs as nw_jobs
+
+    seen = {}
+
+    def fake_enqueue(project, kind, params, **kw):
+        seen.update(kw)
+        return SimpleNamespace(job_id="j", status="queued")
+
+    proj = SimpleNamespace(root="/p", song_hash=lambda: "h")
+    monkeypatch.setattr(st, "_open", lambda project_id: proj)
+    monkeypatch.setattr(st.service, "require_scorable", lambda p, metrics=None: [])
+    monkeypatch.setattr(grid, "align_fingerprint", lambda aligns: "fp")
+    monkeypatch.setattr(nw_jobs, "enqueue", fake_enqueue)
+    with use_email("Ann@X.com"):
+        st.score_footage("p")
+    assert seen["submitted_by"] == "ann@x.com"
