@@ -350,3 +350,176 @@ def test_fetch_media_refuses_a_private_address_end_to_end(tmp_path):
         with pytest.raises(_fetch.FetchError):
             _fetch.fetch_media(url, tmp_path / "x", kind="audio")
     assert not (tmp_path / "x").exists()
+
+
+# -- muvid#436: one lookup per first hop, one wording, seams reach both calls --
+
+
+def _counting(answers):
+    """A resolver answering ``answers`` in turn (an exception instance is raised),
+    and the list of hosts it was asked for."""
+    asked: list[str] = []
+
+    def resolver(host, port):
+        asked.append(host)
+        answer = answers[min(len(asked), len(answers)) - 1]
+        if isinstance(answer, BaseException):
+            raise answer
+        return answer
+
+    return resolver, asked
+
+
+@pytest.mark.parametrize(
+    "answers",
+    [
+        [["10.0.0.9"], [PUBLIC_IP]],  # private now, public on a second lookup
+        [socket.gaierror(socket.EAI_NONAME, "gone"), [PUBLIC_IP]],  # vanishes, then back
+        [[], [PUBLIC_IP]],  # resolves to nothing
+    ],
+    ids=["private-then-public", "unresolvable-then-public", "empty-then-public"],
+)
+def test_a_refused_first_hop_reads_the_one_refusal_and_is_resolved_once(
+    monkeypatch, guard, tmp_path, answers
+):
+    # Before muvid#436 a pre-check and graze each looked the host up: a DNS answer that
+    # changed between the two surfaced graze's wording, not _FIRST_HOP_REFUSAL.
+    resolver, asked = _counting(answers)
+    monkeypatch.setitem(_fetch.GUARD_SEAMS, "resolver", resolver)
+    with pytest.raises(_fetch.FetchError) as e:
+        _fetch.fetch_to_file_streaming(
+            "http://flaky.test/a", tmp_path / "x", max_bytes=1024
+        )
+    assert str(e.value) == _fetch._FIRST_HOP_REFUSAL
+    assert asked == ["flaky.test"]  # one lookup, no pre-check
+    assert guard == []
+
+
+def test_a_public_then_private_answer_is_resolved_once_and_dials_the_checked_address(
+    monkeypatch, guard, tmp_path
+):
+    resolver, asked = _counting([[PUBLIC_IP], ["10.0.0.9"]])
+    monkeypatch.setitem(_fetch.GUARD_SEAMS, "resolver", resolver)
+    assert _get("http://flaky.test/ok", tmp_path) == b"hello-bytes"
+    assert asked == ["flaky.test"]
+    assert guard == [PUBLIC_IP]
+
+
+def test_a_slow_first_hop_lookup_reads_the_one_refusal(monkeypatch, guard, tmp_path):
+    monkeypatch.setattr(_fetch, "TOTAL_TIMEOUT_S", 0.3)
+    monkeypatch.setattr(_fetch, "MIN_RATE_BPS", 1e12)
+
+    def slow(host, port):
+        time.sleep(2)
+        return [PUBLIC_IP]
+
+    monkeypatch.setitem(_fetch.GUARD_SEAMS, "resolver", slow)
+    with pytest.raises(_fetch.FetchError) as e:
+        _fetch.fetch_to_file_streaming("http://slow.test/a", tmp_path / "x", max_bytes=1)
+    assert str(e.value) == _fetch._FIRST_HOP_REFUSAL
+    assert guard == []
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://user@public.test/ok",
+        "http://user:pw@public.test/ok",
+        "http://public.test@10.0.0.5/ok",
+        "http://public.test\\@10.0.0.5/ok",
+        "http://public.test/o k",
+    ],
+)
+def test_userinfo_and_ambiguous_links_are_refused_at_the_first_hop(
+    monkeypatch, guard, tmp_path, url
+):
+    resolver, asked = _counting([[PUBLIC_IP]])
+    monkeypatch.setitem(_fetch.GUARD_SEAMS, "resolver", resolver)
+    with pytest.raises(_fetch.FetchError) as e:
+        _fetch.fetch_to_file_streaming(url, tmp_path / "x", max_bytes=1024)
+    assert str(e.value) == _fetch._FIRST_HOP_REFUSAL
+    with pytest.raises(_fetch.FetchError) as e:
+        _fetch._validate_target(url)
+    assert str(e.value) == _fetch._FIRST_HOP_REFUSAL
+    assert asked == [] and guard == []  # refused before any lookup or connection
+
+
+def test_every_guard_seam_key_is_one_graze_takes():
+    import inspect
+
+    from graze.guarded import check_target, guarded_open
+
+    open_params = inspect.signature(guarded_open).parameters
+    check_params = inspect.signature(check_target).parameters
+    assert set(_fetch.GUARD_SEAM_KEYS) <= set(open_params)
+    assert set(_fetch._CHECK_SEAMS) <= set(check_params)
+    # Every policy seam check_target takes is forwarded to it (only the URL and the
+    # time budget are muvid's).
+    assert set(check_params) - {"url", "timeout"} == set(_fetch._CHECK_SEAMS)
+
+
+def test_allowed_ports_reach_the_check_and_the_fetch(monkeypatch, guard, tmp_path):
+    # Before muvid#436 only resolver and is_allowed_address reached the pre-check, so a
+    # LAN port allowed for the fetch was refused by the check.
+    url = "http://public.test:8080/ok"
+    with pytest.raises(_fetch.FetchError):
+        _fetch._validate_target(url)
+    monkeypatch.setitem(_fetch.GUARD_SEAMS, "allow_ports", (80, 443, 8080))
+    _fetch._validate_target(url)
+    assert _get(url, tmp_path) == b"hello-bytes"
+    assert guard == [PUBLIC_IP]
+
+
+def test_allowed_schemes_reach_the_check_and_the_fetch(monkeypatch, guard, tmp_path):
+    monkeypatch.setitem(_fetch.GUARD_SEAMS, "allow_schemes", ("https",))
+    for call in (
+        lambda: _fetch._validate_target("http://public.test/ok"),
+        lambda: _get("http://public.test/ok", tmp_path),
+    ):
+        with pytest.raises(_fetch.FetchError) as e:
+            call()
+        assert str(e.value) == _fetch._FIRST_HOP_REFUSAL
+    assert guard == []
+
+
+@pytest.mark.parametrize("key", ["timeout", "bogus", "untrusted"])
+def test_an_unknown_guard_seam_is_refused_loudly(monkeypatch, guard, tmp_path, key):
+    monkeypatch.setitem(_fetch.GUARD_SEAMS, key, 1)
+    for call in (
+        lambda: _fetch._validate_target("http://public.test/ok"),
+        lambda: _get("http://public.test/ok", tmp_path),
+    ):
+        with pytest.raises(TypeError, match=key):
+            call()
+    assert guard == []
+
+
+def test_the_standalone_check_has_its_own_small_time_budget(monkeypatch, guard):
+    seen = {}
+    real = _fetch.check_target
+
+    def recording(url, **kwargs):
+        seen.update(kwargs)
+        return real(url, **kwargs)
+
+    monkeypatch.setattr(_fetch, "check_target", recording)
+    _fetch._validate_target("http://public.test/a")
+    assert seen["timeout"] == _fetch.CHECK_TIMEOUT_S
+    assert 0 < _fetch.CHECK_TIMEOUT_S <= 5
+    assert seen["resolver"] is _fetch.GUARD_SEAMS["resolver"]  # seams forwarded
+
+
+def test_the_fetch_never_calls_the_standalone_check(monkeypatch, guard, tmp_path):
+    def forbidden(uri):
+        raise AssertionError("the fetch path must not pre-resolve (muvid#436)")
+
+    monkeypatch.setattr(_fetch, "_validate_target", forbidden)
+    assert _get("http://public.test/ok", tmp_path) == b"hello-bytes"
+
+
+def test_environment_proxies_are_ignored(monkeypatch, guard, tmp_path):
+    # Documented strictness: the socket goes to the checked address, never a proxy.
+    monkeypatch.setenv("HTTP_PROXY", "http://10.9.9.9:3128")
+    monkeypatch.setenv("http_proxy", "http://10.9.9.9:3128")
+    assert _get("http://public.test/ok", tmp_path) == b"hello-bytes"
+    assert guard == [PUBLIC_IP]
