@@ -81,8 +81,10 @@ dependencies = [
     # (the pinned-transport SSRF guard `muvid.mcp._fetch` now fetches through, muvid#7);
     # 0.1.57 is where its refusals redact the URL and the address from their messages
     # (graze#40, 0.1.56) AND an unresolvable redirect hop reads as a refused one
-    # (graze#42): `_fetch` passes both to callers, so that is the floor.
-    "graze>=0.1.57",
+    # (graze#42): `_fetch` passes both to callers. 0.1.60: `guarded_open(untrusted=True)`
+    # refuses an unresolvable FIRST hop like a forbidden one (graze#44), which lets
+    # `_fetch` drop its own resolving pre-check (muvid#436), so that is the floor.
+    "graze>=0.1.60",
     # 0.3.100 is where `dol.atomic.file_lock` exists (dol#164), the lock every project
     # read-modify-write takes (muvid#254): it polls on Windows instead of raising after
     # ~10 s of contention. dol already arrived through graze; now it is declared.
