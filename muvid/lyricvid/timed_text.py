@@ -428,7 +428,12 @@ def from_word_records(
         else:
             cur.append(word)
         raw = r.get("word")
-        runs_on = isinstance(raw, str) and bool(raw) and not raw[-1].isspace() and not r.get("line_end")
+        runs_on = (
+            isinstance(raw, str)
+            and bool(raw)
+            and not raw[-1].isspace()
+            and not r.get("line_end")
+        )
         if r.get("line_end"):
             _close_line()
     _close_section()
