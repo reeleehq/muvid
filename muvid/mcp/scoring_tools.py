@@ -33,7 +33,7 @@ import time
 
 from muvid.footage import service
 from muvid.mcp.footage_tools import _refusals, _tool_error
-from muvid.mcp.identity import current_email, submitter
+from muvid.mcp.identity import current_email
 
 _SCORE_KIND = "footage.score"
 #: Cap on the long-poll wait (safely under the connector's HTTP request timeout).
@@ -109,7 +109,7 @@ def score_footage(
         idempotency_key=idem,
         label="Score footage",
         on_event=None,
-        submitted_by=submitter(),  # the verified caller, None without one (#451)
+        submitted_by=current_email(),  # the verified caller, never an argument (#451)
     )
     return {"project_id": project_id, "job_id": job.job_id, "status": job.status}
 

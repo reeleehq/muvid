@@ -261,10 +261,9 @@ def test_status_without_job_id_reads_the_newest_scoring_job(tmp_path, monkeypatc
         assert json.loads((proj.root / "score_job.json").read_text()) == {"job_id": first}
 
 
-@pytest.mark.parametrize("caller, expected", [("Ann@X.com", "ann@x.com"), (None, None)])
-def test_a_scoring_job_records_who_submitted_it(monkeypatch, caller, expected):
-    """muvid#451: the verified caller goes to ``nw.jobs.enqueue`` as ``submitted_by``;
-    without one it is None, as before."""
+def test_a_scoring_job_records_who_submitted_it(monkeypatch):
+    """muvid#451: the verified caller goes to ``nw.jobs.enqueue`` as ``submitted_by``
+    (an unauthenticated call never gets this far: ``_open`` fails closed)."""
     pytest.importorskip("fastmcp")
     pytest.importorskip("nw")
     from types import SimpleNamespace
@@ -285,10 +284,6 @@ def test_a_scoring_job_records_who_submitted_it(monkeypatch, caller, expected):
     monkeypatch.setattr(st.service, "require_scorable", lambda p, metrics=None: [])
     monkeypatch.setattr(grid, "align_fingerprint", lambda aligns: "fp")
     monkeypatch.setattr(nw_jobs, "enqueue", fake_enqueue)
-    if caller:
-        with use_email(caller):
-            st.score_footage("p")
-    else:
-        monkeypatch.setattr("muvid.mcp.identity.token_email", lambda: None)
+    with use_email("Ann@X.com"):
         st.score_footage("p")
-    assert seen["submitted_by"] == expected
+    assert seen["submitted_by"] == "ann@x.com"
