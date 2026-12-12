@@ -503,11 +503,13 @@ dropped where Hindi drops it (schwa deletion), so `नमक` aligns as `na·ma�
 and `करना` as `ka·r·na`.
 
 Schwa deletion, after Ohala (1983): the final inherent `a` of a word of two or
-more aksharas goes (kept after a conjunct: `मित्र` = `mitra`); then, right to
-left, a medial inherent `a` goes when its akshara is one consonant, the akshara
-before it ends in a vowel and the one after it is one consonant with its vowel
-(V C a C V → V C C V). An akshara whose `a` was dropped still has its consonant
-letters, so the aligner still places it.
+more aksharas goes, after a cluster too (`दर्द` = `dard`), unless the cluster
+ends in य, र or व (`मित्र` = `mitra`); then, right to left, a medial inherent
+`a` goes when its akshara is one consonant, the akshara before it ends in a vowel
+and the one after it is one consonant with its vowel (V C a C V → V C C V). A vowel
+followed by anusvara or visarga ends in a consonant, so it is no V there
+(`ज़िंदगी` = `zindagi`). An akshara whose `a` was dropped still has its
+consonant letters, so the aligner still places it.
 
 ```pycon
 >>> romanize_devanagari("नमस्ते")
@@ -518,6 +520,8 @@ letters, so the aligner still places it.
 [('स', 'sa'), ('म', 'ma'), ('झ', 'jh'), ('ना', 'na')]
 >>> romanize_devanagari("हैं")
 [('हैं', 'hain')]
+>>> romanize_devanagari("दर्द"), romanize_devanagari("ज़िंदगी")
+([('द', 'da'), ('र्द', 'rd')], [('ज़िं', 'zin'), ('द', 'da'), ('गी', 'gi')])
 >>> romanize_devanagari("फ़ोन!")
 [('फ़ो', 'fo'), ('न', 'n'), ('!', '')]
 ```

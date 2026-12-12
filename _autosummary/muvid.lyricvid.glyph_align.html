@@ -801,11 +801,13 @@ passed in when nothing spilled — and one record per moved glyph: <code class="
 dropped where Hindi drops it (schwa deletion), so <code class="docutils literal notranslate"><span class="pre">नमक</span></code> aligns as <code class="docutils literal notranslate"><span class="pre">na·ma·k</span></code>
 and <code class="docutils literal notranslate"><span class="pre">करना</span></code> as <code class="docutils literal notranslate"><span class="pre">ka·r·na</span></code>.</p>
 <p>Schwa deletion, after Ohala (1983): the final inherent <code class="docutils literal notranslate"><span class="pre">a</span></code> of a word of two or
-more aksharas goes (kept after a conjunct: <code class="docutils literal notranslate"><span class="pre">मित्र</span></code> = <code class="docutils literal notranslate"><span class="pre">mitra</span></code>); then, right to
-left, a medial inherent <code class="docutils literal notranslate"><span class="pre">a</span></code> goes when its akshara is one consonant, the akshara
-before it ends in a vowel and the one after it is one consonant with its vowel
-(V C a C V → V C C V). An akshara whose <code class="docutils literal notranslate"><span class="pre">a</span></code> was dropped still has its consonant
-letters, so the aligner still places it.</p>
+more aksharas goes, after a cluster too (<code class="docutils literal notranslate"><span class="pre">दर्द</span></code> = <code class="docutils literal notranslate"><span class="pre">dard</span></code>), unless the cluster
+ends in य, र or व (<code class="docutils literal notranslate"><span class="pre">मित्र</span></code> = <code class="docutils literal notranslate"><span class="pre">mitra</span></code>); then, right to left, a medial inherent
+<code class="docutils literal notranslate"><span class="pre">a</span></code> goes when its akshara is one consonant, the akshara before it ends in a vowel
+and the one after it is one consonant with its vowel (V C a C V → V C C V). A vowel
+followed by anusvara or visarga ends in a consonant, so it is no V there
+(<code class="docutils literal notranslate"><span class="pre">ज़िंदगी</span></code> = <code class="docutils literal notranslate"><span class="pre">zindagi</span></code>). An akshara whose <code class="docutils literal notranslate"><span class="pre">a</span></code> was dropped still has its
+consonant letters, so the aligner still places it.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">romanize_devanagari</span><span class="p">(</span><span class="s2">"नमस्ते"</span><span class="p">)</span>
 </span><span id="line-2"><span class="go">[('न', 'na'), ('म', 'ma'), ('स्ते', 'ste')]</span>
 </span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">romanize_devanagari</span><span class="p">(</span><span class="s2">"करना"</span><span class="p">)</span>
@@ -814,8 +816,10 @@ letters, so the aligner still places it.</p>
 </span><span id="line-6"><span class="go">[('स', 'sa'), ('म', 'ma'), ('झ', 'jh'), ('ना', 'na')]</span>
 </span><span id="line-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">romanize_devanagari</span><span class="p">(</span><span class="s2">"हैं"</span><span class="p">)</span>
 </span><span id="line-8"><span class="go">[('हैं', 'hain')]</span>
-</span><span id="line-9"><span class="gp">&gt;&gt;&gt; </span><span class="n">romanize_devanagari</span><span class="p">(</span><span class="s2">"फ़ोन!"</span><span class="p">)</span>
-</span><span id="line-10"><span class="go">[('फ़ो', 'fo'), ('न', 'n'), ('!', '')]</span>
+</span><span id="line-9"><span class="gp">&gt;&gt;&gt; </span><span class="n">romanize_devanagari</span><span class="p">(</span><span class="s2">"दर्द"</span><span class="p">),</span> <span class="n">romanize_devanagari</span><span class="p">(</span><span class="s2">"ज़िंदगी"</span><span class="p">)</span>
+</span><span id="line-10"><span class="go">([('द', 'da'), ('र्द', 'rd')], [('ज़िं', 'zin'), ('द', 'da'), ('गी', 'gi')])</span>
+</span><span id="line-11"><span class="gp">&gt;&gt;&gt; </span><span class="n">romanize_devanagari</span><span class="p">(</span><span class="s2">"फ़ोन!"</span><span class="p">)</span>
+</span><span id="line-12"><span class="go">[('फ़ो', 'fo'), ('न', 'n'), ('!', '')]</span>
 </span></code></pre></div>
 </div>
 <dl class="field-list simple">
@@ -1166,7 +1170,7 @@ of words that disagree by more than <code class="docutils literal notranslate"><
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=1ed3f497"></script>
+<script src="../_static/documentation_options.js?v=baab708e"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
