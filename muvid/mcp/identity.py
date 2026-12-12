@@ -56,6 +56,15 @@ def token_email() -> Optional[str]:
     return canonical_email(str(ident)) if ident else None
 
 
+def submitter() -> Optional[str]:
+    """The verified caller, or ``None`` when there is none: what a job records as
+    ``submitted_by`` (muvid#451). Never raises, never taken from tool arguments,
+    so a client cannot name someone else; unlike :func:`current_email` it does not
+    fail closed, since a job without a known caller (local/stdio) is allowed.
+    """
+    return _CURRENT_EMAIL.get() or token_email()
+
+
 def current_email() -> str:
     """The caller's identity for the in-flight tool call (raises if unauthenticated).
 
