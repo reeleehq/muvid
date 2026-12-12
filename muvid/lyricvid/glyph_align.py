@@ -373,13 +373,23 @@ def romanize_devanagari(word: str) -> list[tuple[str, str]]:
     schwa = lambda i: parts[i] is not None and parts[i][0] and parts[i][1] is None  # noqa: E731
     if len(letters) > 1 and schwa(letters[-1]):
         last = units[letters[-1]]
-        if len(parts[letters[-1]][0]) == 1 or [c for c in last if c in _DEVA_CONS][-1] not in "यरव":
+        if (
+            len(parts[letters[-1]][0]) == 1
+            or [c for c in last if c in _DEVA_CONS][-1] not in "यरव"
+        ):
             drop.add(letters[-1])
 
-    def voiced(i: int) -> bool:  # ends in a vowel that is sung (no nasal or breath coda)
+    def voiced(
+        i: int,
+    ) -> bool:  # ends in a vowel that is sung (no nasal or breath coda)
         p = parts[i]
         coda = "\u0902" in units[i] or "\u0903" in units[i]
-        return p is not None and i not in drop and (p[1] is None or p[1] != "") and not coda
+        return (
+            p is not None
+            and i not in drop
+            and (p[1] is None or p[1] != "")
+            and not coda
+        )
 
     for k in range(len(letters) - 2, 0, -1):
         i, before, after = letters[k], letters[k - 1], letters[k + 1]
