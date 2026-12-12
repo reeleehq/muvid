@@ -161,7 +161,7 @@ def run_glyphs(
 ) -> dict[str, Any]:
     """Refine word TIMING (TimedText JSON) to per-glyph times; write OUTPUT JSON.
 
-    ``romanize`` names the script's alignment romanizer (``"kana"``, ``"hanzi"``:
+    ``romanize`` names the script's alignment romanizer (``"kana"``, ``"hanzi"``, ``"devanagari"``:
     :data:`muvid.lyricvid.glyph_align.ROMANIZERS`).
 
     Returns the report (onsets, agreement, reconciled, and the opt-in ``repaired`` and
