@@ -2061,3 +2061,14 @@ def test_glyph_pages_without_glosses_keeps_the_layout():
     a = compile_scene(S.coerce(_treatment())[0], tt, canvas=Canvas(width=1920, height=1080))
     b = compile_scene(S.coerce(_treatment(glosses={}))[0], tt, canvas=Canvas(width=1920, height=1080))
     assert [(c.text, c.x, c.y, c.size) for c in a.cues] == [(c.text, c.x, c.y, c.size) for c in b.cues]
+
+
+def test_glyph_starts_accepts_multi_codepoint_glyphs():
+    """An akshara glyph (several code points) counts as a letter by its first one."""
+    from muvid.lyricvid import glyph_align as ga
+    from muvid.lyricvid.timed_text import Glyph, Line, Section, TimedText, Word
+
+    w = Word(text="टिकट", start=1.0, end=2.0,
+             glyphs=(Glyph(text="टि", start=1.0, end=1.4), Glyph(text="क", start=1.4, end=1.7), Glyph(text="ट", start=1.7, end=2.0)))
+    tt = TimedText(sections=(Section(label="*", lines=(Line(words=(w,), index=0),)),), duration=3.0)
+    assert ga._glyph_starts(tt) == [1.0, 1.4, 1.7]

@@ -870,7 +870,8 @@ def _glyph_starts(tt: TimedText) -> list[float]:
         if g.measured
         and g.sung  # an unsung glyph sits off every onset by definition
         and g.end > g.start
-        and unicodedata.category(g.text)[0] == "L"
+        and g.text  # an akshara is several code points: its first one says if it is a letter
+        and unicodedata.category(g.text[0])[0] == "L"
         and g.text not in _SOUNDLESS_GLYPHS
     ]
 

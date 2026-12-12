@@ -360,6 +360,11 @@ def from_word_records(
     where :func:`from_words`' gap heuristic would throw the real line breaks
     away.
 
+    A record may also carry ``word``, the vendor's raw token with its trailing
+    whitespace. A token that does not end in whitespace (and does not end the
+    line) runs on into the next one: they make one word, as the lyric's spaces
+    say. Suno splits Devanagari words this way (``"का"``, ``"र "`` for कार).
+
     >>> tt = from_word_records([
     ...     {"text": "a", "start": 0.0, "end": 0.4, "section": "Intro"},
     ...     {"text": "b", "start": 0.5, "end": 0.9, "line_end": True},
@@ -367,6 +372,13 @@ def from_word_records(
     ... ], duration=2.0)
     >>> [(s.label, [l.text for l in s.lines]) for s in tt.sections]
     [('Intro', ['a b']), ('Verse', ['c'])]
+    >>> tt = from_word_records([
+    ...     {"word": "का", "text": "का", "start": 6.0, "end": 6.39},
+    ...     {"word": "र ", "text": "र", "start": 6.39, "end": 6.62},
+    ...     {"word": "लो\\n", "text": "लो", "start": 6.7, "end": 8.4, "line_end": True},
+    ... ])
+    >>> [(w.text, w.start, w.end) for w in tt.sections[0].lines[0].words]
+    [('कार', 6.0, 6.62), ('लो', 6.7, 8.4)]
     """
     sections: list[Section] = []
     label, lines, cur = "*", [], []
@@ -389,6 +401,7 @@ def from_word_records(
             sections.append(Section(label=label, lines=tuple(lines)))
         lines = []
 
+    runs_on = False  # the previous token did not end its word
     for r in records:
         text = str(r.get("text", "")).strip()
         if not text or r.get("start") is None or r.get("end") is None:
@@ -396,14 +409,26 @@ def from_word_records(
         if r.get("section"):
             _close_section()
             label = str(r["section"])
-        cur.append(
-            Word(
-                text=text,
-                start=float(r["start"]),
-                end=max(float(r["start"]), float(r["end"])),
-                measured=r.get("success") is not False,
-            )
+            runs_on = False
+        word = Word(
+            text=text,
+            start=float(r["start"]),
+            end=max(float(r["start"]), float(r["end"])),
+            measured=r.get("success") is not False,
         )
+        if runs_on and cur:
+            prev = cur[-1]
+            word = Word(
+                text=prev.text + word.text,
+                start=prev.start,
+                end=max(prev.end, word.end),
+                measured=prev.measured and word.measured,
+            )
+            cur[-1] = word
+        else:
+            cur.append(word)
+        raw = r.get("word")
+        runs_on = isinstance(raw, str) and bool(raw) and not raw[-1].isspace() and not r.get("line_end")
         if r.get("line_end"):
             _close_line()
     _close_section()
