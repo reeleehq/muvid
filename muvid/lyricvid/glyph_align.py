@@ -239,8 +239,154 @@ def romanize_hanzi(word: str) -> list[tuple[str, str]]:
     return out
 
 
-#: Romanizers by name, so a spec or a CLI flag can choose one (``"kana"``, ``"hanzi"``).
-ROMANIZERS: dict[str, Romanizer] = {"kana": romanize_kana, "hanzi": romanize_hanzi}
+# -- Devanagari (Hindi) ------------------------------------------------------------
+
+_DEVA_VIRAMA = "्"
+_DEVA_NUKTA = "़"
+#: Consonants as the acoustic model hears them (aspirates as ``h`` digraphs, retroflex
+#: and dental merged: a romanised-speech model has no letters to tell them apart).
+_DEVA_CONS = dict(
+    zip(
+        "कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह",
+        "k kh g gh ng ch chh j jh ny t th d dh n t th d dh n p ph b bh m y r l v sh sh s h".split(),
+    )
+)
+#: Consonant + nukta (always decomposed here: U+0958..U+095F are NFC composition exclusions).
+_DEVA_NUKTA_CONS = {"क": "q", "ख": "kh", "ग": "g", "ज": "z", "फ": "f", "ड": "r", "ढ": "rh", "य": "y"}
+#: Independent vowels and vowel signs (matras), long and short alike: length is duration,
+#: not a letter the aligner can place.
+_DEVA_VOWEL = dict(zip("अआइईउऊऋएऐओऔऑऍ", "a a i i u u ri e ai o au o e".split()))
+_DEVA_MATRA = dict(zip("ािीुूृेैोौॉॅ", "a i i u u ri e ai o au o e".split()))
+#: Marks after the vowel: anusvara (a nasal consonant), visarga (a breath); candrabindu
+#: only nasalises the vowel, so it adds no letter.
+_DEVA_MARK = {"ं": "n", "ः": "h", "ँ": ""}
+
+
+def devanagari_aksharas(word: str) -> list[str]:
+    """A word's aksharas: the units a reader taps, each a consonant cluster (consonants
+    joined by virama) with its vowel sign and marks, an independent vowel with its
+    marks, or any other character alone. This is the Unicode 15.1 extended grapheme
+    cluster for Devanagari (conjuncts kept whole), computed here so every platform
+    agrees.
+
+    >>> devanagari_aksharas("नमस्ते")
+    ['न', 'म', 'स्ते']
+    >>> devanagari_aksharas("हिंदी")
+    ['हिं', 'दी']
+    >>> devanagari_aksharas("क्षत्रिय")
+    ['क्ष', 'त्रि', 'य']
+    """
+    text = unicodedata.normalize("NFC", word)
+    out: list[str] = []
+    i = 0
+    while i < len(text):
+        c = text[i]
+        j = i + 1
+        if c in _DEVA_CONS:
+            while j < len(text) and text[j] == _DEVA_NUKTA:
+                j += 1
+            # virama + consonant: still the same cluster
+            while j + 1 < len(text) and text[j] == _DEVA_VIRAMA and text[j + 1] in _DEVA_CONS:
+                j += 2
+                while j < len(text) and text[j] == _DEVA_NUKTA:
+                    j += 1
+            if j < len(text) and (text[j] in _DEVA_MATRA or text[j] == _DEVA_VIRAMA):
+                j += 1
+        if c in _DEVA_CONS or c in _DEVA_VOWEL:
+            while j < len(text) and text[j] in _DEVA_MARK:
+                j += 1
+        out.append(text[i:j])
+        i = j
+    return out
+
+
+def _deva_parts(akshara: str) -> tuple[list[str], str | None, str]:
+    """(consonant letters, vowel letters or None for the inherent schwa, mark letters)."""
+    cons: list[str] = []
+    vowel: str | None = None
+    marks = ""
+    chars = list(akshara)
+    for k, c in enumerate(chars):
+        if c in _DEVA_CONS:
+            nukta = k + 1 < len(chars) and chars[k + 1] == _DEVA_NUKTA
+            cons.append(_DEVA_NUKTA_CONS.get(c, _DEVA_CONS[c]) if nukta else _DEVA_CONS[c])
+        elif c in _DEVA_VOWEL:
+            vowel = _DEVA_VOWEL[c]
+        elif c in _DEVA_MATRA:
+            vowel = _DEVA_MATRA[c]
+        elif c == _DEVA_VIRAMA and k == len(chars) - 1:
+            vowel = ""  # a final halant: no vowel at all
+        elif c in _DEVA_MARK:
+            marks += _DEVA_MARK[c]
+    return cons, vowel, marks
+
+
+def romanize_devanagari(word: str) -> list[tuple[str, str]]:
+    """``(akshara, chunk)`` per akshara for Hindi, as SUNG: the inherent vowel ``a`` is
+    dropped where Hindi drops it (schwa deletion), so ``नमक`` aligns as ``na·ma·k``
+    and ``करना`` as ``ka·r·na``.
+
+    Schwa deletion, after Ohala (1983): the final inherent ``a`` of a word of two or
+    more aksharas goes (kept after a conjunct: ``मित्र`` = ``mitra``); then, right to
+    left, a medial inherent ``a`` goes when its akshara is one consonant, the akshara
+    before it ends in a vowel and the one after it is one consonant with its vowel
+    (V C a C V → V C C V). An akshara whose ``a`` was dropped still has its consonant
+    letters, so the aligner still places it.
+
+    >>> romanize_devanagari("नमस्ते")
+    [('न', 'na'), ('म', 'ma'), ('स्ते', 'ste')]
+    >>> romanize_devanagari("करना")
+    [('क', 'ka'), ('र', 'r'), ('ना', 'na')]
+    >>> romanize_devanagari("समझना")
+    [('स', 'sa'), ('म', 'ma'), ('झ', 'jh'), ('ना', 'na')]
+    >>> romanize_devanagari("हैं")
+    [('हैं', 'hain')]
+    >>> romanize_devanagari("फ़ोन!")
+    [('फ़ो', 'fo'), ('न', 'n'), ('!', '')]
+    """
+    units = devanagari_aksharas(word)
+    parts = [_deva_parts(u) if (u[0] in _DEVA_CONS or u[0] in _DEVA_VOWEL) else None for u in units]
+    letters = [i for i, p in enumerate(parts) if p is not None]
+    drop: set[int] = set()
+    schwa = lambda i: parts[i] is not None and parts[i][0] and parts[i][1] is None  # noqa: E731
+    if len(letters) > 1 and schwa(letters[-1]) and len(parts[letters[-1]][0]) == 1:
+        drop.add(letters[-1])
+
+    def voiced(i: int) -> bool:  # ends in a vowel that is sung
+        p = parts[i]
+        return p is not None and i not in drop and (p[1] is None or p[1] != "")
+
+    for k in range(len(letters) - 2, 0, -1):
+        i, before, after = letters[k], letters[k - 1], letters[k + 1]
+        if (
+            schwa(i)
+            and len(parts[i][0]) == 1
+            and voiced(before)
+            and len(parts[after][0]) == 1
+            and voiced(after)
+            and after - i == 1
+            and i - before == 1
+        ):
+            drop.add(i)
+    out: list[tuple[str, str]] = []
+    for i, u in enumerate(units):
+        p = parts[i]
+        if p is None:
+            out.append((u, "".join(c.lower() for c in u if c.isascii() and c.isalpha())))
+            continue
+        cons, vowel, marks = p
+        v = "" if i in drop else ("a" if vowel is None else vowel)
+        out.append((u, "".join(cons) + v + marks))
+    return out
+
+
+#: Romanizers by name, so a spec or a CLI flag can choose one (``"kana"``, ``"hanzi"``,
+#: ``"devanagari"``).
+ROMANIZERS: dict[str, Romanizer] = {
+    "kana": romanize_kana,
+    "hanzi": romanize_hanzi,
+    "devanagari": romanize_devanagari,
+}
 
 
 def romanizer(choice: "str | Romanizer") -> Romanizer:

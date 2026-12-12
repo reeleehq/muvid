@@ -2009,6 +2009,22 @@ def test_an_unsung_glyph_with_a_stray_time_does_not_move_a_page_turn():
 # -- Mandarin: hanzi romanizer and gloss rows (pinyin, translation) ------------------
 
 
+def test_romanize_devanagari_gives_one_chunk_per_akshara_as_sung():
+    from muvid.lyricvid import glyph_align as ga
+
+    assert ga.devanagari_aksharas("क्षत्रिय") == ["क्ष", "त्रि", "य"]
+    # schwa deletion: word-final, and medial V C a C V
+    assert ga.romanize_devanagari("कमला") == [("क", "ka"), ("म", "m"), ("ला", "la")]
+    assert ga.romanize_devanagari("बहन") == [("ब", "ba"), ("ह", "ha"), ("न", "n")]
+    # kept before a conjunct, and after a final conjunct
+    assert ga.romanize_devanagari("नमस्ते")[1] == ("म", "ma")
+    assert ga.romanize_devanagari("मित्र") == [("मि", "mi"), ("त्र", "tra")]
+    # nukta, anusvara, candrabindu
+    assert ga.romanize_devanagari("ज़िंदगी")[0] == ("ज़िं", "zin")
+    assert ga.romanize_devanagari("चाँद") == [("चाँ", "cha"), ("द", "d")]
+    assert ga.romanizer("devanagari") is ga.romanize_devanagari
+
+
 def test_romanize_hanzi_gives_one_toneless_syllable_per_character():
     pytest.importorskip("pypinyin")
     assert ga.romanize_hanzi("打羽毛球") == [("打", "da"), ("羽", "yu"), ("毛", "mao"), ("球", "qiu")]
