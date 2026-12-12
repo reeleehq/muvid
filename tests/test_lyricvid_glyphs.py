@@ -2020,7 +2020,8 @@ def test_romanize_devanagari_gives_one_chunk_per_akshara_as_sung():
     assert ga.romanize_devanagari("नमस्ते")[1] == ("म", "ma")
     assert ga.romanize_devanagari("मित्र") == [("मि", "mi"), ("त्र", "tra")]
     # nukta, anusvara, candrabindu
-    assert ga.romanize_devanagari("ज़िंदगी")[0] == ("ज़िं", "zin")
+    assert ga.romanize_devanagari("ज़िंदगी") == [("ज़िं", "zin"), ("द", "da"), ("गी", "gi")]
+    assert ga.romanize_devanagari("दर्द") == [("द", "da"), ("र्द", "rd")]
     assert ga.romanize_devanagari("चाँद") == [("चाँ", "cha"), ("द", "d")]
     assert ga.romanizer("devanagari") is ga.romanize_devanagari
 

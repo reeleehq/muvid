@@ -327,11 +327,13 @@ def romanize_devanagari(word: str) -> list[tuple[str, str]]:
     and ``करना`` as ``ka·r·na``.
 
     Schwa deletion, after Ohala (1983): the final inherent ``a`` of a word of two or
-    more aksharas goes (kept after a conjunct: ``मित्र`` = ``mitra``); then, right to
-    left, a medial inherent ``a`` goes when its akshara is one consonant, the akshara
-    before it ends in a vowel and the one after it is one consonant with its vowel
-    (V C a C V → V C C V). An akshara whose ``a`` was dropped still has its consonant
-    letters, so the aligner still places it.
+    more aksharas goes, after a cluster too (``दर्द`` = ``dard``), unless the cluster
+    ends in य, र or व (``मित्र`` = ``mitra``); then, right to left, a medial inherent
+    ``a`` goes when its akshara is one consonant, the akshara before it ends in a vowel
+    and the one after it is one consonant with its vowel (V C a C V → V C C V). A vowel
+    followed by anusvara or visarga ends in a consonant, so it is no V there
+    (``ज़िंदगी`` = ``zindagi``). An akshara whose ``a`` was dropped still has its
+    consonant letters, so the aligner still places it.
 
     >>> romanize_devanagari("नमस्ते")
     [('न', 'na'), ('म', 'ma'), ('स्ते', 'ste')]
@@ -341,6 +343,8 @@ def romanize_devanagari(word: str) -> list[tuple[str, str]]:
     [('स', 'sa'), ('म', 'ma'), ('झ', 'jh'), ('ना', 'na')]
     >>> romanize_devanagari("हैं")
     [('हैं', 'hain')]
+    >>> romanize_devanagari("दर्द"), romanize_devanagari("ज़िंदगी")
+    ([('द', 'da'), ('र्द', 'rd')], [('ज़िं', 'zin'), ('द', 'da'), ('गी', 'gi')])
     >>> romanize_devanagari("फ़ोन!")
     [('फ़ो', 'fo'), ('न', 'n'), ('!', '')]
     """
@@ -349,12 +353,15 @@ def romanize_devanagari(word: str) -> list[tuple[str, str]]:
     letters = [i for i, p in enumerate(parts) if p is not None]
     drop: set[int] = set()
     schwa = lambda i: parts[i] is not None and parts[i][0] and parts[i][1] is None  # noqa: E731
-    if len(letters) > 1 and schwa(letters[-1]) and len(parts[letters[-1]][0]) == 1:
-        drop.add(letters[-1])
+    if len(letters) > 1 and schwa(letters[-1]):
+        last = units[letters[-1]]
+        if len(parts[letters[-1]][0]) == 1 or [c for c in last if c in _DEVA_CONS][-1] not in "यरव":
+            drop.add(letters[-1])
 
-    def voiced(i: int) -> bool:  # ends in a vowel that is sung
+    def voiced(i: int) -> bool:  # ends in a vowel that is sung (no nasal or breath coda)
         p = parts[i]
-        return p is not None and i not in drop and (p[1] is None or p[1] != "")
+        coda = "\u0902" in units[i] or "\u0903" in units[i]
+        return p is not None and i not in drop and (p[1] is None or p[1] != "") and not coda
 
     for k in range(len(letters) - 2, 0, -1):
         i, before, after = letters[k], letters[k - 1], letters[k + 1]
