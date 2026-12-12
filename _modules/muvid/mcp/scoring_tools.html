@@ -302,100 +302,101 @@
 </span><span id="line-109">        <span class="n">idempotency_key</span><span class="o">=</span><span class="n">idem</span><span class="p">,</span>
 </span><span id="line-110">        <span class="n">label</span><span class="o">=</span><span class="s2">"Score footage"</span><span class="p">,</span>
 </span><span id="line-111">        <span class="n">on_event</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="line-112">    <span class="p">)</span>
-</span><span id="line-113">    <span class="k">return</span> <span class="p">{</span><span class="s2">"project_id"</span><span class="p">:</span> <span class="n">project_id</span><span class="p">,</span> <span class="s2">"job_id"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">job_id</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span><span class="p">}</span></div>
+</span><span id="line-112">        <span class="n">submitted_by</span><span class="o">=</span><span class="n">current_email</span><span class="p">(),</span>  <span class="c1"># the verified caller, never an argument (#451)</span>
+</span><span id="line-113">    <span class="p">)</span>
+</span><span id="line-114">    <span class="k">return</span> <span class="p">{</span><span class="s2">"project_id"</span><span class="p">:</span> <span class="n">project_id</span><span class="p">,</span> <span class="s2">"job_id"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">job_id</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span><span class="p">}</span></div>
 
-</span><span id="line-114">
 </span><span id="line-115">
+</span><span id="line-116">
 <div class="viewcode-block" id="footage_score_status">
 <a class="viewcode-back" href="../../../_autosummary/muvid.mcp.scoring_tools.html#muvid.mcp.scoring_tools.footage_score_status">[docs]</a>
-</span><span id="line-116"><span class="k">def</span><span class="w"> </span><span class="nf">footage_score_status</span><span class="p">(</span>
-</span><span id="line-117">    <span class="n">project_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">job_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">wait_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span id="line-118"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-119"><span class="w">    </span><span class="sd">"""The scoring job's status (bounded long-poll). Free.</span>
-</span><span id="line-120">
-</span><span id="line-121"><span class="sd">    Pass the ``job_id`` from ``score_footage`` (or omit for the newest scoring job — which</span>
-</span><span id="line-122"><span class="sd">    may predate a later ``set_song``, which drops the scores that job made).</span>
-</span><span id="line-123"><span class="sd">    With ``wait_s`` &gt; 0 this blocks up to ~``wait_s`` seconds (capped), returning early on</span>
-</span><span id="line-124"><span class="sd">    a terminal state — so an agent needs ~1 poll, not many.</span>
-</span><span id="line-125"><span class="sd">    """</span>
-</span><span id="line-126">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-127">        <span class="kn">from</span><span class="w"> </span><span class="nn">nw</span><span class="w"> </span><span class="kn">import</span> <span class="n">jobs</span> <span class="k">as</span> <span class="n">nw_jobs</span>
-</span><span id="line-128">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># same clean ToolError as score_footage on a broken env</span>
-</span><span id="line-129">        <span class="k">raise</span> <span class="n">_tool_error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"scoring needs nw.jobs (muvid[mcp]): </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span id="line-130">
-</span><span id="line-131">    <span class="n">proj</span> <span class="o">=</span> <span class="n">_open</span><span class="p">(</span><span class="n">project_id</span><span class="p">)</span>
-</span><span id="line-132">    <span class="n">deadline</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">+</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">wait_s</span><span class="p">),</span> <span class="n">_MAX_WAIT_S</span><span class="p">)</span>
-</span><span id="line-133">
-</span><span id="line-134">    <span class="k">def</span><span class="w"> </span><span class="nf">_current</span><span class="p">():</span>
-</span><span id="line-135">        <span class="k">if</span> <span class="n">job_id</span><span class="p">:</span>
-</span><span id="line-136">            <span class="k">return</span> <span class="n">nw_jobs</span><span class="o">.</span><span class="n">get_job</span><span class="p">(</span><span class="n">proj</span><span class="p">,</span> <span class="n">job_id</span><span class="p">)</span>
-</span><span id="line-137">        <span class="k">return</span> <span class="n">nw_jobs</span><span class="o">.</span><span class="n">latest_job</span><span class="p">(</span><span class="n">proj</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="n">_SCORE_KIND</span><span class="p">)</span>
-</span><span id="line-138">
-</span><span id="line-139">    <span class="n">job</span> <span class="o">=</span> <span class="n">_current</span><span class="p">()</span>
-</span><span id="line-140">    <span class="n">terminal</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"succeeded"</span><span class="p">,</span> <span class="s2">"failed"</span><span class="p">,</span> <span class="s2">"cancelled"</span><span class="p">}</span>
-</span><span id="line-141">    <span class="k">while</span> <span class="p">(</span>
-</span><span id="line-142">        <span class="n">job</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">terminal</span> <span class="ow">and</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">&lt;</span> <span class="n">deadline</span>
-</span><span id="line-143">    <span class="p">):</span>
-</span><span id="line-144">        <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
-</span><span id="line-145">        <span class="n">job</span> <span class="o">=</span> <span class="n">_current</span><span class="p">()</span>
-</span><span id="line-146">    <span class="k">if</span> <span class="n">job</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-147">        <span class="k">raise</span> <span class="n">_tool_error</span><span class="p">(</span><span class="s2">"no scoring job found — call score_footage first"</span><span class="p">)</span>
-</span><span id="line-148">    <span class="k">return</span> <span class="p">{</span>
-</span><span id="line-149">        <span class="s2">"project_id"</span><span class="p">:</span> <span class="n">project_id</span><span class="p">,</span>
-</span><span id="line-150">        <span class="s2">"job_id"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">job_id</span><span class="p">,</span>
-</span><span id="line-151">        <span class="s2">"status"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
-</span><span id="line-152">        <span class="s2">"pct"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">pct</span><span class="p">,</span>
-</span><span id="line-153">        <span class="s2">"stage"</span><span class="p">:</span> <span class="n">_stage_label</span><span class="p">(</span><span class="n">job</span><span class="p">),</span>
-</span><span id="line-154">        <span class="s2">"error"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">error</span><span class="p">,</span>
-</span><span id="line-155">        <span class="s2">"result"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">,</span>
-</span><span id="line-156">    <span class="p">}</span></div>
+</span><span id="line-117"><span class="k">def</span><span class="w"> </span><span class="nf">footage_score_status</span><span class="p">(</span>
+</span><span id="line-118">    <span class="n">project_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">job_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">wait_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span id="line-119"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-120"><span class="w">    </span><span class="sd">"""The scoring job's status (bounded long-poll). Free.</span>
+</span><span id="line-121">
+</span><span id="line-122"><span class="sd">    Pass the ``job_id`` from ``score_footage`` (or omit for the newest scoring job — which</span>
+</span><span id="line-123"><span class="sd">    may predate a later ``set_song``, which drops the scores that job made).</span>
+</span><span id="line-124"><span class="sd">    With ``wait_s`` &gt; 0 this blocks up to ~``wait_s`` seconds (capped), returning early on</span>
+</span><span id="line-125"><span class="sd">    a terminal state — so an agent needs ~1 poll, not many.</span>
+</span><span id="line-126"><span class="sd">    """</span>
+</span><span id="line-127">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-128">        <span class="kn">from</span><span class="w"> </span><span class="nn">nw</span><span class="w"> </span><span class="kn">import</span> <span class="n">jobs</span> <span class="k">as</span> <span class="n">nw_jobs</span>
+</span><span id="line-129">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># same clean ToolError as score_footage on a broken env</span>
+</span><span id="line-130">        <span class="k">raise</span> <span class="n">_tool_error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"scoring needs nw.jobs (muvid[mcp]): </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span id="line-131">
+</span><span id="line-132">    <span class="n">proj</span> <span class="o">=</span> <span class="n">_open</span><span class="p">(</span><span class="n">project_id</span><span class="p">)</span>
+</span><span id="line-133">    <span class="n">deadline</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">+</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">wait_s</span><span class="p">),</span> <span class="n">_MAX_WAIT_S</span><span class="p">)</span>
+</span><span id="line-134">
+</span><span id="line-135">    <span class="k">def</span><span class="w"> </span><span class="nf">_current</span><span class="p">():</span>
+</span><span id="line-136">        <span class="k">if</span> <span class="n">job_id</span><span class="p">:</span>
+</span><span id="line-137">            <span class="k">return</span> <span class="n">nw_jobs</span><span class="o">.</span><span class="n">get_job</span><span class="p">(</span><span class="n">proj</span><span class="p">,</span> <span class="n">job_id</span><span class="p">)</span>
+</span><span id="line-138">        <span class="k">return</span> <span class="n">nw_jobs</span><span class="o">.</span><span class="n">latest_job</span><span class="p">(</span><span class="n">proj</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="n">_SCORE_KIND</span><span class="p">)</span>
+</span><span id="line-139">
+</span><span id="line-140">    <span class="n">job</span> <span class="o">=</span> <span class="n">_current</span><span class="p">()</span>
+</span><span id="line-141">    <span class="n">terminal</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"succeeded"</span><span class="p">,</span> <span class="s2">"failed"</span><span class="p">,</span> <span class="s2">"cancelled"</span><span class="p">}</span>
+</span><span id="line-142">    <span class="k">while</span> <span class="p">(</span>
+</span><span id="line-143">        <span class="n">job</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">terminal</span> <span class="ow">and</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">&lt;</span> <span class="n">deadline</span>
+</span><span id="line-144">    <span class="p">):</span>
+</span><span id="line-145">        <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
+</span><span id="line-146">        <span class="n">job</span> <span class="o">=</span> <span class="n">_current</span><span class="p">()</span>
+</span><span id="line-147">    <span class="k">if</span> <span class="n">job</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-148">        <span class="k">raise</span> <span class="n">_tool_error</span><span class="p">(</span><span class="s2">"no scoring job found — call score_footage first"</span><span class="p">)</span>
+</span><span id="line-149">    <span class="k">return</span> <span class="p">{</span>
+</span><span id="line-150">        <span class="s2">"project_id"</span><span class="p">:</span> <span class="n">project_id</span><span class="p">,</span>
+</span><span id="line-151">        <span class="s2">"job_id"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">job_id</span><span class="p">,</span>
+</span><span id="line-152">        <span class="s2">"status"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+</span><span id="line-153">        <span class="s2">"pct"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">pct</span><span class="p">,</span>
+</span><span id="line-154">        <span class="s2">"stage"</span><span class="p">:</span> <span class="n">_stage_label</span><span class="p">(</span><span class="n">job</span><span class="p">),</span>
+</span><span id="line-155">        <span class="s2">"error"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">error</span><span class="p">,</span>
+</span><span id="line-156">        <span class="s2">"result"</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">,</span>
+</span><span id="line-157">    <span class="p">}</span></div>
 
-</span><span id="line-157">
 </span><span id="line-158">
-</span><span id="line-159"><span class="k">def</span><span class="w"> </span><span class="nf">_stage_label</span><span class="p">(</span><span class="n">job</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-160">    <span class="n">p</span> <span class="o">=</span> <span class="n">job</span><span class="o">.</span><span class="n">progress</span>
-</span><span id="line-161">    <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">current_transform</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-162">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-163">    <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">stage_index</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">stage_count</span><span class="p">:</span>
-</span><span id="line-164">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">current_transform</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">stage_index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">stage_count</span><span class="si">}</span><span class="s2">)"</span>
-</span><span id="line-165">    <span class="k">return</span> <span class="n">p</span><span class="o">.</span><span class="n">current_transform</span>
-</span><span id="line-166">
+</span><span id="line-159">
+</span><span id="line-160"><span class="k">def</span><span class="w"> </span><span class="nf">_stage_label</span><span class="p">(</span><span class="n">job</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-161">    <span class="n">p</span> <span class="o">=</span> <span class="n">job</span><span class="o">.</span><span class="n">progress</span>
+</span><span id="line-162">    <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">current_transform</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-163">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-164">    <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">stage_index</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">stage_count</span><span class="p">:</span>
+</span><span id="line-165">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">current_transform</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">stage_index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">stage_count</span><span class="si">}</span><span class="s2">)"</span>
+</span><span id="line-166">    <span class="k">return</span> <span class="n">p</span><span class="o">.</span><span class="n">current_transform</span>
 </span><span id="line-167">
+</span><span id="line-168">
 <div class="viewcode-block" id="footage_scores">
 <a class="viewcode-back" href="../../../_autosummary/muvid.mcp.scoring_tools.html#muvid.mcp.scoring_tools.footage_scores">[docs]</a>
-</span><span id="line-168"><span class="k">def</span><span class="w"> </span><span class="nf">footage_scores</span><span class="p">(</span>
-</span><span id="line-169">    <span class="n">project_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-170">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-171">    <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span id="line-172">    <span class="n">metrics</span><span class="p">:</span> <span class="nb">list</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-173">    <span class="n">max_points</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_MAX_POINTS</span><span class="p">,</span>
-</span><span id="line-174">    <span class="n">weights</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-175">    <span class="n">preset</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span id="line-176">    <span class="n">raw</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="line-177"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-178"><span class="w">    </span><span class="sd">"""The persisted score tracks — for the multichannel editor + inspection. Free.</span>
-</span><span id="line-179">
-</span><span id="line-180"><span class="sd">    - No ``clip_id`` → a SUMMARY (metrics, per-clip coverage %, beats, tempo, the decimated</span>
-</span><span id="line-181"><span class="sd">      ``selection_margin`` — ``null`` where fewer than two covering videos were</span>
-</span><span id="line-182"><span class="sd">      measured — grid geometry) — bounded, safe as the default.</span>
-</span><span id="line-183"><span class="sd">    - ``clip_id`` → that clip's tracks (values as ``null``-masked arrays, decimated to</span>
-</span><span id="line-184"><span class="sd">      ``max_points`` per metric) plus its ``composite`` lane, for the editor's lanes.</span>
-</span><span id="line-185"><span class="sd">    - ``weights`` / ``preset`` pick the weighting the composite and ``selection_margin``</span>
-</span><span id="line-186"><span class="sd">      are computed under (the reply's ``weights`` says which applied); ``raw`` adds each</span>
-</span><span id="line-187"><span class="sd">      metric's un-normalised values.</span>
-</span><span id="line-188"><span class="sd">    """</span>
-</span><span id="line-189">    <span class="n">proj</span> <span class="o">=</span> <span class="n">_open</span><span class="p">(</span><span class="n">project_id</span><span class="p">)</span>
-</span><span id="line-190">    <span class="k">with</span> <span class="n">_refusals</span><span class="p">():</span>
-</span><span id="line-191">        <span class="k">return</span> <span class="n">service</span><span class="o">.</span><span class="n">scores</span><span class="p">(</span>
-</span><span id="line-192">            <span class="n">proj</span><span class="p">,</span>
-</span><span id="line-193">            <span class="n">clip_id</span><span class="o">=</span><span class="n">clip_id</span><span class="p">,</span>
-</span><span id="line-194">            <span class="n">metrics</span><span class="o">=</span><span class="n">metrics</span><span class="p">,</span>
-</span><span id="line-195">            <span class="n">max_points</span><span class="o">=</span><span class="n">max_points</span><span class="p">,</span>
-</span><span id="line-196">            <span class="n">weights</span><span class="o">=</span><span class="n">weights</span><span class="p">,</span>
-</span><span id="line-197">            <span class="n">preset</span><span class="o">=</span><span class="n">preset</span><span class="p">,</span>
-</span><span id="line-198">            <span class="n">raw</span><span class="o">=</span><span class="n">raw</span><span class="p">,</span>
-</span><span id="line-199">        <span class="p">)</span></div>
+</span><span id="line-169"><span class="k">def</span><span class="w"> </span><span class="nf">footage_scores</span><span class="p">(</span>
+</span><span id="line-170">    <span class="n">project_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-171">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-172">    <span class="n">clip_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span id="line-173">    <span class="n">metrics</span><span class="p">:</span> <span class="nb">list</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-174">    <span class="n">max_points</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_MAX_POINTS</span><span class="p">,</span>
+</span><span id="line-175">    <span class="n">weights</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-176">    <span class="n">preset</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span id="line-177">    <span class="n">raw</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="line-178"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-179"><span class="w">    </span><span class="sd">"""The persisted score tracks — for the multichannel editor + inspection. Free.</span>
+</span><span id="line-180">
+</span><span id="line-181"><span class="sd">    - No ``clip_id`` → a SUMMARY (metrics, per-clip coverage %, beats, tempo, the decimated</span>
+</span><span id="line-182"><span class="sd">      ``selection_margin`` — ``null`` where fewer than two covering videos were</span>
+</span><span id="line-183"><span class="sd">      measured — grid geometry) — bounded, safe as the default.</span>
+</span><span id="line-184"><span class="sd">    - ``clip_id`` → that clip's tracks (values as ``null``-masked arrays, decimated to</span>
+</span><span id="line-185"><span class="sd">      ``max_points`` per metric) plus its ``composite`` lane, for the editor's lanes.</span>
+</span><span id="line-186"><span class="sd">    - ``weights`` / ``preset`` pick the weighting the composite and ``selection_margin``</span>
+</span><span id="line-187"><span class="sd">      are computed under (the reply's ``weights`` says which applied); ``raw`` adds each</span>
+</span><span id="line-188"><span class="sd">      metric's un-normalised values.</span>
+</span><span id="line-189"><span class="sd">    """</span>
+</span><span id="line-190">    <span class="n">proj</span> <span class="o">=</span> <span class="n">_open</span><span class="p">(</span><span class="n">project_id</span><span class="p">)</span>
+</span><span id="line-191">    <span class="k">with</span> <span class="n">_refusals</span><span class="p">():</span>
+</span><span id="line-192">        <span class="k">return</span> <span class="n">service</span><span class="o">.</span><span class="n">scores</span><span class="p">(</span>
+</span><span id="line-193">            <span class="n">proj</span><span class="p">,</span>
+</span><span id="line-194">            <span class="n">clip_id</span><span class="o">=</span><span class="n">clip_id</span><span class="p">,</span>
+</span><span id="line-195">            <span class="n">metrics</span><span class="o">=</span><span class="n">metrics</span><span class="p">,</span>
+</span><span id="line-196">            <span class="n">max_points</span><span class="o">=</span><span class="n">max_points</span><span class="p">,</span>
+</span><span id="line-197">            <span class="n">weights</span><span class="o">=</span><span class="n">weights</span><span class="p">,</span>
+</span><span id="line-198">            <span class="n">preset</span><span class="o">=</span><span class="n">preset</span><span class="p">,</span>
+</span><span id="line-199">            <span class="n">raw</span><span class="o">=</span><span class="n">raw</span><span class="p">,</span>
+</span><span id="line-200">        <span class="p">)</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -410,7 +411,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=b195b41e"></script>
+    <script src="../../../_static/documentation_options.js?v=598f17dc"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
