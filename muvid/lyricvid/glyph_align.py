@@ -252,7 +252,16 @@ _DEVA_CONS = dict(
     )
 )
 #: Consonant + nukta (always decomposed here: U+0958..U+095F are NFC composition exclusions).
-_DEVA_NUKTA_CONS = {"क": "q", "ख": "kh", "ग": "g", "ज": "z", "फ": "f", "ड": "r", "ढ": "rh", "य": "y"}
+_DEVA_NUKTA_CONS = {
+    "क": "q",
+    "ख": "kh",
+    "ग": "g",
+    "ज": "z",
+    "फ": "f",
+    "ड": "r",
+    "ढ": "rh",
+    "य": "y",
+}
 #: Independent vowels and vowel signs (matras), long and short alike: length is duration,
 #: not a letter the aligner can place.
 _DEVA_VOWEL = dict(zip("अआइईउऊऋएऐओऔऑऍ", "a a i i u u ri e ai o au o e".split()))
@@ -286,7 +295,11 @@ def devanagari_aksharas(word: str) -> list[str]:
             while j < len(text) and text[j] == _DEVA_NUKTA:
                 j += 1
             # virama + consonant: still the same cluster
-            while j + 1 < len(text) and text[j] == _DEVA_VIRAMA and text[j + 1] in _DEVA_CONS:
+            while (
+                j + 1 < len(text)
+                and text[j] == _DEVA_VIRAMA
+                and text[j + 1] in _DEVA_CONS
+            ):
                 j += 2
                 while j < len(text) and text[j] == _DEVA_NUKTA:
                     j += 1
@@ -309,7 +322,9 @@ def _deva_parts(akshara: str) -> tuple[list[str], str | None, str]:
     for k, c in enumerate(chars):
         if c in _DEVA_CONS:
             nukta = k + 1 < len(chars) and chars[k + 1] == _DEVA_NUKTA
-            cons.append(_DEVA_NUKTA_CONS.get(c, _DEVA_CONS[c]) if nukta else _DEVA_CONS[c])
+            cons.append(
+                _DEVA_NUKTA_CONS.get(c, _DEVA_CONS[c]) if nukta else _DEVA_CONS[c]
+            )
         elif c in _DEVA_VOWEL:
             vowel = _DEVA_VOWEL[c]
         elif c in _DEVA_MATRA:
@@ -345,7 +360,10 @@ def romanize_devanagari(word: str) -> list[tuple[str, str]]:
     [('फ़ो', 'fo'), ('न', 'n'), ('!', '')]
     """
     units = devanagari_aksharas(word)
-    parts = [_deva_parts(u) if (u[0] in _DEVA_CONS or u[0] in _DEVA_VOWEL) else None for u in units]
+    parts = [
+        _deva_parts(u) if (u[0] in _DEVA_CONS or u[0] in _DEVA_VOWEL) else None
+        for u in units
+    ]
     letters = [i for i, p in enumerate(parts) if p is not None]
     drop: set[int] = set()
     schwa = lambda i: parts[i] is not None and parts[i][0] and parts[i][1] is None  # noqa: E731
@@ -372,7 +390,9 @@ def romanize_devanagari(word: str) -> list[tuple[str, str]]:
     for i, u in enumerate(units):
         p = parts[i]
         if p is None:
-            out.append((u, "".join(c.lower() for c in u if c.isascii() and c.isalpha())))
+            out.append(
+                (u, "".join(c.lower() for c in u if c.isascii() and c.isalpha()))
+            )
             continue
         cons, vowel, marks = p
         v = "" if i in drop else ("a" if vowel is None else vowel)
