@@ -1,4 +1,4 @@
-> built 2026-12-12 11:34 UTC from 6cce674 (main) · muvid 0.0.249. Details: build_info.json
+> built 2026-12-12 19:18 UTC from 7ce9c1a (main) · muvid 0.0.250. Details: build_info.json
 
 # index.html.md
 
@@ -14370,7 +14370,7 @@ connector, and it never downloads weights unless the caller says
 | [`ONSET_TOL_S`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.ONSET_TOL_S)            | Onset tolerance for [`onset_report()`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.onset_report).                                                                                                                                                                                                     |
 | [`DISAGREE_S`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.DISAGREE_S)             | Two timings of a word disagree when their starts differ by more than this.                                                                                                                                                                                                               |
 | [`MIN_GLYPH_S`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.MIN_GLYPH_S)            | Two sounded glyphs whose STARTS are closer than this were squeezed together by the aligner, not sung (a mora takes ~0.1 s or more).                                                                                                                                                      |
-| [`ROMANIZERS`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.ROMANIZERS)             | Romanizers by name, so a spec or a CLI flag can choose one (`"kana"`, `"hanzi"`).                                                                                                                                                                                                        |
+| [`ROMANIZERS`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.ROMANIZERS)             | Romanizers by name, so a spec or a CLI flag can choose one (`"kana"`, `"hanzi"`, `"devanagari"`).                                                                                                                                                                                        |
 | [`UNSUNG_QUIET_DB`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.UNSUNG_QUIET_DB)        | a frame is quiet below this many dB under the stem's own loud level...                                                                                                                                                                                                                   |
 | [`UNSUNG_QUIET_SHARE`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.UNSUNG_QUIET_SHARE)     | ...and a line is unsung when at least this share of its window is quiet...                                                                                                                                                                                                               |
 | [`UNSUNG_MIN_QUIET_S`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.UNSUNG_MIN_QUIET_S)     | ...in one unbroken stretch at least this long.                                                                                                                                                                                                                                           |
@@ -14393,31 +14393,33 @@ connector, and it never downloads weights unless the caller says
 
 ### Functions
 
-| [`apply_timing_overrides`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.apply_timing_overrides)(reconciled, fine, ...)      | Put recorded human judgements back over [`reconcile()`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.reconcile)'s result.      |
-|-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
-| [`check_timing_overrides`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.check_timing_overrides)(overrides, n_lines)         | Validate recorded timing overrides against a transcript of `n_lines`.                                               |
-| [`default_detectors`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.default_detectors)(\*[, disagree_s, min_glyph_s])   | What [`reconcile()`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.reconcile) runs when given none: the two that need no audio. |
-| [`disagrees`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.disagrees)(\*[, disagree_s])                        | Words whose fine start is more than `disagree_s` from the coarse one.                                               |
-| [`disordered`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.disordered)(among, \*[, gap_s])                     | Lines that overlap, or whose glyphs run backwards, once `among` is applied.                                         |
-| [`glyph_rows`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.glyph_rows)(tt)                                     | One flat record per glyph, for a table or a quick look.                                                             |
-| [`lost`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.lost)(vocals, \*[, disagree_s, min_glyph_s, tol_s]) | Words the aligner could not place, as [`unsung()`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.unsung)'s `among`.          |
-| [`misplaced`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.misplaced)(vocals, \*[, disagree_s, tol_s])         | Disagreeing words where the onsets side with the vendor.                                                            |
-| [`onset_report`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.onset_report)(timed_text, vocals, \*[, tol_s, ...]) | How well glyph starts sit on acoustic onsets of the vocal stem.                                                     |
-| [`reconcile`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.reconcile)(fine, coarse, \*[, disagree_s, ...])     | Distrust the fine timing where a detector says so; remedy it; say where.                                            |
-| [`refine_glyphs`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.refine_glyphs)(timed_text, vocals, \*[, ...])       | Return `timed_text` with measured `Word.glyphs` on every word.                                                      |
-| [`repair_spills`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.repair_spills)(tt, onsets, \*[, gap_s, ...])        | Pull a line's glyphs back off the NEXT line, where they aligned (muvid#155).                                        |
-| [`romanize_hanzi`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.romanize_hanzi)(word)                               | `(glyph, pinyin)` per glyph for Mandarin: one syllable per character, toneless.                                     |
-| [`romanize_hepburn`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.romanize_hepburn)(text)                             | Display romanisation (modified Hepburn) of kana text: what a learner reads.                                         |
-| [`romanize_kana`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.romanize_kana)(word)                                | `(glyph, romaji)` per glyph, the romaji chunks concatenating to the word.                                           |
-| [`romanizer`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.romanizer)(choice)                                  | A romanizer from its name in [`ROMANIZERS`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.ROMANIZERS), or the callable itself.   |
-| [`silent_glyph`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.silent_glyph)(vocals, \*[, peak_db, ...])           | Words with a sounded glyph whose own window is silent in the stem (muvid#156).                                      |
-| [`squeezed`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.squeezed)(\*[, min_glyph_s])                        | Words with two sounded glyphs starting less than `min_glyph_s` apart.                                               |
-| [`stem_detectors`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.stem_detectors)(vocals, \*[, disagree_s, ...])      | What to reconcile with when you have the vocal stem (muvid#150).                                                    |
-| [`stem_onsets`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.stem_onsets)(vocals)                                | Acoustic onset times (seconds) of a vocal stem, as a numpy array.                                                   |
-| [`unsung`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.unsung)(vocals, \*[, among, quiet_db, ...])         | Lines a vendor transcript lists but nobody sang.                                                                    |
-| [`vocal_stem`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.vocal_stem)(audio, \*, out_dir[, allow_download])   | The song's separated vocal stem (Demucs), raising rather than degrading.                                            |
-| [`with_spans`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.with_spans)(tt, \*[, vocals, max_span_s, ...])      | Give every sung glyph a `span`: where its sound runs (muvid#149).                                                   |
-| [`word_agreement`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.word_agreement)(fine, coarse, \*[, disagree_s])     | Compare word starts (first glyph start when present) of two timings.                                                |
+| [`apply_timing_overrides`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.apply_timing_overrides)(reconciled, fine, ...)      | Put recorded human judgements back over [`reconcile()`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.reconcile)'s result.                                                                                       |
+|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`check_timing_overrides`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.check_timing_overrides)(overrides, n_lines)         | Validate recorded timing overrides against a transcript of `n_lines`.                                                                                                                                |
+| [`default_detectors`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.default_detectors)(\*[, disagree_s, min_glyph_s])   | What [`reconcile()`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.reconcile) runs when given none: the two that need no audio.                                                                                  |
+| [`devanagari_aksharas`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.devanagari_aksharas)(word)                          | A word's aksharas: the units a reader taps, each a consonant cluster (consonants joined by virama) with its vowel sign and marks, an independent vowel with its marks, or any other character alone. |
+| [`disagrees`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.disagrees)(\*[, disagree_s])                        | Words whose fine start is more than `disagree_s` from the coarse one.                                                                                                                                |
+| [`disordered`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.disordered)(among, \*[, gap_s])                     | Lines that overlap, or whose glyphs run backwards, once `among` is applied.                                                                                                                          |
+| [`glyph_rows`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.glyph_rows)(tt)                                     | One flat record per glyph, for a table or a quick look.                                                                                                                                              |
+| [`lost`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.lost)(vocals, \*[, disagree_s, min_glyph_s, tol_s]) | Words the aligner could not place, as [`unsung()`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.unsung)'s `among`.                                                                                           |
+| [`misplaced`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.misplaced)(vocals, \*[, disagree_s, tol_s])         | Disagreeing words where the onsets side with the vendor.                                                                                                                                             |
+| [`onset_report`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.onset_report)(timed_text, vocals, \*[, tol_s, ...]) | How well glyph starts sit on acoustic onsets of the vocal stem.                                                                                                                                      |
+| [`reconcile`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.reconcile)(fine, coarse, \*[, disagree_s, ...])     | Distrust the fine timing where a detector says so; remedy it; say where.                                                                                                                             |
+| [`refine_glyphs`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.refine_glyphs)(timed_text, vocals, \*[, ...])       | Return `timed_text` with measured `Word.glyphs` on every word.                                                                                                                                       |
+| [`repair_spills`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.repair_spills)(tt, onsets, \*[, gap_s, ...])        | Pull a line's glyphs back off the NEXT line, where they aligned (muvid#155).                                                                                                                         |
+| [`romanize_devanagari`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.romanize_devanagari)(word)                          | `(akshara, chunk)` per akshara for Hindi, as SUNG: the inherent vowel `a` is dropped where Hindi drops it (schwa deletion), so `नमक` aligns as `na·ma·k` and `करना` as `ka·r·na`.                    |
+| [`romanize_hanzi`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.romanize_hanzi)(word)                               | `(glyph, pinyin)` per glyph for Mandarin: one syllable per character, toneless.                                                                                                                      |
+| [`romanize_hepburn`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.romanize_hepburn)(text)                             | Display romanisation (modified Hepburn) of kana text: what a learner reads.                                                                                                                          |
+| [`romanize_kana`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.romanize_kana)(word)                                | `(glyph, romaji)` per glyph, the romaji chunks concatenating to the word.                                                                                                                            |
+| [`romanizer`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.romanizer)(choice)                                  | A romanizer from its name in [`ROMANIZERS`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.ROMANIZERS), or the callable itself.                                                                                    |
+| [`silent_glyph`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.silent_glyph)(vocals, \*[, peak_db, ...])           | Words with a sounded glyph whose own window is silent in the stem (muvid#156).                                                                                                                       |
+| [`squeezed`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.squeezed)(\*[, min_glyph_s])                        | Words with two sounded glyphs starting less than `min_glyph_s` apart.                                                                                                                                |
+| [`stem_detectors`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.stem_detectors)(vocals, \*[, disagree_s, ...])      | What to reconcile with when you have the vocal stem (muvid#150).                                                                                                                                     |
+| [`stem_onsets`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.stem_onsets)(vocals)                                | Acoustic onset times (seconds) of a vocal stem, as a numpy array.                                                                                                                                    |
+| [`unsung`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.unsung)(vocals, \*[, among, quiet_db, ...])         | Lines a vendor transcript lists but nobody sang.                                                                                                                                                     |
+| [`vocal_stem`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.vocal_stem)(audio, \*, out_dir[, allow_download])   | The song's separated vocal stem (Demucs), raising rather than degrading.                                                                                                                             |
+| [`with_spans`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.with_spans)(tt, \*[, vocals, max_span_s, ...])      | Give every sung glyph a `span`: where its sound runs (muvid#149).                                                                                                                                    |
+| [`word_agreement`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.word_agreement)(fine, coarse, \*[, disagree_s])     | Compare word starts (first glyph start when present) of two timings.                                                                                                                                 |
 
 ### Classes
 
@@ -14478,9 +14480,10 @@ span length: CTC spans are spiky, so a perfectly sung `ン` can be 20 ms.
 
 Onset tolerance for [`onset_report()`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.onset_report).
 
-### muvid.lyricvid.glyph_align.ROMANIZERS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)[[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]]]]* *= {'hanzi': <function romanize_hanzi>, 'kana': <function romanize_kana>}*
+### muvid.lyricvid.glyph_align.ROMANIZERS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)[[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]]]]* *= {'devanagari': <function romanize_devanagari>, 'hanzi': <function romanize_hanzi>, 'kana': <function romanize_kana>}*
 
-Romanizers by name, so a spec or a CLI flag can choose one (`"kana"`, `"hanzi"`).
+Romanizers by name, so a spec or a CLI flag can choose one (`"kana"`, `"hanzi"`,
+`"devanagari"`).
 
 ### muvid.lyricvid.glyph_align.SILENT_GLYPH_FRAME_S *= 0.01*
 
@@ -14627,6 +14630,26 @@ What [`reconcile()`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyric
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Detector`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.Detector), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
+
+### muvid.lyricvid.glyph_align.devanagari_aksharas(word)
+
+A word’s aksharas: the units a reader taps, each a consonant cluster (consonants
+joined by virama) with its vowel sign and marks, an independent vowel with its
+marks, or any other character alone. This is the Unicode 15.1 extended grapheme
+cluster for Devanagari (conjuncts kept whole), computed here so every platform
+agrees.
+
+```pycon
+>>> devanagari_aksharas("नमस्ते")
+['न', 'म', 'स्ते']
+>>> devanagari_aksharas("हिंदी")
+['हिं', 'दी']
+>>> devanagari_aksharas("क्षत्रिय")
+['क्ष', 'त्रि', 'य']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### muvid.lyricvid.glyph_align.disagrees(, disagree_s=0.3)
 
@@ -14796,6 +14819,35 @@ passed in when nothing spilled — and one record per moved glyph: `text`,
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`TimedText`](_autosummary/muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]]
+
+### muvid.lyricvid.glyph_align.romanize_devanagari(word)
+
+`(akshara, chunk)` per akshara for Hindi, as SUNG: the inherent vowel `a` is
+dropped where Hindi drops it (schwa deletion), so `नमक` aligns as `na·ma·k`
+and `करना` as `ka·r·na`.
+
+Schwa deletion, after Ohala (1983): the final inherent `a` of a word of two or
+more aksharas goes (kept after a conjunct: `मित्र` = `mitra`); then, right to
+left, a medial inherent `a` goes when its akshara is one consonant, the akshara
+before it ends in a vowel and the one after it is one consonant with its vowel
+(V C a C V → V C C V). An akshara whose `a` was dropped still has its consonant
+letters, so the aligner still places it.
+
+```pycon
+>>> romanize_devanagari("नमस्ते")
+[('न', 'na'), ('म', 'ma'), ('स्ते', 'ste')]
+>>> romanize_devanagari("करना")
+[('क', 'ka'), ('र', 'r'), ('ना', 'na')]
+>>> romanize_devanagari("समझना")
+[('स', 'sa'), ('म', 'ma'), ('झ', 'jh'), ('ना', 'na')]
+>>> romanize_devanagari("हैं")
+[('हैं', 'hain')]
+>>> romanize_devanagari("फ़ोन!")
+[('फ़ो', 'fo'), ('न', 'n'), ('!', '')]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
 ### muvid.lyricvid.glyph_align.romanize_hanzi(word)
 
@@ -16709,7 +16761,7 @@ load is skipped rather than taking the catalogue down.
 
 Refine word TIMING (TimedText JSON) to per-glyph times; write OUTPUT JSON.
 
-`romanize` names the script’s alignment romanizer (`"kana"`, `"hanzi"`:
+`romanize` names the script’s alignment romanizer (`"kana"`, `"hanzi"`, `"devanagari"`:
 [`muvid.lyricvid.glyph_align.ROMANIZERS`](_autosummary/muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.ROMANIZERS)).
 
 Returns the report (onsets, agreement, reconciled, and the opt-in `repaired` and
@@ -23585,7 +23637,7 @@ Rendered white; colour comes from the accent `tint`. `options={"mode":
 
 # About this build
 
-This documentation was built on **2026-12-12 11:34 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/6cce6744097181acb354a14fc28d7c15f09eff51"><code>6cce674</code></a> on branch <code>main</code>, for **muvid 0.0.249** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-12 19:18 UTC** from commit <a href="https://github.com/reeleehq/muvid/commit/7ce9c1a424a8fa4eb224079d8912f3ef86894358"><code>7ce9c1a</code></a> on branch <code>main</code>, for **muvid 0.0.250** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -23594,9 +23646,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/muvid/commit/6cce6744097181acb354a14fc28d7c15f09eff51"><code>6cce6744097181acb354a14fc28d7c15f09eff51</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/muvid/commit/7ce9c1a424a8fa4eb224079d8912f3ef86894358"><code>7ce9c1a424a8fa4eb224079d8912f3ef86894358</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
-| Tags at this commit | <code>0.0.249</code>                                                                                                                                  |
+| Tags at this commit | <code>0.0.250</code>                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
 | Remote              | <code>https://github.com/reeleehq/muvid</code>                                                                                                        |
 
@@ -23605,9 +23657,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/muvid</code>                                                                |
-| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/48968197495">48968197495</a>       |
+| Run          | <a href="https://github.com/reeleehq/muvid/actions/runs/49013775674">49013775674</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>f186458959fc5e93a70ef1145b827ce9556e1834</code> (in the history of the built commit) |
+| Event commit | <code>0ec28fbb2081d8f3d33ca27dc4517ed0ed793bd8</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -23632,13 +23684,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/muvid/0.0.249/">0.0.249</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/muvid/0.0.250/">0.0.250</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 6cce6744097181acb354a14fc28d7c15f09eff51
+git checkout 7ce9c1a424a8fa4eb224079d8912f3ef86894358
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

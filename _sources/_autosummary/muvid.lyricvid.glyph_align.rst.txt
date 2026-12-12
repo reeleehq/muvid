@@ -40,6 +40,7 @@ muvid.lyricvid.glyph\_align
       apply_timing_overrides
       check_timing_overrides
       default_detectors
+      devanagari_aksharas
       disagrees
       disordered
       glyph_rows
@@ -49,6 +50,7 @@ muvid.lyricvid.glyph\_align
       reconcile
       refine_glyphs
       repair_spills
+      romanize_devanagari
       romanize_hanzi
       romanize_hepburn
       romanize_kana
