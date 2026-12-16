@@ -241,8 +241,11 @@ muvid karaoke make instrumental.wav --vocals vocals.wav --lyrics lyrics.md \
 - **The default aligner is `anchored`**: it runs the installed aligner in
   passes, keeping the lines a pass measured well and re-aligning the rest after
   them, which rescues the tail a single pass loses on a sung song. Any
-  `--aligner` name works; `anchored:<name>` wraps a specific one. Read
-  `timing_measured` in the reply before trusting the sync.
+  `--aligner` name works; `anchored:<name>` wraps a specific one. A line it
+  cannot place (an ad-lib, a changed word) is given up on after 20 s of search
+  and filled between its neighbours with unmeasured words, so the lines after it
+  are still placed. Read `timing_measured` in the reply before trusting the sync,
+  and look for lines whose words are all `measured: false` to correct by hand.
 - **`--background`** is an image or a video the words are burned over (looped or
   cut to the song, scaled to cover the frame); the words then get an outline and a
   translucent band behind them. A Ken Burns pass or a track of stock clips is

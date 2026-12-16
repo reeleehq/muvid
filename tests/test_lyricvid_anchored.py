@@ -127,3 +127,64 @@ def test_passes_are_bounded(tmp_path, lyrics, monkeypatch):
     assert len(calls) == 2
     assert len(list(tt.lines())) == len(SUNG)  # the rest kept, as the last pass gave them
     assert not tt.measured
+
+
+def _deaf_to(never: str, *, calls: list | None = None):
+    """Like ``_fake(4)``, but the line ``never`` is never measured (an ad-lib)."""
+    inner = _fake(4, calls=calls)
+
+    def align_pass(audio, t0, lyrics, aligner, workdir):
+        tt = inner(audio, t0, lyrics, aligner, workdir)
+        lines = tuple(
+            Line(words=tuple(Word(text=w.text, start=w.start, end=w.end,
+                                  measured=w.measured and line_text != never)
+                             for w in line.words))
+            for line, line_text in zip(tt.lines(),
+                                       [r for r in Path(lyrics).read_text().split("\n") if r])
+        )
+        return TimedText(sections=(Section(label="*", lines=lines),),
+                         duration=tt.duration, source="fake")
+
+    return align_pass
+
+
+def test_one_unplaceable_line_does_not_lose_the_lines_after_it(tmp_path, lyrics):
+    """muvid#462: the slide for one line is bounded, and the line filled from its neighbours."""
+    never = list(SUNG)[1]
+    calls: list[float] = []
+    tt = align_anchored(tmp_path / "song.wav", lyrics=lyrics,
+                        align_pass=_deaf_to(never, calls=calls), duration=60.0,
+                        workdir=tmp_path, max_slide_s=6.0)
+    lines = list(tt.lines())
+    assert [line.text for line in lines] == list(SUNG)
+    before, middle, after = lines[0], lines[1], lines[2]
+    # the later lines are placed as if the middle one were absent
+    assert [round(line.start, 6) for line in (before, *lines[2:])] == [4.0, 15.0, 22.0]
+    assert all(line.measured for line in (before, *lines[2:]))
+    # the middle one is kept, unmeasured, in the gap its neighbours leave
+    assert not middle.measured
+    assert before.end == pytest.approx(middle.start)
+    assert middle.end == pytest.approx(after.start)
+    assert [w.text for w in middle.words] == never.split()
+    # the search for it stopped at max_slide_s, then restarted where it began
+    resumed = calls.index(min(calls[2:]), 2)
+    assert calls[resumed] == calls[1]
+    assert max(calls[1:resumed]) - calls[1] <= 6.0 + 2.0
+
+
+@pytest.mark.parametrize("which", [0, 3])
+def test_an_unplaceable_first_or_last_line_is_filled_against_the_song_edge(
+    tmp_path, lyrics, which
+):
+    never = list(SUNG)[which]
+    tt = align_anchored(tmp_path / "song.wav", lyrics=lyrics, align_pass=_deaf_to(never),
+                        duration=30.0, workdir=tmp_path, max_slide_s=6.0)
+    lines = list(tt.lines())
+    assert [line.text for line in lines] == list(SUNG)
+    filled = lines[which]
+    assert not filled.measured
+    if which == 0:
+        assert filled.start == 0.0 and filled.end == pytest.approx(lines[1].start)
+    else:
+        assert filled.start == pytest.approx(lines[2].end) and filled.end == pytest.approx(30.0)
+    assert sum(not line.measured for line in lines) == 1
