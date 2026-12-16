@@ -28,13 +28,33 @@ STILL_SUFFIXES = (
 )
 #: The file types a song may be stored as (lower-case, with the dot).
 AUDIO_SUFFIXES = (
-    ".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".oga", ".opus", ".aif", ".aiff",
-    ".wma", ".mka",
+    ".mp3",
+    ".wav",
+    ".m4a",
+    ".aac",
+    ".flac",
+    ".ogg",
+    ".oga",
+    ".opus",
+    ".aif",
+    ".aiff",
+    ".wma",
+    ".mka",
 )
 #: The file types a video may be stored as (lower-case, with the dot).
 VIDEO_SUFFIXES = (
-    ".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv", ".mpg", ".mpeg", ".3gp", ".mts",
-    ".m2ts", ".ts",
+    ".mp4",
+    ".mov",
+    ".m4v",
+    ".webm",
+    ".avi",
+    ".mkv",
+    ".mpg",
+    ".mpeg",
+    ".3gp",
+    ".mts",
+    ".m2ts",
+    ".ts",
 )
 #: Every extension a fetched or uploaded media file may keep (see the module
 #: docstring); outside it, the next candidate (or none) is used instead.

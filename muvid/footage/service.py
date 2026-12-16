@@ -104,6 +104,7 @@ from muvid.footage.media_types import (  # noqa: E402  (re-exported: public name
     STILL_SUFFIXES,
     VIDEO_SUFFIXES,
 )
+
 #: How much of a song listening must have heard in a video — its windowed-vote support —
 #: for an UNPLACEABLE video to count as "has the song, place it by hand" rather than "has
 #: no song in it, cut it to the music" (env ``MUVID_HEARD_SUPPORT``). Below
