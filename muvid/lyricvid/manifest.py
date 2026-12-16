@@ -45,6 +45,16 @@ _INPUTS = {
             "description": "Path to an existing muvid project, to reuse the "
             "word timings it has already aligned rather than re-deriving them.",
         },
+        "background": {
+            "type": "string",
+            # an image OR a video, so no one kind to assert on the bytes
+            "x-muvid-kind": "",
+            "description": "Path to an image or a video to burn the words over, "
+            "instead of the treatment's flat background colour. A video is looped "
+            "or cut to the song's length; either is scaled to cover the frame, and "
+            "the words get an outline and a translucent band behind them. Needs the "
+            "ass renderer.",
+        },
     },
 }
 

@@ -291,6 +291,7 @@ ui = [
 ]
 dev = [
     "falaw[fal]",
+    "jsonschema",  # the contract tests (muvid/contract)
     "lacing>=0.0.28",  # see the `ai` extra
     "lookbook",
     "pytest>=7.0",
@@ -320,12 +321,16 @@ packages = ["muvid"]
 artifacts = [
     "muvid/data/**/*.md",
     "muvid/ui/static/*",
+    "muvid/contract/schemas/*.json",
+    "muvid/contract/fixtures/**/*.json",
 ]
 
 [tool.hatch.build.targets.sdist]
 artifacts = [
     "muvid/data/**/*.md",
     "muvid/ui/static/*",
+    "muvid/contract/schemas/*.json",
+    "muvid/contract/fixtures/**/*.json",
 ]
 
 [tool.ruff]

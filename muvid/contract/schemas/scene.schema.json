@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reeleehq.github.io/muvid/contract/scene.schema.json",
+  "title": "muvid scene",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "canvas",
+    "duration",
+    "background",
+    "cues",
+    "typography"
+  ],
+  "properties": {
+    "schema": {
+      "const": "muvid.scene/1"
+    },
+    "canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fps": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "duration": {
+      "type": "number",
+      "minimum": 0
+    },
+    "background": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "cues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/cue"
+      }
+    },
+    "typography": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "integer"
+        },
+        "case": {
+          "type": "string"
+        },
+        "tracking": {
+          "type": "number"
+        },
+        "max_line_chars": {
+          "type": "integer"
+        }
+      }
+    },
+    "meta": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "cue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "x",
+        "y",
+        "size",
+        "t_in",
+        "t_full"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "size": {
+          "type": "number"
+        },
+        "t_in": {
+          "type": "number"
+        },
+        "t_full": {
+          "type": "number"
+        },
+        "t_out": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "t_gone": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "colour": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "dim_colour": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "dim_from": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "motion": {
+          "type": "string"
+        },
+        "layer": {
+          "type": "integer"
+        },
+        "extra": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

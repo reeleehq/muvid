@@ -121,10 +121,12 @@ def render(
     fps: int = 30,
     workdir: str = "",
     captions: str = "",
+    background: str = "",
 ) -> None:
     """Render a lyric video from AUDIO to OUTPUT.
 
     --captions also writes caption tracks beside it: see the `captions` verb.
+    --background PATH burns the words over an image or a video (ass renderer).
     """
     treat = _json.loads(_treatment_arg(treatment)) if treatment else None
     _emit(
@@ -145,6 +147,7 @@ def render(
             fps=fps,
             workdir=workdir or None,
             captions=_caption_tracks_arg(captions) if captions else None,
+            background=background or None,
         )
     )
 

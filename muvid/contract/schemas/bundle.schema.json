@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reeleehq.github.io/muvid/contract/bundle.schema.json",
+  "title": "muvid bundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "item",
+    "title",
+    "parts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "muvid.bundle/1"
+    },
+    "item": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/part"
+      }
+    }
+  },
+  "$defs": {
+    "part_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "part_kind": {
+      "enum": [
+        "song",
+        "stem.lead",
+        "stem.backing",
+        "stem.instrumental",
+        "stem.vocals",
+        "lyrics",
+        "timing",
+        "guide.f0",
+        "guide.notes",
+        "background",
+        "look",
+        "scene",
+        "subtitles",
+        "export",
+        "credits"
+      ]
+    },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "provenance"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/part_id"
+        },
+        "kind": {
+          "$ref": "#/$defs/part_kind"
+        },
+        "media_type": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$)).+$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tool",
+            "created"
+          ],
+          "properties": {
+            "tool": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "step": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "params": {
+              "type": "object"
+            },
+            "created": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "inputs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/part_id"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

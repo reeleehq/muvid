@@ -49,6 +49,17 @@ third-party plugin and a support request.
 was chosen when the visualizer slug was still `music-visualizer` (renamed in #189; this one stays), and it is a persisted
 path segment and a live connector contract value from the day it ships.
 
+### The contract (`muvid/contract/`) — the shapes other languages test against
+
+`muvid.contract` holds JSON Schema (draft 2020-12) and golden fixtures for four documents: **Scene** (the compiled `muvid.lyricvid.scene.Scene`, float seconds), **Look** (the lyric production settings plus the karaoke dials), **Bundle** (the content-addressed parts of one item, with provenance) and **Job** (a runner's request and result). A TypeScript package (the browser drawer, an app) tests against the same files, so a shape change is one visible change to a schema and its fixtures. Four rules:
+
+- **The Look schema is GENERATED** from `stages.LYRIC_PRODUCTION_SCHEMA` plus `contract/look.py`'s `KARAOKE_DIALS_SCHEMA`; the checked-in `look.schema.json` must equal `look_schema()` (regenerate with `muvid.contract.write_schemas()`). Never hand-edit it.
+- **The Scene schema is pinned to the dataclasses** both ways (a field added to `Cue`/`Canvas`/`Scene`/`Typography` fails the suite until the schema says it), and the scene golden is compiled from stored inputs: after an archetype change, regenerate it with `tests.test_contract._regenerate_scene_fixtures()` and read the diff.
+- **Fixtures are invented**: this repo is public. No real song, no person, no local path.
+- **A bundle never records where a file sits on one machine**: `part_for_file` writes `path` only under its `root`, and the schema refuses an absolute or `..` path.
+
+`muvid karaoke make` (`muvid/lyricvid/karaoke.py`) is the first producer of a Bundle and consumer of a Look. It REFUSES a Look whose `mix`/`guide`/`key`/`tempo` is off default (those are applied to the audio upstream, muvid#158), rather than render a video that silently ignores them.
+
 ### One level down, the archetypes are a registry too — `calligram` is the newest
 
 Inside part 4, `muvid.lyricvid.scene.register_archetype` is the open-closed seam, the

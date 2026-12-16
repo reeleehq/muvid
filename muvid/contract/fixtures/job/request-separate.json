@@ -1,0 +1,12 @@
+{
+  "schema": "muvid.job.request/1",
+  "job_id": "job-0001",
+  "item": "paper-boats",
+  "part": "stem.lead",
+  "params": {
+    "stems": 2
+  },
+  "inputs": [
+    "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+  ]
+}

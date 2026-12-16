@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reeleehq.github.io/muvid/contract/job.schema.json",
+  "title": "muvid job",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/result"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "job_id",
+        "item",
+        "part"
+      ],
+      "properties": {
+        "schema": {
+          "const": "muvid.job.request/1"
+        },
+        "job_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "item": {
+          "type": "string",
+          "minLength": 1
+        },
+        "part": {
+          "$ref": "https://reeleehq.github.io/muvid/contract/bundle.schema.json#/$defs/part_kind"
+        },
+        "params": {
+          "type": "object"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "https://reeleehq.github.io/muvid/contract/bundle.schema.json#/$defs/part_id"
+          }
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "job_id",
+        "status"
+      ],
+      "properties": {
+        "schema": {
+          "const": "muvid.job.result/1"
+        },
+        "job_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "done",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "https://reeleehq.github.io/muvid/contract/bundle.schema.json#/$defs/part"
+          }
+        },
+        "log": {
+          "type": "string"
+        },
+        "failure": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "failed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "failure"
+        ]
+      }
+    }
+  }
+}

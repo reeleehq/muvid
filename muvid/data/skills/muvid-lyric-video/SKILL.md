@@ -225,6 +225,37 @@ roughly 1:2, so `--width 1440 --height 2560` gives far larger letters than
 `mask_image` is how you pour words into a shape traced from a real picture —
 including a scan of a printed page.
 
+## Karaoke — `muvid karaoke make`
+
+One command, song and lyrics in, a sing-along video out:
+
+```bash
+muvid karaoke make instrumental.wav --vocals vocals.wav --lyrics lyrics.md \
+    --background clips.mp4 --output out/song.karaoke.mp4
+```
+
+- **Align on the voice, play the band.** `--vocals` is the lead-vocal stem the
+  words are aligned on; the positional audio is what plays. Without `--vocals`
+  the lyrics are aligned on the audio itself, which fails on an instrumental.
+  Stems come from a separator outside muvid (`arioso.separate`, `denote`).
+- **The default aligner is `anchored`**: it runs the installed aligner in
+  passes, keeping the lines a pass measured well and re-aligning the rest after
+  them, which rescues the tail a single pass loses on a sung song. Any
+  `--aligner` name works; `anchored:<name>` wraps a specific one. Read
+  `timing_measured` in the reply before trusting the sync.
+- **`--background`** is an image or a video the words are burned over (looped or
+  cut to the song, scaled to cover the frame); the words then get an outline and a
+  translucent band behind them. A Ken Burns pass or a track of stock clips is
+  made upstream and handed in as one video.
+- **`--look look.json`** is a `muvid.contract` Look: the lyric production
+  settings plus the karaoke dials (background, export aspect and height, mix,
+  guide, key, tempo). The renderer applies the background and the export; a Look
+  that sets mix, guide, key or tempo away from default is **refused**, because
+  those are applied to the audio before it reaches muvid.
+- It writes, beside the mp4, the `.ass` (one event per line, `\kf` per word, so
+  libass measures the words), the timing, the Look and a `.bundle.json` naming
+  every part by its sha256 with its provenance (`muvid.contract`'s Bundle).
+
 ## Rules you must not break
 
 These exist because breaking them produces a video that is wrong in a way that

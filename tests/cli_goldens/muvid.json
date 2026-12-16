@@ -1,25 +1,25 @@
 {
  "recorded_from": "argh 0.31.3 (argh.dispatch_commands, default name-mapping policy), before the cw migration",
- "note": "rc and the normalised usage line only. Full --help bodies and argparse error text are deliberately NOT pinned: CPython rewrites both between versions (3.12 changed 'invalid choice' quoting and the option column) and CI spans 3.10 and 3.12. The empty-diff proof over full stdout/stderr was done at migration time and is recorded in the PR.  DELIBERATE AMENDMENT (muvid data-root default): the top-level choice list gained `project-root`, the verb that prints where a project belongs by default. Only that one token was inserted \u2014 every other recorded vector is byte-identical, so this golden still pins the rest of the argh-era grammar. Adding a verb necessarily widens this list; a golden that could not record that would have to be deleted the first time a command was added, which is worse than one amended a token at a time.",
+ "note": "rc and the normalised usage line only. Full --help bodies and argparse error text are deliberately NOT pinned: CPython rewrites both between versions (3.12 changed 'invalid choice' quoting and the option column) and CI spans 3.10 and 3.12. The empty-diff proof over full stdout/stderr was done at migration time and is recorded in the PR.  DELIBERATE AMENDMENT (muvid data-root default): the top-level choice list gained `project-root`, the verb that prints where a project belongs by default. Only that one token was inserted — every other recorded vector is byte-identical, so this golden still pins the rest of the argh-era grammar. Adding a verb necessarily widens this list; a golden that could not record that would have to be deleted the first time a command was added, which is worse than one amended a token at a time. The 'karaoke' command group (muvid karaoke make) was added to the top-level choices deliberately, after the recording.",
  "cases": [
   {
    "argv": [],
    "rc": 0,
-   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve} ..."
+   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve,karaoke} ..."
   },
   {
    "argv": [
     "--help"
    ],
    "rc": 0,
-   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve} ..."
+   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve,karaoke} ..."
   },
   {
    "argv": [
     "-h"
    ],
    "rc": 0,
-   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve} ..."
+   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve,karaoke} ..."
   },
   {
    "argv": [
@@ -162,7 +162,7 @@
     "no-such-command"
    ],
    "rc": 2,
-   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve} ..."
+   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve,karaoke} ..."
   },
   {
    "argv": [
@@ -231,7 +231,7 @@
     "positional-not-allowed"
    ],
    "rc": 2,
-   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve} ..."
+   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve,karaoke} ..."
   },
   {
    "argv": [
@@ -257,7 +257,7 @@
     "extra"
    ],
    "rc": 2,
-   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve} ..."
+   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve,karaoke} ..."
   },
   {
    "argv": [
@@ -267,7 +267,7 @@
     "extra"
    ],
    "rc": 2,
-   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve} ..."
+   "usage": "PROG [-h] {project-root,init,transcribe,align,character,character-images,character-generate,character-curate,character-curate-interactive,environment,environment-render,script,script-apply,render,estimate-cost,compose,status,serve,karaoke} ..."
   },
   {
    "argv": [

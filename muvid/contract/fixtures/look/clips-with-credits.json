@@ -1,0 +1,29 @@
+{
+  "schema": "muvid.look/1",
+  "name": "rain clips",
+  "background": {
+    "kind": "clips",
+    "scrim": 0.4,
+    "clips": [
+      {
+        "ref": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "in": 0,
+        "out": 12.5,
+        "credit": {
+          "title": "Rain on a tin roof",
+          "author": "A. Example",
+          "licence": "CC-BY-4.0",
+          "source_url": "https://example.org/clips/rain"
+        }
+      },
+      {
+        "ref": "clips/gutter.mp4",
+        "in": 3,
+        "out": 9,
+        "credit": {
+          "licence": "CC0-1.0"
+        }
+      }
+    ]
+  }
+}
