@@ -161,9 +161,17 @@ SCRIM_OPACITY = 0.45
 #: The scrim reaches this many cap heights above and below the outermost cues.
 SCRIM_PAD_CAPS = 0.9
 
-#: Still-image suffixes. Anything else given as ``background`` is probed, and a
-#: single picture (an ffmpeg ``*_pipe`` / ``image2`` demuxer) is looped like one.
-IMAGE_SUFFIXES = frozenset({".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"})
+#: The ffmpeg demuxers a ``background`` may be read with (as ffprobe names them; a
+#: name may be a comma-joined family such as ``mov,mp4,m4a,3gp,3g2,mj2``). Anything
+#: else is refused: playlists and concat lists would make ffmpeg open other files.
+BACKGROUND_DEMUXERS = frozenset(
+    {"mov", "mp4", "matroska", "webm", "avi", "mpegts", "gif", "image2"}
+)
+#: Demuxers that read one still picture (plus every ``*_pipe`` image demuxer).
+_STILL_DEMUXERS = frozenset({"image2"})
+#: Input options for a background: the file protocol only, so nothing it names can
+#: send ffmpeg to another file or a URL.
+BACKGROUND_INPUT_OPTS = ("-protocol_whitelist", "file")
 
 #: The style's own colour. Every event overrides it, so this is what a document
 #: someone has hand-edited falls back to rather than a colour with any meaning.
@@ -1066,16 +1074,17 @@ def _video_args(*, crf: int, fps: int) -> list[str]:
 
 
 def _is_still(path: Path) -> bool:
-    """Whether ``path`` is one picture (looped) rather than a video.
+    """Whether ``path`` is one picture (looped) rather than a video; refuses anything else.
 
-    By suffix first; otherwise ffprobe's demuxer decides, since a fetched file may
-    have no telling name: ffmpeg reads a still through ``image2`` or a ``*_pipe``.
+    ffprobe names the demuxer it would use, and only the demuxers of
+    :data:`BACKGROUND_DEMUXERS` are accepted: a playlist or concat file (``hls``,
+    ``concat``, ``ffconcat``…) would make ffmpeg open OTHER files or URLs, so a
+    background is a picture or a video, never a list of where to read from. Both the
+    probe and the burn also run with ``-protocol_whitelist file``.
     """
-    if path.suffix.lower() in IMAGE_SUFFIXES:
-        return True
     out = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=format_name",
-         "-of", "default=nw=1:nk=1", str(path)],
+        ["ffprobe", "-v", "error", *BACKGROUND_INPUT_OPTS, "-show_entries",
+         "format=format_name", "-of", "default=nw=1:nk=1", str(path)],
         capture_output=True,
         text=True,
     )
@@ -1083,8 +1092,15 @@ def _is_still(path: Path) -> bool:
         raise ValueError(
             f"background is neither an image nor a video ffmpeg can read: {path}"
         )
-    name = out.stdout.strip()
-    return name == "image2" or name.endswith("_pipe")
+    names = set(out.stdout.strip().split(","))
+    if names & _STILL_DEMUXERS or any(n.endswith("_pipe") for n in names):
+        return True
+    if names & BACKGROUND_DEMUXERS:
+        return False
+    raise ValueError(
+        f"background {path.name!r} is read by ffmpeg as {sorted(names)}, which is not "
+        "a picture or a video container muvid accepts"
+    )
 
 
 def lyric_band(scene: Scene) -> tuple[int, int] | None:
@@ -1114,8 +1130,9 @@ def _background_input(background: Path, *, canvas: Canvas, song_s: float) -> lis
     """ffmpeg input args for a still (looped) or a video (looped, cut at the song)."""
     if _is_still(background):
         return ["-loop", "1", "-framerate", str(canvas.fps), "-t", f"{song_s:.3f}",
-                "-i", str(background)]
-    return ["-stream_loop", "-1", "-t", f"{song_s:.3f}", "-i", str(background)]
+                *BACKGROUND_INPUT_OPTS, "-i", str(background)]
+    return ["-stream_loop", "-1", "-t", f"{song_s:.3f}", *BACKGROUND_INPUT_OPTS,
+            "-i", str(background)]
 
 
 def _background_filter(scene: Scene, *, scrim: float) -> str:

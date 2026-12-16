@@ -166,6 +166,10 @@ def look_schema() -> dict[str, Any]:
     from muvid.lyricvid.stages import LYRIC_PRODUCTION_SCHEMA
 
     props = copy.deepcopy(LYRIC_PRODUCTION_SCHEMA["properties"])
+    if clash := sorted(set(props) & set(KARAOKE_DIALS_SCHEMA)):
+        # the two are flattened into one object: a shared name would silently
+        # replace one setting with the other, and change the TS type's shape
+        raise ValueError(f"production settings and karaoke dials both define {clash}")
     props.update(copy.deepcopy(KARAOKE_DIALS_SCHEMA))
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",

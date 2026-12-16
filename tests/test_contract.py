@@ -189,3 +189,24 @@ def test_import_is_light():
         "assert 'jsonschema' not in sys.modules and 'numpy' not in sys.modules"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_scrim_default_is_the_renderers():
+    """The Look's scrim default and the ASS renderer's are one number, read twice."""
+    from muvid.lyricvid.render_ass import SCRIM_OPACITY
+
+    bg = contract.look_schema()["properties"]["background"]
+    scrims = {
+        v["properties"]["scrim"].get("default")
+        for v in bg["oneOf"]
+        if "scrim" in v.get("properties", {})
+    }
+    assert scrims == {SCRIM_OPACITY}
+
+
+def test_the_scene_golden_carries_the_karaoke_rule_a_ts_drawer_needs():
+    golden = json.loads(next(p for p in contract.fixtures("scene")).read_text())
+    lines = [c for c in golden["cues"] if "karaoke" in c["extra"]]
+    parts = [c for c in golden["cues"] if c["extra"].get("karaoke_part")]
+    assert lines and parts
+    assert sum(len(c["extra"]["karaoke"]["words"]) for c in lines) == len(parts)

@@ -58,7 +58,9 @@ path segment and a live connector contract value from the day it ships.
 - **Fixtures are invented**: this repo is public. No real song, no person, no local path.
 - **A bundle never records where a file sits on one machine**: `part_for_file` writes `path` only under its `root`, and the schema refuses an absolute or `..` path.
 
-`muvid karaoke make` (`muvid/lyricvid/karaoke.py`) is the first producer of a Bundle and consumer of a Look. It REFUSES a Look whose `mix`/`guide`/`key`/`tempo` is off default (those are applied to the audio upstream, muvid#158), rather than render a video that silently ignores them.
+`muvid karaoke make` (`muvid/lyricvid/karaoke.py`) is the first producer of a Bundle and consumer of a Look. It is a thin caller of `lyricvid.pipeline.render` (timing measured first, on the vocal stem, and handed in as a saved timing), never a second render path. It REFUSES a Look that sets anything outside `karaoke.HONOURED` away from its default (the audio dials are applied upstream, muvid#158), rather than render a video that silently ignores them.
+
+**`background` is a LOCAL input, on purpose.** It is read by `pipeline.render` from `inputs` but is not in the lyric-video manifest, so no MCP transport fetches one: a fetched file reaching ffmpeg's demuxer is a remote trust question (a playlist or concat list makes ffmpeg open other files). `render_ass` also probes with `-protocol_whitelist file` and accepts only the demuxers in `BACKGROUND_DEMUXERS`. Exposing it remotely is its own reviewed change.
 
 ### One level down, the archetypes are a registry too — `calligram` is the newest
 

@@ -27,6 +27,7 @@ words say so: ``Word.measured`` is ``False``). The result has every lyric line, 
 
 from __future__ import annotations
 
+import os
 import tempfile
 from dataclasses import replace
 from pathlib import Path
@@ -34,7 +35,15 @@ from typing import Callable
 
 from muvid.lyricvid.timed_text import Line, Section, TimedText
 
-__all__ = ["align_anchored", "AlignPass", "MIN_MEASURED", "PAD_S", "SLIDE_S", "SEGMENT_RATE"]
+__all__ = [
+    "align_anchored",
+    "AlignPass",
+    "MIN_MEASURED",
+    "PAD_S",
+    "SLIDE_S",
+    "SEGMENT_RATE",
+    "MAX_PASSES",
+]
 
 #: A line counts as placed when at least this fraction of its words was measured.
 MIN_MEASURED = 0.6
@@ -45,6 +54,11 @@ PAD_S = 0.25
 SLIDE_S = 2.0
 #: Sample rate of the cut segments (speech aligners resample to 16 kHz anyway).
 SEGMENT_RATE = 16000
+#: The most passes one alignment may run. Each pass runs the inner aligner once,
+#: so this bounds the work a long song full of ad-libs can cost (and what a remote
+#: caller choosing ``aligner="anchored"`` can ask for). Past it, the remaining lines
+#: are kept as the last pass gave them, as when sliding runs out.
+MAX_PASSES = int(os.environ.get("MUVID_ANCHORED_MAX_PASSES", "64"))
 
 #: ``(audio, t0, lyrics_file, aligner, workdir) -> TimedText`` for the audio from
 #: ``t0`` on, with times on that SEGMENT's clock (``0`` = ``t0``);
@@ -149,6 +163,8 @@ def align_anchored(
     """
     from muvid.lyrics import parse_lyrics_md
 
+    if aligner is not None and aligner.partition(":")[0] == "anchored":
+        raise ValueError("anchored alignment cannot wrap itself; name the inner aligner")
     audio, lyrics = Path(audio), Path(lyrics)
     doc = parse_lyrics_md(lyrics.read_text(encoding="utf-8"))
     wanted = [(ln.section_label or "*", ln.text) for ln in doc.lines]
@@ -176,10 +192,17 @@ def align_anchored(
                 break
             placed.append(_on_song_clock(line, t0, index=i + kept, text=wanted[i + kept][1]))
             kept += 1
-        if kept:
+        if kept and n_pass < MAX_PASSES:
             i += kept
             t0 = max(0.0, placed[-1].end - pad_s)
-        elif t0 + slide_s < duration - slide_s:
+        elif kept:  # out of passes: keep the rest of this pass as it came back
+            for k, line in enumerate(got[kept:], start=kept):
+                placed.append(_on_song_clock(line, t0, index=i + k, text=wanted[i + k][1]))
+            if len(placed) < len(wanted):
+                raise ValueError(f"the aligner returned no time for "
+                                 f"{len(wanted) - len(placed)} line(s)")
+            i = len(wanted)
+        elif t0 + slide_s < duration - slide_s and n_pass < MAX_PASSES:
             t0 += slide_s  # junk before the next line: slide on, retry the same line
         else:
             # nothing more can be placed well: keep the rest as this pass gave it

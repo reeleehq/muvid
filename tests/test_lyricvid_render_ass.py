@@ -211,3 +211,17 @@ def test_a_missing_background_fails_before_encoding(tmp_path):
         render(_two_line_scene(2.0), audio=audio, output=tmp_path / "o.mp4",
                workdir=tmp_path / "wd", background=tmp_path / "nope.mp4")
     assert not (tmp_path / "o.mp4").exists()
+
+
+def test_a_playlist_background_is_refused_not_followed(tmp_path):
+    """A concat list names OTHER files for ffmpeg to open: a background is never one."""
+    from muvid.lyricvid.render_ass import render
+
+    audio = _sine(tmp_path / "song.wav", seconds=2.0)
+    clip = _clip(tmp_path / "real.mp4", seconds=1.0)
+    listing = tmp_path / "bg.txt"
+    listing.write_text(f"ffconcat version 1.0\nfile '{clip}'\n")
+    with pytest.raises(ValueError, match="neither an image nor a video|not a picture or a video"):
+        render(_two_line_scene(2.0), audio=audio, output=tmp_path / "o.mp4",
+               workdir=tmp_path / "wd", background=listing)
+    assert not (tmp_path / "o.mp4").exists()

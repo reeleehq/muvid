@@ -246,12 +246,15 @@ muvid karaoke make instrumental.wav --vocals vocals.wav --lyrics lyrics.md \
 - **`--background`** is an image or a video the words are burned over (looped or
   cut to the song, scaled to cover the frame); the words then get an outline and a
   translucent band behind them. A Ken Burns pass or a track of stock clips is
-  made upstream and handed in as one video.
+  made upstream and handed in as one video. **Local callers only**: it is not an
+  input of the lyric-video manifest, so the MCP tools do not take it, and a
+  playlist or concat file is refused (it would send ffmpeg to other files).
 - **`--look look.json`** is a `muvid.contract` Look: the lyric production
   settings plus the karaoke dials (background, export aspect and height, mix,
-  guide, key, tempo). The renderer applies the background and the export; a Look
-  that sets mix, guide, key or tempo away from default is **refused**, because
-  those are applied to the audio before it reaches muvid.
+  guide, key, tempo). `karaoke make` applies the treatment, the background and
+  the export; a Look that sets **anything else** away from its default (mix,
+  guide, key, tempo, or a production setting such as `keep_unsung`) is
+  **refused** by name: the audio dials are applied before the audio reaches muvid.
 - It writes, beside the mp4, the `.ass` (one event per line, `\kf` per word, so
   libass measures the words), the timing, the Look and a `.bundle.json` naming
   every part by its sha256 with its provenance (`muvid.contract`'s Bundle).

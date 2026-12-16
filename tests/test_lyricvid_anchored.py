@@ -109,3 +109,21 @@ def test_the_aligner_name_selects_it_through_from_lyrics_and_audio(tmp_path, mon
     assert seen == {"aligner": "whisperx-lite", "duration": 12.0}
     with pytest.raises(ValueError, match="needs lyrics"):
         timed_text.from_lyrics_and_audio(song, aligner="anchored", duration=12.0)
+
+
+def test_anchored_does_not_wrap_itself(tmp_path, lyrics):
+    with pytest.raises(ValueError, match="cannot wrap itself"):
+        align_anchored(tmp_path / "song.wav", lyrics=lyrics, aligner="anchored:x",
+                       align_pass=_fake(1), duration=30.0, workdir=tmp_path)
+
+
+def test_passes_are_bounded(tmp_path, lyrics, monkeypatch):
+    import muvid.lyricvid.anchored as anchored
+
+    monkeypatch.setattr(anchored, "MAX_PASSES", 2)
+    calls: list[float] = []
+    tt = align_anchored(tmp_path / "song.wav", lyrics=lyrics, align_pass=_fake(1, calls=calls),
+                        duration=30.0, workdir=tmp_path)
+    assert len(calls) == 2
+    assert len(list(tt.lines())) == len(SUNG)  # the rest kept, as the last pass gave them
+    assert not tt.measured
