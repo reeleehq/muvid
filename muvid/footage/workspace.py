@@ -1058,10 +1058,15 @@ def _set_or_drop(d: dict, key: str, value) -> None:
 
 
 def _safe_ext(ext: str) -> str:
-    e = (ext or "").strip().lower().lstrip(".")
-    if not e or not e.isalnum() or len(e) > 5:
-        return ".bin"
-    return "." + e
+    """``.<ext>`` when it is a media extension, else ``.bin`` (see :mod:`media_types`).
+
+    >>> _safe_ext("MP4"), _safe_ext("m3u8"), _safe_ext("")
+    ('.mp4', '.bin', '.bin')
+    """
+    from muvid.footage.media_types import MEDIA_SUFFIXES
+
+    e = "." + (ext or "").strip().lower().lstrip(".")
+    return e if e in MEDIA_SUFFIXES else ".bin"
 
 
 def _probe_duration(path: Path) -> float:
