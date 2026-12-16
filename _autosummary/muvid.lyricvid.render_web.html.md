@@ -25,6 +25,13 @@ The technique (deterministic `setTime` + Playwright capture + an ffmpeg mux)
 is ported from a working 81-second render; the poem-specific parts of that
 prototype are not here.
 
+**The drawer is TypeScript now (muvid#459).** The page logic that used to live
+here as an inline script is the `@muvid/lyric-scene` package in `ts/`; its
+committed build `muvid/lyricvid/web/lyric_scene.iife.js` is read from package
+data and inlined into the page, so the server render and a browser player run
+the same code. The tunables stay here ([`drawer_constants()`](#muvid.lyricvid.render_web.drawer_constants) is their single
+source; `ts/src/generated/constants.json` is generated from it).
+
 **This renderer does no layout.** A cue’s centre, size and stacking come from
 [`compile_scene()`](muvid.lyricvid.scene.html.md#muvid.lyricvid.scene.compile_scene) and are written into the markup
 once, unchanged; the page never re-measures text and never nudges a coordinate.
@@ -45,9 +52,10 @@ importing this module costs nothing and stays on muvid’s import-safe path.
 
 ### Functions
 
-| [`scene_to_html`](#muvid.lyricvid.render_web.scene_to_html)(scene)                             | A self-contained page exposing a deterministic `setTime(t)`.   |
-|---------------------------------------------------------------------------------------------------|----------------------------------------------------------------|
-| [`render`](#muvid.lyricvid.render_web.render)(scene, \*, audio, output, workdir[, ...]) | Capture the scene's page with Playwright and mux the song.     |
+| [`scene_to_html`](#muvid.lyricvid.render_web.scene_to_html)(scene)                             | A self-contained page exposing a deterministic `setTime(t)`.            |
+|---------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| [`drawer_constants`](#muvid.lyricvid.render_web.drawer_constants)()                               | The drawer's tunables, as the TypeScript package's `DEFAULT_CONSTANTS`. |
+| [`render`](#muvid.lyricvid.render_web.render)(scene, \*, audio, output, workdir[, ...]) | Capture the scene's page with Playwright and mux the song.              |
 
 ### Exceptions
 
@@ -65,6 +73,17 @@ the second is the failure people actually hit.
 Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
 
 Playwright (or its Chromium build) is not installed. Carries the remedy.
+
+### muvid.lyricvid.render_web.drawer_constants()
+
+The drawer’s tunables, as the TypeScript package’s `DEFAULT_CONSTANTS`.
+
+Python is the single source: `ts/src/generated/constants.json` is this
+dict written to disk (a test pins them equal), and the page hands the same
+dict to the bundle as `window.__CONST` (muvid#459).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### muvid.lyricvid.render_web.render(scene, `*`, audio, output, workdir, crf=18, scale=1)
 
@@ -97,10 +116,11 @@ Capture the scene’s page with Playwright and mux the song.
 
 A self-contained page exposing a deterministic `setTime(t)`.
 
-One absolutely-positioned element per cue, placed once from the cue’s
-normalised centre and sized in `vh`; the script only ever changes
-opacity, transform, colour and clip — never content, never position — so
-words cannot reflow. Nothing in the page depends on wall-clock time.
+The page carries the scene as JSON and the built drawer bundle
+(`muvid/lyricvid/web/lyric_scene.iife.js`, from `ts/`); the bundle mounts
+one absolutely-positioned element per cue and only ever changes opacity,
+transform, colour and clip (never content, never position), so words cannot
+reflow. Nothing in the page depends on wall-clock time.
 
 * **Parameters:**
   **scene** ([`Scene`](muvid.lyricvid.scene.html.md#muvid.lyricvid.scene.Scene)) – the compiled scene. Colours must be `#rrggbb`.
@@ -123,22 +143,22 @@ A page, with a deterministic entry point:
 ```pycon
 >>> page.startswith('<!doctype html>')
 True
->>> 'function setTime(t)' in page and 'window.setTime = setTime' in page
-True
->>> 'window.__ready' in page
+>>> 'window.setTime = function' in page and 'window.__ready' in page
 True
 ```
 
-One element per cue, and the words themselves are in the markup:
+The cue elements are made by the bundle, so the markup holds a root and the
+words are in the scene JSON:
 
 ```pycon
->>> page.count('class="cue"') == len(scene.cues)
+>>> '<div id="root"></div>' in page
 True
->>> '>one<' in page and '>two<' in page
+>>> '"text":"one"' in page and '"text":"two"' in page
 True
 ```
 
-And none of the ways a page stops being a pure function of `t`:
+And none of the ways a page stops being a pure function of `t` (the whole
+page, bundle included):
 
 ```pycon
 >>> forbidden = ('Math.random', 'Date.now', 'requestAnimationFrame',

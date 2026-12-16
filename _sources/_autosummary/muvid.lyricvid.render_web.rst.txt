@@ -15,6 +15,7 @@ muvid.lyricvid.render\_web
    .. autosummary::
    
       scene_to_html
+      drawer_constants
       render
    
    .. rubric:: Exceptions

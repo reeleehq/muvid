@@ -163,6 +163,12 @@ the usual offenders.</p>
 <p>The technique (deterministic <code class="docutils literal notranslate"><span class="pre">setTime</span></code> + Playwright capture + an ffmpeg mux)
 is ported from a working 81-second render; the poem-specific parts of that
 prototype are not here.</p>
+<p><strong>The drawer is TypeScript now (muvid#459).</strong> The page logic that used to live
+here as an inline script is the <code class="docutils literal notranslate"><span class="pre">@muvid/lyric-scene</span></code> package in <code class="docutils literal notranslate"><span class="pre">ts/</span></code>; its
+committed build <code class="docutils literal notranslate"><span class="pre">muvid/lyricvid/web/lyric_scene.iife.js</span></code> is read from package
+data and inlined into the page, so the server render and a browser player run
+the same code. The tunables stay here (<a class="reference internal" href="#muvid.lyricvid.render_web.drawer_constants" title="muvid.lyricvid.render_web.drawer_constants"><code class="xref py py-func docutils literal notranslate"><span class="pre">drawer_constants()</span></code></a> is their single
+source; <code class="docutils literal notranslate"><span class="pre">ts/src/generated/constants.json</span></code> is generated from it).</p>
 <p><strong>This renderer does no layout.</strong> A cue’s centre, size and stacking come from
 <a class="reference internal" href="muvid.lyricvid.scene.html#muvid.lyricvid.scene.compile_scene" title="muvid.lyricvid.scene.compile_scene"><code class="xref py py-func docutils literal notranslate"><span class="pre">compile_scene()</span></code></a> and are written into the markup
 once, unchanged; the page never re-measures text and never nudges a coordinate.
@@ -188,7 +194,10 @@ importing this module costs nothing and stays on muvid’s import-safe path.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#muvid.lyricvid.render_web.scene_to_html" title="muvid.lyricvid.render_web.scene_to_html"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scene_to_html</span></code></a>(scene)</p></td>
 <td><p>A self-contained page exposing a deterministic <code class="docutils literal notranslate"><span class="pre">setTime(t)</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.lyricvid.render_web.render" title="muvid.lyricvid.render_web.render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render</span></code></a>(scene, *, audio, output, workdir[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.lyricvid.render_web.drawer_constants" title="muvid.lyricvid.render_web.drawer_constants"><code class="xref py py-obj docutils literal notranslate"><span class="pre">drawer_constants</span></code></a>()</p></td>
+<td><p>The drawer's tunables, as the TypeScript package's <code class="docutils literal notranslate"><span class="pre">DEFAULT_CONSTANTS</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.lyricvid.render_web.render" title="muvid.lyricvid.render_web.render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render</span></code></a>(scene, *, audio, output, workdir[, ...])</p></td>
 <td><p>Capture the scene's page with Playwright and mux the song.</p></td>
 </tr>
 </tbody>
@@ -213,6 +222,19 @@ the second is the failure people actually hit.</p>
 <span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">muvid.lyricvid.render_web.</span></span><span class="sig-name descname"><span class="pre">WebRenderUnavailable</span></span><a class="reference internal" href="../_modules/muvid/lyricvid/render_web.html#WebRenderUnavailable"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.lyricvid.render_web.WebRenderUnavailable" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.lyricvid.render_web.WebRenderUnavailable'">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
 <p>Playwright (or its Chromium build) is not installed. Carries the remedy.</p>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="muvid.lyricvid.render_web.drawer_constants">
+<span class="sig-prename descclassname"><span class="pre">muvid.lyricvid.render_web.</span></span><span class="sig-name descname"><span class="pre">drawer_constants</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/lyricvid/render_web.html#drawer_constants"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.lyricvid.render_web.drawer_constants" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.lyricvid.render_web.drawer_constants'">¶</a></dt>
+<dd><p>The drawer’s tunables, as the TypeScript package’s <code class="docutils literal notranslate"><span class="pre">DEFAULT_CONSTANTS</span></code>.</p>
+<p>Python is the single source: <code class="docutils literal notranslate"><span class="pre">ts/src/generated/constants.json</span></code> is this
+dict written to disk (a test pins them equal), and the page hands the same
+dict to the bundle as <code class="docutils literal notranslate"><span class="pre">window.__CONST</span></code> (muvid#459).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]</span></p>
+</dd>
+</dl>
 </dd></dl>
 <dl class="py function">
 <dt class="sig sig-object py" id="muvid.lyricvid.render_web.render">
@@ -255,10 +277,11 @@ the HTML that produced it — open it in a browser and call <code class="docutil
 <dt class="sig sig-object py" id="muvid.lyricvid.render_web.scene_to_html">
 <span class="sig-prename descclassname"><span class="pre">muvid.lyricvid.render_web.</span></span><span class="sig-name descname"><span class="pre">scene_to_html</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scene</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/lyricvid/render_web.html#scene_to_html"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.lyricvid.render_web.scene_to_html" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.lyricvid.render_web.scene_to_html'">¶</a></dt>
 <dd><p>A self-contained page exposing a deterministic <code class="docutils literal notranslate"><span class="pre">setTime(t)</span></code>.</p>
-<p>One absolutely-positioned element per cue, placed once from the cue’s
-normalised centre and sized in <code class="docutils literal notranslate"><span class="pre">vh</span></code>; the script only ever changes
-opacity, transform, colour and clip — never content, never position — so
-words cannot reflow. Nothing in the page depends on wall-clock time.</p>
+<p>The page carries the scene as JSON and the built drawer bundle
+(<code class="docutils literal notranslate"><span class="pre">muvid/lyricvid/web/lyric_scene.iife.js</span></code>, from <code class="docutils literal notranslate"><span class="pre">ts/</span></code>); the bundle mounts
+one absolutely-positioned element per cue and only ever changes opacity,
+transform, colour and clip (never content, never position), so words cannot
+reflow. Nothing in the page depends on wall-clock time.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>scene</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="muvid.lyricvid.scene.html#muvid.lyricvid.scene.Scene" title="muvid.lyricvid.scene.Scene"><code class="xref py py-class docutils literal notranslate"><span class="pre">Scene</span></code></a></span>) – the compiled scene. Colours must be <code class="docutils literal notranslate"><span class="pre">#rrggbb</span></code>.</p>
@@ -281,20 +304,20 @@ words cannot reflow. Nothing in the page depends on wall-clock time.</p>
 <p>A page, with a deterministic entry point:</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">page</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'&lt;!doctype html&gt;'</span><span class="p">)</span>
 </span><span id="line-2"><span class="go">True</span>
-</span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="s1">'function setTime(t)'</span> <span class="ow">in</span> <span class="n">page</span> <span class="ow">and</span> <span class="s1">'window.setTime = setTime'</span> <span class="ow">in</span> <span class="n">page</span>
+</span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="s1">'window.setTime = function'</span> <span class="ow">in</span> <span class="n">page</span> <span class="ow">and</span> <span class="s1">'window.__ready'</span> <span class="ow">in</span> <span class="n">page</span>
 </span><span id="line-4"><span class="go">True</span>
-</span><span id="line-5"><span class="gp">&gt;&gt;&gt; </span><span class="s1">'window.__ready'</span> <span class="ow">in</span> <span class="n">page</span>
-</span><span id="line-6"><span class="go">True</span>
 </span></code></pre></div>
 </div>
-<p>One element per cue, and the words themselves are in the markup:</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">page</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s1">'class="cue"'</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">cues</span><span class="p">)</span>
+<p>The cue elements are made by the bundle, so the markup holds a root and the
+words are in the scene JSON:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="s1">'&lt;div id="root"&gt;&lt;/div&gt;'</span> <span class="ow">in</span> <span class="n">page</span>
 </span><span id="line-2"><span class="go">True</span>
-</span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="s1">'&gt;one&lt;'</span> <span class="ow">in</span> <span class="n">page</span> <span class="ow">and</span> <span class="s1">'&gt;two&lt;'</span> <span class="ow">in</span> <span class="n">page</span>
+</span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="s1">'"text":"one"'</span> <span class="ow">in</span> <span class="n">page</span> <span class="ow">and</span> <span class="s1">'"text":"two"'</span> <span class="ow">in</span> <span class="n">page</span>
 </span><span id="line-4"><span class="go">True</span>
 </span></code></pre></div>
 </div>
-<p>And none of the ways a page stops being a pure function of <code class="docutils literal notranslate"><span class="pre">t</span></code>:</p>
+<p>And none of the ways a page stops being a pure function of <code class="docutils literal notranslate"><span class="pre">t</span></code> (the whole
+page, bundle included):</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">forbidden</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'Math.random'</span><span class="p">,</span> <span class="s1">'Date.now'</span><span class="p">,</span> <span class="s1">'requestAnimationFrame'</span><span class="p">,</span>
 </span><span id="line-2"><span class="gp">... </span>             <span class="s1">'performance.now'</span><span class="p">,</span> <span class="s1">'transition:'</span><span class="p">,</span> <span class="s1">'animation:'</span><span class="p">,</span>
 </span><span id="line-3"><span class="gp">... </span>             <span class="s1">'@keyframes'</span><span class="p">,</span> <span class="s1">'setInterval'</span><span class="p">,</span> <span class="s1">'setTimeout'</span><span class="p">)</span>
@@ -309,6 +332,7 @@ words cannot reflow. Nothing in the page depends on wall-clock time.</p>
 <ul>
 <li><a :data-current="activeSection === '#muvid.lyricvid.render_web.INSTALL_HINT'" class="reference internal" href="#muvid.lyricvid.render_web.INSTALL_HINT"><code class="docutils literal notranslate"><span class="pre">INSTALL_HINT</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.lyricvid.render_web.WebRenderUnavailable'" class="reference internal" href="#muvid.lyricvid.render_web.WebRenderUnavailable"><code class="docutils literal notranslate"><span class="pre">WebRenderUnavailable</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.lyricvid.render_web.drawer_constants'" class="reference internal" href="#muvid.lyricvid.render_web.drawer_constants"><code class="docutils literal notranslate"><span class="pre">drawer_constants()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.lyricvid.render_web.render'" class="reference internal" href="#muvid.lyricvid.render_web.render"><code class="docutils literal notranslate"><span class="pre">render()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.lyricvid.render_web.scene_to_html'" class="reference internal" href="#muvid.lyricvid.render_web.scene_to_html"><code class="docutils literal notranslate"><span class="pre">scene_to_html()</span></code></a></li>
 </ul>
@@ -324,7 +348,7 @@ words cannot reflow. Nothing in the page depends on wall-clock time.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=e2a2ee30"></script>
+<script src="../_static/documentation_options.js?v=46da6a29"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

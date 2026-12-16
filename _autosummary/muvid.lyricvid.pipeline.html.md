@@ -73,13 +73,12 @@ True
 Render one lyric video. Satisfies [`muvid.subgenres.Renderer`](muvid.subgenres.html.md#muvid.subgenres.Renderer).
 
 `request.inputs` takes `audio` (required) and any of `lyrics`,
-`subtitles`, `project`, and, from LOCAL callers only, `background` (an
-image or a video the words are burned over; `ass` renderer only, muvid#457).
-`background` is deliberately not in the manifest’s inputs: a fetched file
-handed to ffmpeg’s demuxer is a remote trust question (the renderer also
-refuses playlist demuxers and runs file-protocol only), so the remote surface
-is a separate, reviewed change. `params["scrim"]` sets the band behind the
-words over a background. `request.params` takes `treatment` (a
+`subtitles`, `project`, and `background` (an image or a video the words
+are burned over; `ass` renderer only, muvid#457). Over MCP a background is
+fetched as `x-muvid-kind: visual` (muvid#461): its bytes must be recognised
+as an image or a video, so a playlist or concat list never reaches ffmpeg, and
+the renderer also refuses any other demuxer and reads it file-protocol only.
+`params["scrim"]` sets the band behind the words over a background. `request.params` takes `treatment` (a
 treatment spec as a mapping, or omitted to have one proposed), `renderer`,
 `width`, `height`, `fps`, `aligner` and `persona`, and
 `captions` — `{language: transform}` (see [`muvid.lyricvid.captions`](muvid.lyricvid.captions.html.md#module-muvid.lyricvid.captions)),
