@@ -1,0 +1,38 @@
+name: ts
+
+on:
+  push:
+    paths:
+      - "ts/**"
+      - "muvid/contract/**"
+      - "muvid/lyricvid/web/**"
+      - "muvid/lyricvid/render_web.py"
+      - ".github/workflows/ts.yml"
+  pull_request:
+    paths:
+      - "ts/**"
+      - "muvid/contract/**"
+      - "muvid/lyricvid/web/**"
+      - "muvid/lyricvid/render_web.py"
+      - ".github/workflows/ts.yml"
+
+jobs:
+  ts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ts/package-lock.json
+      - name: Install, generate, check, test, build
+        working-directory: ts
+        run: |
+          npm ci
+          npm run gen
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Generated files are committed fresh
+        run: git diff --exit-code -- ts/src/generated muvid/lyricvid/web
