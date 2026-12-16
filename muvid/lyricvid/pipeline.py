@@ -306,7 +306,11 @@ def render(request: RenderRequest) -> RenderResult:
         if params.get("scrim") is not None:
             extra_kwargs["scrim"] = float(params["scrim"])
     result = backend(
-        scene, audio=audio, output=request.output, workdir=request.workdir, **extra_kwargs
+        scene,
+        audio=audio,
+        output=request.output,
+        workdir=request.workdir,
+        **extra_kwargs,
     )
 
     # Keep the treatment alongside the video: a lyric video you cannot re-derive

@@ -74,8 +74,19 @@ def default_pass(
     from muvid.visualize.ffmpeg import run_ffmpeg
 
     seg = workdir / f"{lyrics.stem}.wav"
-    run_ffmpeg(["-ss", f"{t0:.3f}", "-i", str(audio), "-ac", "1",
-                "-ar", str(SEGMENT_RATE), str(seg)])
+    run_ffmpeg(
+        [
+            "-ss",
+            f"{t0:.3f}",
+            "-i",
+            str(audio),
+            "-ac",
+            "1",
+            "-ar",
+            str(SEGMENT_RATE),
+            str(seg),
+        ]
+    )
     return from_lyrics_and_audio(seg, lyrics=lyrics, aligner=aligner)
 
 
@@ -164,7 +175,9 @@ def align_anchored(
     from muvid.lyrics import parse_lyrics_md
 
     if aligner is not None and aligner.partition(":")[0] == "anchored":
-        raise ValueError("anchored alignment cannot wrap itself; name the inner aligner")
+        raise ValueError(
+            "anchored alignment cannot wrap itself; name the inner aligner"
+        )
     audio, lyrics = Path(audio), Path(lyrics)
     doc = parse_lyrics_md(lyrics.read_text(encoding="utf-8"))
     wanted = [(ln.section_label or "*", ln.text) for ln in doc.lines]
@@ -181,7 +194,9 @@ def align_anchored(
     t0, i, n_pass, inner = 0.0, 0, 0, "unknown"
     while i < len(wanted):
         lyr = wd / f"pass{n_pass:03d}.txt"
-        lyr.write_text("\n".join(text for _, text in wanted[i:]) + "\n", encoding="utf-8")
+        lyr.write_text(
+            "\n".join(text for _, text in wanted[i:]) + "\n", encoding="utf-8"
+        )
         tt = align_pass(audio, t0, lyr, aligner, wd)
         n_pass += 1
         inner = tt.source
@@ -190,28 +205,38 @@ def align_anchored(
         for line in got:
             if not _placed_well(line, min_measured=min_measured):
                 break
-            placed.append(_on_song_clock(line, t0, index=i + kept, text=wanted[i + kept][1]))
+            placed.append(
+                _on_song_clock(line, t0, index=i + kept, text=wanted[i + kept][1])
+            )
             kept += 1
         if kept and n_pass < MAX_PASSES:
             i += kept
             t0 = max(0.0, placed[-1].end - pad_s)
         elif kept:  # out of passes: keep the rest of this pass as it came back
             for k, line in enumerate(got[kept:], start=kept):
-                placed.append(_on_song_clock(line, t0, index=i + k, text=wanted[i + k][1]))
+                placed.append(
+                    _on_song_clock(line, t0, index=i + k, text=wanted[i + k][1])
+                )
             if len(placed) < len(wanted):
-                raise ValueError(f"the aligner returned no time for "
-                                 f"{len(wanted) - len(placed)} line(s)")
+                raise ValueError(
+                    f"the aligner returned no time for "
+                    f"{len(wanted) - len(placed)} line(s)"
+                )
             i = len(wanted)
         elif t0 + slide_s < duration - slide_s and n_pass < MAX_PASSES:
             t0 += slide_s  # junk before the next line: slide on, retry the same line
         else:
             # nothing more can be placed well: keep the rest as this pass gave it
             for k, line in enumerate(got):
-                placed.append(_on_song_clock(line, t0, index=i + k, text=wanted[i + k][1]))
+                placed.append(
+                    _on_song_clock(line, t0, index=i + k, text=wanted[i + k][1])
+                )
             if len(placed) < len(wanted):
-                missing = [text for _, text in wanted[len(placed):]]
-                raise ValueError(f"the aligner returned no time for {len(missing)} "
-                                 f"line(s), from {missing[0]!r} on")
+                missing = [text for _, text in wanted[len(placed) :]]
+                raise ValueError(
+                    f"the aligner returned no time for {len(missing)} "
+                    f"line(s), from {missing[0]!r} on"
+                )
             i = len(wanted)
 
     sections: list[Section] = []
@@ -220,4 +245,6 @@ def align_anchored(
             sections[-1] = Section(label=label, lines=(*sections[-1].lines, line))
         else:
             sections.append(Section(label=label, lines=(line,)))
-    return TimedText(sections=tuple(sections), duration=duration, source=f"anchored:{inner}")
+    return TimedText(
+        sections=tuple(sections), duration=duration, source=f"anchored:{inner}"
+    )

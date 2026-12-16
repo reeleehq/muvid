@@ -98,8 +98,12 @@ def unapplied_settings(look: Mapping[str, Any]) -> list[str]:
         if name in ("mix", "guide"):
             if name == "guide" and value.get("source", "off") == "off":
                 continue  # an instrument or volume chosen for a guide that is off
-            out += [f"{name}.{k}" for k, v in value.items() if v != defaults[name].get(k)]
-        elif not _is_default(value, defaults.get(name, props.get(name, {}).get("default"))):
+            out += [
+                f"{name}.{k}" for k, v in value.items() if v != defaults[name].get(k)
+            ]
+        elif not _is_default(
+            value, defaults.get(name, props.get(name, {}).get("default"))
+        ):
             out.append(name)
     return out
 
@@ -191,7 +195,9 @@ def make(
     if not audio.is_file():
         raise FileNotFoundError(f"audio not found: {audio}")
     if lyrics is None and timed_text is None:
-        raise ValueError("karaoke needs lyrics= (to align) or timed_text= (already timed)")
+        raise ValueError(
+            "karaoke needs lyrics= (to align) or timed_text= (already timed)"
+        )
     if vocals is not None and not Path(vocals).is_file():
         raise FileNotFoundError(f"vocals not found: {vocals}")
 
@@ -251,24 +257,44 @@ def make(
             params["scrim"] = bg_scrim
     result = render_lyric_video(
         RenderRequest(
-            subgenre="lyric-video", inputs=inputs, params=params, workdir=wd, output=output
+            subgenre="lyric-video",
+            inputs=inputs,
+            params=params,
+            workdir=wd,
+            output=output,
         )
     )
     ass_path = root / f"{stem}.ass"
     shutil.copy2(result.artifacts["ass"], ass_path)
     look_path = root / f"{stem}.look.json"
-    look_path.write_text(json.dumps(look_dict, ensure_ascii=False, indent=1), encoding="utf-8")
+    look_path.write_text(
+        json.dumps(look_dict, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
 
     bundle_doc = _bundle(
-        root=root, stem=stem, title=title, audio=audio, lyrics=lyrics, vocals=vocals,
-        timed_text=timed_text, aligner=aligner, timing_path=timing_path,
-        timing_source=result.meta.get("timing_source"), look_path=look_path,
-        bg_file=bg_file, ass_path=ass_path, output=output, canvas=(width, height),
-        part_for_file=part_for_file, make_bundle=make_bundle,
+        root=root,
+        stem=stem,
+        title=title,
+        audio=audio,
+        lyrics=lyrics,
+        vocals=vocals,
+        timed_text=timed_text,
+        aligner=aligner,
+        timing_path=timing_path,
+        timing_source=result.meta.get("timing_source"),
+        look_path=look_path,
+        bg_file=bg_file,
+        ass_path=ass_path,
+        output=output,
+        canvas=(width, height),
+        part_for_file=part_for_file,
+        make_bundle=make_bundle,
     )
     validate("bundle", bundle_doc)
     bundle_path = root / f"{stem}.bundle.json"
-    bundle_path.write_text(json.dumps(bundle_doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    bundle_path.write_text(
+        json.dumps(bundle_doc, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
 
     meta = dict(result.meta)
     out = {
@@ -286,15 +312,33 @@ def make(
     return out
 
 
-def _bundle(*, root, stem, title, audio, lyrics, vocals, timed_text, aligner, timing_path,
-            timing_source, look_path, bg_file, ass_path, output, canvas, part_for_file,
-            make_bundle) -> dict:
+def _bundle(
+    *,
+    root,
+    stem,
+    title,
+    audio,
+    lyrics,
+    vocals,
+    timed_text,
+    aligner,
+    timing_path,
+    timing_source,
+    look_path,
+    bg_file,
+    ass_path,
+    output,
+    canvas,
+    part_for_file,
+    make_bundle,
+) -> dict:
     """The Bundle naming every part :func:`make` read or wrote, with provenance."""
     version = _muvid_version()
 
     def part(path: Path, kind: str, step: str, **kw) -> dict:
-        return part_for_file(path, kind=kind, tool="muvid", version=version, step=step,
-                             root=root, **kw)
+        return part_for_file(
+            path, kind=kind, tool="muvid", version=version, step=step, root=root, **kw
+        )
 
     song = part(audio, "song", "input")
     parts, timing_inputs = [song], []
@@ -311,8 +355,13 @@ def _bundle(*, root, stem, title, audio, lyrics, vocals, timed_text, aligner, ti
     timing_params = {"source": timing_source} if timing_source else {}
     if timed_text is None:
         timing_params["aligner"] = aligner
-    timing = part(timing_path, "timing", "timing" if timed_text is None else "input",
-                  params=timing_params, inputs=timing_inputs if timed_text is None else ())
+    timing = part(
+        timing_path,
+        "timing",
+        "timing" if timed_text is None else "input",
+        params=timing_params,
+        inputs=timing_inputs if timed_text is None else (),
+    )
     look_part = part(look_path, "look", "input")
     parts += [timing, look_part]
     render_inputs = [song["id"], timing["id"], look_part["id"]]
@@ -321,9 +370,15 @@ def _bundle(*, root, stem, title, audio, lyrics, vocals, timed_text, aligner, ti
         parts.append(bg_part)
         render_inputs.append(bg_part["id"])
     parts.append(part(ass_path, "subtitles", "render", inputs=render_inputs))
-    parts.append(part(output, "export", "render",
-                      params={"canvas": list(canvas), "renderer": "ass"},
-                      inputs=render_inputs))
+    parts.append(
+        part(
+            output,
+            "export",
+            "render",
+            params={"canvas": list(canvas), "renderer": "ass"},
+            inputs=render_inputs,
+        )
+    )
     return make_bundle(parts, item=stem, title=title)
 
 

@@ -1083,8 +1083,17 @@ def _is_still(path: Path) -> bool:
     probe and the burn also run with ``-protocol_whitelist file``.
     """
     out = subprocess.run(
-        ["ffprobe", "-v", "error", *BACKGROUND_INPUT_OPTS, "-show_entries",
-         "format=format_name", "-of", "default=nw=1:nk=1", str(path)],
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            *BACKGROUND_INPUT_OPTS,
+            "-show_entries",
+            "format=format_name",
+            "-of",
+            "default=nw=1:nk=1",
+            str(path),
+        ],
         capture_output=True,
         text=True,
     )
@@ -1129,10 +1138,26 @@ def lyric_band(scene: Scene) -> tuple[int, int] | None:
 def _background_input(background: Path, *, canvas: Canvas, song_s: float) -> list[str]:
     """ffmpeg input args for a still (looped) or a video (looped, cut at the song)."""
     if _is_still(background):
-        return ["-loop", "1", "-framerate", str(canvas.fps), "-t", f"{song_s:.3f}",
-                *BACKGROUND_INPUT_OPTS, "-i", str(background)]
-    return ["-stream_loop", "-1", "-t", f"{song_s:.3f}", *BACKGROUND_INPUT_OPTS,
-            "-i", str(background)]
+        return [
+            "-loop",
+            "1",
+            "-framerate",
+            str(canvas.fps),
+            "-t",
+            f"{song_s:.3f}",
+            *BACKGROUND_INPUT_OPTS,
+            "-i",
+            str(background),
+        ]
+    return [
+        "-stream_loop",
+        "-1",
+        "-t",
+        f"{song_s:.3f}",
+        *BACKGROUND_INPUT_OPTS,
+        "-i",
+        str(background),
+    ]
 
 
 def _background_filter(scene: Scene, *, scrim: float) -> str:
@@ -1148,7 +1173,9 @@ def _background_filter(scene: Scene, *, scrim: float) -> str:
     band = lyric_band(scene) if scrim > 0 else None
     if band:
         y, height = band
-        chain.append(f"drawbox=x=0:y={y}:w=iw:h={height}:color=black@{scrim:.3f}:t=fill")
+        chain.append(
+            f"drawbox=x=0:y={y}:w=iw:h={height}:color=black@{scrim:.3f}:t=fill"
+        )
     return ",".join(chain)
 
 

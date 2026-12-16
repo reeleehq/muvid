@@ -72,14 +72,14 @@ def _validators():
         from jsonschema import Draft202012Validator
         from referencing import Registry, Resource
     except ImportError as e:  # pragma: no cover
-        raise ImportError("muvid.contract.validate needs: pip install jsonschema") from e
+        raise ImportError(
+            "muvid.contract.validate needs: pip install jsonschema"
+        ) from e
     schemas = {n: schema(n) for n in SCHEMA_NAMES}
     registry = Registry().with_resources(
         (s["$id"], Resource.from_contents(s)) for s in schemas.values()
     )
-    return {
-        n: Draft202012Validator(s, registry=registry) for n, s in schemas.items()
-    }
+    return {n: Draft202012Validator(s, registry=registry) for n, s in schemas.items()}
 
 
 def validate(name: str, obj: Any) -> None:
@@ -88,7 +88,9 @@ def validate(name: str, obj: Any) -> None:
     errors = sorted(_validators()[name].iter_errors(obj), key=lambda e: list(e.path))
     if errors:
         e = errors[0]
-        where = "$" + "".join(f"[{p!r}]" if isinstance(p, str) else f"[{p}]" for p in e.path)
+        where = "$" + "".join(
+            f"[{p!r}]" if isinstance(p, str) else f"[{p}]" for p in e.path
+        )
         extra = f" (+{len(errors) - 1} more)" if len(errors) > 1 else ""
         raise ContractError(f"{name} at {where}: {e.message}{extra}")
 
