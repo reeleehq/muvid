@@ -1,4 +1,4 @@
-> built 2026-12-16 21:15 UTC from 7db6341 (main) · muvid 0.0.256. Details: build_info.json
+> built 2026-12-16 21:23 UTC from b3fdffd (main) · muvid 0.0.257. Details: build_info.json
 
 # index.html.md
 
@@ -24297,18 +24297,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 21:15 UTC** from commit 7db6341 on branch main, for **muvid 0.0.256** (from pyproject.toml).
+This documentation was built on **2026-12-16 21:23 UTC** from commit b3fdffd on branch main, for **muvid 0.0.257** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.257) is ahead of the latest release on PyPI (0.0.256): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 7db6341dd6b9551edf7900f9c89e0d3c02e7af33 |
+| Commit              | b3fdffde6610a1f7a0215b8b519b2d6c39a52bcf |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.256                                  |
+| Tags at this commit | 0.0.257                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/muvid        |
 
@@ -24317,9 +24319,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/muvid                                                                |
-| Run          | 49903960899                                                                   |
+| Run          | 49905691393                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 653b4501384b3018e005b67d616be37af06934e9 (in the history of the built commit) |
+| Event commit | 0fa164651eeab4b47a2764a1e571ad3c23666360 (in the history of the built commit) |
 
 ## Tools
 
@@ -24344,13 +24346,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.256, the same as the documented version.
+Latest release: 0.0.256, older than the documented version (0.0.257).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 7db6341dd6b9551edf7900f9c89e0d3c02e7af33
+git checkout b3fdffde6610a1f7a0215b8b519b2d6c39a52bcf
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
