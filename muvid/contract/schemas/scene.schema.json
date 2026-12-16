@@ -185,8 +185,21 @@
             "wipe_end": {
               "type": "number",
               "description": "When a `wipe` motion's fill completes (s)."
+            },
+            "ignite_at": {
+              "type": "number",
+              "description": "concrete_page with persistence 'dim': when this cue turns from its dim_colour to its colour (s). Read by the web drawer; the ASS renderer does not implement it (muvid#108)."
+            },
+            "page": {
+              "type": "integer",
+              "description": "Which page of a paged archetype this cue belongs to."
+            },
+            "measured": {
+              "type": "boolean",
+              "description": "Whether this cue's time was measured (False: interpolated)."
             }
-          }
+          },
+          "additionalProperties": true
         }
       }
     }

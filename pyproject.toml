@@ -327,6 +327,7 @@ artifacts = [
     "muvid/ui/static/*",
     "muvid/contract/schemas/*.json",
     "muvid/contract/fixtures/**/*.json",
+    "muvid/lyricvid/web/*.js",
 ]
 
 [tool.hatch.build.targets.sdist]
@@ -335,6 +336,7 @@ artifacts = [
     "muvid/ui/static/*",
     "muvid/contract/schemas/*.json",
     "muvid/contract/fixtures/**/*.json",
+    "muvid/lyricvid/web/*.js",
 ]
 
 [tool.ruff]

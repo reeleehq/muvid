@@ -1,0 +1,35 @@
+{
+  "name": "@muvid/lyric-scene",
+  "version": "0.1.0",
+  "description": "The muvid lyric drawer: draws a muvid Scene as DOM, a pure function of song time.",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "gen": "node scripts/gen.mjs",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "happy-dom": "^15.11.0",
+    "json-schema-to-typescript": "^15.0.2",
+    "json-schema-to-zod": "^2.4.1",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.8",
+    "@types/node": "^22.10.0"
+  }
+}

@@ -23,6 +23,13 @@ The technique (deterministic ``setTime`` + Playwright capture + an ffmpeg mux)
 is ported from a working 81-second render; the poem-specific parts of that
 prototype are not here.
 
+**The drawer is TypeScript now (muvid#459).** The page logic that used to live
+here as an inline script is the ``@muvid/lyric-scene`` package in ``ts/``; its
+committed build ``muvid/lyricvid/web/lyric_scene.iife.js`` is read from package
+data and inlined into the page, so the server render and a browser player run
+the same code. The tunables stay here (:func:`drawer_constants` is their single
+source; ``ts/src/generated/constants.json`` is generated from it).
+
 **This renderer does no layout.** A cue's centre, size and stacking come from
 :func:`~muvid.lyricvid.scene.compile_scene` and are written into the markup
 once, unchanged; the page never re-measures text and never nudges a coordinate.
@@ -41,15 +48,20 @@ from __future__ import annotations
 
 import json
 import shutil
-from html import escape as _escape
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
-from muvid.lyricvid.scene import Cue, Scene
+from muvid.lyricvid.scene import Scene
 from muvid.subgenres import RenderResult
 from muvid.visualize.ffmpeg import aac_priming_filter, media_duration, run_ffmpeg
 
-__all__ = ["scene_to_html", "render", "WebRenderUnavailable", "INSTALL_HINT"]
+__all__ = [
+    "scene_to_html",
+    "drawer_constants",
+    "render",
+    "WebRenderUnavailable",
+    "INSTALL_HINT",
+]
 
 
 class WebRenderUnavailable(RuntimeError):
@@ -164,64 +176,34 @@ def _colour(value: str, *, what: str) -> str:
     return value
 
 
-def _font_stack(family: str) -> str:
-    """The treatment's family, quoted and de-fanged, ahead of the fallbacks."""
-    clean = family.replace('"', "").replace("\\", "").replace(";", "").strip()
-    return f'"{clean}", {FONT_FALLBACK}' if clean else FONT_FALLBACK
+def _check_colours(scene: Scene) -> None:
+    """Raise ``ValueError`` for any colour that is not ``#rrggbb``.
 
-
-def _cue_style(cue: Cue) -> str:
-    """The one thing about a cue that never changes: where it is and how big.
-
-    ``x``/``y`` are the *centre* (:class:`~muvid.lyricvid.scene.Cue`'s contract),
-    so they become ``left``/``top`` percentages plus a ``translate(-50%,-50%)``.
-    ``size`` is a fraction of canvas height and becomes ``vh``, which is why one
-    page renders correctly at 1080p and at 4K. Written once, into the markup —
-    a cue never moves, so a word can never reflow.
+    The drawer (``ts/``) validates too, but a bad scene must fail in Python,
+    before a page is written, exactly as it did when the page was built here.
     """
-    return (
-        f"left:{cue.x * 100:.4f}%;"
-        f"top:{cue.y * 100:.4f}%;"
-        f"font-size:{cue.size * 100:.4f}vh;"
-        f"z-index:{int(cue.layer)}"
-    )
+    _colour(scene.background, what="scene.background")
+    for cue in scene.cues:
+        _colour(cue.colour, what="cue.colour")
+        if cue.dim_colour is not None:
+            _colour(cue.dim_colour, what="cue.dim_colour")
 
 
-def _cue_markup(cue: Cue) -> str:
-    """One absolutely-positioned element. ``typewriter`` gets a span per glyph.
+def drawer_constants() -> dict[str, Any]:
+    """The drawer's tunables, as the TypeScript package's ``DEFAULT_CONSTANTS``.
 
-    The glyphs are all present from the start and revealed with ``visibility``,
-    never by changing the text — appearing character by character must not move
-    the characters already there.
+    Python is the single source: ``ts/src/generated/constants.json`` is this
+    dict written to disk (a test pins them equal), and the page hands the same
+    dict to the bundle as ``window.__CONST`` (muvid#459).
     """
-    inner = (
-        "".join(f"<span>{_escape(ch)}</span>" for ch in cue.text)
-        if cue.motion == "typewriter"
-        else _escape(cue.text)
-    )
-    return f'<div class="cue" style="{_cue_style(cue)}">{inner}</div>'
-
-
-def _cue_payload(cue: Cue) -> dict[str, Any]:
-    """The time envelope and colours — everything ``setTime`` needs, and no
-    geometry, because the geometry is already in the markup."""
     return {
-        "motion": cue.motion,
-        "t_in": cue.t_in,
-        "t_full": cue.t_full,
-        "t_out": cue.t_out,
-        "t_gone": cue.t_gone,
-        "colour": _colour(cue.colour, what="cue.colour"),
-        "dim_colour": (
-            None
-            if cue.dim_colour is None
-            else _colour(cue.dim_colour, what="cue.dim_colour")
-        ),
-        "dim_from": cue.dim_from,
-        # per-word karaoke wipe window / concrete-page ignition, when the
-        # archetype computed one (muvid.lyricvid.scene puts them in `extra`).
-        "wipe_end": cue.extra.get("wipe_end"),
-        "ignite_at": cue.extra.get("ignite_at"),
+        "popS": POP_S,
+        "popAmount": POP_AMOUNT,
+        "riseEm": RISE_EM,
+        "dimS": DIM_S,
+        "typeCharS": TYPEWRITER_CHAR_S,
+        "lineHeight": LINE_HEIGHT,
+        "fontFallback": FONT_FALLBACK,
     }
 
 
@@ -230,160 +212,43 @@ def _inline_json(payload: Any) -> str:
     return json.dumps(payload, separators=(",", ":")).replace("<", "\\u003c")
 
 
-_PAGE_JS = """
-'use strict';
-(function () {
-  var S = window.__SCENE;
-  var K = window.__CONST;
+#: The built drawer (``ts/``, ``npm run build``), committed so a Python install
+#: needs no node. One drawer for the server render and the browser (muvid#459).
+BUNDLE_RESOURCE = "lyric_scene.iife.js"
 
-  /* ---- pure helpers ---------------------------------------------------- */
-  function clamp01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
-  function easeOut(x) { return 1 - Math.pow(1 - x, 3); }
-  function step(c, t) { return t >= c.t_in ? 1 : 0; }
-  function eased(c, t) {
-    var d = c.t_full - c.t_in;
-    return d <= 0 ? step(c, t) : easeOut(clamp01((t - c.t_in) / d));
-  }
-  function rgb(c) {
-    return [parseInt(c.slice(1, 3), 16),
-            parseInt(c.slice(3, 5), 16),
-            parseInt(c.slice(5, 7), 16)];
-  }
-  function mix(a, b, f) {
-    return 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * f) + ','
-                  + Math.round(a[1] + (b[1] - a[1]) * f) + ','
-                  + Math.round(a[2] + (b[2] - a[2]) * f) + ')';
-  }
+#: Run after the bundle: mount, expose the deterministic ``setTime`` the capture
+#: loop drives, and flip ``__ready`` once fonts are loaded and frame 0 is drawn.
+_BOOTSTRAP_JS = (
+    "var d = muvidLyricScene.mountScene(document.getElementById('root'), "
+    "window.__SCENE, {constants: window.__CONST});\n"
+    "window.setTime = function (t) { d.setTime(t); "
+    "document.documentElement.dataset.t = t.toFixed(4); };\n"
+    "window.__cue_count = d.cueCount;\n"
+    "window.__ready = false;\n"
+    "(document.fonts ? document.fonts.ready : Promise.resolve())"
+    ".then(function () { window.setTime(0); window.__ready = true; });"
+)
 
-  /* ---- motion tables: one entry per muvid.lyricvid.spec.MOTIONS key ----- */
-  var ARRIVE = {
-    cut: step, fade: eased, pop: eased, rise: eased,
-    wipe: step,        /* the reveal IS the wipe */
-    typewriter: step   /* the reveal IS the typing */
-  };
-  var BASE = 'translate(-50%,-50%)';
-  var TRANSFORM = {
-    pop: function (c, t) {
-      var q = clamp01((t - c.t_in) / K.pop_s);
-      var k = 1 + K.pop_amount * (1 - easeOut(q));
-      return BASE + ' scale(' + k.toFixed(4) + ')';
-    },
-    rise: function (c, t) {
-      var dy = K.rise_em * (1 - eased(c, t));
-      return BASE + ' translateY(' + dy.toFixed(4) + 'em)';
-    }
-  };
 
-  /* ---- the frame function: everything below is f(t) --------------------- */
-  function alphaOf(c, t) {
-    if (t < c.t_in) { return 0; }
-    var a = (ARRIVE[c.motion] || eased)(c, t);
-    if (c.t_out != null) {                 /* null OR undefined: never leaves */
-      var g = c.t_gone == null ? c.t_out : c.t_gone;
-      if (t >= g) { return 0; }
-      if (t > c.t_out) {
-        var d = g - c.t_out;
-        a *= d <= 0 ? 0 : (1 - easeOut(clamp01((t - c.t_out) / d)));
-      }
-    }
-    return a;
-  }
-  function colourOf(it, t) {
-    var c = it.cue;
-    if (it.dim) {
-      /* concrete_page: present from the start, dim, igniting when sung */
-      if (c.ignite_at != null) {
-        return mix(it.dim, it.base, easeOut(clamp01((t - c.ignite_at) / K.dim_s)));
-      }
-      /* persistence='dim': arrives lit, recedes once it has been sung */
-      if (c.dim_from != null) {
-        return mix(it.base, it.dim, easeOut(clamp01((t - c.dim_from) / K.dim_s)));
-      }
-    }
-    return c.colour;
-  }
-  function clipOf(c, t) {
-    if (c.motion !== 'wipe') { return 'none'; }
-    var end = c.wipe_end == null ? c.t_full : c.wipe_end;
-    var d = end - c.t_in;
-    var f = d <= 0 ? step(c, t) : clamp01((t - c.t_in) / d);
-    return 'inset(0 ' + ((1 - f) * 100).toFixed(3) + '% 0 0)';
-  }
-  function typedCount(it, t) {
-    var c = it.cue, n = it.chars.length;
-    var end = c.wipe_end != null ? c.wipe_end
-            : (c.t_out != null ? c.t_out : c.t_full);
-    var span = end - c.t_in;
-    var per = K.type_char_s;
-    if (span > 0 && span / n < per) { per = span / n; }
-    if (per <= 0) { return t >= c.t_in ? n : 0; }
-    var k = Math.floor((t - c.t_in) / per) + 1;
-    return k < 0 ? 0 : (k > n ? n : k);
-  }
+def _bundle_js() -> str:
+    """The drawer bundle's text, from package data."""
+    from importlib import resources
 
-  /* ---- pair the payload with the markup --------------------------------- */
-  var els = document.querySelectorAll('.cue');
-  var items = [];
-  for (var i = 0; i < S.cues.length; i++) {
-    var c = S.cues[i];
-    items.push({
-      cue: c,
-      el: els[i],
-      chars: c.motion === 'typewriter' ? els[i].querySelectorAll('span') : null,
-      base: rgb(c.colour),
-      dim: c.dim_colour ? rgb(c.dim_colour) : null,
-      a: '', tr: '', co: '', cp: '', n: -1
-    });
-  }
-
-  /* The caches below are a write-skipping optimisation ONLY: every property is
-     still assigned f(t) whenever it differs from what is on the element, so the
-     rendered frame does not depend on which times were asked for before. */
-  function setTime(t) {
-    for (var i = 0; i < items.length; i++) {
-      var it = items[i], c = it.cue;
-      var av = alphaOf(c, t).toFixed(4);
-      if (av !== it.a) { it.el.style.opacity = av; it.a = av; }
-      if (av === '0.0000') { continue; }
-      var fn = TRANSFORM[c.motion];
-      var tr = fn ? fn(c, t) : BASE;
-      if (tr !== it.tr) { it.el.style.transform = tr; it.tr = tr; }
-      var co = colourOf(it, t);
-      if (co !== it.co) { it.el.style.color = co; it.co = co; }
-      var cp = clipOf(c, t);
-      if (cp !== it.cp) { it.el.style.clipPath = cp; it.cp = cp; }
-      if (it.chars) {
-        var k = typedCount(it, t);
-        if (k !== it.n) {
-          for (var j = 0; j < it.chars.length; j++) {
-            it.chars[j].style.visibility = j < k ? 'visible' : 'hidden';
-          }
-          it.n = k;
-        }
-      }
-    }
-    document.documentElement.dataset.t = t.toFixed(4);
-  }
-
-  window.setTime = setTime;
-  window.__ready = false;
-  window.__cue_count = items.length;
-  var fonts = document.fonts ? document.fonts.ready : Promise.resolve();
-  fonts.then(function () {
-    setTime(0);
-    window.__ready = true;   /* the capture loop waits on this */
-  });
-})();
-"""
+    return (
+        resources.files("muvid.lyricvid")
+        .joinpath("web", BUNDLE_RESOURCE)
+        .read_text(encoding="utf-8")
+    )
 
 
 def scene_to_html(scene: Scene) -> str:
     """A self-contained page exposing a deterministic ``setTime(t)``.
 
-    One absolutely-positioned element per cue, placed once from the cue's
-    normalised centre and sized in ``vh``; the script only ever changes
-    opacity, transform, colour and clip — never content, never position — so
-    words cannot reflow. Nothing in the page depends on wall-clock time.
+    The page carries the scene as JSON and the built drawer bundle
+    (``muvid/lyricvid/web/lyric_scene.iife.js``, from ``ts/``); the bundle mounts
+    one absolutely-positioned element per cue and only ever changes opacity,
+    transform, colour and clip (never content, never position), so words cannot
+    reflow. Nothing in the page depends on wall-clock time.
 
     Args:
         scene: the compiled scene. Colours must be ``#rrggbb``.
@@ -402,19 +267,19 @@ def scene_to_html(scene: Scene) -> str:
 
     >>> page.startswith('<!doctype html>')
     True
-    >>> 'function setTime(t)' in page and 'window.setTime = setTime' in page
-    True
-    >>> 'window.__ready' in page
+    >>> 'window.setTime = function' in page and 'window.__ready' in page
     True
 
-    One element per cue, and the words themselves are in the markup:
+    The cue elements are made by the bundle, so the markup holds a root and the
+    words are in the scene JSON:
 
-    >>> page.count('class="cue"') == len(scene.cues)
+    >>> '<div id="root"></div>' in page
     True
-    >>> '>one<' in page and '>two<' in page
+    >>> '"text":"one"' in page and '"text":"two"' in page
     True
 
-    And none of the ways a page stops being a pure function of ``t``:
+    And none of the ways a page stops being a pure function of ``t`` (the whole
+    page, bundle included):
 
     >>> forbidden = ('Math.random', 'Date.now', 'requestAnimationFrame',
     ...              'performance.now', 'transition:', 'animation:',
@@ -422,29 +287,12 @@ def scene_to_html(scene: Scene) -> str:
     >>> [bad for bad in forbidden if bad in page]
     []
     """
-    typo = scene.typography
-    bg = _colour(scene.background, what="scene.background")
-    cues: Iterable[Cue] = scene.cues
-    payload = _inline_json({"cues": [_cue_payload(c) for c in cues]})
-    consts = _inline_json(
-        {
-            "pop_s": POP_S,
-            "pop_amount": POP_AMOUNT,
-            "rise_em": RISE_EM,
-            "dim_s": DIM_S,
-            "type_char_s": TYPEWRITER_CHAR_S,
-        }
-    )
-    # letter-spacing is added after EVERY glyph including the last, so a tracked
-    # cue's box is one em of tracking wider on the right than its ink; the
-    # matching left padding puts the ink back in the middle of the box, which is
-    # what translate(-50%) then centres on the cue's x.
-    tracking = (
-        f"letter-spacing:{typo.tracking}em;padding-left:{typo.tracking}em;"
-        if typo.tracking
-        else ""
-    )
-    body = "\n".join(_cue_markup(c) for c in cues)
+    _check_colours(scene)
+    bg = scene.background
+    from muvid.contract import scene_to_dict
+
+    payload = _inline_json(scene_to_dict(scene))
+    consts = _inline_json(drawer_constants())
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -459,28 +307,14 @@ def scene_to_html(scene: Scene) -> str:
     -webkit-font-smoothing: antialiased;
     text-rendering: geometricPrecision;
   }}
-  #stage {{ position: absolute; inset: 0; }}
-  .cue {{
-    position: absolute;
-    white-space: pre;
-    line-height: {LINE_HEIGHT};
-    font-family: {_font_stack(typo.family)};
-    font-weight: {int(typo.weight)};
-    {tracking}
-    transform: translate(-50%,-50%);
-    opacity: 0;
-    will-change: opacity, transform;
-  }}
-  .cue span {{ visibility: hidden; }}
 </style>
 </head>
 <body>
-<div id="stage">
-{body}
-</div>
+<div id="root"></div>
 <script>window.__SCENE = {payload};
 window.__CONST = {consts};</script>
-<script>{_PAGE_JS}</script>
+<script>{_bundle_js()}</script>
+<script>{_BOOTSTRAP_JS}</script>
 </body>
 </html>
 """

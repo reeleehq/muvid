@@ -1,0 +1,9 @@
+{
+  "popS": 0.26,
+  "popAmount": 0.12,
+  "riseEm": 0.35,
+  "dimS": 0.3,
+  "typeCharS": 0.045,
+  "lineHeight": 1.35,
+  "fontFallback": "\"DejaVu Sans\", \"Helvetica Neue\", Helvetica, Arial, sans-serif"
+}
