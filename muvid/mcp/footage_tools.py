@@ -139,8 +139,14 @@ def _call(project_id: str, op, **params) -> dict:
 
 
 def _url_ext(url: str, default: str) -> str:
-    suffix = Path(urlparse(url).path).suffix.lstrip(".").lower()
-    return suffix or default
+    """The extension a fetched file is named with: the link's, if it is a media one.
+
+    A link chooses its own extension, and the extension steers ffmpeg's demuxer (a
+    ``.m3u8`` is read as an HLS playlist that opens what it names), so anything
+    outside :data:`muvid.footage.service.MEDIA_SUFFIXES` falls back to ``default``.
+    """
+    suffix = Path(urlparse(url).path).suffix.lower()
+    return suffix.lstrip(".") if suffix in service.MEDIA_SUFFIXES else default
 
 
 def _duration(path) -> float:

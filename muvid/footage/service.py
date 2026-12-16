@@ -98,17 +98,11 @@ def clip_limit_message(*, kind: str, limit: int, given: int) -> str:
     )
 
 
-#: The file types taken as a photo rather than a video (lower-case, with the dot).
-STILL_SUFFIXES = (
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".webp",
-    ".bmp",
-    ".tif",
-    ".tiff",
-    ".heic",
-    ".heif",
+from muvid.footage.media_types import (  # noqa: E402  (re-exported: public names)
+    AUDIO_SUFFIXES,
+    MEDIA_SUFFIXES,
+    STILL_SUFFIXES,
+    VIDEO_SUFFIXES,
 )
 #: How much of a song listening must have heard in a video — its windowed-vote support —
 #: for an UNPLACEABLE video to count as "has the song, place it by hand" rather than "has
@@ -6210,10 +6204,19 @@ def _refuse_oversize(path: Path, *, cap: int, what: str) -> None:
 
 
 def _ext_of(ext: str, filename: str, path: Path) -> str:
-    """The stored file's extension: explicit, else the original name's, else the path's."""
+    """The stored file's extension: explicit, else the original name's, else the path's.
+
+    Only a :data:`MEDIA_SUFFIXES` extension is ever kept: the caller chooses each
+    candidate, and the extension steers which demuxer ffmpeg uses on the stored file.
+
+    >>> _ext_of("m3u8", "x.MP4", Path("t"))
+    'mp4'
+    >>> _ext_of("", "list.ffconcat", Path("t.m3u8"))
+    ''
+    """
     for candidate in (ext, Path(filename).suffix if filename else "", path.suffix):
         e = (candidate or "").strip().lstrip(".").lower()
-        if e:
+        if e and f".{e}" in MEDIA_SUFFIXES:
             return e
     return ""
 
