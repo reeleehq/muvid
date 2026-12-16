@@ -254,6 +254,51 @@ def serve(root: str = ".", *, host: str = "127.0.0.1", port: int = 7800) -> None
     _serve(root=root, host=host, port=port)
 
 
+def karaoke_make(
+    audio: str,
+    *,
+    lyrics: str = "",
+    vocals: str = "",
+    timed_text: str = "",
+    output: str = "",
+    look: str = "",
+    background: str = "",
+    aligner: str = "anchored",
+    title: str = "",
+    workdir: str = "",
+) -> None:
+    """Make a karaoke video of AUDIO: the lyrics wiped word by word as they are sung.
+
+    Aligns --lyrics to the audio (anchored passes of the default aligner) unless
+    --timed-text gives the timing; --vocals aligns on a vocal stem while AUDIO
+    (the accompaniment) plays. Writes the mp4, its .ass, the timing, the look
+    and a bundle manifest side by side (default: AUDIO's folder). --look is a
+    Look JSON (see muvid.contract); --background an image or a video to burn the
+    words over.
+    """
+    from muvid.lyricvid.karaoke import make
+
+    _print_json(
+        make(
+            audio,
+            lyrics=lyrics or None,
+            vocals=vocals or None,
+            timed_text=timed_text or None,
+            output=output or None,
+            look=look or None,
+            background=background or None,
+            aligner=aligner,
+            title=title,
+            workdir=workdir or None,
+        )
+    )
+
+
+#: Command groups, ``muvid <group> <verb>``. Kept apart from :data:`COMMANDS` so
+#: the flat list stays the list of top-level verbs.
+GROUPS = {"karaoke": {"make": karaoke_make}}
+
+
 #: Every CLI verb, in the order they appear in ``muvid --help``. A plain list of
 #: plain functions: the parser is derived from these signatures and docstrings,
 #: so the command surface cannot drift from what is defined above.
@@ -291,7 +336,7 @@ def main() -> int:
         import cw  # type: ignore
     except ImportError as e:  # pragma: no cover - cw is a declared dependency
         raise SystemExit("muvid CLI requires `cw`. pip install cw.") from e
-    return cw.dispatch(COMMANDS)
+    return cw.dispatch({**{f.__name__: f for f in COMMANDS}, **GROUPS})
 
 
 if __name__ == "__main__":

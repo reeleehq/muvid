@@ -1,0 +1,14 @@
+{
+  "direction": {
+    "mood": "singalong"
+  },
+  "scenes": [
+    {
+      "archetype": "karaoke_wipe",
+      "motion": "wipe",
+      "timing": {
+        "quantize_to": "word"
+      }
+    }
+  ]
+}

@@ -97,7 +97,7 @@ RENDER = Stage(
     "render",
     "Render the lyric video from audio, timing and a treatment.",
     "muvid.lyricvid.tools:render_lyric_video",
-    inputs=("audio", "glyph_timing", "treatment"),
+    inputs=("audio", "glyph_timing", "treatment", "background"),
     outputs=("video",),
 )
 PICTURES = Stage(

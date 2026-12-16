@@ -1,0 +1,52 @@
+{
+  "schema": "muvid.bundle/1",
+  "item": "paper-boats",
+  "title": "Paper Boats",
+  "parts": [
+    {
+      "id": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "kind": "song",
+      "media_type": "audio/flac",
+      "path": "song.flac",
+      "bytes": 1000,
+      "provenance": {
+        "tool": "import"
+      }
+    },
+    {
+      "id": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "kind": "stem.lead",
+      "media_type": "audio/flac",
+      "path": "stems/lead.flac",
+      "bytes": 1000,
+      "provenance": {
+        "tool": "separator",
+        "created": "2026-01-05T10:00:00+00:00",
+        "version": "1.2.0",
+        "step": "separate",
+        "model": "demo-model",
+        "params": {
+          "stems": 2
+        },
+        "inputs": [
+          "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+        ]
+      }
+    },
+    {
+      "id": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+      "kind": "timing",
+      "media_type": "application/json",
+      "path": "timing.json",
+      "bytes": 1000,
+      "provenance": {
+        "tool": "aligner",
+        "created": "2026-01-05T10:00:00+00:00",
+        "step": "align",
+        "inputs": [
+          "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+        ]
+      }
+    }
+  ]
+}

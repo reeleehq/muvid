@@ -784,6 +784,11 @@ def _transcribe_words_offline(audio: Path) -> list[tuple[str, float, float]]:
     return out
 
 
+#: The aligner name (optionally ``anchored:<inner>``) that selects anchor-and-continue
+#: alignment, a wrapper over a registered aligner rather than an entry in the registry.
+ANCHORED = "anchored"
+
+
 def from_lyrics_and_audio(
     audio: Path | str,
     *,
@@ -807,7 +812,10 @@ def from_lyrics_and_audio(
     own words become the text (``source='transcript'``).
 
     ``aligner`` may be any registered name; unknown names raise from
-    ``muvid.align`` with the registered list.
+    ``muvid.align`` with the registered list. ``"anchored"`` (or
+    ``"anchored:<name>"``) runs that aligner in passes, each re-aligning the
+    lines after the last one it placed well, which rescues the tail of a sung
+    song a single pass loses (:mod:`muvid.lyricvid.anchored`).
     """
     from muvid.visualize.ffmpeg import media_duration
 
@@ -815,6 +823,14 @@ def from_lyrics_and_audio(
     if not audio.exists():
         raise FileNotFoundError(f"audio not found: {audio}")
     duration = duration or media_duration(audio)
+
+    if aligner is not None and aligner.partition(":")[0] == ANCHORED:
+        if lyrics is None:
+            raise ValueError("the anchored aligner needs lyrics to anchor")
+        from muvid.lyricvid.anchored import align_anchored
+
+        inner = aligner.partition(":")[2] or None
+        return align_anchored(audio, lyrics=lyrics, aligner=inner, duration=duration)
 
     if lyrics is None:
         if not _has("faster_whisper"):

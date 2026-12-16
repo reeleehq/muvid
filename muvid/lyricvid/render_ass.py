@@ -148,6 +148,31 @@ X264_PRESET = "medium"
 #: Keyframe interval, in seconds.
 GOP_SECONDS = 2.0
 
+#: Over a background that is not flat (``render(background=...)``, muvid#457) the
+#: words get a dark outline and a translucent scrim behind the lyric block, so their
+#: contrast does not depend on the footage. The outline is a fraction of canvas
+#: height (2.7 px at 1080p), never thinner than :data:`MIN_OUTLINE_PX`.
+OUTLINE_PER_HEIGHT = 0.0025
+MIN_OUTLINE_PX = 2.0
+#: Shadow under the outline, in pixels at the canvas's resolution.
+OUTLINE_SHADOW_PX = 1.0
+#: The scrim's default opacity (0 = none, 1 = opaque black).
+SCRIM_OPACITY = 0.45
+#: The scrim reaches this many cap heights above and below the outermost cues.
+SCRIM_PAD_CAPS = 0.9
+
+#: The ffmpeg demuxers a ``background`` may be read with (as ffprobe names them; a
+#: name may be a comma-joined family such as ``mov,mp4,m4a,3gp,3g2,mj2``). Anything
+#: else is refused: playlists and concat lists would make ffmpeg open other files.
+BACKGROUND_DEMUXERS = frozenset(
+    {"mov", "mp4", "matroska", "webm", "avi", "mpegts", "gif", "image2"}
+)
+#: Demuxers that read one still picture (plus every ``*_pipe`` image demuxer).
+_STILL_DEMUXERS = frozenset({"image2"})
+#: Input options for a background: the file protocol only, so nothing it names can
+#: send ffmpeg to another file or a URL.
+BACKGROUND_INPUT_OPTS = ("-protocol_whitelist", "file")
+
 #: The style's own colour. Every event overrides it, so this is what a document
 #: someone has hand-edited falls back to rather than a colour with any meaning.
 DEFAULT_STYLE_COLOUR = "#ffffff"
@@ -718,13 +743,73 @@ def _motion_typewriter(p: _Placed) -> list[_Event]:
     return events
 
 
+def _karaoke_line(p: _Placed) -> list[_Event]:
+    r"""One event for a whole karaoke line: ``\k`` lead-in, then ``\kf`` per word.
+
+    The line cue carries its words' times in ``extra["karaoke"]`` (see
+    ``muvid.lyricvid.scene._karaoke_wipe``). Drawing the line as ONE event lets
+    libass measure the words in the real font, so the wipe cannot leave the
+    text; per-word events at estimated widths overprinted their neighbours in a
+    proportional font (muvid#458). PrimaryColour is the sung colour and
+    SecondaryColour the unsung one, which is what ``\kf`` sweeps between.
+
+    Every boundary is rounded from the SONG clock to centiseconds and the
+    durations are differences of rounded boundaries, so the error never
+    accumulates along the line: each word starts within half a centisecond of
+    its measured time. A gap between two words is its own ``\k`` (an empty
+    syllable), so a word's fill runs over the word's own span, not the gap.
+
+    Examples:
+        >>> cue = Cue(text='a b', x=0.5, y=0.8, size=0.07, t_in=1.0, t_full=1.2,
+        ...           t_out=2.0, t_gone=2.25, colour='#808080',
+        ...           extra={'karaoke': {'sung': '#ffc94a',
+        ...                  'words': [['a', 1.5, 1.7], ['b', 1.8, 2.0]]}})
+        >>> p = _place(cue, canvas=Canvas(width=1280, height=720, fps=30),
+        ...            tracking=0.0, scene_end=10.0)
+        >>> [ev] = _karaoke_line(p)
+        >>> ev.text
+        '{\\k50}{\\kf20}a {\\k10}{\\kf20}b'
+    """
+    k = p.cue.extra["karaoke"]
+    start_cs = round(p.start * 100)
+    parts: list[str] = []
+    cursor = 0  # centiseconds from the event's start, already covered
+    words = k["words"]
+    for i, (text, w_start, w_end) in enumerate(words):
+        b0 = max(cursor, round(float(w_start) * 100) - start_cs)
+        b1 = max(b0, round(float(w_end) * 100) - start_cs)
+        if b0 > cursor:
+            parts.append(f"{{\\k{b0 - cursor}}}")
+        sep = " " if i + 1 < len(words) else ""
+        parts.append(f"{{\\kf{b1 - b0}}}{_escape_text(str(text))}{sep}")
+        cursor = b1
+    spacing = f"\\fsp{p.tracking_px}" if p.tracking_px else ""
+    tags = (
+        f"{_pos(p)}\\fs{p.fontsize}{spacing}"
+        f"\\1c{_ass_colour(k['sung'])}\\2c{p.colour}{_fade_tag(p)}"
+    )
+    return [
+        _Event(
+            start=start_cs / 100,
+            end=p.end,
+            layer=p.cue.layer,
+            tags=tags,
+            text="".join(parts),
+        )
+    ]
+
+
 def _events_for(p: _Placed) -> list[_Event]:
     """Draw one placed cue with its motion.
 
-    An unknown motion falls back to ``fade``. :func:`muvid.lyricvid.spec.repair`
-    guarantees the vocabulary, but a renderer handed a hand-built scene stays
-    total rather than raising in the middle of a document.
+    A cue carrying ``extra["karaoke"]`` is a whole sung line and is drawn by
+    :func:`_karaoke_line`, whatever its motion. An unknown motion falls back to
+    ``fade``. :func:`muvid.lyricvid.spec.repair` guarantees the vocabulary, but a
+    renderer handed a hand-built scene stays total rather than raising in the
+    middle of a document.
     """
+    if p.cue.extra.get("karaoke"):
+        return _karaoke_line(p)
     return MOTION_FNS.get(p.cue.motion, _motion_fade)(p)
 
 
@@ -733,7 +818,9 @@ def _events_for(p: _Placed) -> list[_Event]:
 # --------------------------------------------------------------------------
 
 
-def scene_to_ass(scene: Scene, *, font: str | None = None) -> str:
+def scene_to_ass(
+    scene: Scene, *, font: str | None = None, outline_px: float = 0.0
+) -> str:
     r"""Render a Scene as an ASS (Advanced SubStation Alpha) document.
 
     The document is built through ``pysubs2`` (MIT, pure Python, no dependencies
@@ -750,6 +837,10 @@ def scene_to_ass(scene: Scene, *, font: str | None = None) -> str:
         scene: The compiled scene. Every number in it is already resolved.
         font: Family to typeset in. Defaults to the scene's typography; an
             uninstalled family falls back (see :func:`_resolve_font`).
+        outline_px: A dark outline (and a soft shadow) around every glyph, in
+            canvas pixels. ``0`` (the default) is right over the flat colour
+            :func:`render` burns by default; :func:`render` sets it when it burns
+            over an image or a video (:func:`outline_for`).
 
     Returns:
         The ``.ass`` document, as text.
@@ -817,9 +908,12 @@ def scene_to_ass(scene: Scene, *, font: str | None = None) -> str:
     subs.info["ScaledBorderAndShadow"] = "yes"
     # Declared to stop libass guessing (and warning) about the colour matrix.
     subs.info["YCbCr Matrix"] = "TV.709"
-    subs.styles = {STYLE_NAME: _style(scene, family=family)}
+    subs.styles = {STYLE_NAME: _style(scene, family=family, outline_px=outline_px)}
 
     for cue in scene.cues:
+        if cue.extra.get("karaoke_part"):
+            # drawn by its line's one karaoke event, measured by libass (#458)
+            continue
         placed = _place(
             cue,
             canvas=canvas,
@@ -839,7 +933,18 @@ def scene_to_ass(scene: Scene, *, font: str | None = None) -> str:
     return subs.to_string("ass")
 
 
-def _style(scene: Scene, *, family: str) -> Any:
+def outline_for(canvas: Canvas) -> float:
+    """The outline width, in pixels, for words burned over a non-flat background.
+
+    >>> outline_for(Canvas(width=1920, height=1080, fps=30))
+    2.7
+    >>> outline_for(Canvas(width=1280, height=720, fps=30))
+    2.0
+    """
+    return max(MIN_OUTLINE_PX, round(canvas.height * OUTLINE_PER_HEIGHT, 1))
+
+
+def _style(scene: Scene, *, family: str, outline_px: float = 0.0) -> Any:
     """The one :class:`pysubs2.SSAStyle` every event references.
 
     Alignment 5 (centre-centre) is the load-bearing field: it is what makes
@@ -853,16 +958,33 @@ def _style(scene: Scene, *, family: str) -> Any:
     arbitrary cue's colour, and an edited document that drops an override still
     shows readable text.
 
-    Outline and shadow are off, and the outline colour is the scene's background:
-    over the flat background this renderer burns, an outline is invisible work,
-    and a human editing the ``.ass`` to burn it over *footage* instead only has
-    to raise one number.
+    With ``outline_px == 0`` outline and shadow are off, and the outline colour
+    is the scene's background: over a flat background an outline is invisible
+    work. Over an image or a video (``outline_px > 0``) the outline is black and
+    a half-transparent shadow sits under it (muvid#457).
     """
     import pysubs2
 
     typo = scene.typography
     fg = _hex_rgb(DEFAULT_STYLE_COLOUR)
     bg = _hex_rgb(scene.background)
+    if outline_px > 0:
+        return pysubs2.SSAStyle(
+            fontname=family,
+            fontsize=float(_fontsize(0.08, scene.canvas)),
+            primarycolor=pysubs2.Color(*fg),
+            secondarycolor=pysubs2.Color(*fg),
+            outlinecolor=pysubs2.Color(0, 0, 0),
+            backcolor=pysubs2.Color(0, 0, 0, 0x80),
+            bold=typo.weight >= 600,
+            alignment=pysubs2.Alignment.MIDDLE_CENTER,
+            borderstyle=1,
+            outline=float(outline_px),
+            shadow=OUTLINE_SHADOW_PX,
+            marginl=0,
+            marginr=0,
+            marginv=0,
+        )
     return pysubs2.SSAStyle(
         fontname=family,
         fontsize=float(_fontsize(0.08, scene.canvas)),
@@ -951,6 +1073,85 @@ def _video_args(*, crf: int, fps: int) -> list[str]:
     ]
 
 
+def _is_still(path: Path) -> bool:
+    """Whether ``path`` is one picture (looped) rather than a video; refuses anything else.
+
+    ffprobe names the demuxer it would use, and only the demuxers of
+    :data:`BACKGROUND_DEMUXERS` are accepted: a playlist or concat file (``hls``,
+    ``concat``, ``ffconcat``…) would make ffmpeg open OTHER files or URLs, so a
+    background is a picture or a video, never a list of where to read from. Both the
+    probe and the burn also run with ``-protocol_whitelist file``.
+    """
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", *BACKGROUND_INPUT_OPTS, "-show_entries",
+         "format=format_name", "-of", "default=nw=1:nk=1", str(path)],
+        capture_output=True,
+        text=True,
+    )
+    if out.returncode != 0:
+        raise ValueError(
+            f"background is neither an image nor a video ffmpeg can read: {path}"
+        )
+    names = set(out.stdout.strip().split(","))
+    if names & _STILL_DEMUXERS or any(n.endswith("_pipe") for n in names):
+        return True
+    if names & BACKGROUND_DEMUXERS:
+        return False
+    raise ValueError(
+        f"background {path.name!r} is read by ffmpeg as {sorted(names)}, which is not "
+        "a picture or a video container muvid accepts"
+    )
+
+
+def lyric_band(scene: Scene) -> tuple[int, int] | None:
+    """The rows ``(y, height)``, in pixels, a scrim covers: every cue's cap box, padded.
+
+    ``None`` when the scene has no cues. Computed from the scene rather than fixed
+    low in the frame, so a centred archetype gets its scrim where its words are.
+
+    >>> from muvid.lyricvid.spec import Typography
+    >>> s = Scene(canvas=Canvas(width=1280, height=720, fps=30), duration=1.0,
+    ...           background='#000000', typography=Typography(),
+    ...           cues=(Cue(text='a', x=0.5, y=0.8, size=0.07, t_in=0, t_full=0),))
+    >>> lyric_band(s)
+    (505, 142)
+    """
+    if not scene.cues:
+        return None
+    h = scene.canvas.height
+    top = min(c.y - c.size * (0.5 + SCRIM_PAD_CAPS) for c in scene.cues)
+    bottom = max(c.y + c.size * (0.5 + SCRIM_PAD_CAPS) for c in scene.cues)
+    y0 = max(0, int(top * h))
+    y1 = min(h, int(round(bottom * h)))
+    return (y0, y1 - y0) if y1 > y0 else None
+
+
+def _background_input(background: Path, *, canvas: Canvas, song_s: float) -> list[str]:
+    """ffmpeg input args for a still (looped) or a video (looped, cut at the song)."""
+    if _is_still(background):
+        return ["-loop", "1", "-framerate", str(canvas.fps), "-t", f"{song_s:.3f}",
+                *BACKGROUND_INPUT_OPTS, "-i", str(background)]
+    return ["-stream_loop", "-1", "-t", f"{song_s:.3f}", *BACKGROUND_INPUT_OPTS,
+            "-i", str(background)]
+
+
+def _background_filter(scene: Scene, *, scrim: float) -> str:
+    """Cover the canvas (scale up, centre-crop), then the scrim, before the words."""
+    c = scene.canvas
+    chain = [
+        f"scale={c.width}:{c.height}:force_original_aspect_ratio=increase",
+        f"crop={c.width}:{c.height}",
+        "setsar=1",
+        f"fps={c.fps}",
+        "format=yuv420p",
+    ]
+    band = lyric_band(scene) if scrim > 0 else None
+    if band:
+        y, height = band
+        chain.append(f"drawbox=x=0:y={y}:w=iw:h={height}:color=black@{scrim:.3f}:t=fill")
+    return ",".join(chain)
+
+
 def render(
     scene: Scene,
     *,
@@ -960,8 +1161,10 @@ def render(
     ass_path: Path | None = None,
     crf: int = 18,
     covers: Covers | None = None,
+    background: Path | str | None = None,
+    scrim: float = SCRIM_OPACITY,
 ) -> RenderResult:
-    """Burn the scene over a solid background and mux the song.
+    """Burn the scene over a solid background (or an image, or a video) and mux the song.
 
     Three steps, and the middle one is the whole renderer: write the ``.ass``,
     generate a flat ``color`` source at the canvas's size and rate, and let
@@ -984,6 +1187,16 @@ def render(
             colour and text.
         covers: Glyph-coverage lister (default ``fc-list``); see
             :func:`_resolve_font_for_scene`. Injectable so a test needs no fonts.
+        background: What the words are burned over. ``None`` (default) is the
+            scene's flat ``background`` colour, as before. A still image is
+            looped; a video is looped or cut to the song's length. Either is
+            scaled to cover the canvas and centre-cropped. A Ken Burns pass or a
+            track of stock clips is made upstream (``muvid.montage``, ``burns``)
+            and arrives here as a video, so this stays one input (muvid#457).
+            Over a background the words get an outline (:func:`outline_for`).
+        scrim: Opacity of the black band behind the lyric block
+            (:func:`lyric_band`) when a ``background`` is given; ``0`` for none.
+            Ignored without a background.
 
     Returns:
         A :class:`~muvid.subgenres._contract.RenderResult` carrying the mp4, its
@@ -1014,19 +1227,35 @@ def render(
     ass_path = Path(ass_path) if ass_path else workdir / f"{output.stem}.ass"
     ass_path.parent.mkdir(parents=True, exist_ok=True)
 
-    family, substituted = _resolve_font_for_scene(scene, covers=covers)
-    document = scene_to_ass(scene, font=family)
-    ass_path.write_text(document, encoding="utf-8")
+    if background is not None:
+        background = Path(background)
+        if not background.is_file():
+            raise FileNotFoundError(f"background not found: {background}")
+        if not 0.0 <= scrim <= 1.0:
+            raise ValueError(f"scrim must be within [0, 1], got {scrim}")
 
     canvas = scene.canvas
+    family, substituted = _resolve_font_for_scene(scene, covers=covers)
+    outline_px = outline_for(canvas) if background is not None else 0.0
+    document = scene_to_ass(scene, font=family, outline_px=outline_px)
+    ass_path.write_text(document, encoding="utf-8")
+
     song_s = media_duration(audio)
-    run_ffmpeg(
-        [
+    if background is None:
+        video_in = [
             "-f",
             "lavfi",
             "-i",
             f"color=c={_ffmpeg_colour(scene.background)}"
             f":s={canvas.width}x{canvas.height}:r={canvas.fps}:d={song_s:.3f}",
+        ]
+        vf = _subtitles_filter(ass_path)
+    else:
+        video_in = _background_input(background, canvas=canvas, song_s=song_s)
+        vf = f"{_background_filter(scene, scrim=scrim)},{_subtitles_filter(ass_path)}"
+    run_ffmpeg(
+        [
+            *video_in,
             "-i",
             str(audio),
             "-map",
@@ -1034,7 +1263,7 @@ def render(
             "-map",
             "1:a",
             "-vf",
-            _subtitles_filter(ass_path),
+            vf,
             # the AAC encoder's priming, trimmed: with no edit list a player plays
             # it, and every word showed 21 ms before it was sung (muvid#385)
             "-af",
@@ -1058,6 +1287,11 @@ def render(
         "crf": crf,
         "verify_failures": [f"{c.name}: {c.detail}" for c in checks if not c],
     }
+    if background is not None:
+        # omit-when-absent: a flat render's meta is unchanged
+        meta["background"] = background.name
+        meta["outline_px"] = outline_px
+        meta["scrim"] = scrim
     if substituted:
         # Reported rather than raised: the type is a preference, the video is the
         # deliverable — but a caller comparing two treatments has to be able to

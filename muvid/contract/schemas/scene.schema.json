@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reeleehq.github.io/muvid/contract/scene.schema.json",
+  "title": "muvid scene",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "canvas",
+    "duration",
+    "background",
+    "cues",
+    "typography"
+  ],
+  "properties": {
+    "schema": {
+      "const": "muvid.scene/1"
+    },
+    "canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fps": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "duration": {
+      "type": "number",
+      "minimum": 0
+    },
+    "background": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "cues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/cue"
+      }
+    },
+    "typography": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "integer"
+        },
+        "case": {
+          "type": "string"
+        },
+        "tracking": {
+          "type": "number"
+        },
+        "max_line_chars": {
+          "type": "integer"
+        }
+      }
+    },
+    "meta": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "cue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "x",
+        "y",
+        "size",
+        "t_in",
+        "t_full"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "size": {
+          "type": "number"
+        },
+        "t_in": {
+          "type": "number"
+        },
+        "t_full": {
+          "type": "number"
+        },
+        "t_out": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "t_gone": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "colour": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "dim_colour": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "dim_from": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "motion": {
+          "type": "string"
+        },
+        "layer": {
+          "type": "integer"
+        },
+        "extra": {
+          "type": "object",
+          "description": "Free-form renderer hints. Two keys are a rule every renderer must follow: a cue with `karaoke` is a whole sung line, and a cue with `karaoke_part` is one of its words, drawn separately at an estimated position. A renderer draws EITHER the line's karaoke event (its text engine measures the words; what the ASS renderer does) OR the line cue as plain dim text plus the parts (what the web renderer does), never the karaoke event and the parts together, or every word is drawn twice.",
+          "properties": {
+            "karaoke": {
+              "type": "object",
+              "required": [
+                "sung",
+                "words"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "sung": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "description": "Colour a word turns as it is sung; the cue's own colour is the unsung one."
+                },
+                "words": {
+                  "type": "array",
+                  "description": "[shown text, start s, end s] per word, on the song clock.",
+                  "items": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              }
+            },
+            "karaoke_part": {
+              "type": "boolean",
+              "description": "This cue is one word of a karaoke line: see the rule above."
+            },
+            "wipe_end": {
+              "type": "number",
+              "description": "When a `wipe` motion's fill completes (s)."
+            }
+          }
+        }
+      }
+    }
+  }
+}

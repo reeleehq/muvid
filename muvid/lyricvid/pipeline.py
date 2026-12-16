@@ -215,7 +215,13 @@ def render(request: RenderRequest) -> RenderResult:
     """Render one lyric video. Satisfies :class:`muvid.subgenres.Renderer`.
 
     ``request.inputs`` takes ``audio`` (required) and any of ``lyrics``,
-    ``subtitles``, ``project``. ``request.params`` takes ``treatment`` (a
+    ``subtitles``, ``project``, and, from LOCAL callers only, ``background`` (an
+    image or a video the words are burned over; ``ass`` renderer only, muvid#457).
+    ``background`` is deliberately not in the manifest's inputs: a fetched file
+    handed to ffmpeg's demuxer is a remote trust question (the renderer also
+    refuses playlist demuxers and runs file-protocol only), so the remote surface
+    is a separate, reviewed change. ``params["scrim"]`` sets the band behind the
+    words over a background. ``request.params`` takes ``treatment`` (a
     treatment spec as a mapping, or omitted to have one proposed), ``renderer``,
     ``width``, ``height``, ``fps``, ``aligner`` and ``persona``, and
     ``captions`` — ``{language: transform}`` (see :mod:`muvid.lyricvid.captions`),
@@ -282,11 +288,26 @@ def render(request: RenderRequest) -> RenderResult:
 
     requested = params.get("renderer", DEFAULT_RENDERER)
     backend_name = select_renderer(requested)
+    background = inputs.get("background")
+    if background and backend_name != "ass":
+        # refused, not dropped: a video with the flat colour where a picture was
+        # asked for is a plausible artifact nobody would re-check
+        raise ValueError(
+            f"a background is burned by the 'ass' renderer only, not {backend_name!r}; "
+            "pass renderer='ass' (it needs an ffmpeg built with libass)"
+        )
     backend = resolve_renderer(backend_name)
     request.workdir.mkdir(parents=True, exist_ok=True)
     request.output.parent.mkdir(parents=True, exist_ok=True)
 
-    result = backend(scene, audio=audio, output=request.output, workdir=request.workdir)
+    extra_kwargs: dict[str, Any] = {}
+    if background:
+        extra_kwargs["background"] = Path(background)
+        if params.get("scrim") is not None:
+            extra_kwargs["scrim"] = float(params["scrim"])
+    result = backend(
+        scene, audio=audio, output=request.output, workdir=request.workdir, **extra_kwargs
+    )
 
     # Keep the treatment alongside the video: a lyric video you cannot re-derive
     # or hand-edit is an opaque artifact, which is the thing this design avoids.

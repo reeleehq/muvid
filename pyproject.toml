@@ -278,6 +278,10 @@ lyricvid-glyphs = [
 # muvid` must not pay for a renderer most callers never reach.
 lyricvid = [
     "pysubs2>=1.6",
+    # MIT. `muvid karaoke make` validates a Look and the Bundle it writes against
+    # muvid.contract's JSON Schemas (draft 2020-12, cross-file $ref), which the
+    # stdlib subset in muvid.subgenres._schema cannot do.
+    "jsonschema>=4.18",
 ]
 # iPhone HEIC photos on their own (muvid#140): CI installs this so the HEIC test runs; the
 # `scoring` extra already includes the same dependency, which is how the studio gets it.
@@ -291,6 +295,7 @@ ui = [
 ]
 dev = [
     "falaw[fal]",
+    "jsonschema",  # the contract tests (muvid/contract)
     "lacing>=0.0.28",  # see the `ai` extra
     "lookbook",
     "pytest>=7.0",
@@ -320,12 +325,16 @@ packages = ["muvid"]
 artifacts = [
     "muvid/data/**/*.md",
     "muvid/ui/static/*",
+    "muvid/contract/schemas/*.json",
+    "muvid/contract/fixtures/**/*.json",
 ]
 
 [tool.hatch.build.targets.sdist]
 artifacts = [
     "muvid/data/**/*.md",
     "muvid/ui/static/*",
+    "muvid/contract/schemas/*.json",
+    "muvid/contract/fixtures/**/*.json",
 ]
 
 [tool.ruff]

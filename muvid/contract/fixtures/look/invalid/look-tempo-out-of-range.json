@@ -1,0 +1,23 @@
+{
+  "schema": "muvid.look/1",
+  "name": "liner notes",
+  "mix": {
+    "lead": 1.0,
+    "backing": 1.0,
+    "band": 1.0
+  },
+  "guide": {
+    "source": "off",
+    "volume": 0.5
+  },
+  "key": 0,
+  "tempo": 3,
+  "background": {
+    "kind": "colour",
+    "colour": "#1b2a3a"
+  },
+  "export": {
+    "aspect": "16:9",
+    "height": 1080
+  }
+}

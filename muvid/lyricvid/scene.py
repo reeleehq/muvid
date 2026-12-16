@@ -279,13 +279,41 @@ def _stacked_lines(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
     return cues
 
 
+def _karaoke_words(text: str, words, direction) -> list[list]:
+    """``[[shown, start, end], ...]`` for one line's karaoke event.
+
+    The shown text of each word is the WRITTEN line's token when the line splits
+    into as many tokens as there are aligned words — an aligner's tokens often
+    drop the punctuation the lyric was written with — and the aligned word's
+    own text otherwise.
+
+    >>> class W:
+    ...     def __init__(self, text, start, end): self.text, self.start, self.end = text, start, end
+    >>> class D: pass
+    >>> d = D(); d.typography = D(); d.typography.case = 'none'
+    >>> _karaoke_words('Hello, world!', [W('hello', 1.0, 1.5), W('world', 1.6, 2.0)], d)
+    [['Hello,', 1.0, 1.5], ['world!', 1.6, 2.0]]
+    """
+    written = text.split()
+    if len(written) != len(words):
+        written = [_apply_case(w.text, direction.typography.case) for w in words]
+    return [[shown, float(w.start), float(w.end)] for shown, w in zip(written, words)]
+
+
 @register_archetype("karaoke_wipe")
 def _karaoke_wipe(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
     """Two lines low in the frame, the live one wiped word by word.
 
-    Emits one cue per WORD carrying its own wipe window, plus a dim cue for the
-    whole line underneath — which is how ASS karaoke and a CSS clip animation
-    both want it.
+    Emits a dim cue for the whole line plus one cue per WORD carrying its own
+    wipe window — which is how a CSS clip animation wants it. The per-word cues
+    sit at widths this module ESTIMATES (``_text_width``), so a renderer whose
+    text engine can measure the words itself should not use them: the line cue
+    also carries the word times as ``extra["karaoke"]`` (``{"sung": colour,
+    "words": [[text, start, end], ...]}``, the line's written punctuation kept
+    when the aligned tokens dropped it) and every word cue is marked
+    ``extra["karaoke_part"]``. The ASS renderer draws the line as ONE event with
+    ``\\kf`` per word, so libass measures, and skips the parts (muvid#458): at
+    estimated widths a proportional font overprinted neighbouring words.
     """
     cues: list[Cue] = []
     size = float(sc.params.get("size", 0.070))
@@ -317,6 +345,12 @@ def _karaoke_wipe(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
                 colour=direction.palette.dim,
                 motion="fade",
                 layer=0,
+                extra={
+                    "karaoke": {
+                        "sung": direction.palette.accent,
+                        "words": _karaoke_words(text, line.words, direction),
+                    }
+                },
             )
         )
         # the wipe: each word lights the accent colour across its own span.
@@ -342,7 +376,7 @@ def _karaoke_wipe(*, sc, direction, lines, tt, canvas, **_) -> list[Cue]:
                     colour=direction.palette.accent,
                     motion="wipe",
                     layer=1,
-                    extra={"wipe_end": w.end},
+                    extra={"wipe_end": w.end, "karaoke_part": True},
                 )
             )
             cursor += ww

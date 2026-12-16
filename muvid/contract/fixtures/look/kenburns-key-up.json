@@ -1,0 +1,21 @@
+{
+  "schema": "muvid.look/1",
+  "name": "slow drift",
+  "key": 2,
+  "tempo": 0.9,
+  "guide": {
+    "source": "instrument",
+    "instrument": "flute",
+    "volume": 0.4
+  },
+  "background": {
+    "kind": "kenburns",
+    "refs": [
+      "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "backgrounds/harbour-dusk.jpg"
+    ],
+    "zoom_max": 1.1,
+    "seconds_per_image": 10,
+    "scrim": 0.5
+  }
+}

@@ -1,0 +1,534 @@
+{
+  "schema": "muvid.scene/1",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30
+  },
+  "duration": 14.0,
+  "background": "#101014",
+  "cues": [
+    {
+      "text": "paper boats along the gutter",
+      "x": 0.5,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 0.0,
+      "t_full": 0.2,
+      "t_out": 3.5,
+      "t_gone": 3.75,
+      "colour": "#4a4a52",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "fade",
+      "layer": 0,
+      "extra": {
+        "karaoke": {
+          "sung": "#e0533d",
+          "words": [
+            [
+              "paper",
+              1.0,
+              1.4
+            ],
+            [
+              "boats",
+              1.4,
+              1.9
+            ],
+            [
+              "along",
+              1.9,
+              2.4
+            ],
+            [
+              "the",
+              2.4,
+              2.6
+            ],
+            [
+              "gutter",
+              2.6,
+              3.5
+            ]
+          ]
+        }
+      },
+      "glow": 1
+    },
+    {
+      "text": "we fold them twice and let them go",
+      "x": 0.5,
+      "y": 0.912,
+      "size": 0.060200000000000004,
+      "t_in": 0.0,
+      "t_full": 0.2,
+      "t_out": 3.5,
+      "t_gone": 3.65,
+      "colour": "#4a4a52",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "fade",
+      "layer": 0,
+      "extra": {}
+    },
+    {
+      "text": "paper",
+      "x": 0.23146249999999996,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 1.0,
+      "t_full": 1.12,
+      "t_out": 3.5,
+      "t_gone": 3.75,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 1.4,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "boats",
+      "x": 0.3779375,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 1.4,
+      "t_full": 1.52,
+      "t_out": 3.5,
+      "t_gone": 3.75,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 1.9,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "along",
+      "x": 0.5244125000000001,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 1.9,
+      "t_full": 2.02,
+      "t_out": 3.5,
+      "t_gone": 3.75,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 2.4,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "the",
+      "x": 0.646475,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 2.4,
+      "t_full": 2.52,
+      "t_out": 3.5,
+      "t_gone": 3.75,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 2.6,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "gutter",
+      "x": 0.7807437500000001,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 2.6,
+      "t_full": 2.72,
+      "t_out": 3.5,
+      "t_gone": 3.75,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 3.5,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "we fold them twice and let them go",
+      "x": 0.5,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 3.5,
+      "t_full": 3.7,
+      "t_out": 7.4,
+      "t_gone": 7.65,
+      "colour": "#4a4a52",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "fade",
+      "layer": 0,
+      "extra": {
+        "karaoke": {
+          "sung": "#e0533d",
+          "words": [
+            [
+              "we",
+              4.0,
+              4.2
+            ],
+            [
+              "fold",
+              4.2,
+              4.7
+            ],
+            [
+              "them",
+              4.7,
+              5.0
+            ],
+            [
+              "twice",
+              5.0,
+              5.6
+            ],
+            [
+              "and",
+              5.6,
+              5.8
+            ],
+            [
+              "let",
+              5.8,
+              6.1
+            ],
+            [
+              "them",
+              6.1,
+              6.4
+            ],
+            [
+              "go",
+              6.4,
+              7.4
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "text": "sail on, sail on",
+      "x": 0.5,
+      "y": 0.912,
+      "size": 0.060200000000000004,
+      "t_in": 3.5,
+      "t_full": 3.7,
+      "t_out": 8.0,
+      "t_gone": 8.15,
+      "colour": "#4a4a52",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "fade",
+      "layer": 0,
+      "extra": {}
+    },
+    {
+      "text": "we",
+      "x": 0.12160624999999992,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 4.0,
+      "t_full": 4.12,
+      "t_out": 7.4,
+      "t_gone": 7.65,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 4.2,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "fold",
+      "x": 0.21925624999999993,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 4.2,
+      "t_full": 4.32,
+      "t_out": 7.4,
+      "t_gone": 7.65,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 4.7,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "them",
+      "x": 0.34131875,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 4.7,
+      "t_full": 4.82,
+      "t_out": 7.4,
+      "t_gone": 7.65,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 5.0,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "twice",
+      "x": 0.47558749999999994,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 5.0,
+      "t_full": 5.12,
+      "t_out": 7.4,
+      "t_gone": 7.65,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 5.6,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "and",
+      "x": 0.5976499999999999,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 5.6,
+      "t_full": 5.72,
+      "t_out": 7.4,
+      "t_gone": 7.65,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 5.8,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "let",
+      "x": 0.6952999999999999,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 5.8,
+      "t_full": 5.92,
+      "t_out": 7.4,
+      "t_gone": 7.65,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 6.1,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "them",
+      "x": 0.80515625,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 6.1,
+      "t_full": 6.22,
+      "t_out": 7.4,
+      "t_gone": 7.65,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 6.4,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "go",
+      "x": 0.90280625,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 6.4,
+      "t_full": 6.5200000000000005,
+      "t_out": 7.4,
+      "t_gone": 7.65,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 7.4,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "sail on, sail on",
+      "x": 0.5,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 8.0,
+      "t_full": 8.2,
+      "t_out": 12.0,
+      "t_gone": 12.25,
+      "colour": "#4a4a52",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "fade",
+      "layer": 0,
+      "extra": {
+        "karaoke": {
+          "sung": "#e0533d",
+          "words": [
+            [
+              "sail",
+              9.0,
+              9.5
+            ],
+            [
+              "on,",
+              9.5,
+              10.2
+            ],
+            [
+              "sail",
+              10.6,
+              11.1
+            ],
+            [
+              "on",
+              11.1,
+              12.0
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "text": "sail",
+      "x": 0.36573125,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 9.0,
+      "t_full": 9.12,
+      "t_out": 12.0,
+      "t_gone": 12.25,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 9.5,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "on,",
+      "x": 0.4755875,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 9.5,
+      "t_full": 9.62,
+      "t_out": 12.0,
+      "t_gone": 12.25,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 10.2,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "sail",
+      "x": 0.58544375,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 10.6,
+      "t_full": 10.719999999999999,
+      "t_out": 12.0,
+      "t_gone": 12.25,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 11.1,
+        "karaoke_part": true
+      }
+    },
+    {
+      "text": "on",
+      "x": 0.68309375,
+      "y": 0.8,
+      "size": 0.07,
+      "t_in": 11.1,
+      "t_full": 11.219999999999999,
+      "t_out": 12.0,
+      "t_gone": 12.25,
+      "colour": "#e0533d",
+      "dim_colour": null,
+      "dim_from": null,
+      "motion": "wipe",
+      "layer": 1,
+      "extra": {
+        "wipe_end": 12.0,
+        "karaoke_part": true
+      }
+    }
+  ],
+  "typography": {
+    "family": "DejaVu Sans",
+    "weight": 700,
+    "case": "as_written",
+    "tracking": 0.0,
+    "max_line_chars": 28
+  },
+  "meta": {
+    "source": "invented",
+    "measured": true,
+    "archetypes": [
+      "karaoke_wipe"
+    ],
+    "n_cues": 22
+  }
+}
