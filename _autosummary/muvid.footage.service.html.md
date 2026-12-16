@@ -193,7 +193,7 @@ The op’s own ceiling for a host-streamed upload (`nw.GenreOp.max_upload_bytes`
 Whether the MCP transport serves it (`muvid.mcp._footage_ops`). `False`
 for an op only a host that honours `runs="job"` should run.
 
-### muvid.footage.service.add_clip(fp, , path, name='', filename='', clip_id='', ext='', duration_s=None, link=False)
+### muvid.footage.service.add_clip(fp, `*`, path, name='', filename='', clip_id='', ext='', duration_s=None, link=False)
 
 Add one video or photo to the project.
 
@@ -220,7 +220,7 @@ re-encoded, so the flag does not apply to one).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.add_song_candidate(fp, , path, ext='', filename='', candidate_id='', duration_s=None)
+### muvid.footage.service.add_song_candidate(fp, `*`, path, ext='', filename='', candidate_id='', duration_s=None)
 
 Add a song the videos could be cut to instead — a CANDIDATE (muvid#135). Bring
 two or more, ask `rank_songs` which one the videos fit best, then make it the
@@ -278,7 +278,7 @@ Re-running with the song, the clips’ bytes and the aligner’s thresholds all 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.assemble(fp, , strategy='', edl=None, preset='', weights=None, config=None, canvas='', allow_unreliable=False, edit_id=None, label='', annotate=None, span=None, should_cancel=None, sound='song', gap_fill='black')
+### muvid.footage.service.assemble(fp, `*`, strategy='', edl=None, preset='', weights=None, config=None, canvas='', allow_unreliable=False, edit_id=None, label='', annotate=None, span=None, should_cancel=None, sound='song', gap_fill='black')
 
 Assemble and render a music video — auto (a `strategy`) or an explicit `edl`.
 
@@ -306,7 +306,7 @@ put to the GATE rather than re-implemented here.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### muvid.footage.service.beat_grid(fp, , shape=True)
+### muvid.footage.service.beat_grid(fp, `*`, shape=True)
 
 The song’s beat grid — tempo and beat instants on the song timeline — without
 looking at the footage.
@@ -348,7 +348,7 @@ own fallback, not the `beats` listed here.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.beat_signals(fp, , source='song', max_points=1000)
+### muvid.footage.service.beat_signals(fp, `*`, source='song', max_points=1000)
 
 Where the beat is in the song or in one video — CONTINUOUS signals, to look at,
 threshold and bend, not only beat instants.
@@ -387,7 +387,7 @@ another song is forgotten too: it is still on file.)
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.clear_offset(fp, , clip_id)
+### muvid.footage.service.clear_offset(fp, `*`, clip_id)
 
 Forget where I placed this video: remove a hand-declared offset, so the next
 `align` measures the clip by its audio instead.
@@ -400,7 +400,7 @@ offset are dropped.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.correct_drift(fp, , edit_id)
+### muvid.footage.service.correct_drift(fp, `*`, edit_id)
 
 Keep a video in time when its clock runs off the song’s (muvid#18): a long take
 that is right at the start and late (or early) further on.
@@ -431,7 +431,7 @@ refuses for another cut, with why: fix that cut).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.coverage_report(entries, aligns, song_dur, , roles, excluded=(), span=None)
+### muvid.footage.service.coverage_report(entries, aligns, song_dur, `*`, roles, excluded=(), span=None)
 
 What the song’s timeline looks like under `entries` — covered, weak, MISSING.
 
@@ -451,7 +451,7 @@ trustworthy sync; with why, and the number that failed.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.declared_alignment(clip_id, offset_s, , clip_duration, song_duration)
+### muvid.footage.service.declared_alignment(clip_id, offset_s, `*`, clip_duration, song_duration)
 
 The alignment record of a DECLARED offset — coverage computed, nothing measured.
 
@@ -467,7 +467,7 @@ The alignment record of a DECLARED offset — coverage computed, nothing measure
 * **Return type:**
   [`FootageAlignment`](muvid.footage.edl.html.md#muvid.footage.edl.FootageAlignment)
 
-### muvid.footage.service.delete_edit(fp, , edit_id)
+### muvid.footage.service.delete_edit(fp, `*`, edit_id)
 
 Delete a saved edit. Videos already rendered from it are kept (they still name
 the edit they came from). An unknown `edit_id` is refused, naming the edits.
@@ -475,7 +475,7 @@ the edit they came from). An unknown `edit_id` is refused, naming the edits.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.editor_document(fp, , edit_id='')
+### muvid.footage.service.editor_document(fp, `*`, edit_id='')
 
 The project as lacing-native standoff annotations, for a multitrack editor.
 
@@ -507,7 +507,7 @@ whose offsets rendering would refuse.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.edl_from_annotations(fp, , annotations)
+### muvid.footage.service.edl_from_annotations(fp, `*`, annotations)
 
 The editor’s DECISION-tier annotations turned back into a cut list (`edl`),
 ready for `save_edit` / `replace_edit` — a faithful read, not a re-selection.
@@ -534,7 +534,7 @@ One `warnings` line per span the auto path set aside (muvid#88).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.footage.service.explain_edit(fp, , edit_id, start_s=None, end_s=None)
+### muvid.footage.service.explain_edit(fp, `*`, edit_id, start_s=None, end_s=None)
 
 Why each cut of an edit is where it is — the post-mortem, in plain words.
 
@@ -556,7 +556,7 @@ now, hand changes included. Free; reads only.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.filmstrip(fp, , clip_id)
+### muvid.footage.service.filmstrip(fp, `*`, clip_id)
 
 One video’s filmstrip (the same record `filmstrips` gives per clip, with its
 `clip_id` and `fps`).
@@ -581,7 +581,7 @@ Returns `{fps, clips: {clip_id: {duration_s, n_frames, frame_w, frame_h, sheets:
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.fit_to_beat(fp, , edit_id, indices=None, min_z=2.5, apply=True)
+### muvid.footage.service.fit_to_beat(fp, `*`, edit_id, indices=None, min_z=2.5, apply=True)
 
 Fit the moves to the beat: for each cut that shows a video in the part of the song
 the edit covers (its span) — or the cuts at `indices` — find the slip and speed
@@ -640,7 +640,7 @@ song seconds, which together tile the song exactly. Reads only.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.get_edit(fp, , edit_id)
+### muvid.footage.service.get_edit(fp, `*`, edit_id)
 
 One saved edit: its cut list (`edl`, every span of the song, gaps as
 `clip_id: null`), its name and history, and a `coverage` report. Cut indexes in
@@ -657,7 +657,7 @@ way in, `COVER_WIDTH` wide. The cover of every hosted muvid production.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.footage.service.import_render(fp, , path, render_id, label='', edit_id='')
+### muvid.footage.service.import_render(fp, `*`, path, render_id, label='', edit_id='')
 
 Bring a video finished ELSEWHERE into the project as a render (the importer’s).
 
@@ -671,7 +671,7 @@ and note — and its ref, `cut N` (muvid#299).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.list_candidates(fp, , stride_s=None, limit=50, weights=None, preset='')
+### muvid.footage.service.list_candidates(fp, `*`, stride_s=None, limit=50, weights=None, preset='')
 
 The stretches the `weighted` cut could choose, best first (muvid#18 item 3).
 
@@ -728,7 +728,7 @@ so measure again afterwards.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.merge_cut(fp, , edit_id, index, into='previous')
+### muvid.footage.service.merge_cut(fp, `*`, edit_id, index, into='previous')
 
 Join cut `index` to its neighbour: the neighbour (`into` “previous” or
 “next”) takes over its span, so the neighbour’s video must cover it. The joined
@@ -737,7 +737,7 @@ cut keeps the neighbour’s video, framing and look. Returns the changed edit.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.peaks(fp, , n=2000)
+### muvid.footage.service.peaks(fp, `*`, n=2000)
 
 The song’s waveform, to draw under the timeline: `n` equal slices of the song,
 each the loudest moment in it (mono), scaled so the loudest slice is 1.0.
@@ -748,7 +748,7 @@ Returns `{duration_s, n, peaks: [0..1, ...]}`; slice `i` covers song time
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.propose_edit(fp, , strategy='', preset='', weights=None, config=None, save=True, name='', span=None, pace='', style='auto', order='', cut_on='', channels=None, shots=False)
+### muvid.footage.service.propose_edit(fp, `*`, strategy='', preset='', weights=None, config=None, save=True, name='', span=None, pace='', style='auto', order='', cut_on='', channels=None, shots=False)
 
 Cut it for me: build an edit of the whole song — or of `span` (`[start_s,
 end_s]`, the part of the song the video covers) — from the placed videos, and (by
@@ -805,7 +805,7 @@ each cut is where it is.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.propose_promo(fp, , shots, length_s=None, span=None, name='', phrase_bars=0, dissolve_s=None)
+### muvid.footage.service.propose_promo(fp, `*`, shots, length_s=None, span=None, name='', phrase_bars=0, dissolve_s=None)
 
 Cut a promo: the shots you chose, in your order, each held for a phrase of the
 music (a class, a studio, an event — not a music video). Saves it as a named edit.
@@ -863,7 +863,7 @@ A candidate that IS the project’s song is ranked once.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.redo_edit(fp, , edit_id)
+### muvid.footage.service.redo_edit(fp, `*`, edit_id)
 
 Redo the change `undo_edit` last took back. A new change after an undo
 discards what could be redone. Returns the edit as it now is.
@@ -879,7 +879,7 @@ first clip — and register it. Only for hosted projects (`None` otherwise).
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### muvid.footage.service.remove_clip(fp, , clip_id)
+### muvid.footage.service.remove_clip(fp, `*`, clip_id)
 
 Remove one footage video from the project — its stored file and its entry.
 
@@ -892,14 +892,14 @@ clips are kept. An unknown `clip_id` is refused, naming the project’s clips.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.remove_song_candidate(fp, , candidate_id)
+### muvid.footage.service.remove_song_candidate(fp, `*`, candidate_id)
 
 Forget a song candidate and its file (the project’s own song is untouched).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.rename_edit(fp, , edit_id, name)
+### muvid.footage.service.rename_edit(fp, `*`, edit_id, name)
 
 Give an edit a new name — what the edit picker and the renders made from it show.
 
@@ -909,7 +909,7 @@ the rename can be undone like any other change. Returns the edit.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.render(fp, , edit_id, canvas='', allow_unreliable=False, annotate=None, should_cancel=None, sound='song', gap_fill='black')
+### muvid.footage.service.render(fp, `*`, edit_id, canvas='', allow_unreliable=False, annotate=None, should_cancel=None, sound='song', gap_fill='black')
 
 Make the video: render a saved edit onto the canvas, over the clean song.
 
@@ -955,7 +955,7 @@ is there when the video carries more than the song.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.replace_edit(fp, , edit_id, edl)
+### muvid.footage.service.replace_edit(fp, `*`, edit_id, edl)
 
 Replace a saved edit’s whole cut list — the power tool for rewriting an edit at
 once. The new list is checked exactly as `save_edit` checks one; on refusal the
@@ -964,7 +964,7 @@ edit is left as it was. The previous list is not kept.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.require_scorable(fp, , metrics=None)
+### muvid.footage.service.require_scorable(fp, `*`, metrics=None)
 
 The alignments a scoring run would use; refuses without a song or an alignment,
 or when `metrics` names one nobody registered.
@@ -979,7 +979,7 @@ The render canvas: an explicit per-render override, else the project’s.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### muvid.footage.service.run_scoring(fp, , hop_s=0.1, metrics=None, enable_lipsync=None, progress_cb=None, should_cancel=None)
+### muvid.footage.service.run_scoring(fp, `*`, hop_s=0.1, metrics=None, enable_lipsync=None, progress_cb=None, should_cancel=None)
 
 Score every aligned clip and persist the tensor (the engine behind [`score()`](#muvid.footage.service.score),
 with the job hooks a background runner passes).
@@ -991,7 +991,7 @@ are kept; the reply’s `rescored` lists them. Anything else re-scores in full.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.save_edit(fp, , edl, name='', how_made='by hand', edit_id='', span=None)
+### muvid.footage.service.save_edit(fp, `*`, edl, name='', how_made='by hand', edit_id='', span=None)
 
 Save a cut list as a new named edit.
 
@@ -1007,7 +1007,7 @@ cut to it; default the whole song. Returns the saved edit.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.score(fp, , hop_s=0.1, metrics=None, should_cancel=None)
+### muvid.footage.service.score(fp, `*`, hop_s=0.1, metrics=None, should_cancel=None)
 
 Look at the footage: score every placed video, on the song’s own timeline —
 picture quality and how its movement sits on the beat — and save the curves.
@@ -1020,7 +1020,7 @@ it. Returns what was scored and what was skipped (and why).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.score_candidates(fp, , candidates, weights=None, preset='')
+### muvid.footage.service.score_candidates(fp, `*`, candidates, weights=None, preset='')
 
 How well each candidate stretch of a video scores — to choose between takes.
 
@@ -1051,7 +1051,7 @@ scores do not hold, is refused.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.scores(fp, , clip_id='', metrics=None, max_points=1500, weights=None, preset='', raw=False)
+### muvid.footage.service.scores(fp, `*`, clip_id='', metrics=None, max_points=1500, weights=None, preset='', raw=False)
 
 The saved footage curves — for the lanes under each video, and for inspection.
 
@@ -1072,7 +1072,7 @@ number beside its score.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.set_beat_grid(fp, , tempo_bpm=None, first_beat_s=None, beats=None, beats_per_bar=4, first_bar_beat=0)
+### muvid.footage.service.set_beat_grid(fp, `*`, tempo_bpm=None, first_beat_s=None, beats=None, beats_per_bar=4, first_bar_beat=0)
 
 Tell it where the beats are, when the automatic estimate is wrong for this song.
 
@@ -1095,7 +1095,7 @@ song is set again). Returns the grid like `beat_grid` does (without the song’s
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.set_cut(fp, , edit_id, index, clip_id=None, song_start=None, song_end=None, look=None, look_time_varying=None, slip_s=None, rate=None, source_in_s=None)
+### muvid.footage.service.set_cut(fp, `*`, edit_id, index, clip_id=None, song_start=None, song_end=None, look=None, look_time_varying=None, slip_s=None, rate=None, source_in_s=None)
 
 Change one cut of a saved edit (`index` is its position in `get_edit`’s edl).
 
@@ -1136,7 +1136,7 @@ Parameters left out are unchanged. The changed edit is checked and saved; return
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.set_has_song(fp, , clip_id, has_song)
+### muvid.footage.service.set_has_song(fp, `*`, clip_id, has_song)
 
 Say whether a video has the song in its own sound — overriding what listening found.
 
@@ -1150,7 +1150,7 @@ listening again. Takes effect at the next `propose_edit`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.set_offset(fp, , clip_id, offset_s)
+### muvid.footage.service.set_offset(fp, `*`, clip_id, offset_s)
 
 Place one video on the song BY HAND: the song time at which the video’s own
 first frame plays (negative = the video starts before the song does).
@@ -1165,7 +1165,7 @@ scores stale, so they are dropped.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.set_song(fp, , path, ext='', filename='', duration_s=None, notice='', link=False, source_url='')
+### muvid.footage.service.set_song(fp, `*`, path, ext='', filename='', duration_s=None, notice='', link=False, source_url='')
 
 Set the project’s song — the clean master every video is aligned to and whose
 audio the finished video uses. Replaces any previous song.
@@ -1189,7 +1189,7 @@ beside its copyright `notice` (muvid#333).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.set_song_sequence(fp, , candidate_ids, crossfade_s=None)
+### muvid.footage.service.set_song_sequence(fp, `*`, candidate_ids, crossfade_s=None)
 
 Record the songs the footage is to be cut to ONE AFTER ANOTHER (muvid#136): the
 song candidates, in order, each blending into the next over `crossfade_s` seconds
@@ -1201,7 +1201,7 @@ song is untouched until `use_song_sequence` makes the sequence the song. Removin
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.set_span(fp, , edit_id, start_s, end_s)
+### muvid.footage.service.set_span(fp, `*`, edit_id, start_s, end_s)
 
 Choose which part of the song the video covers — where it starts and ends.
 
@@ -1227,7 +1227,7 @@ rendered.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.split_cut(fp, , edit_id, at_s)
+### muvid.footage.service.split_cut(fp, `*`, edit_id, at_s)
 
 Split the cut playing at song time `at_s` into two cuts of the same video.
 
@@ -1266,7 +1266,7 @@ rank the same way.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.subsegment(fp, , clip_id, song_start, song_end)
+### muvid.footage.service.subsegment(fp, `*`, clip_id, song_start, song_end)
 
 Which part of one video plays under a stretch of the song. Reads only.
 
@@ -1290,7 +1290,7 @@ alignment — the map for choosing what to cut to. Run `align` first.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.undo_edit(fp, , edit_id)
+### muvid.footage.service.undo_edit(fp, `*`, edit_id)
 
 Undo the last change to a saved edit (a cut changed, split, joined, the span, a
 whole replacement — by a person or by the assistant). Returns the edit as it now
@@ -1299,7 +1299,7 @@ is; `redo_edit` puts the change back. Up to 100 changes are kept per edit.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.service.use_song_candidate(fp, , candidate_id)
+### muvid.footage.service.use_song_candidate(fp, `*`, candidate_id)
 
 Make a song candidate the project’s song (`rank_songs` says which fits best).
 Exactly as `set_song` with that file: the previous song is REPLACED and every

@@ -110,7 +110,7 @@ genre stays light.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`FootageAlignment`](muvid.footage.edl.html.md#muvid.footage.edl.FootageAlignment)]
 
-### muvid.footage.align.measure_spans(song_path, clips, , song_duration=None, sample_rate=16000)
+### muvid.footage.align.measure_spans(song_path, clips, `*`, song_duration=None, sample_rate=16000)
 
 Each clip’s stretches that align to the song, window by window
 (`mixing.audio.aligned_spans`; muvid#16 slice 1), and the window they were
@@ -123,7 +123,7 @@ failure is a traceback, never a quietly empty measurement.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`MeasuredSpan`](muvid.footage.edl.html.md#muvid.footage.edl.MeasuredSpan), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]], [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### muvid.footage.align.vouches_for(, confidence, support, margin=None, window_s=None, song_verdict=None, derived=False)
+### muvid.footage.align.vouches_for(`*`, confidence, support, margin=None, window_s=None, song_verdict=None, derived=False)
 
 Does the aligner vouch for this offset? The ONE place that verdict is reached.
 

@@ -67,7 +67,7 @@ Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueEr
 
 The manifest cannot be imported as written (the message says which part).
 
-### muvid.importing.edl_from_document(doc, , source_sizes)
+### muvid.importing.edl_from_document(doc, `*`, source_sizes)
 
 The muvid EDL (a list of `EdlEntry` dicts) a production’s edit document means.
 
@@ -88,7 +88,7 @@ for a framing document; a clip it does not name is refused rather than guessed.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### muvid.importing.import_production(manifest, projects_dir, , base_dir=None, dry_run=False, caller='importer')
+### muvid.importing.import_production(manifest, projects_dir, `*`, base_dir=None, dry_run=False, caller='importer')
 
 Import one production; returns a report of what was done (or would be).
 

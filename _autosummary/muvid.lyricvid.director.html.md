@@ -83,7 +83,7 @@ The persona registry. Populated from the packaged markdown on first use;
 [`register_persona()`](#muvid.lyricvid.director.register_persona) adds more. Same idiom as `register_visual` /
 `register_selection_strategy` / `register_archetype`.
 
-### *class* muvid.lyricvid.director.Persona(, slug, name, doctrine='', legibility=0.5, prefers=(), mood='', palette=dict(), typography=dict(), motion=('fade',), persistence='clear_on_line', quantize='word', cut_style='hard', attack_s=0.12, lead_s=0.0)
+### *class* muvid.lyricvid.director.Persona(`*`, slug, name, doctrine='', legibility=0.5, prefers=(), mood='', palette=dict(), typography=dict(), motion=('fade',), persistence='clear_on_line', quantize='word', cut_style='hard', attack_s=0.12, lead_s=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -104,7 +104,7 @@ The persona as prompt text: heading, doctrine, dials.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.lyricvid.director.anthropic_llm(, model='claude-opus-5', api_key=None, max_tokens=8000, effort=None, client=None)
+### muvid.lyricvid.director.anthropic_llm(`*`, model='claude-opus-5', api_key=None, max_tokens=8000, effort=None, client=None)
 
 The production `llm` seam: one structured-output call to Claude.
 
@@ -127,7 +127,7 @@ muvid` must not pull an SDK, and this seam is optional by construction.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Sequence`](https://docs.python.org/3/library/typing.html#typing.Sequence)[[`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]], [`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]], [`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-### muvid.lyricvid.director.build_messages(context, , persona=None, reference_image=None)
+### muvid.lyricvid.director.build_messages(context, `*`, persona=None, reference_image=None)
 
 Assemble the director’s messages: prompt files plus this song’s context.
 
@@ -199,7 +199,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.lyricvid.director.heuristic_director(context, , persona=None)
+### muvid.lyricvid.director.heuristic_director(context, `*`, persona=None)
 
 Pick a treatment from measurement alone. No model, no network, no key.
 
@@ -287,7 +287,7 @@ False
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.lyricvid.director.prompt_context(timed_text, , song_title='', extra=None)
+### muvid.lyricvid.director.prompt_context(timed_text, `*`, song_title='', extra=None)
 
 Everything the director should see, and nothing else. No audio bytes.
 
@@ -312,7 +312,7 @@ a real number without this module growing an audio dependency.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.lyricvid.director.propose_treatments(timed_text, , n=3, song_title='', reference_image=None, llm=None, personas=None)
+### muvid.lyricvid.director.propose_treatments(timed_text, `*`, n=3, song_title='', reference_image=None, llm=None, personas=None)
 
 Propose `n` treatments for one song. Every one of them is renderable.
 

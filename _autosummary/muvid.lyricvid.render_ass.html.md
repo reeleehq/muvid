@@ -39,11 +39,11 @@ need them, so importing this module costs a caller nothing.
 
 ### Functions
 
-| [`register_motion`](#muvid.lyricvid.render_ass.register_motion)(name)                            | Register how one `motion` family draws itself.                 |
-|---------------------------------------------------------------------------------------------------|----------------------------------------------------------------|
-| [`list_motions`](#muvid.lyricvid.render_ass.list_motions)()                                   | The motion families this renderer can draw.                    |
-| [`scene_to_ass`](#muvid.lyricvid.render_ass.scene_to_ass)(scene, \*[, font])                  | Render a Scene as an ASS (Advanced SubStation Alpha) document. |
-| [`render`](#muvid.lyricvid.render_ass.render)(scene, \*, audio, output, workdir[, ...]) | Burn the scene over a solid background and mux the song.       |
+| [`register_motion`](#muvid.lyricvid.render_ass.register_motion)(name)                            | Register how one `motion` family draws itself.                                     |
+|---------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| [`list_motions`](#muvid.lyricvid.render_ass.list_motions)()                                   | The motion families this renderer can draw.                                        |
+| [`scene_to_ass`](#muvid.lyricvid.render_ass.scene_to_ass)(scene, \*[, font, outline_px])      | Render a Scene as an ASS (Advanced SubStation Alpha) document.                     |
+| [`render`](#muvid.lyricvid.render_ass.render)(scene, \*, audio, output, workdir[, ...]) | Burn the scene over a solid background (or an image, or a video) and mux the song. |
 
 ### Exceptions
 
@@ -122,9 +122,9 @@ True
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`_Placed`], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[`_Event`]]], [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`_Placed`], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[`_Event`]]]
 
-### muvid.lyricvid.render_ass.render(scene, , audio, output, workdir, ass_path=None, crf=18, covers=None)
+### muvid.lyricvid.render_ass.render(scene, `*`, audio, output, workdir, ass_path=None, crf=18, covers=None, background=None, scrim=0.45)
 
-Burn the scene over a solid background and mux the song.
+Burn the scene over a solid background (or an image, or a video) and mux the song.
 
 Three steps, and the middle one is the whole renderer: write the `.ass`,
 generate a flat `color` source at the canvas’s size and rate, and let
@@ -147,6 +147,16 @@ against, and it is run here on the finished file.
     colour and text.
   * **covers** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]], [`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]]) – Glyph-coverage lister (default `fc-list`); see
     `_resolve_font_for_scene()`. Injectable so a test needs no fonts.
+  * **background** ([`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – What the words are burned over. `None` (default) is the
+    scene’s flat `background` colour, as before. A still image is
+    looped; a video is looped or cut to the song’s length. Either is
+    scaled to cover the canvas and centre-cropped. A Ken Burns pass or a
+    track of stock clips is made upstream (`muvid.montage`, `burns`)
+    and arrives here as a video, so this stays one input (muvid#457).
+    Over a background the words get an outline (`outline_for()`).
+  * **scrim** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – Opacity of the black band behind the lyric block
+    (`lyric_band()`) when a `background` is given; `0` for none.
+    Ignored without a background.
 * **Return type:**
   [`RenderResult`](muvid.subgenres.html.md#muvid.subgenres.RenderResult)
 * **Returns:**
@@ -161,7 +171,7 @@ against, and it is run here on the finished file.
         filter (it is a libass build option, so a working ffmpeg is not
         enough), or the burn failed.
 
-### muvid.lyricvid.render_ass.scene_to_ass(scene, , font=None)
+### muvid.lyricvid.render_ass.scene_to_ass(scene, `*`, font=None, outline_px=0.0)
 
 Render a Scene as an ASS (Advanced SubStation Alpha) document.
 
@@ -179,6 +189,10 @@ by changing the canvas it was compiled for.
   * **scene** ([`Scene`](muvid.lyricvid.scene.html.md#muvid.lyricvid.scene.Scene)) – The compiled scene. Every number in it is already resolved.
   * **font** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Family to typeset in. Defaults to the scene’s typography; an
     uninstalled family falls back (see `_resolve_font()`).
+  * **outline_px** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – A dark outline (and a soft shadow) around every glyph, in
+    canvas pixels. `0` (the default) is right over the flat colour
+    [`render()`](#muvid.lyricvid.render_ass.render) burns by default; [`render()`](#muvid.lyricvid.render_ass.render) sets it when it burns
+    over an image or a video (`outline_for()`).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 * **Returns:**

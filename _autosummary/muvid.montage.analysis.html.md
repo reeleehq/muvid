@@ -55,7 +55,7 @@ Module scope is stdlib-only; numpy and ffmpeg are reached inside functions.
 | [`SectionBackendUnavailable`](#muvid.montage.analysis.SectionBackendUnavailable)   | A registered section backend was asked for but its package is not installed.   |
 |------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
 
-### *class* muvid.montage.analysis.Analysis(, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple(), parts=())
+### *class* muvid.montage.analysis.Analysis(`*`, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple(), parts=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -127,7 +127,7 @@ The pace at `t` seconds: the tempo of the part playing then, or the song’s.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### *class* muvid.montage.analysis.Media(, index, path, kind, width, height, duration=None, strength=0.0, taken_at=None)
+### *class* muvid.montage.analysis.Media(`*`, index, path, kind, width, height, duration=None, strength=0.0, taken_at=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -141,7 +141,7 @@ a still; `strength` is the closed-form score the reuse policy ranks on.
 When it was captured (wall-clock seconds); `None` when unknown. Read by the
 `chronological` reuse order (muvid#137).
 
-### *class* muvid.montage.analysis.Part(, start, end, tempo_bpm, beats_per_bar=4, carried=(), grid_note='', section_source='', n_sections=0)
+### *class* muvid.montage.analysis.Part(`*`, start, end, tempo_bpm, beats_per_bar=4, carried=(), grid_note='', section_source='', n_sections=0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -153,7 +153,7 @@ carried: nothing is carried across a part boundary. `section_source` and
 `n_sections` say how its own sections were found and how many, so “no shape
 found” is judged per song.
 
-### *class* muvid.montage.analysis.Section(, label, start, end, energy_db=None)
+### *class* muvid.montage.analysis.Section(`*`, label, start, end, energy_db=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -169,7 +169,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 A registered section backend was asked for but its package is not installed.
 
-### muvid.montage.analysis.analyze(audio, , beats='auto', beats_per_bar=4, sections=None, section_source='energy')
+### muvid.montage.analysis.analyze(audio, `*`, beats='auto', beats_per_bar=4, sections=None, section_source='energy')
 
 Measure `audio`: duration, beat grid, downbeats, bar energy, sections.
 
@@ -183,7 +183,7 @@ backend added by [`register_section_backend()`](#muvid.montage.analysis.register
 * **Return type:**
   [`Analysis`](#muvid.montage.analysis.Analysis)
 
-### muvid.montage.analysis.beat_grid(audio, , source='auto', duration=None, with_downbeats=False)
+### muvid.montage.analysis.beat_grid(audio, `*`, source='auto', duration=None, with_downbeats=False)
 
 `(beats, tempo_bpm, onset_env, onset_hop_s, source_name, note)`.
 
@@ -195,7 +195,7 @@ with none) as a seventh item.
 numpy estimator only on [`ImportError`](https://docs.python.org/3/builtins/exceptions.html#ImportError) (librosa absent). Naming a
 source never falls back.
 
-### muvid.montage.analysis.derive_sections(bar_energy_db, bars, duration, , min_section_bars=4)
+### muvid.montage.analysis.derive_sections(bar_energy_db, bars, duration, `*`, min_section_bars=4)
 
 Coarse sections from per-bar energy. Loud = chorus, quiet = verse.
 
@@ -235,7 +235,7 @@ to vote with.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-### muvid.montage.analysis.probe_media(paths, , kind, start_index=0)
+### muvid.montage.analysis.probe_media(paths, `*`, kind, start_index=0)
 
 Measure each file: dimensions, duration (clips) and strength.
 
@@ -245,7 +245,7 @@ montage that silently skipped a photo would be a different montage.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Media`](#muvid.montage.analysis.Media), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-### muvid.montage.analysis.register_section_backend(name, detect, , requires=(), install_hint='', replace=False)
+### muvid.montage.analysis.register_section_backend(name, detect, `*`, requires=(), install_hint='', replace=False)
 
 Make `section_source=name` available to [`analyze()`](#muvid.montage.analysis.analyze).
 

@@ -38,7 +38,7 @@ Four seams, each with a default that genuinely works:
 This module is a PEP 562 lazy facade, like `muvid/__init__.py`: importing it
 pulls nothing heavy, and each attribute is resolved on first use.
 
-### *class* muvid.montage.Analysis(, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple(), parts=())
+### *class* muvid.montage.Analysis(`*`, duration, tempo_bpm, beats, downbeats, beats_per_bar=4, sections=(), beat_source='', section_source='', bar_energy_db=(), cut_rank=(), notes=tuple(), parts=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -110,13 +110,13 @@ The pace at `t` seconds: the tempo of the part playing then, or the song’s.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### *class* muvid.montage.Canvas(, width=1920, height=1080, fps=30)
+### *class* muvid.montage.Canvas(`*`, width=1920, height=1080, fps=30)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Output geometry.
 
-### *class* muvid.montage.Plan(, duration, tempo_bpm, beats_per_bar, beat_source, section_source, sections, media, slots, reuse=dict(), treatment=dict(), notes=(), plan_version='1.0')
+### *class* muvid.montage.Plan(`*`, duration, tempo_bpm, beats_per_bar, beat_source, section_source, sections, media, slots, reuse=dict(), treatment=dict(), notes=(), plan_version='1.0')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -174,7 +174,7 @@ exactly what `json_schema()` validates and what a file round-trips.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.montage.analyze_song(audio, , beats='auto', beats_per_bar=4, sections=None)
+### muvid.montage.analyze_song(audio, `*`, beats='auto', beats_per_bar=4, sections=None)
 
 Measure a song: tempo, beat grid, downbeats, bar energy and sections.
 
@@ -185,7 +185,7 @@ that will trust a fixed-tempo grid on a rubato ballad.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.montage.plan_montage(audio, , photos=(), clips=(), cover=None, treatment=None, archetype=None, strict=False, beats='auto', beats_per_bar=4, sections=None, out=None)
+### muvid.montage.plan_montage(audio, `*`, photos=(), clips=(), cover=None, treatment=None, archetype=None, strict=False, beats='auto', beats_per_bar=4, sections=None, out=None)
 
 Plan the montage without rendering it: the edit list, as JSON.
 
@@ -195,7 +195,7 @@ to a file as well.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.montage.render_montage(audio, output, , photos=(), clips=(), cover=None, treatment=None, archetype=None, strict=False, beats='auto', beats_per_bar=4, sections=None, width=1920, height=1080, fps=30, workdir=None)
+### muvid.montage.render_montage(audio, output, `*`, photos=(), clips=(), cover=None, treatment=None, archetype=None, strict=False, beats='auto', beats_per_bar=4, sections=None, width=1920, height=1080, fps=30, workdir=None)
 
 Render a montage. The one verb that produces a file.
 

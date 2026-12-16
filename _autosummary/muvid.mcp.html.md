@@ -59,7 +59,7 @@ A single caller’s private visualizer area, addressed by `email`.
 `email` and every `project_id` are validated as single path components, so a
 caller can never escape their own subtree.
 
-#### create_project(project_id, , title='', force=False)
+#### create_project(project_id, `*`, title='', force=False)
 
 Create (and return) a new visualizer bucket under this user.
 
@@ -80,7 +80,7 @@ Open an existing visualizer bucket (raises if it doesn’t exist).
 * **Return type:**
   [`VisualizerProject`](muvid.mcp.workspace.html.md#muvid.mcp.workspace.VisualizerProject)
 
-### muvid.mcp.build_server(, name='muvid', instructions="muvid music_visualizer — turn a song into a 16:9, YouTube-ready visualizer video (+ thumbnail), deterministically and for free (ffmpeg only, no AI, no keys).\\n\\nWorkflow:\\n1. Create a project: create_project(genre='music_visualizer', template='<look>'). See list_visuals() for the looks (still / cqt / bars / spectrum / waves / scope) or use 'auto'.\\n2. Render: render_visualizer(project_id, audio='<https URL to the song>', cover='<https URL to the cover>', visual='<look>'). Audio/cover are direct media URLs, fetched server-side; the 'still' look needs a cover.\\n3. Inspect: project_status(project_id) lists your renders (paths + the platform-check verdict).\\n\\nAll tools are free. Renders are stored server-side in your project bucket.", auth=None, middleware=None)
+### muvid.mcp.build_server(`*`, name='muvid', instructions="muvid music_visualizer — turn a song into a 16:9, YouTube-ready visualizer video (+ thumbnail), deterministically and for free (ffmpeg only, no AI, no keys).\\n\\nWorkflow:\\n1. Create a project: create_project(genre='music_visualizer', template='<look>'). See list_visuals() for the looks (still / cqt / bars / spectrum / waves / scope) or use 'auto'.\\n2. Render: render_visualizer(project_id, audio='<https URL to the song>', cover='<https URL to the cover>', visual='<look>'). Audio/cover are direct media URLs, fetched server-side; the 'still' look needs a cover.\\n3. Inspect: project_status(project_id) lists your renders (paths + the platform-check verdict).\\n\\nAll tools are free. Renders are stored server-side in your project bucket.", auth=None, middleware=None)
 
 Assemble a standalone FastMCP server exposing muvid’s tools (stdio dev/testing).
 
@@ -108,7 +108,7 @@ A forwarder, not an alias, for the introspection reason given on the footage twi
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### muvid.mcp.register_tools(server, , prefix='', include=None, exclude=None)
+### muvid.mcp.register_tools(server, `*`, prefix='', include=None, exclude=None)
 
 Register muvid’s MCP tools onto an EXISTING FastMCP `server` — the aggregation
 seam for a host connector (the unified reelee connector, muvid#3).

@@ -24,7 +24,7 @@ Nothing here imports a renderer, an LLM client or numpy at module scope, so
 | [`render_lyric_video`](#muvid.lyricvid.tools.render_lyric_video)(audio, output, \*[, ...])      | Render a lyric video.                                                  |
 | [`export_captions`](#muvid.lyricvid.tools.export_captions)(timed_text, output_dir, ...)      | Write one caption file per language for a saved timing (muvid#145).    |
 
-### muvid.lyricvid.tools.analyze_song(audio, , lyrics=None, subtitles=None, project=None, aligner=None, max_lines=40)
+### muvid.lyricvid.tools.analyze_song(audio, `*`, lyrics=None, subtitles=None, project=None, aligner=None, max_lines=40)
 
 Measure a song’s words and report what a director needs to know.
 
@@ -49,7 +49,7 @@ True
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.lyricvid.tools.export_captions(timed_text, output_dir, tracks, , offset_s=0.0, lead_s=None, min_s=None, tail_s=None, stem='captions', fmt='srt')
+### muvid.lyricvid.tools.export_captions(timed_text, output_dir, tracks, `*`, offset_s=0.0, lead_s=None, min_s=None, tail_s=None, stem='captions', fmt='srt')
 
 Write one caption file per language for a saved timing (muvid#145).
 
@@ -63,7 +63,7 @@ into `yb.youtube.CaptionTrack(path, language)`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.lyricvid.tools.propose_treatments(audio, , lyrics=None, subtitles=None, project=None, n=3, title='', reference_image=None, use_llm=False, model=None)
+### muvid.lyricvid.tools.propose_treatments(audio, `*`, lyrics=None, subtitles=None, project=None, n=3, title='', reference_image=None, use_llm=False, model=None)
 
 Propose `n` treatments, ranked, each with its rationale.
 
@@ -75,9 +75,13 @@ as zero.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.lyricvid.tools.render_lyric_video(audio, output, , lyrics=None, subtitles=None, project=None, timed_text=None, treatment=None, renderer='auto', title='', persona=None, aligner=None, width=1920, height=1080, fps=30, workdir=None, captions=None)
+### muvid.lyricvid.tools.render_lyric_video(audio, output, `*`, lyrics=None, subtitles=None, project=None, timed_text=None, treatment=None, renderer='auto', title='', persona=None, aligner=None, width=1920, height=1080, fps=30, workdir=None, captions=None, background=None)
 
 Render a lyric video. The one verb that produces a file.
+
+`background` (a path to an image or a video) is burned under the words
+instead of the flat colour; it needs `renderer` `ass` or `auto` on an
+ffmpeg with libass.
 
 `captions` (`{language: transform}`, or that as JSON) also writes one
 `.srt` per language beside it — see [`export_captions()`](#muvid.lyricvid.tools.export_captions).

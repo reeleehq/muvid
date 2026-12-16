@@ -50,7 +50,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A steady beat: beat `k` falls at `phase + k * period` seconds of the song.
 
-#### *classmethod* fitted(beats, , min_beats=8)
+#### *classmethod* fitted(beats, `*`, min_beats=8)
 
 The least-squares grid through tracked beat instants (each beat numbered by
 `beats._beat_numbers`, so a skipped or spurious beat does not bend it), or
@@ -74,7 +74,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 The best `(slip, rate)` for one cut, its score, the current setting’s score,
 and the z of the best score against the null.
 
-### muvid.footage.beat_fit.fit_cut(tau, values, , song_start, song_end, offset, current_slip=0.0, current_rate=1.0, grid, feasible=None, window_s=8.0, slips=None, rates=None, null_draws=200, seed=0)
+### muvid.footage.beat_fit.fit_cut(tau, values, `*`, song_start, song_end, offset, current_slip=0.0, current_rate=1.0, grid, feasible=None, window_s=8.0, slips=None, rates=None, null_draws=200, seed=0)
 
 The best timing for a cut over song time `[song_start, song_end]` of a clip at
 `offset`, from the clip’s accent signal `values` sampled at clip times `tau`.

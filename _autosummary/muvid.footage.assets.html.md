@@ -76,7 +76,7 @@ are `linkable`.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Asset`](#muvid.footage.assets.Asset)]
 
-### muvid.footage.assets.register_asset_resolver(resolver, , first=False)
+### muvid.footage.assets.register_asset_resolver(resolver, `*`, first=False)
 
 Add `resolver` to the ones [`resolve_asset()`](#muvid.footage.assets.resolve_asset) tries (last, or `first`).
 Registering the same callable twice is a no-op.
@@ -84,7 +84,7 @@ Registering the same callable twice is a no-op.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.footage.assets.resolve_asset(email, asset_id, , kind)
+### muvid.footage.assets.resolve_asset(email, asset_id, `*`, kind)
 
 The asset `asset_id` as `kind` for this caller; `FootageError` when
 no resolver finds it. The refusal does not say whose project holds it, or whether

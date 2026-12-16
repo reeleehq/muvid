@@ -71,7 +71,7 @@ The env var that picks the strategy `score_project(shot_strategy=None)` uses
 ([`default_shot_strategy()`](#muvid.footage.scoring.segment.default_shot_strategy)); any value but `"frames"` names a
 `mixing.video.shots` strategy.
 
-### muvid.footage.scoring.segment.coverage_mask(, offset_s, duration_s, coverage, t0, hop_s, n)
+### muvid.footage.scoring.segment.coverage_mask(`*`, offset_s, duration_s, coverage, t0, hop_s, n)
 
 Grid frames (bool[n]) the clip covers — using its clamped `coverage` span.
 
@@ -86,7 +86,7 @@ starts, not when this module is imported, so a host may set it later.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.footage.scoring.segment.shot_boundaries(clip_path, , offset_s, strategy='pyscenedetect', rate=1.0)
+### muvid.footage.scoring.segment.shot_boundaries(clip_path, `*`, offset_s, strategy='pyscenedetect', rate=1.0)
 
 Song-times of within-clip scene cuts, or `[]` when `strategy`’s package is
 not installed (so `beats+shots` degrades to beats-only).
@@ -108,7 +108,7 @@ here.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### muvid.footage.scoring.segment.shots_from_frame_pass(frame_pass, , offset_s, rule='spike', min_shot_s=0.5, rate=1.0)
+### muvid.footage.scoring.segment.shots_from_frame_pass(frame_pass, `*`, offset_s, rule='spike', min_shot_s=0.5, rate=1.0)
 
 Song-times of the cuts in the scoring pass’s own frames (`frames` strategy).
 

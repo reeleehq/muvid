@@ -1,0 +1,23 @@
+muvid.lyricvid.anchored
+=======================
+
+.. automodule:: muvid.lyricvid.anchored
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      MIN_MEASURED
+      PAD_S
+      SLIDE_S
+      SEGMENT_RATE
+      MAX_PASSES
+      AlignPass
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      align_anchored
+   

@@ -203,7 +203,7 @@ Whether players read an untagged `width` x `height` source as HD (BT.709).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### muvid.footage.colour.read_source_colour(path, , probe=None)
+### muvid.footage.colour.read_source_colour(path, `*`, probe=None)
 
 The [`SourceColour`](#muvid.footage.colour.SourceColour) of the first video stream of `path`.
 
@@ -241,7 +241,7 @@ SourceColour(in_matrix=None, hdr_transfer='arib-std-b67', hdr_fill=(('color_prim
 * **Return type:**
   [`SourceColour`](#muvid.footage.colour.SourceColour)
 
-### muvid.footage.colour.tonemap_chain(fill=(), , tone_map=ToneMap(curve='mobius', param=None, reference_white_nits=203.0))
+### muvid.footage.colour.tonemap_chain(fill=(), `*`, tone_map=ToneMap(curve='mobius', param=None, reference_white_nits=203.0))
 
 HDR -> the SDR delivery colour, for a frame already at the canvas size (float
 frames at the source’s 4K would cost 100 MB each), ending in 8-bit 4:2:0. `fill`

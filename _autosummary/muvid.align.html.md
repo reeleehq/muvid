@@ -65,13 +65,13 @@ can be edited by other tools.
 Built-in aligner names. `align_lyrics(aligner=...)` accepts these
 plus any name added later via [`register_aligner()`](#muvid.align.register_aligner).
 
-### *class* muvid.align.AlignerSpec(, name, description, fn, requires=())
+### *class* muvid.align.AlignerSpec(`*`, name, description, fn, requires=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One row in the aligner registry.
 
-### *class* muvid.align.AlignmentResult(, sections)
+### *class* muvid.align.AlignmentResult(`*`, sections)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -82,7 +82,7 @@ Lines that fall (at least partially) inside `[start_s, end_s]`.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`LineAlignment`](#muvid.align.LineAlignment)]
 
-### *class* muvid.align.LineAlignment(, line_index, section_label, text, start_s, end_s, word_alignments)
+### *class* muvid.align.LineAlignment(`*`, line_index, section_label, text, start_s, end_s, word_alignments)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -97,7 +97,7 @@ matched at 60.26 s would leave 208 words for 17.4 s, 12 a second. Eight is above
 the fastest rap verses (about 6.5 words a second); for a faster lyric, pass
 `max_words_per_s=None` or set the env var.
 
-### *class* muvid.align.SectionAlignment(, label, title, start_s, end_s, lines)
+### *class* muvid.align.SectionAlignment(`*`, label, title, start_s, end_s, lines)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -109,13 +109,13 @@ plausible match (muvid#101: measured 53 s late on a repeated-word lyric).
 The lyric-video path is happy to wait, so default to a materially more
 accurate size; override per call or via this env var.
 
-### *class* muvid.align.WordAlignment(, line_index, token_index, text, start_s, end_s, confidence=1.0)
+### *class* muvid.align.WordAlignment(`*`, line_index, token_index, text, start_s, end_s, confidence=1.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One alignment between a lyric token and a transcript word.
 
-### muvid.align.align_lyrics(lyrics, transcript, , duration_s=0.0, aligner='scribe-greedy', \*\*aligner_kwargs)
+### muvid.align.align_lyrics(lyrics, transcript, `*`, duration_s=0.0, aligner='scribe-greedy', \*\*aligner_kwargs)
 
 Align a `LyricsDoc` to a transcript.
 
@@ -136,7 +136,7 @@ Align a `LyricsDoc` to a transcript.
 * **Returns:**
   [`AlignmentResult`](#muvid.align.AlignmentResult).
 
-### muvid.align.align_scribe_greedy(lyrics, transcript, , duration_s=0.0, lookahead=6, max_words_per_s=8.0)
+### muvid.align.align_scribe_greedy(lyrics, transcript, `*`, duration_s=0.0, lookahead=6, max_words_per_s=8.0)
 
 Greedy token-match against a word-timestamped transcript.
 
@@ -152,7 +152,7 @@ between their neighbours’ anchors.
 * **Return type:**
   [`AlignmentResult`](#muvid.align.AlignmentResult)
 
-### muvid.align.align_stars(lyrics, transcript, , duration_s=0.0, \*\*kwargs)
+### muvid.align.align_stars(lyrics, transcript, `*`, duration_s=0.0, \*\*kwargs)
 
 Singing-specific alignment (STARS / similar). Not yet implemented.
 
@@ -163,7 +163,7 @@ write `aligner="stars"` and get a clear NotImplementedError.
 * **Return type:**
   [`AlignmentResult`](#muvid.align.AlignmentResult)
 
-### muvid.align.align_user_provided(lyrics, transcript, , duration_s=0.0, user_line_timings=None)
+### muvid.align.align_user_provided(lyrics, transcript, `*`, duration_s=0.0, user_line_timings=None)
 
 Use line-level timings the caller has already determined.
 
@@ -179,7 +179,7 @@ falls back to the manual anchors already on `lyrics` (the
 * **Return type:**
   [`AlignmentResult`](#muvid.align.AlignmentResult)
 
-### muvid.align.align_whisperx_lite(lyrics, transcript, , duration_s=0.0, audio_path=None, model_size='small', lookahead=6, max_words_per_s=8.0)
+### muvid.align.align_whisperx_lite(lyrics, transcript, `*`, duration_s=0.0, audio_path=None, model_size='small', lookahead=6, max_words_per_s=8.0)
 
 Local-only aligner that re-uses `faster-whisper` (no API).
 
@@ -198,7 +198,7 @@ faster-whisper’s own `"tiny"` default — see muvid#101.
 * **Return type:**
   [`AlignmentResult`](#muvid.align.AlignmentResult)
 
-### muvid.align.drop_infeasible_matches(words_by_line, , words_after, duration_s, max_words_per_s)
+### muvid.align.drop_infeasible_matches(words_by_line, `*`, words_after, duration_s, max_words_per_s)
 
 The matched words the song has time for: a word at `t` whose
 `words_after` lyric words cannot be sung in `duration_s - t` at
@@ -232,7 +232,7 @@ Return all registered aligner names, sorted.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### muvid.align.register_aligner(name, fn, , description, requires=())
+### muvid.align.register_aligner(name, fn, `*`, description, requires=())
 
 Register an aligner under `name`.
 
@@ -243,7 +243,7 @@ The function should accept `(lyrics, transcript, *, duration_s,
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.align.write_alignment_store(alignment, , path, asset_id='song:audio', rate=1000)
+### muvid.align.write_alignment_store(alignment, `*`, path, asset_id='song:audio', rate=1000)
 
 Write alignment to a `lacing.SqliteStore` file (.annot).
 

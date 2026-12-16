@@ -89,6 +89,7 @@
 <li class="toctree-l3"><a class="reference internal" href="muvid.characters.html">muvid.characters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.choreo.html">muvid.choreo</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.compose.html">muvid.compose</a></li>
+<li class="toctree-l3"><a class="reference internal" href="muvid.contract.html">muvid.contract</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.contracts.html">muvid.contracts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.cost.html">muvid.cost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.data.html">muvid.data</a></li>
@@ -369,7 +370,10 @@ fallback that spends.</p></li>
 <p>With no <code class="docutils literal notranslate"><span class="pre">lyrics</span></code> at all there is nothing to align <em>to</em>; the transcript’s
 own words become the text (<code class="docutils literal notranslate"><span class="pre">source='transcript'</span></code>).</p>
 <p><code class="docutils literal notranslate"><span class="pre">aligner</span></code> may be any registered name; unknown names raise from
-<code class="docutils literal notranslate"><span class="pre">muvid.align</span></code> with the registered list.</p>
+<code class="docutils literal notranslate"><span class="pre">muvid.align</span></code> with the registered list. <code class="docutils literal notranslate"><span class="pre">"anchored"</span></code> (or
+<code class="docutils literal notranslate"><span class="pre">"anchored:&lt;name&gt;"</span></code>) runs that aligner in passes, each re-aligning the
+lines after the last one it placed well, which rescues the tail of a sung
+song a single pass loses (<a class="reference internal" href="muvid.lyricvid.anchored.html#module-muvid.lyricvid.anchored" title="muvid.lyricvid.anchored"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.lyricvid.anchored</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#muvid.lyricvid.timed_text.TimedText" title="muvid.lyricvid.timed_text.TimedText"><code class="xref py py-class docutils literal notranslate"><span class="pre">TimedText</span></code></a></span></p>
@@ -438,7 +442,7 @@ use it instead of guessing.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=8d53fae4"></script>
+<script src="../_static/documentation_options.js?v=292b7efd"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

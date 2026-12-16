@@ -106,7 +106,7 @@ connector, and it never downloads weights unless the caller says
 
 Two timings of a word disagree when their starts differ by more than this.
 
-### *class* muvid.lyricvid.glyph_align.Detector(, name, find, remedy='replace', glyphs=None)
+### *class* muvid.lyricvid.glyph_align.Detector(`*`, name, find, remedy='replace', glyphs=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -262,7 +262,7 @@ quiet below this many dB under the stem’s own loud level…
 The stem’s “loud level” is this percentile of its frame RMS, so the threshold
 follows the mix rather than an absolute dBFS a quieter stem would fail.
 
-### muvid.lyricvid.glyph_align.apply_timing_overrides(reconciled, fine, records, , overrides)
+### muvid.lyricvid.glyph_align.apply_timing_overrides(reconciled, fine, records, `*`, overrides)
 
 Put recorded human judgements back over [`reconcile()`](#muvid.lyricvid.glyph_align.reconcile)’s result.
 
@@ -300,7 +300,7 @@ run it BEFORE the expensive alignment it is about to correct.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### muvid.lyricvid.glyph_align.default_detectors(, disagree_s=0.3, min_glyph_s=0.04)
+### muvid.lyricvid.glyph_align.default_detectors(`*`, disagree_s=0.3, min_glyph_s=0.04)
 
 What [`reconcile()`](#muvid.lyricvid.glyph_align.reconcile) runs when given none: the two that need no audio.
 
@@ -327,7 +327,7 @@ agrees.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### muvid.lyricvid.glyph_align.disagrees(, disagree_s=0.3)
+### muvid.lyricvid.glyph_align.disagrees(`*`, disagree_s=0.3)
 
 Words whose fine start is more than `disagree_s` from the coarse one.
 
@@ -336,7 +336,7 @@ Remedy: `replace`.
 * **Return type:**
   [`Detector`](#muvid.lyricvid.glyph_align.Detector)
 
-### muvid.lyricvid.glyph_align.disordered(among, , gap_s=0.05)
+### muvid.lyricvid.glyph_align.disordered(among, `*`, gap_s=0.05)
 
 Lines that overlap, or whose glyphs run backwards, once `among` is applied.
 
@@ -363,7 +363,7 @@ One flat record per glyph, for a table or a quick look.
 * **Return type:**
   [`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-### muvid.lyricvid.glyph_align.lost(vocals, , disagree_s=0.3, min_glyph_s=0.04, tol_s=0.08)
+### muvid.lyricvid.glyph_align.lost(vocals, `*`, disagree_s=0.3, min_glyph_s=0.04, tol_s=0.08)
 
 Words the aligner could not place, as [`unsung()`](#muvid.lyricvid.glyph_align.unsung)’s `among`.
 
@@ -388,7 +388,7 @@ Remedy: `replace` (it only names words; [`unsung()`](#muvid.lyricvid.glyph_align
 * **Return type:**
   [`Detector`](#muvid.lyricvid.glyph_align.Detector)
 
-### muvid.lyricvid.glyph_align.misplaced(vocals, , disagree_s=0.3, tol_s=0.08)
+### muvid.lyricvid.glyph_align.misplaced(vocals, `*`, disagree_s=0.3, tol_s=0.08)
 
 Disagreeing words where the onsets side with the vendor. Remedy: `replace`.
 
@@ -405,7 +405,7 @@ vendor, not just away from the aligner. Use it in place of
 * **Return type:**
   [`Detector`](#muvid.lyricvid.glyph_align.Detector)
 
-### muvid.lyricvid.glyph_align.onset_report(timed_text, vocals, , tol_s=0.08, seed=0, trials=20)
+### muvid.lyricvid.glyph_align.onset_report(timed_text, vocals, `*`, tol_s=0.08, seed=0, trials=20)
 
 How well glyph starts sit on acoustic onsets of the vocal stem.
 
@@ -417,7 +417,7 @@ onset track makes any time look “near” something.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.lyricvid.glyph_align.reconcile(fine, coarse, , disagree_s=None, min_glyph_s=None, detectors=None)
+### muvid.lyricvid.glyph_align.reconcile(fine, coarse, `*`, disagree_s=None, min_glyph_s=None, detectors=None)
 
 Distrust the fine timing where a detector says so; remedy it; say where.
 
@@ -461,7 +461,7 @@ replace nothing else. A line with nothing romanisable keeps evenly spread,
 * **Return type:**
   [`TimedText`](muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText)
 
-### muvid.lyricvid.glyph_align.repair_spills(tt, onsets, , gap_s=0.05, min_step_s=0.08, clear_s=0.1, min_tail_s=0.05)
+### muvid.lyricvid.glyph_align.repair_spills(tt, onsets, `*`, gap_s=0.05, min_step_s=0.08, clear_s=0.1, min_tail_s=0.05)
 
 Pull a line’s glyphs back off the NEXT line, where they aligned (muvid#155).
 
@@ -628,7 +628,7 @@ True
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]]
 
-### muvid.lyricvid.glyph_align.silent_glyph(vocals, , peak_db=-25.0, median_db=-28.0, window_s=(0.06, 0.4), frame_s=0.01, remedy='drop')
+### muvid.lyricvid.glyph_align.silent_glyph(vocals, `*`, peak_db=-25.0, median_db=-28.0, window_s=(0.06, 0.4), frame_s=0.01, remedy='drop')
 
 Words with a sounded glyph whose own window is silent in the stem (muvid#156).
 
@@ -661,7 +661,7 @@ without glyphs are not judged and do not end a neighbour’s window.
 * **Return type:**
   [`Detector`](#muvid.lyricvid.glyph_align.Detector)
 
-### muvid.lyricvid.glyph_align.squeezed(, min_glyph_s=0.04)
+### muvid.lyricvid.glyph_align.squeezed(`*`, min_glyph_s=0.04)
 
 Words with two sounded glyphs starting less than `min_glyph_s` apart.
 
@@ -673,7 +673,7 @@ legitimately ~30 ms apart — and only between neighbours in the same line
 * **Return type:**
   [`Detector`](#muvid.lyricvid.glyph_align.Detector)
 
-### muvid.lyricvid.glyph_align.stem_detectors(vocals, , disagree_s=0.3, min_glyph_s=0.04, tol_s=0.08, drop_unsung=True, silent_glyph_remedy=None)
+### muvid.lyricvid.glyph_align.stem_detectors(vocals, `*`, disagree_s=0.3, min_glyph_s=0.04, tol_s=0.08, drop_unsung=True, silent_glyph_remedy=None)
 
 What to reconcile with when you have the vocal stem (muvid#150).
 
@@ -692,7 +692,7 @@ both hand fixes the first one needed.
 
 Acoustic onset times (seconds) of a vocal stem, as a numpy array.
 
-### muvid.lyricvid.glyph_align.unsung(vocals, , among=None, quiet_db=-40.0, quiet_share=0.5, min_quiet_s=1.0, frame_s=0.05)
+### muvid.lyricvid.glyph_align.unsung(vocals, `*`, among=None, quiet_db=-40.0, quiet_share=0.5, min_quiet_s=1.0, frame_s=0.05)
 
 Lines a vendor transcript lists but nobody sang. Remedy: `drop`.
 
@@ -732,7 +732,7 @@ another line’s window, which a misplaced-but-sung line does not produce
 * **Return type:**
   [`Detector`](#muvid.lyricvid.glyph_align.Detector)
 
-### muvid.lyricvid.glyph_align.vocal_stem(audio, , out_dir, allow_download=False)
+### muvid.lyricvid.glyph_align.vocal_stem(audio, `*`, out_dir, allow_download=False)
 
 The song’s separated vocal stem (Demucs), raising rather than degrading.
 
@@ -743,7 +743,7 @@ trustworthy glyph times, so the absence is an error.
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### muvid.lyricvid.glyph_align.with_spans(tt, , vocals=None, max_span_s=0.6, search_s=(0.18, 0.08), silence_db=-40.0, valley_db=8.0, flat_db=1.0, frame_s=0.01)
+### muvid.lyricvid.glyph_align.with_spans(tt, `*`, vocals=None, max_span_s=0.6, search_s=(0.18, 0.08), silence_db=-40.0, valley_db=8.0, flat_db=1.0, frame_s=0.01)
 
 Give every sung glyph a `span`: where its sound runs (muvid#149).
 
@@ -778,7 +778,7 @@ changes anything, since a span depends on its neighbours.
 * **Return type:**
   [`TimedText`](muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText)
 
-### muvid.lyricvid.glyph_align.word_agreement(fine, coarse, , disagree_s=0.3)
+### muvid.lyricvid.glyph_align.word_agreement(fine, coarse, `*`, disagree_s=0.3)
 
 Compare word starts (first glyph start when present) of two timings.
 

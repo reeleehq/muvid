@@ -1,0 +1,21 @@
+muvid.contract.look
+===================
+
+.. automodule:: muvid.contract.look
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      REF_PATTERN
+      KARAOKE_DIALS_SCHEMA
+      LOOK_DEFAULTS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      look_defaults
+      look_schema
+   

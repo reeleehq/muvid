@@ -33,7 +33,7 @@ Key design decisions (LOCKED, see `misc/docs/footage_scoring_design.md`):
 | [`footage_scores`](#muvid.mcp.scoring_tools.footage_scores)(project_id, \*[, clip_id, ...])  | The persisted score tracks — for the multichannel editor + inspection.           |
 | [`score_footage`](#muvid.mcp.scoring_tools.score_footage)(project_id, \*[, hop_s, metrics]) | Kick a BACKGROUND job that scores every aligned clip (quality + motion-to-beat). |
 
-### muvid.mcp.scoring_tools.footage_score_status(project_id, , job_id='', wait_s=0)
+### muvid.mcp.scoring_tools.footage_score_status(project_id, `*`, job_id='', wait_s=0)
 
 The scoring job’s status (bounded long-poll). Free.
 
@@ -45,7 +45,7 @@ a terminal state — so an agent needs ~1 poll, not many.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.scoring_tools.footage_scores(project_id, , clip_id='', metrics=None, max_points=1500, weights=None, preset='', raw=False)
+### muvid.mcp.scoring_tools.footage_scores(project_id, `*`, clip_id='', metrics=None, max_points=1500, weights=None, preset='', raw=False)
 
 The persisted score tracks — for the multichannel editor + inspection. Free.
 
@@ -61,7 +61,7 @@ The persisted score tracks — for the multichannel editor + inspection. Free.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.scoring_tools.score_footage(project_id, , hop_s=0.1, metrics=None)
+### muvid.mcp.scoring_tools.score_footage(project_id, `*`, hop_s=0.1, metrics=None)
 
 Kick a BACKGROUND job that scores every aligned clip (quality + motion-to-beat). Free.
 

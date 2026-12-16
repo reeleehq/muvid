@@ -25,7 +25,7 @@ matches the current ShotSpec, we skip.
 | [`RenderContext`](#muvid.renderers.RenderContext)(\*, project, shot, shot_dir, ...)   | Shared resolved inputs for rendering a shot.   |
 |----------------------------------------------------------------------------------------------------|------------------------------------------------|
 
-### *class* muvid.renderers.RenderContext(, project, shot, shot_dir, audio_slice_path, character_image_paths, environment_image_path, lyric_lines, global_style='')
+### *class* muvid.renderers.RenderContext(`*`, project, shot, shot_dir, audio_slice_path, character_image_paths, environment_image_path, lyric_lines, global_style='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -45,7 +45,7 @@ estimate paraphrasing the renderer’s arithmetic instead of calling it).
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### muvid.renderers.render_shot(project, shot_id, , quality='balanced', force=False)
+### muvid.renderers.render_shot(project, shot_id, `*`, quality='balanced', force=False)
 
 Render a single shot. Returns the path to the produced mp4.
 
@@ -56,7 +56,7 @@ the [`shot_is_rendered()`](#muvid.renderers.shot_is_rendered) predicate, which t
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### muvid.renderers.shot_is_rendered(project, shot, global_style, , force=False)
+### muvid.renderers.shot_is_rendered(project, shot, global_style, `*`, force=False)
 
 Whether [`render_shot()`](#muvid.renderers.render_shot) would return the cached output untouched.
 

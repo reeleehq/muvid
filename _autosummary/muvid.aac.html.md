@@ -27,7 +27,7 @@ contract writes none) a player plays them, so the sound would land 21.3 ms late 
 
 The rate every muvid AAC delivery is encoded at (and so primes at).
 
-### muvid.aac.aac_priming_filter(, priming_samples=1024, sample_rate=48000)
+### muvid.aac.aac_priming_filter(`*`, priming_samples=1024, sample_rate=48000)
 
 The `-af` links that put an AAC encode’s sound back on its picture (muvid#379).
 

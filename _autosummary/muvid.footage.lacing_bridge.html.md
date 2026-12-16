@@ -79,7 +79,7 @@ microseconds.
 * **Type:**
   Rational-time rate for all bridge annotations
 
-### muvid.footage.lacing_bridge.alignment_annotations(aligns, , song_asset_id, attributed_to, stills=(), roles=None)
+### muvid.footage.lacing_bridge.alignment_annotations(aligns, `*`, song_asset_id, attributed_to, stills=(), roles=None)
 
 One `clip-alignment/v1` per clip, spanning the clip’s coverage of the song.
 
@@ -93,7 +93,7 @@ absent, which keeps a synced clip’s body exactly the shape it always had (muvi
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### muvid.footage.lacing_bridge.beat_annotations(analysis, , song_asset_id, attributed_to, declared=False, accent_keep=0.25)
+### muvid.footage.lacing_bridge.beat_annotations(analysis, `*`, song_asset_id, attributed_to, declared=False, accent_keep=0.25)
 
 The song’s beats as `music-beat/v1` points: one per beat on [`BEAT_TIER`](#muvid.footage.lacing_bridge.BEAT_TIER),
 and the `accent_keep` strongest of them again on `ACCENT_TIER`.
@@ -106,7 +106,7 @@ person did (`set_beat_grid`). The accent view is empty without a rank.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### muvid.footage.lacing_bridge.build_document(, project_id, song_asset_id, song_duration, placements, entries, tensor, decision_error, attributed_to, stills=(), roles=None, beats=None, beats_declared=False)
+### muvid.footage.lacing_bridge.build_document(`*`, project_id, song_asset_id, song_duration, placements, entries, tensor, decision_error, attributed_to, stills=(), roles=None, beats=None, beats_declared=False)
 
 The lacing-native document from what the service already decided — pure, no
 project access, no selection.
@@ -122,7 +122,7 @@ DECISION lane (empty when `decision_error` says why there is none).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.lacing_bridge.editor_document(proj, , attributed_to='', edit_id='')
+### muvid.footage.lacing_bridge.editor_document(proj, `*`, attributed_to='', edit_id='')
 
 The whole project as one lacing-native document for a multitrack editor.
 
@@ -134,14 +134,14 @@ records ([`build_document()`](#muvid.footage.lacing_bridge.build_document)). Imp
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.lacing_bridge.edl_annotations(entries, , song_asset_id, attributed_to)
+### muvid.footage.lacing_bridge.edl_annotations(entries, `*`, song_asset_id, attributed_to)
 
 The DECISION lane: one `music-video-edl/v1` per EDL entry, gaps included.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### muvid.footage.lacing_bridge.edl_from_annotations(annotations, , expected_song_asset_id=None)
+### muvid.footage.lacing_bridge.edl_from_annotations(annotations, `*`, expected_song_asset_id=None)
 
 DECISION-tier annotations → the `edl=` argument, verbatim.
 
@@ -169,7 +169,7 @@ contradict — it reports a WRONG song, it does not demand proof of the right on
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### muvid.footage.lacing_bridge.score_track_annotations(tensor, , song_asset_id, attributed_to)
+### muvid.footage.lacing_bridge.score_track_annotations(tensor, `*`, song_asset_id, attributed_to)
 
 One `clip-score-track/v1` per (clip, metric): the whole curve as one record.
 

@@ -165,7 +165,7 @@ time: an ambient bed, an alap) the beats, and with no beats an even
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`int`](https://docs.python.org/3/builtins/functions.html#int), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
-### muvid.footage.promo.ending_span(analysis, , length_s, duration, phrase_bars=4)
+### muvid.footage.promo.ending_span(analysis, `*`, length_s, duration, phrase_bars=4)
 
 A window of about `length_s` that ENDS where the song does (its own ending, no
 fade) and starts on a phrase boundary (else a bar line) near `duration - length_s`.
@@ -181,7 +181,7 @@ The whole song when it is no longer than `length_s`.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### muvid.footage.promo.plan_promo(analysis, shots, , clip_durations, span, phrase_bars=4, dissolve_s=None, cut_lead_s=0.033, choose_in=None, crop_of=None)
+### muvid.footage.promo.plan_promo(analysis, shots, `*`, clip_durations, span, phrase_bars=4, dissolve_s=None, cut_lead_s=0.033, choose_in=None, crop_of=None)
 
 Lay `shots` (in order) over `span` of the song, one after another, every
 boundary on a bar line. Returns a [`PromoPlan`](#muvid.footage.promo.PromoPlan) of free-cut `EdlEntry` s.

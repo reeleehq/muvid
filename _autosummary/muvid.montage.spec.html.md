@@ -89,7 +89,7 @@ WHICH beats the cuts land on, at the density the archetype and cut feel chose
 (`Analysis.cut_rank`, onset strength per beat; a bar-level cut stays on a
 downbeat) and falls back to `grid`, with a plan note, on a song without a rank.
 
-### *class* muvid.montage.spec.Direction(, mood='', palette=Palette(), cut_feel='steady', cut_on='grid', grade='none', reuse=Reuse(), rationale='')
+### *class* muvid.montage.spec.Direction(`*`, mood='', palette=Palette(), cut_feel='steady', cut_on='grid', grade='none', reuse=Reuse(), rationale='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -105,7 +105,7 @@ EXECUTABLE ffmpeg; the palette’s accent parameterises it, never a filter strin
 How a still moves within a slot. Assigned by the ARCHETYPE, never by the
 spec — listed here so the plan’s vocabulary is closed and documented.
 
-### *class* muvid.montage.spec.Palette(, bg='#000000', accent='#e0533d')
+### *class* muvid.montage.spec.Palette(`*`, bg='#000000', accent='#e0533d')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -116,7 +116,7 @@ Colours, as `#rrggbb`. `accent` parameterises the `tint` grade;
 
 The reuse orders a [`Reuse`](#muvid.montage.spec.Reuse) may name.
 
-### *class* muvid.montage.spec.Reuse(, min_gap=6, reserve_for_finale=True, order='least_used')
+### *class* muvid.montage.spec.Reuse(`*`, min_gap=6, reserve_for_finale=True, order='least_used')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -143,7 +143,7 @@ they were taken in (`Media.taken_at`; upload order for any without one) and
 
 Section labels the planner knows how to pace. Others are paced as a verse.
 
-### *class* muvid.montage.spec.Scene(, applies_to=('\*',), archetype='beat_cut', params=dict())
+### *class* muvid.montage.spec.Scene(`*`, applies_to=('\*',), archetype='beat_cut', params=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

@@ -89,6 +89,7 @@
 <li class="toctree-l3"><a class="reference internal" href="muvid.characters.html">muvid.characters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.choreo.html">muvid.choreo</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.compose.html">muvid.compose</a></li>
+<li class="toctree-l3"><a class="reference internal" href="muvid.contract.html">muvid.contract</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.contracts.html">muvid.contracts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.cost.html">muvid.cost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.data.html">muvid.data</a></li>
@@ -234,7 +235,13 @@ is a string so adding a backend costs the import path nothing.</p>
 <span class="sig-prename descclassname"><span class="pre">muvid.lyricvid.pipeline.</span></span><span class="sig-name descname"><span class="pre">render</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">request</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/lyricvid/pipeline.html#render"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.lyricvid.pipeline.render" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.lyricvid.pipeline.render'">¶</a></dt>
 <dd><p>Render one lyric video. Satisfies <a class="reference internal" href="muvid.subgenres.html#muvid.subgenres.Renderer" title="muvid.subgenres.Renderer"><code class="xref py py-class docutils literal notranslate"><span class="pre">muvid.subgenres.Renderer</span></code></a>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">request.inputs</span></code> takes <code class="docutils literal notranslate"><span class="pre">audio</span></code> (required) and any of <code class="docutils literal notranslate"><span class="pre">lyrics</span></code>,
-<code class="docutils literal notranslate"><span class="pre">subtitles</span></code>, <code class="docutils literal notranslate"><span class="pre">project</span></code>. <code class="docutils literal notranslate"><span class="pre">request.params</span></code> takes <code class="docutils literal notranslate"><span class="pre">treatment</span></code> (a
+<code class="docutils literal notranslate"><span class="pre">subtitles</span></code>, <code class="docutils literal notranslate"><span class="pre">project</span></code>, and, from LOCAL callers only, <code class="docutils literal notranslate"><span class="pre">background</span></code> (an
+image or a video the words are burned over; <code class="docutils literal notranslate"><span class="pre">ass</span></code> renderer only, muvid#457).
+<code class="docutils literal notranslate"><span class="pre">background</span></code> is deliberately not in the manifest’s inputs: a fetched file
+handed to ffmpeg’s demuxer is a remote trust question (the renderer also
+refuses playlist demuxers and runs file-protocol only), so the remote surface
+is a separate, reviewed change. <code class="docutils literal notranslate"><span class="pre">params["scrim"]</span></code> sets the band behind the
+words over a background. <code class="docutils literal notranslate"><span class="pre">request.params</span></code> takes <code class="docutils literal notranslate"><span class="pre">treatment</span></code> (a
 treatment spec as a mapping, or omitted to have one proposed), <code class="docutils literal notranslate"><span class="pre">renderer</span></code>,
 <code class="docutils literal notranslate"><span class="pre">width</span></code>, <code class="docutils literal notranslate"><span class="pre">height</span></code>, <code class="docutils literal notranslate"><span class="pre">fps</span></code>, <code class="docutils literal notranslate"><span class="pre">aligner</span></code> and <code class="docutils literal notranslate"><span class="pre">persona</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">captions</span></code> — <code class="docutils literal notranslate"><span class="pre">{language:</span> <span class="pre">transform}</span></code> (see <a class="reference internal" href="muvid.lyricvid.captions.html#module-muvid.lyricvid.captions" title="muvid.lyricvid.captions"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.lyricvid.captions</span></code></a>),
@@ -303,7 +310,7 @@ works”, and the choice it made is recorded in the result’s <code class="docu
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=8d53fae4"></script>
+<script src="../_static/documentation_options.js?v=292b7efd"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

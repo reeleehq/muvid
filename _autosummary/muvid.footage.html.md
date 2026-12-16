@@ -456,7 +456,7 @@ Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueEr
 
 A look could not be compiled. Carries what to do about it.
 
-### *class* muvid.footage.LookFragment(fragment, , time_varying)
+### *class* muvid.footage.LookFragment(fragment, `*`, time_varying)
 
 Bases: [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
@@ -661,7 +661,7 @@ All strategy slugs (eager + lazy), sorted. Lazy slugs are NOT imported to list t
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### muvid.footage.motion(keyframes, , canvas, fps)
+### muvid.footage.motion(keyframes, `*`, canvas, fps)
 
 A camera path over the cut, as a filter fragment. `looks` picks the filter.
 
@@ -705,7 +705,7 @@ exits 0 having rendered every frame at one wrong size).
 * **Return type:**
   [*LookFragment*](muvid.footage.look.html.md#muvid.footage.look.LookFragment)
 
-### muvid.footage.punch_in(, canvas, fps, duration_s, zoom=1.12, anchor=(0.5, 0.5), start_s=0.0, end_s=None)
+### muvid.footage.punch_in(`*`, canvas, fps, duration_s, zoom=1.12, anchor=(0.5, 0.5), start_s=0.0, end_s=None)
 
 An in-shot punch-in: hold, then push in, WITHOUT leaving the shot (muvid#66).
 
@@ -758,7 +758,7 @@ windows in the order you want them, rather than a boolean here.
 * **Return type:**
   [*LookFragment*](muvid.footage.look.html.md#muvid.footage.look.LookFragment)
 
-### muvid.footage.punch_in_cuts(entries, , canvas, fps, every=2, zoom=1.12, anchor=(0.5, 0.5), offset=0)
+### muvid.footage.punch_in_cuts(entries, `*`, canvas, fps, every=2, zoom=1.12, anchor=(0.5, 0.5), offset=0)
 
 Put a punch-in on every `every`-th footage entry — muvid#66’s other half.
 
@@ -793,7 +793,7 @@ seconds-based interval would drift off it.
   `_edl_json` is a table rather than four `if`s. Without it a punch
   bordering a transition restarts its ramp on the blend (muvid#73, #376).
 
-### muvid.footage.register_selection_strategy(slug, fn, , title=None)
+### muvid.footage.register_selection_strategy(slug, fn, `*`, title=None)
 
 Register a selection strategy under `slug` (returns it, for inline use).
 
@@ -811,7 +811,7 @@ A lazy slug is imported here (and cached into the eager table) on first resoluti
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)]]
 
-### muvid.footage.select_edl(strategy, alignments, song_duration, , context=None)
+### muvid.footage.select_edl(strategy, alignments, song_duration, `*`, context=None)
 
 Run `strategy` (name or callable) to produce an EDL from `alignments`.
 
@@ -821,7 +821,7 @@ the alignment-only built-ins ignore it. See `SelectionStrategy`.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)]
 
-### muvid.footage.stylize(look, , canvas, fps, duration_s=None, ffmpeg='ffmpeg', env=None, policy=None)
+### muvid.footage.stylize(look, `*`, canvas, fps, duration_s=None, ffmpeg='ffmpeg', env=None, policy=None)
 
 A `looks.Look` compiled against the binary muvid will run.
 
@@ -884,7 +884,7 @@ a laptop and quietly raising the licence tier of a shipped product.
 * **Return type:**
   [*LookFragment*](muvid.footage.look.html.md#muvid.footage.look.LookFragment)
 
-### muvid.footage.validate_edl(edl, alignments, song_duration, , canvas=(1920, 1920), allow_unreliable=False)
+### muvid.footage.validate_edl(edl, alignments, song_duration, `*`, canvas=(1920, 1920), allow_unreliable=False)
 
 Validate an EDL (from a strategy OR a caller) — the ONE gate before any cutting.
 

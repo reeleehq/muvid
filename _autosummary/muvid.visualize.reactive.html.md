@@ -109,7 +109,7 @@ serve — would have failed the probe and silently rendered with no flash at all
 
 Peak saturation boost at a full-strength pulse, *added to* 1.0.
 
-### muvid.visualize.reactive.flash_filter(audio, , fps, duration, workdir, label='flash', brightness=0.25, saturation=0.8, decay=0.5)
+### muvid.visualize.reactive.flash_filter(audio, `*`, fps, duration, workdir, label='flash', brightness=0.25, saturation=0.8, decay=0.5)
 
 A filter fragment that makes the stream it follows pulse with the beat.
 
@@ -138,7 +138,7 @@ in a GPL-configured ffmpeg (muvid#69) — see
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.visualize.reactive.onset_envelope(audio, , fps, duration=None, sr=22050, decay=0.5)
+### muvid.visualize.reactive.onset_envelope(audio, `*`, fps, duration=None, sr=22050, decay=0.5)
 
 Per-video-frame onset strength in `[0, 1]`, with phosphor-style decay.
 

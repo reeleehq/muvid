@@ -81,7 +81,7 @@ classic `mp.solutions.face_detection` (mediapipe 0.10 full build); falls back to
 Tasks `FaceDetector` ONLY when the operator supplies a model via
 `MUVID_MEDIAPIPE_FACE_MODEL` (no auto-download). Score = best face’s area×centering.
 
-### muvid.footage.scoring.frames.sample_clip_frames(clip_path, , sample_fps=5.0, max_frames=1200, face_fn=None, flow_downscale=4, should_cancel=None)
+### muvid.footage.scoring.frames.sample_clip_frames(clip_path, `*`, sample_fps=5.0, max_frames=1200, face_fn=None, flow_downscale=4, should_cancel=None)
 
 Decode `clip_path` ONCE, sampling ~\`\`sample_fps\`\` frames → a [`FramePass`](#muvid.footage.scoring.frames.FramePass).
 

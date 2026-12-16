@@ -29,13 +29,13 @@ which is the seam a plugin author or a future muvid uses to grow the vocabulary.
 | [`Cue`](#muvid.lyricvid.scene.Cue)(\*, text, x, y, size, t_in, t_full[, ...])     | One piece of text, placed and timed.                          |
 | [`Scene`](#muvid.lyricvid.scene.Scene)(\*, canvas, duration, background, cues, ...) | Everything a renderer needs, and nothing it has to interpret. |
 
-### *class* muvid.lyricvid.scene.Canvas(, width=1920, height=1080, fps=30)
+### *class* muvid.lyricvid.scene.Canvas(`*`, width=1920, height=1080, fps=30)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Output geometry. Sizes in the scene are relative to `height`.
 
-### *class* muvid.lyricvid.scene.Cue(, text, x, y, size, t_in, t_full, t_out=None, t_gone=None, colour='#ffffff', dim_colour=None, dim_from=None, motion='fade', layer=0, extra=dict())
+### *class* muvid.lyricvid.scene.Cue(`*`, text, x, y, size, t_in, t_full, t_out=None, t_gone=None, colour='#ffffff', dim_colour=None, dim_from=None, motion='fade', layer=0, extra=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -54,7 +54,7 @@ One piece of text, placed and timed.
 
 Free-form, for a renderer that can use it (e.g. per-word wipe fraction).
 
-### *class* muvid.lyricvid.scene.Scene(, canvas, duration, background, cues, typography, meta=dict())
+### *class* muvid.lyricvid.scene.Scene(`*`, canvas, duration, background, cues, typography, meta=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -64,7 +64,7 @@ Everything a renderer needs, and nothing it has to interpret.
 
 Provenance, for reporting and for tests.
 
-### muvid.lyricvid.scene.compile_scene(treatment, timed_text, , canvas=None)
+### muvid.lyricvid.scene.compile_scene(treatment, timed_text, `*`, canvas=None)
 
 Turn a treatment plus timed text into a fully-resolved [`Scene`](#muvid.lyricvid.scene.Scene).
 

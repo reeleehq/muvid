@@ -57,7 +57,7 @@ Frame `k` (at `k / fps` seconds) as a fresh `uint8` HxWx3 array.
 * **Return type:**
   `ndarray`
 
-### *class* muvid.choreo.render.RenderedVideo(, output, duration_s, n_frames, render_s)
+### *class* muvid.choreo.render.RenderedVideo(`*`, output, duration_s, n_frames, render_s)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -70,7 +70,7 @@ Every frame of `scene`, in order.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[`ndarray`]
 
-### muvid.choreo.render.render_scene(scene, , audio, output, workdir, crf=18, preset='medium')
+### muvid.choreo.render.render_scene(scene, `*`, audio, output, workdir, crf=18, preset='medium')
 
 Paint every frame of `scene`, pipe them into ffmpeg, mux `audio`.
 

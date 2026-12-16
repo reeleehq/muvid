@@ -427,7 +427,7 @@ ignores `inputs`/`filters`.
 * **Type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.visualize.canvas_image(image, , saveas=None, size=(1920, 1080), layout=None, title=None, title_style=None)
+### muvid.visualize.canvas_image(image, `*`, saveas=None, size=(1920, 1080), layout=None, title=None, title_style=None)
 
 Render the composed canvas (background + centred cover + title) as a PNG.
 
@@ -447,7 +447,7 @@ gives the thumbnail and the video’s first frame a single source of truth.
 * **Returns:**
   Path to the rendered PNG.
 
-### muvid.visualize.decode_pcm(audio, , sample_rate, channels=1)
+### muvid.visualize.decode_pcm(audio, `*`, sample_rate, channels=1)
 
 Decode `audio` to raw `PCM_SAMPLE_FORMAT` samples on stdout.
 
@@ -474,7 +474,7 @@ Just the checks that failed.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Check`](muvid.visualize.verify.html.md#muvid.visualize.verify.Check)]
 
-### muvid.visualize.flash_filter(audio, , fps, duration, workdir, label='flash', brightness=0.25, saturation=0.8, decay=0.5)
+### muvid.visualize.flash_filter(audio, `*`, fps, duration, workdir, label='flash', brightness=0.25, saturation=0.8, decay=0.5)
 
 A filter fragment that makes the stream it follows pulse with the beat.
 
@@ -545,7 +545,7 @@ Falls back to the longest stream duration when the container has none.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### muvid.visualize.onset_envelope(audio, , fps, duration=None, sr=22050, decay=0.5)
+### muvid.visualize.onset_envelope(audio, `*`, fps, duration=None, sr=22050, decay=0.5)
 
 Per-video-frame onset strength in `[0, 1]`, with phosphor-style decay.
 
@@ -594,7 +594,7 @@ True
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`VisualContext`](muvid.visualize.visuals.html.md#muvid.visualize.visuals.VisualContext)], [`VisualPlan`](muvid.visualize.visuals.html.md#muvid.visualize.visuals.VisualPlan) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]], [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`VisualContext`](muvid.visualize.visuals.html.md#muvid.visualize.visuals.VisualContext)], [`VisualPlan`](muvid.visualize.visuals.html.md#muvid.visualize.visuals.VisualPlan) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### muvid.visualize.render_audio_video(audio, image=None, , visual='auto', saveas=None, size=(1920, 1080), fps=24, title=None, layout=None, title_style=None, normalize=False, loudness=None, crf=18, preset='medium', audio_bitrate='384k', gop_seconds=2.0, options=None, workdir=None)
+### muvid.visualize.render_audio_video(audio, image=None, `*`, visual='auto', saveas=None, size=(1920, 1080), fps=24, title=None, layout=None, title_style=None, normalize=False, loudness=None, crf=18, preset='medium', audio_bitrate='384k', gop_seconds=2.0, options=None, workdir=None)
 
 Render `audio` into a video, using `visual` for the picture.
 
@@ -665,7 +665,7 @@ a headless-browser capture…).
 * **Return type:**
   [`VisualPlan`](muvid.visualize.visuals.html.md#muvid.visualize.visuals.VisualPlan)
 
-### muvid.visualize.run_ffmpeg(args, , overwrite=True)
+### muvid.visualize.run_ffmpeg(args, `*`, overwrite=True)
 
 Run `ffmpeg` with `args`, raising a readable error on failure.
 
@@ -681,7 +681,7 @@ Run `ffmpeg` with `args`, raising a readable error on failure.
       stderr and the full command, which is what you actually need to
       debug a filtergraph.
 
-### muvid.visualize.thumbnail_image(image, , saveas=None, size=(1280, 720), layout=None, title=None, title_style=None, max_bytes=2097152)
+### muvid.visualize.thumbnail_image(image, `*`, saveas=None, size=(1280, 720), layout=None, title=None, title_style=None, max_bytes=2097152)
 
 Render `image` as a 16:9 JPEG thumbnail that YouTube will accept.
 

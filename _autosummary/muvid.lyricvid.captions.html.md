@@ -49,7 +49,7 @@ is imported only when a track is built.
 
 Named transforms — what a JSON caller (a render request, the CLI) can ask for.
 
-### muvid.lyricvid.captions.caption_tracks(timed_text, transforms, , lead_s=0.15, min_s=1.2, tail_s=1.5, offset_s=0.0)
+### muvid.lyricvid.captions.caption_tracks(timed_text, transforms, `*`, lead_s=0.15, min_s=1.2, tail_s=1.5, offset_s=0.0)
 
 One subtitle track per language, a caption per sung line.
 
@@ -71,7 +71,7 @@ track is built, so a bad request fails whole rather than half-written.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), `SSAFile`]
 
-### muvid.lyricvid.captions.write_caption_tracks(tracks, out_dir, , stem='captions', fmt='srt')
+### muvid.lyricvid.captions.write_caption_tracks(tracks, out_dir, `*`, stem='captions', fmt='srt')
 
 Save each track as `{out_dir}/{stem}.{lang}.{fmt}`; return `{lang: path}`.
 

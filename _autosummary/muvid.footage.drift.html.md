@@ -54,7 +54,7 @@ what a cut plays at to stay in sync.
 * **Type:**
   Seconds of video per second of song
 
-### muvid.footage.drift.fit_drift(points, , min_points=3, min_spread_s=30.0, max_residual_s=0.012, max_outlier_s=0.035)
+### muvid.footage.drift.fit_drift(points, `*`, min_points=3, min_spread_s=30.0, max_residual_s=0.012, max_outlier_s=0.035)
 
 The line through `(clip_time, offset)` points, robust to a few wrong ones
 (Theil-Sen: the median of the pairwise slopes), or `None` when they do not make

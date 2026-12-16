@@ -54,7 +54,7 @@ treatment is built from `archetype` (default `beat_cut`).
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`TreatmentSpec`](muvid.montage.spec.html.md#muvid.montage.spec.TreatmentSpec), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### muvid.montage.pipeline.check_render_bounds(canvas, duration_s, , n_photos=0, n_clips=0)
+### muvid.montage.pipeline.check_render_bounds(canvas, duration_s, `*`, n_photos=0, n_clips=0)
 
 Refuse a render that would exceed the resource bounds. Refuse, not clamp.
 

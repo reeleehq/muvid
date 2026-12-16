@@ -10,9 +10,11 @@ muvid.lyricvid
    :toctree:
    :recursive:
 
+   anchored
    captions
    director
    glyph_align
+   karaoke
    manifest
    pictures
    pipeline

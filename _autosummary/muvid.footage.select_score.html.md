@@ -228,7 +228,7 @@ unbroken take. `k >= 2` lets up to `k` neighbouring entries stay on one clip, an
 punch-in can make each one a jump cut on the same take. Each extra cut still pays
 `lambda_switch`.
 
-### muvid.footage.select_score.candidates_from(alignments, context, , stride_s=None, top=None)
+### muvid.footage.select_score.candidates_from(alignments, context, `*`, stride_s=None, top=None)
 
 Every segment the `weighted` DP could choose, as an enumerable list (muvid#18).
 
@@ -258,7 +258,7 @@ not in the tensor or no metric carries weight.
 * **Return type:**
   `ndarray`
 
-### muvid.footage.select_score.dp_composite(tensor, aligns, , config)
+### muvid.footage.select_score.dp_composite(tensor, aligns, `*`, config)
 
 THE per-frame reward the `weighted` DP integrates, one row per alignment: the
 composite under `config`’s weights (0 where nothing is measured) with the
@@ -282,7 +282,7 @@ it lost by). A gap entry, or a span holding no grid frame, is returned as it was
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)]
 
-### muvid.footage.select_score.resolve_config(, preset=None, weights=None, config=None)
+### muvid.footage.select_score.resolve_config(`*`, preset=None, weights=None, config=None)
 
 Build a [`WeightedSelectionConfig`](#muvid.footage.select_score.WeightedSelectionConfig) from an optional preset + overrides.
 
@@ -298,7 +298,7 @@ Run the DP and return `(edl, meta)`; `meta` carries any fallback + its cause.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)], [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### muvid.footage.select_score.selection_margin(alignments, tensor, , weights=None)
+### muvid.footage.select_score.selection_margin(alignments, tensor, `*`, weights=None)
 
 Per-frame `best_composite − 2nd_best_composite` over clips COVERING that frame
 and MEASURED there.
@@ -325,7 +325,7 @@ select from (`empty`: a project with no placed footage is cut to the music).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.footage.select_score.span_rewards(tensor, aligns, spans, , config)
+### muvid.footage.select_score.span_rewards(tensor, aligns, spans, `*`, config)
 
 What the `weighted` DP would earn for each `(clip_id, start, end)` span
 (muvid#207), by its own arithmetic ([`dp_composite()`](#muvid.footage.select_score.dp_composite), `_seg_reward()`; the
@@ -339,7 +339,7 @@ grid frame, or no weighted metric is in the scores.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
-### muvid.footage.select_score.weighted_selection(alignments, song_duration, , context=None)
+### muvid.footage.select_score.weighted_selection(alignments, song_duration, `*`, context=None)
 
 The `weighted` [`SelectionStrategy`](muvid.footage.strategy.html.md#muvid.footage.strategy.SelectionStrategy) (score-driven DP).
 

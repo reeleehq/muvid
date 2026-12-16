@@ -47,13 +47,13 @@ the rest of muvid ships.
 |------------------------------------------------------------------------------------------------|------------------------------------------|
 | [`Part`](#muvid.montage.render.Part)(\*, kind, slot, offset, n_frames[, ...]) | One ffmpeg invocation's worth of frames. |
 
-### *class* muvid.montage.render.Canvas(, width=1920, height=1080, fps=30)
+### *class* muvid.montage.render.Canvas(`*`, width=1920, height=1080, fps=30)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Output geometry.
 
-### *class* muvid.montage.render.Part(, kind, slot, offset, n_frames, prev=None, prev_offset=0, curve='fade')
+### *class* muvid.montage.render.Part(`*`, kind, slot, offset, n_frames, prev=None, prev_offset=0, curve='fade')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -81,7 +81,7 @@ half the shorter neighbour and dropped below `MIN_TRANSITION_FRAMES`.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`int`](https://docs.python.org/3/builtins/functions.html#int)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]]
 
-### muvid.montage.render.grade_filter(grade, accent='#e0533d', , strength=0.35)
+### muvid.montage.render.grade_filter(grade, accent='#e0533d', `*`, strength=0.35)
 
 The ffmpeg fragment for a grade, or `""` for none.
 
@@ -100,7 +100,7 @@ form over the accent colour, never a caller-supplied filter string.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.montage.render.render_plan(plan, , canvas, audio, output, workdir, grade='none', palette=None, crf=18, preset='fast', keep_parts=False)
+### muvid.montage.render.render_plan(plan, `*`, canvas, audio, output, workdir, grade='none', palette=None, crf=18, preset='fast', keep_parts=False)
 
 Render `plan` over `audio` to `output`. Writes exactly `output`.
 
@@ -122,7 +122,7 @@ Render `plan` over `audio` to `output`. Writes exactly `output`.
   A `RenderResult` whose `meta` carries the frame accounting,
   the parts count, and the verifier’s findings.
 
-### muvid.montage.render.zoompan_exprs(path, , frame_offset, fps)
+### muvid.montage.render.zoompan_exprs(path, `*`, frame_offset, fps)
 
 The `z`/`x`/`y` expressions for `zoompan` over a still.
 

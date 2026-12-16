@@ -181,7 +181,7 @@ Colour (with alpha) of that plate.
 * **Type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.visualize.canvas.background_chain(size, layout, , src, out)
+### muvid.visualize.canvas.background_chain(size, layout, `*`, src, out)
 
 Filter chain turning cover stream `src` into a full-frame background.
 
@@ -193,7 +193,7 @@ darkened. See [`dim_saturation_lut()`](#muvid.visualize.canvas.dim_saturation_lu
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.visualize.canvas.brightness_saturation_lut(, brightness=0.0, saturation=1.0)
+### muvid.visualize.canvas.brightness_saturation_lut(`*`, brightness=0.0, saturation=1.0)
 
 `lutyuv` y/u/v expressions reproducing `eq`’s brightness + saturation.
 
@@ -227,7 +227,7 @@ True
 ('clip(val+0,0,if(eq(minval,0),maxval,maxval*255/235))', 'clip(val*1+(if(eq(minval,0),maxval,maxval*255/240))*0,0,if(eq(minval,0),maxval,maxval*255/240))')
 ```
 
-### muvid.visualize.canvas.canvas_image(image, , saveas=None, size=(1920, 1080), layout=None, title=None, title_style=None)
+### muvid.visualize.canvas.canvas_image(image, `*`, saveas=None, size=(1920, 1080), layout=None, title=None, title_style=None)
 
 Render the composed canvas (background + centred cover + title) as a PNG.
 
@@ -247,7 +247,7 @@ gives the thumbnail and the video’s first frame a single source of truth.
 * **Returns:**
   Path to the rendered PNG.
 
-### muvid.visualize.canvas.compose_chain(size, layout, , src, out, title=None, title_style=None)
+### muvid.visualize.canvas.compose_chain(size, layout, `*`, src, out, title=None, title_style=None)
 
 The whole cover-on-canvas filtergraph: background, centred cover, title.
 
@@ -268,7 +268,7 @@ comes first — filling the frame up to `cover_fraction`, minus padding.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### muvid.visualize.canvas.cover_chain(size, layout, , src, out)
+### muvid.visualize.canvas.cover_chain(size, layout, `*`, src, out)
 
 Filter chain scaling cover stream `src` to the centred sharp cover.
 
@@ -287,7 +287,7 @@ Path to a usable TrueType font, or `None` if none was found.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.visualize.canvas.dim_saturation_lut(, dim=0.0, saturation=1.0)
+### muvid.visualize.canvas.dim_saturation_lut(`*`, dim=0.0, saturation=1.0)
 
 `lutyuv` y/u/v expressions that DARKEN luma and desaturate chroma.
 
@@ -349,7 +349,7 @@ used to break the filtergraph; a title ending in a space used to lose it.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.visualize.canvas.lut_filter(exprs, , label='')
+### muvid.visualize.canvas.lut_filter(exprs, `*`, label='')
 
 A `lutyuv` filter from either LUT builder’s expressions.
 
@@ -370,7 +370,7 @@ escaper, and the same reason, as a `sendcmd` script path.
 'lutyuv@flash=y=clip(val+0\\,0\\,255)'
 ```
 
-### muvid.visualize.canvas.overlay_chain(, background, cover, out, shortest=False)
+### muvid.visualize.canvas.overlay_chain(`*`, background, cover, out, shortest=False)
 
 Filter chain centring the `cover` stream over the `background` stream.
 
@@ -384,7 +384,7 @@ Filter chain centring the `cover` stream over the `background` stream.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.visualize.canvas.thumbnail_image(image, , saveas=None, size=(1280, 720), layout=None, title=None, title_style=None, max_bytes=2097152)
+### muvid.visualize.canvas.thumbnail_image(image, `*`, saveas=None, size=(1280, 720), layout=None, title=None, title_style=None, max_bytes=2097152)
 
 Render `image` as a 16:9 JPEG thumbnail that YouTube will accept.
 
@@ -405,7 +405,7 @@ file fits `max_bytes` (YouTube’s hard limit).
 * **Returns:**
   Path to the rendered JPEG.
 
-### muvid.visualize.canvas.title_chain(title, size, style=None, , src, out)
+### muvid.visualize.canvas.title_chain(title, size, style=None, `*`, src, out)
 
 Filter chain burning `title` into the bottom of stream `src`.
 

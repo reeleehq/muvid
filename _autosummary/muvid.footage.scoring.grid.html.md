@@ -129,7 +129,7 @@ clip_id) makes it independent of alignment order.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.footage.scoring.grid.apply_norm(raw, norm, , direction)
+### muvid.footage.scoring.grid.apply_norm(raw, norm, `*`, direction)
 
 Map raw values to a robust [0,1] score (higher = better), preserving NaN.
 
@@ -139,7 +139,7 @@ Map raw values to a robust [0,1] score (higher = better), preserving NaN.
 * **Return type:**
   `ndarray`
 
-### muvid.footage.scoring.grid.build_tensor(tracks, , t0, hop_s, n, metrics=None, clip_ids=None, norms=None)
+### muvid.footage.scoring.grid.build_tensor(tracks, `*`, t0, hop_s, n, metrics=None, clip_ids=None, norms=None)
 
 Assemble per-clip [`ScoreTrack`](#muvid.footage.scoring.grid.ScoreTrack) lists into a normalized [`ScoreTensor`](#muvid.footage.scoring.grid.ScoreTensor).
 
@@ -152,7 +152,7 @@ Every track’s geometry must match `(t0, hop_s, n)` — a mismatch raises (the 
 * **Return type:**
   [`ScoreTensor`](#muvid.footage.scoring.grid.ScoreTensor)
 
-### muvid.footage.scoring.grid.clip_to_song_times(clip_times, offset_s, spans=None, , rate=1.0)
+### muvid.footage.scoring.grid.clip_to_song_times(clip_times, offset_s, spans=None, `*`, rate=1.0)
 
 Clip time -> song time: the single affine `offset_s + clip / rate` when
 `spans` is `None` (the unmeasured default; `rate` is the placement’s clock,
@@ -183,7 +183,7 @@ primitive for a scorer: `1.0` when no drift is stored.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### muvid.footage.scoring.grid.compute_norm(raw_tracks, masks, , direction)
+### muvid.footage.scoring.grid.compute_norm(raw_tracks, masks, `*`, direction)
 
 Per-metric-GLOBAL robust norm params from every clip’s raw track for one metric.
 
@@ -212,7 +212,7 @@ A clip/metric absent from a `.npz` is filled as an all-masked column.
 * **Return type:**
   [`ScoreTensor`](#muvid.footage.scoring.grid.ScoreTensor) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.footage.scoring.grid.manifest_is_current(manifest, , song_hash, align_fingerprint, input_fingerprints)
+### muvid.footage.scoring.grid.manifest_is_current(manifest, `*`, song_hash, align_fingerprint, input_fingerprints)
 
 Whether EVERY persisted metric matches the current song, alignments and keyed
 inputs ([`stale_metrics()`](#muvid.footage.scoring.grid.stale_metrics) says which do not) — the same answer the readers act
@@ -239,7 +239,7 @@ written before it, the beat grid’s legacy key.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.footage.scoring.grid.resample_to_grid(sample_times, sample_values, , t0, hop_s, n, max_gap_s=None)
+### muvid.footage.scoring.grid.resample_to_grid(sample_times, sample_values, `*`, t0, hop_s, n, max_gap_s=None)
 
 Resample irregular `(song_time, value)` samples onto the fixed grid.
 
@@ -258,7 +258,7 @@ Outside `[first_sample, last_sample]` the grid is masked (no extrapolation).
 * **Returns:**
   `(values, mask)` — `values` float32[n] (NaN where masked), `mask` bool[n].
 
-### muvid.footage.scoring.grid.save_scores(project_root, tracks, , t0, hop_s, n, metrics, song_hash, align_fingerprint='', beat_times=(), downbeat_times=(), input_fingerprints=None, input_metrics=None, extra=None)
+### muvid.footage.scoring.grid.save_scores(project_root, tracks, `*`, t0, hop_s, n, metrics, song_hash, align_fingerprint='', beat_times=(), downbeat_times=(), input_fingerprints=None, input_metrics=None, extra=None)
 
 Persist per-clip raw arrays + a manifest, crash-consistently.
 
@@ -284,7 +284,7 @@ primitives (what a scorer is handed), or `None` when spans were not measured.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)], [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.footage.scoring.grid.stale_metrics(manifest, , song_hash, align_fingerprint, input_fingerprints)
+### muvid.footage.scoring.grid.stale_metrics(manifest, `*`, song_hash, align_fingerprint, input_fingerprints)
 
 Which of the persisted metrics no longer match the CURRENT song, alignments and
 keyed inputs: `[]` when all are current, every metric when the song or an

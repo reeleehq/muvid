@@ -92,7 +92,7 @@ land), so the bucket is the same [`VisualizerProject`](#muvid.mcp.workspace.Visu
 differs, which gives each subgenre its own project-id space and a path that names
 it (muvid#103). Built with `for_slug()`, never `for_email()`.
 
-#### create_project(project_id, , title='', force=False)
+#### create_project(project_id, `*`, title='', force=False)
 
 Create a bucket, refusing to fork one this subgenre already made.
 
@@ -167,7 +167,7 @@ The stem of a render’s video file (`renders/<id>/<stem>.mp4`); the tools write
 and the downloads read it through the project, so a layout that names it
 differently (a host-placed lyric video’s `final`, muvid#310) says so here.
 
-#### set_cover(image, , taken_from)
+#### set_cover(image, `*`, taken_from)
 
 Store `image` as the project’s cover and register it (host-placed only).
 
@@ -195,7 +195,7 @@ A single caller’s private visualizer area, addressed by `email`.
 `email` and every `project_id` are validated as single path components, so a
 caller can never escape their own subtree.
 
-#### create_project(project_id, , title='', force=False)
+#### create_project(project_id, `*`, title='', force=False)
 
 Create (and return) a new visualizer bucket under this user.
 
@@ -242,7 +242,7 @@ A forwarder, not an alias, for the introspection reason given on the footage twi
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### muvid.mcp.workspace.open_subgenre_project(slug, email, project_id, , root=None)
+### muvid.mcp.workspace.open_subgenre_project(slug, email, project_id, `*`, root=None)
 
 The bucket a subgenre renders into: its own, else a visualizer bucket of that id.
 
@@ -265,7 +265,7 @@ render, whose own meta also carries `treatment_source`, is named correctly).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.mcp.workspace.subgenre_slugs_on_disk(, root=None)
+### muvid.mcp.workspace.subgenre_slugs_on_disk(`*`, root=None)
 
 The subgenres that have a directory under the data root, sorted.
 

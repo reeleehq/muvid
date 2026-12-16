@@ -2,11 +2,10 @@
 
 > Tools to make music videos
 
-
 ## Pages
 
 - [muvid](index.html.md): Tools to make music videos — four ways: from a song and a cover, from a pile of
-- [API reference](api.html.md): | &#96;muvid&#96;   | muvid — tools to make music videos.   |
+- [API reference](api.html.md): | muvid | muvid — tools to make music videos. |
 - [muvid](_autosummary/muvid.html.md): muvid — tools to make music videos.
 - [muvid.aac](_autosummary/muvid.aac.html.md): The AAC encoder’s priming, compensated (muvid#379, muvid#385).
 - [muvid.align](_autosummary/muvid.align.html.md): Lyric → audio alignment.
@@ -15,11 +14,14 @@
 - [muvid.choreo.analysis](_autosummary/muvid.choreo.analysis.html.md): Turn a song into an EVENT LIST — the musical facts every archetype draws from.
 - [muvid.choreo.manifest](_autosummary/muvid.choreo.manifest.html.md): The choreo subgenre’s manifest — visual music, declared without importing it.
 - [muvid.choreo.pipeline](_autosummary/muvid.choreo.pipeline.html.md): The choreo pipeline — the one path from a song to a finished video.
-- [muvid.choreo.render](_autosummary/muvid.choreo.render.html.md): Draw a &#96;ChoreoScene&#96; frame by frame and encode it.
+- [muvid.choreo.render](_autosummary/muvid.choreo.render.html.md): Draw a ChoreoScene frame by frame and encode it.
 - [muvid.choreo.scene](_autosummary/muvid.choreo.scene.html.md): The scene compiler: events + sections -&gt; a list of drawable OBJECTS.
 - [muvid.choreo.spec](_autosummary/muvid.choreo.spec.html.md): The choreo treatment spec — what a director decides, as data; stdlib-only.
 - [muvid.choreo.tools](_autosummary/muvid.choreo.tools.html.md): The SSOT verbs for the choreo subgenre.
 - [muvid.compose](_autosummary/muvid.compose.html.md): Compose all rendered shots into the final music video.
+- [muvid.contract](_autosummary/muvid.contract.html.md): Language-neutral contract: JSON Schemas and golden fixtures (Scene, Look, Bundle, Job).
+- [muvid.contract.look](_autosummary/muvid.contract.look.html.md): The Look document: lyric production settings plus the karaoke dials.
+- [muvid.contract.scene](_autosummary/muvid.contract.scene.html.md): Scene &lt;-&gt; plain JSON dict, the wire form of muvid.lyricvid.scene.Scene.
 - [muvid.contracts](_autosummary/muvid.contracts.html.md): Adapters between muvid’s SSOT and sibling-package shapes.
 - [muvid.cost](_autosummary/muvid.cost.html.md): Cost estimation for a muvid project.
 - [muvid.data](_autosummary/muvid.data.html.md): Page content
@@ -27,97 +29,99 @@
 - [muvid.events](_autosummary/muvid.events.html.md): Surface fal progress events into the muvid project.
 - [muvid.facade](_autosummary/muvid.facade.html.md): Top-level facade — the verbs the CLI / skill / UI all call.
 - [muvid.footage](_autosummary/muvid.footage.html.md): Footage-aligned music video — align several device recordings of one song, assemble.
-- [muvid.footage.align](_autosummary/muvid.footage.align.html.md): Align a set of footage clips to the song — a thin wrapper over &#96;mixing.audio&#96;.
+- [muvid.footage.align](_autosummary/muvid.footage.align.html.md): Align a set of footage clips to the song — a thin wrapper over mixing.audio.
 - [muvid.footage.align_cache](_autosummary/muvid.footage.align_cache.html.md): Remember what an alignment run was computed from, so an unchanged re-run is free (muvid#17).
 - [muvid.footage.alignment_graph](_autosummary/muvid.footage.alignment_graph.html.md): The alignments of a project as one queryable thing (muvid#17 item 2).
 - [muvid.footage.assemble](_autosummary/muvid.footage.assemble.html.md): Assemble validated cuts into a music video, in BOUNDED memory.
 - [muvid.footage.assets](_autosummary/muvid.footage.assets.html.md): Bind an asset that is already in one of the caller’s projects into another (muvid#22).
-- [muvid.footage.beat_fit](_autosummary/muvid.footage.beat_fit.html.md): Fitting a cut’s timing to the beat — the pure numerics behind &#96;service.fit_to_beat&#96;.
+- [muvid.footage.beat_fit](_autosummary/muvid.footage.beat_fit.html.md): Fitting a cut’s timing to the beat — the pure numerics behind service.fit_to_beat.
 - [muvid.footage.beats](_autosummary/muvid.footage.beats.html.md): Beat signals — continuous envelopes of where the beat is, in the song and in each video.
 - [muvid.footage.capture_time](_autosummary/muvid.footage.capture_time.html.md): When a photo or a video was taken, read from the file itself (muvid#137).
 - [muvid.footage.colour](_autosummary/muvid.footage.colour.html.md): The colour every assembled video is delivered in, and how a source’s colour is read.
 - [muvid.footage.drift](_autosummary/muvid.footage.drift.html.md): A video whose clock runs a little off the song’s (muvid#18): measure it, and map around it.
-- [muvid.footage.edl](_autosummary/muvid.footage.edl.html.md): EDL data types + the &#96;validate_edl&#96; single-source-of-truth gate.
-- [muvid.footage.errors](_autosummary/muvid.footage.errors.html.md): The refusal and cancellation types of the footage operations (&#96;muvid.footage.service&#96;).
+- [muvid.footage.edl](_autosummary/muvid.footage.edl.html.md): EDL data types + the validate_edl single-source-of-truth gate.
+- [muvid.footage.errors](_autosummary/muvid.footage.errors.html.md): The refusal and cancellation types of the footage operations (muvid.footage.service).
 - [muvid.footage.explain](_autosummary/muvid.footage.explain.html.md): Why each cut is where it is — the post-mortem of an edit, in plain words.
-- [muvid.footage.gap_fill](_autosummary/muvid.footage.gap_fill.html.md): What a gap in an edit shows: the assembler’s &#96;gap_fill&#96; seam.
+- [muvid.footage.gap_fill](_autosummary/muvid.footage.gap_fill.html.md): What a gap in an edit shows: the assembler’s gap_fill seam.
 - [muvid.footage.intervals](_autosummary/muvid.footage.intervals.html.md): Song time and clip time as two types that cannot be mixed up (muvid#18 items 1 and 2).
 - [muvid.footage.lacing_bridge](_autosummary/muvid.footage.lacing_bridge.html.md): muvid project → lacing standoff records, and the DECISION tier back to an EDL.
-- [muvid.footage.look](_autosummary/muvid.footage.look.html.md): Compile a &#96;looks&#96; artifact into the fragment the assembler splices.
-- [muvid.footage.luts](_autosummary/muvid.footage.luts.html.md): The LUTs a look’s &#96;lut3d&#96; may load: named in the EDL, found at render (muvid#252).
+- [muvid.footage.look](_autosummary/muvid.footage.look.html.md): Compile a looks artifact into the fragment the assembler splices.
+- [muvid.footage.luts](_autosummary/muvid.footage.luts.html.md): The LUTs a look’s lut3d may load: named in the EDL, found at render (muvid#252).
 - [muvid.footage.media_views](_autosummary/muvid.footage.media_views.html.md): What an editor draws: per-camera filmstrips and the song’s waveform peaks.
 - [muvid.footage.music_cut](_autosummary/muvid.footage.music_cut.html.md): Cut footage to the music — the montage half of a music video.
 - [muvid.footage.named_looks](_autosummary/muvid.footage.named_looks.html.md): Named looks — the camera moves and grades a person can pick for a cut.
 - [muvid.footage.promo](_autosummary/muvid.footage.promo.html.md): A promo cut: chosen shots, in a chosen order, held for phrases of the music.
 - [muvid.footage.scoring](_autosummary/muvid.footage.scoring.html.md): Footage scoring — per-clip score tracks on the shared song-time grid (reeleehq/muvid#13).
 - [muvid.footage.scoring.frames](_autosummary/muvid.footage.scoring.frames.html.md): One decode pass per clip → the shared per-frame artifacts the quality + motion extractors
-- [muvid.footage.scoring.grid](_autosummary/muvid.footage.scoring.grid.html.md): The song-time score grid: &#96;ScoreTrack&#96;, resample-to-grid, robust normalization,
+- [muvid.footage.scoring.grid](_autosummary/muvid.footage.scoring.grid.html.md): The song-time score grid: ScoreTrack, resample-to-grid, robust normalization,
 - [muvid.footage.scoring.lipsync](_autosummary/muvid.footage.scoring.lipsync.html.md): Lip-sync tier (OPT-IN, OFF BY DEFAULT): SyncNet LSE-C vs the master’s Demucs vocal stem.
-- [muvid.footage.scoring.motionbeat](_autosummary/muvid.footage.scoring.motionbeat.html.md): Motion-to-beat tier: &#96;motion_beat_bas&#96; + &#96;motion_onset_xcorr&#96; → song-grid tracks.
+- [muvid.footage.scoring.motionbeat](_autosummary/muvid.footage.scoring.motionbeat.html.md): Motion-to-beat tier: motion_beat_bas + motion_onset_xcorr → song-grid tracks.
 - [muvid.footage.scoring.orchestrator](_autosummary/muvid.footage.scoring.orchestrator.html.md): The scoring orchestrator: a project (song + aligned clips) → the persisted score tensor.
 - [muvid.footage.scoring.quality](_autosummary/muvid.footage.scoring.quality.html.md): Quality tier: sharpness / exposure / stability_shake / face_framing → song-grid tracks.
 - [muvid.footage.scoring.registry](_autosummary/muvid.footage.scoring.registry.html.md): The scorer registry: what a metric IS, so adding one touches no orchestrator code (muvid#19).
 - [muvid.footage.scoring.segment](_autosummary/muvid.footage.scoring.segment.html.md): Shot boundaries + the per-clip coverage mask.
-- [muvid.footage.select_score](_autosummary/muvid.footage.select_score.html.md): The score-driven &#96;weighted&#96; selection strategy: a beat-snapped semi-Markov Viterbi DP.
+- [muvid.footage.select_score](_autosummary/muvid.footage.select_score.html.md): The score-driven weighted selection strategy: a beat-snapped semi-Markov Viterbi DP.
 - [muvid.footage.service](_autosummary/muvid.footage.service.html.md): The footage operations — one function per thing you can do to a music-video project.
 - [muvid.footage.song_sequence](_autosummary/muvid.footage.song_sequence.html.md): Several songs, one after another: the plan for a footage edit cut to a playlist (muvid#136).
 - [muvid.footage.sound](_autosummary/muvid.footage.sound.html.md): The clips’ own sound under the song — and the song kept removable.
-- [muvid.footage.strategy](_autosummary/muvid.footage.strategy.html.md): The pluggable &#96;SelectionStrategy&#96; registry — alignments → an EDL.
+- [muvid.footage.strategy](_autosummary/muvid.footage.strategy.html.md): The pluggable SelectionStrategy registry — alignments → an EDL.
 - [muvid.footage.trust](_autosummary/muvid.footage.trust.html.md): The trust tiers selection ranks footage by — one ordered table (muvid#255).
-- [muvid.footage.workspace](_autosummary/muvid.footage.workspace.html.md): Per-user, STATEFUL project for the footage-aligned &#96;music_video&#96; genre.
-- [muvid.importing](_autosummary/muvid.importing.html.md): Bring a finished production into a host’s projects dir as a &#96;muvid.Project&#96;.
+- [muvid.footage.workspace](_autosummary/muvid.footage.workspace.html.md): Per-user, STATEFUL project for the footage-aligned music_video genre.
+- [muvid.importing](_autosummary/muvid.importing.html.md): Bring a finished production into a host’s projects dir as a muvid.Project.
 - [muvid.lyrics](_autosummary/muvid.lyrics.html.md): Lyrics — transcription and markdown round-trip.
 - [muvid.lyricvid](_autosummary/muvid.lyricvid.html.md): Lyric video (kinetic typography) — muvid’s first subgenre plugin.
+- [muvid.lyricvid.anchored](_autosummary/muvid.lyricvid.anchored.html.md): Anchor-and-continue alignment: keep what was measured, re-align the rest after it.
 - [muvid.lyricvid.captions](_autosummary/muvid.lyricvid.captions.html.md): Caption tracks: one subtitle file per language, timed per sung line (muvid#145).
-- [muvid.lyricvid.director](_autosummary/muvid.lyricvid.director.html.md): The creative director — a song in, one or more &#96;TreatmentSpec&#96;s out.
+- [muvid.lyricvid.director](_autosummary/muvid.lyricvid.director.html.md): The creative director — a song in, one or more TreatmentSpecs out.
 - [muvid.lyricvid.glyph_align](_autosummary/muvid.lyricvid.glyph_align.html.md): Per-glyph timing: when was each written character sung? (muvid#142)
+- [muvid.lyricvid.karaoke](_autosummary/muvid.lyricvid.karaoke.html.md): Karaoke: a song and its lyrics in, a sing-along video and its bundle out.
 - [muvid.lyricvid.manifest](_autosummary/muvid.lyricvid.manifest.html.md): The lyric-video subgenre’s manifest — muvid’s own first plugin.
 - [muvid.lyricvid.pictures](_autosummary/muvid.lyricvid.pictures.html.md): Pictures for a lyric video: a mosaic that builds up as its words are sung (muvid#151).
 - [muvid.lyricvid.pipeline](_autosummary/muvid.lyricvid.pipeline.html.md): The lyric-video pipeline — the one path from a song to a finished video.
-- [muvid.lyricvid.render_ass](_autosummary/muvid.lyricvid.render_ass.html.md): The default lyric-video renderer: a &#96;Scene&#96; as ASS.
-- [muvid.lyricvid.render_web](_autosummary/muvid.lyricvid.render_web.html.md): The web backend: a &#96;Scene&#96; as a deterministic
+- [muvid.lyricvid.render_ass](_autosummary/muvid.lyricvid.render_ass.html.md): The default lyric-video renderer: a Scene as ASS.
+- [muvid.lyricvid.render_web](_autosummary/muvid.lyricvid.render_web.html.md): The web backend: a Scene as a deterministic
 - [muvid.lyricvid.scene](_autosummary/muvid.lyricvid.scene.html.md): The renderer-neutral scene — every number computed, no renderer opinions.
 - [muvid.lyricvid.shape](_autosummary/muvid.lyricvid.shape.html.md): Packing words INSIDE a shape — the shape-word-cloud construction.
 - [muvid.lyricvid.spec](_autosummary/muvid.lyricvid.spec.html.md): The treatment spec — what a director (human or model) decides, as data.
 - [muvid.lyricvid.stages](_autosummary/muvid.lyricvid.stages.html.md): The lyric-video production as named stages, and the settings section muvid owns.
 - [muvid.lyricvid.timed_text](_autosummary/muvid.lyricvid.timed_text.html.md): The timed text tree — song → sections → lines → words, with measured times.
 - [muvid.lyricvid.tools](_autosummary/muvid.lyricvid.tools.html.md): The SSOT verbs for the lyric-video subgenre.
-- [muvid.mcp](_autosummary/muvid.mcp.html.md): muvid MCP server — the &#96;music_visualizer&#96; tool surface for a remote connector.
-- [muvid.mcp.footage_tools](_autosummary/muvid.mcp.footage_tools.html.md): MCP tools for the footage-aligned &#96;music_video&#96; genre (reeleehq/reelee#229).
+- [muvid.mcp](_autosummary/muvid.mcp.html.md): muvid MCP server — the music_visualizer tool surface for a remote connector.
+- [muvid.mcp.footage_tools](_autosummary/muvid.mcp.footage_tools.html.md): MCP tools for the footage-aligned music_video genre (reeleehq/reelee#229).
 - [muvid.mcp.host_workspace](_autosummary/muvid.mcp.host_workspace.html.md): The host’s drawer: muvid projects a HOST placed in the caller’s own tree (muvid#296).
 - [muvid.mcp.identity](_autosummary/muvid.mcp.identity.html.md): Caller identity for the muvid MCP tools — resolved from the OAuth token, fail-closed.
 - [muvid.mcp.scoring_tools](_autosummary/muvid.mcp.scoring_tools.html.md): MCP tools for the footage SCORING layer (reeleehq/muvid#13).
-- [muvid.mcp.workspace](_autosummary/muvid.mcp.workspace.html.md): Per-user output bucket for the muvid &#96;music_visualizer&#96; MCP genre.
+- [muvid.mcp.workspace](_autosummary/muvid.mcp.workspace.html.md): Per-user output bucket for the muvid music_visualizer MCP genre.
 - [muvid.montage](_autosummary/muvid.montage.html.md): Montage — a beat-cut video from a pool of stills and clips (subgenre plugin).
 - [muvid.montage.analysis](_autosummary/muvid.montage.analysis.html.md): Measure the song and the pool: beat grid, bars, sections, and media strength.
 - [muvid.montage.manifest](_autosummary/muvid.montage.manifest.html.md): The montage subgenre’s manifest — a beat-cut montage from a pool of stills and clips.
 - [muvid.montage.pipeline](_autosummary/muvid.montage.pipeline.html.md): The montage pipeline — the one path from a song and a pool to a finished video.
 - [muvid.montage.plan](_autosummary/muvid.montage.plan.html.md): The planner: a pool of media + a beat grid + sections -&gt; an edit list of slots.
-- [muvid.montage.render](_autosummary/muvid.montage.render.html.md): Render a &#96;Plan&#96; to a YouTube-spec mp4 with ffmpeg.
+- [muvid.montage.render](_autosummary/muvid.montage.render.html.md): Render a Plan to a YouTube-spec mp4 with ffmpeg.
 - [muvid.montage.spec](_autosummary/muvid.montage.spec.html.md): The montage treatment spec — what a director (human or model) decides, as data.
 - [muvid.montage.tools](_autosummary/muvid.montage.tools.html.md): The SSOT verbs for the montage subgenre: analyze, plan, render.
 - [muvid.paths](_autosummary/muvid.paths.html.md): The ONE place muvid decides where its data lives.
 - [muvid.project](_autosummary/muvid.project.html.md): Project facade — folder layout and persistence.
-- [muvid.renderers](_autosummary/muvid.renderers.html.md): Render dispatch — turn a single ShotSpec into &#96;shots/&lt;id&gt;/output.mp4&#96;.
-- [muvid.renderers.animation](_autosummary/muvid.renderers.animation.html.md): Render strategy: animation — handoff to the &#96;an&#96; package.
+- [muvid.renderers](_autosummary/muvid.renderers.html.md): Render dispatch — turn a single ShotSpec into shots/&lt;id&gt;/output.mp4.
+- [muvid.renderers.animation](_autosummary/muvid.renderers.animation.html.md): Render strategy: animation — handoff to the an package.
 - [muvid.renderers.image_to_video](_autosummary/muvid.renderers.image_to_video.html.md): Render strategy: image_to_video.
 - [muvid.renderers.lipsync](_autosummary/muvid.renderers.lipsync.html.md): Render strategy: lipsync.
 - [muvid.renderers.still](_autosummary/muvid.renderers.still.html.md): Render strategy: still — a single image held for the shot duration.
 - [muvid.renderers.text_to_video](_autosummary/muvid.renderers.text_to_video.html.md): Render strategy: text_to_video. Pure prompt → video clip.
 - [muvid.schema](_autosummary/muvid.schema.html.md): Schema for an muvid project — the SSOT data shapes.
 - [muvid.script](_autosummary/muvid.script.html.md): Script (screenplay) markdown ↔ ShotSpec list.
-- [muvid.subgenres](_autosummary/muvid.subgenres.html.md): muvid subgenres — the plugin surface for &#42;another kind of video&#42;.
+- [muvid.subgenres](_autosummary/muvid.subgenres.html.md): muvid subgenres — the plugin surface for another kind of video.
 - [muvid.subgenres.testing](_autosummary/muvid.subgenres.testing.html.md): A conformance kit for subgenre plugin authors.
 - [muvid.ui](_autosummary/muvid.ui.html.md): Minimal local web UI for an muvid project.
 - [muvid.visualize](_autosummary/muvid.visualize.html.md): Turn a song (+ optional cover) into a visualizer music video.
 - [muvid.visualize.canvas](_autosummary/muvid.visualize.canvas.html.md): Lay a cover image out on a 16:9 canvas, and derive a thumbnail from it.
-- [muvid.visualize.ffmpeg](_autosummary/muvid.visualize.ffmpeg.html.md): Low-level ffmpeg/ffprobe primitives shared across &#96;muvid.visualize&#96;.
+- [muvid.visualize.ffmpeg](_autosummary/muvid.visualize.ffmpeg.html.md): Low-level ffmpeg/ffprobe primitives shared across muvid.visualize.
 - [muvid.visualize.reactive](_autosummary/muvid.visualize.reactive.html.md): Precomputed audio-reactivity: pulse a video filter in time with the music.
 - [muvid.visualize.verify](_autosummary/muvid.visualize.verify.html.md): Check a rendered music video against what YouTube actually wants.
 - [muvid.visualize.video](_autosummary/muvid.visualize.video.html.md): Render an audio file into a video: pick a visual, mux, normalize, encode.
-- [muvid.visualize.visuals](_autosummary/muvid.visualize.visuals.html.md): Visual strategies: how the &#42;picture&#42; of an audio-driven video is produced.
-- [For AI agents](ai-agents.html.md): &#96;muvid&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-12 20:00 UTC&#42;&#42; from commit &lt;a href="https://github.com/ree...
+- [muvid.visualize.visuals](_autosummary/muvid.visualize.visuals.html.md): Visual strategies: how the picture of an audio-driven video is produced.
+- [For AI agents](ai-agents.html.md): muvid ships artifacts for coding agents alongside its code. This page lists
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-16 18:35 UTC from commit 946c14f on branch main, for muvid 0...
 
 ## Optional
 

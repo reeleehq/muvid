@@ -129,7 +129,7 @@ What each signal is, in the words a screen can use.
 The record kind (and cache name) of what the picture shows, for the `variety`
 channel (muvid#132): one image embedding per sample.
 
-### muvid.footage.beats.activity_signal(path, , sample_fps=12.0, width=160, max_seconds=900.0)
+### muvid.footage.beats.activity_signal(path, `*`, sample_fps=12.0, width=160, max_seconds=900.0)
 
 `{signals: {activity, activity_hits, sharpness}}` — how much the WHOLE picture
 changes, and how sharp it is while it does.
@@ -160,7 +160,7 @@ the install).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.beats.binned_visual_signals(mids, motion, hists, hop, , cells=None)
+### muvid.footage.beats.binned_visual_signals(mids, motion, hists, hop, `*`, cells=None)
 
 Per-pair rates (at pair midpoints `mids`) averaged into `hop`-second bins.
 
@@ -200,7 +200,7 @@ remembered as silence — and `compute` should refuse rather than return one.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.beats.checkerboard_novelty(features, , half=None)
+### muvid.footage.beats.checkerboard_novelty(features, `*`, half=None)
 
 Novelty along a feature sequence `[dims, frames]`: the correlation of a
 Gaussian-tapered checkerboard kernel (`half` frames each side) with the cosine
@@ -221,7 +221,7 @@ scaled by the full-resolution p99 would saturate).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.beats.direction_histogram(fx, fy, , bins=8)
+### muvid.footage.beats.direction_histogram(fx, fy, `*`, bins=8)
 
 Flow magnitude summed per direction bin, divided by the pixel count: how much of
 the picture moves which way. Flow under the noise floor votes for no direction.
@@ -229,7 +229,7 @@ the picture moves which way. Flow under the noise floor votes for no direction.
 * **Return type:**
   `ndarray`
 
-### muvid.footage.beats.fitted_tempo(beats, , min_beats=8)
+### muvid.footage.beats.fitted_tempo(beats, `*`, min_beats=8)
 
 The tempo (BPM) of a steady beat train, fitted to ALL its beats — or `None`
 when the beats are too few or not steady enough to have one tempo.
@@ -282,7 +282,7 @@ never a measurement (for the signals a feature uses when they are there).
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### muvid.footage.beats.region_speeds(fx, fy, , grid=(8, 6))
+### muvid.footage.beats.region_speeds(fx, fy, `*`, grid=(8, 6))
 
 Mean flow speed in each cell of a `cols x rows` grid, row-major. Edge pixels
 that do not fill a whole cell are left out.
@@ -299,7 +299,7 @@ it is not installed, which the caller reads as “this channel is off”.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`float`](https://docs.python.org/3/builtins/functions.html#float)], [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### muvid.footage.beats.shot_signal(path, , detector=None)
+### muvid.footage.beats.shot_signal(path, `*`, detector=None)
 
 `{signals: {shot_cuts}}`: a video’s shot boundaries as a regular signal (1.0 at the
 step each cut falls in, `SHOT_HOP_S` s steps), so the record is cached and read
@@ -310,7 +310,7 @@ the seam a test or another detector replaces.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.beats.siglip_embedder(, model='google/siglip-base-patch16-224', allow_download=False)
+### muvid.footage.beats.siglip_embedder(`*`, model='google/siglip-base-patch16-224', allow_download=False)
 
 SigLIP’s image embeddings (`transformers` + `torch`, the `variety` extra):
 two frames that show the same thing get vectors pointing the same way.
@@ -323,7 +323,7 @@ loaded once per process and setting, however many videos it embeds.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Sequence`](https://docs.python.org/3/library/typing.html#typing.Sequence)[[`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]], [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.footage.beats.signal_record(values, , t0, hop_s, name, domain)
+### muvid.footage.beats.signal_record(values, `*`, t0, hop_s, name, domain)
 
 One signal on a regular grid: sample `i` is at `t0 + i * hop_s` seconds of the
 media’s own time. Non-finite samples become `None` (not measured, never zero).
@@ -354,7 +354,7 @@ a NaN row, is NaN.
 * **Return type:**
   `ndarray`
 
-### muvid.footage.beats.variety_embedder_missing(, model='google/siglip-base-patch16-224', allow_download=False)
+### muvid.footage.beats.variety_embedder_missing(`*`, model='google/siglip-base-patch16-224', allow_download=False)
 
 Why the default embedder ([`siglip_embedder()`](#muvid.footage.beats.siglip_embedder)) cannot be built here, or
 `None` when it can: its packages missing, `transformers` older than SigLIP, or
@@ -364,7 +364,7 @@ Cheap enough to ask before any work: it imports neither torch nor transformers.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### muvid.footage.beats.variety_signal(path, , embedder=None, sample_fps=1.0, width=320, batch=16, max_seconds=900.0)
+### muvid.footage.beats.variety_signal(path, `*`, embedder=None, sample_fps=1.0, width=320, batch=16, max_seconds=900.0)
 
 `{signals: {picture_content}}`: what the picture shows, as a unit embedding
 vector per sample on a regular grid of `1 / sample_fps` seconds (the record’s
@@ -380,7 +380,7 @@ channel cannot be measured); a video that cannot be decoded raises as it did.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.beats.visual_signals(path, , sample_fps=15.0, max_seconds=900.0, downscale=4, bins=8, should_cancel=None)
+### muvid.footage.beats.visual_signals(path, `*`, sample_fps=15.0, max_seconds=900.0, downscale=4, bins=8, should_cancel=None)
 
 `{signals: {motion, motion_stops, motion_stops_local}}` for a video, in one decode pass.
 

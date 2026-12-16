@@ -73,7 +73,7 @@ Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueEr
 
 A named look that does not exist, or parameters it does not take.
 
-### muvid.footage.named_looks.compile_named_look(spec, , canvas, fps, duration_s)
+### muvid.footage.named_looks.compile_named_look(spec, `*`, canvas, fps, duration_s)
 
 `{"name": ..., **params}` → the cut’s filter fragment (a `LookFragment`,
 which says whether it is time-varying). Unknown names and parameters are refused.

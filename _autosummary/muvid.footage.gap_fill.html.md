@@ -176,7 +176,7 @@ The gap as it is: the assembler renders a source-less cut black.
 * **Return type:**
   [`AssemblyCut`](muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)
 
-### muvid.footage.gap_fill.fill_gap_cuts(cuts, gap_fill, , song_path, canvas, fps, workdir, crf, preset, checkpoint=None)
+### muvid.footage.gap_fill.fill_gap_cuts(cuts, gap_fill, `*`, song_path, canvas, fps, workdir, crf, preset, checkpoint=None)
 
 `cuts` with every gap replaced by what `gap_fill` returns for it.
 
@@ -235,7 +235,7 @@ ValueError: unknown gap_fill 'mauve'; registered: black, hold, visualizer (or pa
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`GapContext`](#muvid.footage.gap_fill.GapContext)], [`AssemblyCut`](muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)]
 
-### muvid.footage.gap_fill.visualizer_fill(ctx, , visual='cqt', image=None, options=None)
+### muvid.footage.gap_fill.visualizer_fill(ctx, `*`, visual='cqt', image=None, options=None)
 
 The song’s own visualizer over the gap — `visual` is any
 [`list_visuals()`](muvid.visualize.visuals.html.md#muvid.visualize.visuals.list_visuals) name or a visual callable.

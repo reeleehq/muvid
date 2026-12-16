@@ -119,6 +119,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.characters.html">muvid.characters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.choreo.html">muvid.choreo</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.compose.html">muvid.compose</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.contract.html">muvid.contract</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.contracts.html">muvid.contracts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.cost.html">muvid.cost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.data.html">muvid.data</a></li>
@@ -445,104 +446,110 @@
 </span><span id="line-237">    <span class="n">fps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">30</span><span class="p">,</span>
 </span><span id="line-238">    <span class="n">workdir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="line-239">    <span class="n">captions</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-240"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span id="line-241"><span class="w">    </span><span class="sd">"""Render a lyric video. The one verb that produces a file.</span>
-</span><span id="line-242">
-</span><span id="line-243"><span class="sd">    ``captions`` (``{language: transform}``, or that as JSON) also writes one</span>
-</span><span id="line-244"><span class="sd">    ``.srt`` per language beside it — see :func:`export_captions`.</span>
-</span><span id="line-245">
-</span><span id="line-246"><span class="sd">    Everything else in this module exists so that a caller can decide *what* to</span>
-</span><span id="line-247"><span class="sd">    render before paying for it.</span>
-</span><span id="line-248"><span class="sd">    """</span>
-</span><span id="line-249">    <span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+</span><span id="line-240">    <span class="n">background</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-241"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span id="line-242"><span class="w">    </span><span class="sd">"""Render a lyric video. The one verb that produces a file.</span>
+</span><span id="line-243">
+</span><span id="line-244"><span class="sd">    ``background`` (a path to an image or a video) is burned under the words</span>
+</span><span id="line-245"><span class="sd">    instead of the flat colour; it needs ``renderer`` ``ass`` or ``auto`` on an</span>
+</span><span id="line-246"><span class="sd">    ffmpeg with libass.</span>
+</span><span id="line-247">
+</span><span id="line-248"><span class="sd">    ``captions`` (``{language: transform}``, or that as JSON) also writes one</span>
+</span><span id="line-249"><span class="sd">    ``.srt`` per language beside it — see :func:`export_captions`.</span>
 </span><span id="line-250">
-</span><span id="line-251">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.subgenres</span><span class="w"> </span><span class="kn">import</span> <span class="n">RenderRequest</span>
-</span><span id="line-252">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.pipeline</span><span class="w"> </span><span class="kn">import</span> <span class="n">render</span> <span class="k">as</span> <span class="n">_render</span>
-</span><span id="line-253">
-</span><span id="line-254">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">treatment</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-255">        <span class="n">treatment</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">treatment</span><span class="p">)</span>
-</span><span id="line-256">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">captions</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-257">        <span class="n">captions</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">captions</span><span class="p">)</span>
+</span><span id="line-251"><span class="sd">    Everything else in this module exists so that a caller can decide *what* to</span>
+</span><span id="line-252"><span class="sd">    render before paying for it.</span>
+</span><span id="line-253"><span class="sd">    """</span>
+</span><span id="line-254">    <span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+</span><span id="line-255">
+</span><span id="line-256">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.subgenres</span><span class="w"> </span><span class="kn">import</span> <span class="n">RenderRequest</span>
+</span><span id="line-257">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.pipeline</span><span class="w"> </span><span class="kn">import</span> <span class="n">render</span> <span class="k">as</span> <span class="n">_render</span>
 </span><span id="line-258">
-</span><span id="line-259">    <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output</span><span class="p">)</span>
-</span><span id="line-260">    <span class="n">wd</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">workdir</span><span class="p">)</span> <span class="k">if</span> <span class="n">workdir</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"muvid-lyricvid-"</span><span class="p">))</span>
-</span><span id="line-261">    <span class="n">inputs</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-262">        <span class="n">k</span><span class="p">:</span> <span class="n">v</span>
-</span><span id="line-263">        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span>
-</span><span id="line-264">            <span class="p">(</span><span class="s2">"audio"</span><span class="p">,</span> <span class="n">audio</span><span class="p">),</span>
-</span><span id="line-265">            <span class="p">(</span><span class="s2">"lyrics"</span><span class="p">,</span> <span class="n">lyrics</span><span class="p">),</span>
-</span><span id="line-266">            <span class="p">(</span><span class="s2">"subtitles"</span><span class="p">,</span> <span class="n">subtitles</span><span class="p">),</span>
-</span><span id="line-267">            <span class="p">(</span><span class="s2">"project"</span><span class="p">,</span> <span class="n">project</span><span class="p">),</span>
-</span><span id="line-268">            <span class="p">(</span><span class="s2">"timed_text"</span><span class="p">,</span> <span class="n">timed_text</span><span class="p">),</span>
-</span><span id="line-269">        <span class="p">)</span>
-</span><span id="line-270">        <span class="k">if</span> <span class="n">v</span>
-</span><span id="line-271">    <span class="p">}</span>
-</span><span id="line-272">    <span class="n">params</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-273">        <span class="n">k</span><span class="p">:</span> <span class="n">v</span>
-</span><span id="line-274">        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span>
-</span><span id="line-275">            <span class="p">(</span><span class="s2">"treatment"</span><span class="p">,</span> <span class="n">treatment</span><span class="p">),</span>
-</span><span id="line-276">            <span class="p">(</span><span class="s2">"renderer"</span><span class="p">,</span> <span class="n">renderer</span><span class="p">),</span>
-</span><span id="line-277">            <span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="n">title</span><span class="p">),</span>
-</span><span id="line-278">            <span class="p">(</span><span class="s2">"persona"</span><span class="p">,</span> <span class="n">persona</span><span class="p">),</span>
-</span><span id="line-279">            <span class="p">(</span><span class="s2">"aligner"</span><span class="p">,</span> <span class="n">aligner</span><span class="p">),</span>
-</span><span id="line-280">            <span class="p">(</span><span class="s2">"width"</span><span class="p">,</span> <span class="n">width</span><span class="p">),</span>
-</span><span id="line-281">            <span class="p">(</span><span class="s2">"height"</span><span class="p">,</span> <span class="n">height</span><span class="p">),</span>
-</span><span id="line-282">            <span class="p">(</span><span class="s2">"fps"</span><span class="p">,</span> <span class="n">fps</span><span class="p">),</span>
-</span><span id="line-283">            <span class="p">(</span><span class="s2">"captions"</span><span class="p">,</span> <span class="n">captions</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">),</span>
-</span><span id="line-284">        <span class="p">)</span>
-</span><span id="line-285">        <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-</span><span id="line-286">    <span class="p">}</span>
-</span><span id="line-287">    <span class="n">result</span> <span class="o">=</span> <span class="n">_render</span><span class="p">(</span>
-</span><span id="line-288">        <span class="n">RenderRequest</span><span class="p">(</span>
-</span><span id="line-289">            <span class="n">subgenre</span><span class="o">=</span><span class="s2">"lyric-video"</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="n">inputs</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span> <span class="n">workdir</span><span class="o">=</span><span class="n">wd</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">out</span>
+</span><span id="line-259">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">treatment</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-260">        <span class="n">treatment</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">treatment</span><span class="p">)</span>
+</span><span id="line-261">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">captions</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-262">        <span class="n">captions</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">captions</span><span class="p">)</span>
+</span><span id="line-263">
+</span><span id="line-264">    <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output</span><span class="p">)</span>
+</span><span id="line-265">    <span class="n">wd</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">workdir</span><span class="p">)</span> <span class="k">if</span> <span class="n">workdir</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"muvid-lyricvid-"</span><span class="p">))</span>
+</span><span id="line-266">    <span class="n">inputs</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-267">        <span class="n">k</span><span class="p">:</span> <span class="n">v</span>
+</span><span id="line-268">        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span>
+</span><span id="line-269">            <span class="p">(</span><span class="s2">"audio"</span><span class="p">,</span> <span class="n">audio</span><span class="p">),</span>
+</span><span id="line-270">            <span class="p">(</span><span class="s2">"lyrics"</span><span class="p">,</span> <span class="n">lyrics</span><span class="p">),</span>
+</span><span id="line-271">            <span class="p">(</span><span class="s2">"subtitles"</span><span class="p">,</span> <span class="n">subtitles</span><span class="p">),</span>
+</span><span id="line-272">            <span class="p">(</span><span class="s2">"project"</span><span class="p">,</span> <span class="n">project</span><span class="p">),</span>
+</span><span id="line-273">            <span class="p">(</span><span class="s2">"timed_text"</span><span class="p">,</span> <span class="n">timed_text</span><span class="p">),</span>
+</span><span id="line-274">            <span class="p">(</span><span class="s2">"background"</span><span class="p">,</span> <span class="n">background</span><span class="p">),</span>
+</span><span id="line-275">        <span class="p">)</span>
+</span><span id="line-276">        <span class="k">if</span> <span class="n">v</span>
+</span><span id="line-277">    <span class="p">}</span>
+</span><span id="line-278">    <span class="n">params</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-279">        <span class="n">k</span><span class="p">:</span> <span class="n">v</span>
+</span><span id="line-280">        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span>
+</span><span id="line-281">            <span class="p">(</span><span class="s2">"treatment"</span><span class="p">,</span> <span class="n">treatment</span><span class="p">),</span>
+</span><span id="line-282">            <span class="p">(</span><span class="s2">"renderer"</span><span class="p">,</span> <span class="n">renderer</span><span class="p">),</span>
+</span><span id="line-283">            <span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="n">title</span><span class="p">),</span>
+</span><span id="line-284">            <span class="p">(</span><span class="s2">"persona"</span><span class="p">,</span> <span class="n">persona</span><span class="p">),</span>
+</span><span id="line-285">            <span class="p">(</span><span class="s2">"aligner"</span><span class="p">,</span> <span class="n">aligner</span><span class="p">),</span>
+</span><span id="line-286">            <span class="p">(</span><span class="s2">"width"</span><span class="p">,</span> <span class="n">width</span><span class="p">),</span>
+</span><span id="line-287">            <span class="p">(</span><span class="s2">"height"</span><span class="p">,</span> <span class="n">height</span><span class="p">),</span>
+</span><span id="line-288">            <span class="p">(</span><span class="s2">"fps"</span><span class="p">,</span> <span class="n">fps</span><span class="p">),</span>
+</span><span id="line-289">            <span class="p">(</span><span class="s2">"captions"</span><span class="p">,</span> <span class="n">captions</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">),</span>
 </span><span id="line-290">        <span class="p">)</span>
-</span><span id="line-291">    <span class="p">)</span>
-</span><span id="line-292">    <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span></div>
+</span><span id="line-291">        <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span id="line-292">    <span class="p">}</span>
+</span><span id="line-293">    <span class="n">result</span> <span class="o">=</span> <span class="n">_render</span><span class="p">(</span>
+</span><span id="line-294">        <span class="n">RenderRequest</span><span class="p">(</span>
+</span><span id="line-295">            <span class="n">subgenre</span><span class="o">=</span><span class="s2">"lyric-video"</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="n">inputs</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span> <span class="n">workdir</span><span class="o">=</span><span class="n">wd</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">out</span>
+</span><span id="line-296">        <span class="p">)</span>
+</span><span id="line-297">    <span class="p">)</span>
+</span><span id="line-298">    <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span></div>
 
-</span><span id="line-293">
-</span><span id="line-294">
+</span><span id="line-299">
+</span><span id="line-300">
 <div class="viewcode-block" id="export_captions">
 <a class="viewcode-back" href="../../../_autosummary/muvid.lyricvid.tools.html#muvid.lyricvid.export_captions">[docs]</a>
-</span><span id="line-295"><span class="k">def</span><span class="w"> </span><span class="nf">export_captions</span><span class="p">(</span>
-</span><span id="line-296">    <span class="n">timed_text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-297">    <span class="n">output_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-298">    <span class="n">tracks</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-299">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-300">    <span class="n">offset_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
-</span><span id="line-301">    <span class="n">lead_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-302">    <span class="n">min_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-303">    <span class="n">tail_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-304">    <span class="n">stem</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"captions"</span><span class="p">,</span>
-</span><span id="line-305">    <span class="n">fmt</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"srt"</span><span class="p">,</span>
-</span><span id="line-306"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span id="line-307"><span class="w">    </span><span class="sd">"""Write one caption file per language for a saved timing (muvid#145).</span>
-</span><span id="line-308">
-</span><span id="line-309"><span class="sd">    ``timed_text`` is a TimedText JSON file (e.g. ``glyphs``' output);</span>
-</span><span id="line-310"><span class="sd">    ``tracks`` maps a BCP-47 tag to a named transform (``"hepburn"``,</span>
-</span><span id="line-311"><span class="sd">    ``"original"``) or a ``{line text: caption}`` mapping. ``offset_s`` shifts</span>
-</span><span id="line-312"><span class="sd">    every caption — by a title card put in front of the video, say. Returns</span>
-</span><span id="line-313"><span class="sd">    ``{"tracks": {language: {"path", "n_captions"}}}``; each path goes straight</span>
-</span><span id="line-314"><span class="sd">    into ``yb.youtube.CaptionTrack(path, language)``.</span>
-</span><span id="line-315"><span class="sd">    """</span>
-</span><span id="line-316">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid</span><span class="w"> </span><span class="kn">import</span> <span class="n">captions</span> <span class="k">as</span> <span class="n">_c</span>
-</span><span id="line-317">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.timed_text</span><span class="w"> </span><span class="kn">import</span> <span class="n">from_dict</span>
-</span><span id="line-318">
-</span><span id="line-319">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tracks</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-320">        <span class="n">tracks</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">tracks</span><span class="p">)</span>
-</span><span id="line-321">    <span class="n">tt</span> <span class="o">=</span> <span class="n">from_dict</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">timed_text</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)))</span>
-</span><span id="line-322">    <span class="n">timing</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-323">        <span class="n">k</span><span class="p">:</span> <span class="n">v</span>
-</span><span id="line-324">        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"lead_s"</span><span class="p">,</span> <span class="n">lead_s</span><span class="p">),</span> <span class="p">(</span><span class="s2">"min_s"</span><span class="p">,</span> <span class="n">min_s</span><span class="p">),</span> <span class="p">(</span><span class="s2">"tail_s"</span><span class="p">,</span> <span class="n">tail_s</span><span class="p">))</span>
-</span><span id="line-325">        <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-</span><span id="line-326">    <span class="p">}</span>
-</span><span id="line-327">    <span class="n">built</span> <span class="o">=</span> <span class="n">_c</span><span class="o">.</span><span class="n">caption_tracks</span><span class="p">(</span><span class="n">tt</span><span class="p">,</span> <span class="n">tracks</span><span class="p">,</span> <span class="n">offset_s</span><span class="o">=</span><span class="n">offset_s</span><span class="p">,</span> <span class="o">**</span><span class="n">timing</span><span class="p">)</span>
-</span><span id="line-328">    <span class="n">paths</span> <span class="o">=</span> <span class="n">_c</span><span class="o">.</span><span class="n">write_caption_tracks</span><span class="p">(</span><span class="n">built</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">,</span> <span class="n">stem</span><span class="o">=</span><span class="n">stem</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="n">fmt</span><span class="p">)</span>
-</span><span id="line-329">    <span class="k">return</span> <span class="p">{</span>
-</span><span id="line-330">        <span class="s2">"tracks"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-331">            <span class="n">lang</span><span class="p">:</span> <span class="p">{</span><span class="s2">"path"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="s2">"n_captions"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">built</span><span class="p">[</span><span class="n">lang</span><span class="p">])}</span>
-</span><span id="line-332">            <span class="k">for</span> <span class="n">lang</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-</span><span id="line-333">        <span class="p">}</span>
-</span><span id="line-334">    <span class="p">}</span></div>
+</span><span id="line-301"><span class="k">def</span><span class="w"> </span><span class="nf">export_captions</span><span class="p">(</span>
+</span><span id="line-302">    <span class="n">timed_text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-303">    <span class="n">output_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-304">    <span class="n">tracks</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-305">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-306">    <span class="n">offset_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+</span><span id="line-307">    <span class="n">lead_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-308">    <span class="n">min_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-309">    <span class="n">tail_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-310">    <span class="n">stem</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"captions"</span><span class="p">,</span>
+</span><span id="line-311">    <span class="n">fmt</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"srt"</span><span class="p">,</span>
+</span><span id="line-312"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span id="line-313"><span class="w">    </span><span class="sd">"""Write one caption file per language for a saved timing (muvid#145).</span>
+</span><span id="line-314">
+</span><span id="line-315"><span class="sd">    ``timed_text`` is a TimedText JSON file (e.g. ``glyphs``' output);</span>
+</span><span id="line-316"><span class="sd">    ``tracks`` maps a BCP-47 tag to a named transform (``"hepburn"``,</span>
+</span><span id="line-317"><span class="sd">    ``"original"``) or a ``{line text: caption}`` mapping. ``offset_s`` shifts</span>
+</span><span id="line-318"><span class="sd">    every caption — by a title card put in front of the video, say. Returns</span>
+</span><span id="line-319"><span class="sd">    ``{"tracks": {language: {"path", "n_captions"}}}``; each path goes straight</span>
+</span><span id="line-320"><span class="sd">    into ``yb.youtube.CaptionTrack(path, language)``.</span>
+</span><span id="line-321"><span class="sd">    """</span>
+</span><span id="line-322">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid</span><span class="w"> </span><span class="kn">import</span> <span class="n">captions</span> <span class="k">as</span> <span class="n">_c</span>
+</span><span id="line-323">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.timed_text</span><span class="w"> </span><span class="kn">import</span> <span class="n">from_dict</span>
+</span><span id="line-324">
+</span><span id="line-325">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tracks</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-326">        <span class="n">tracks</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">tracks</span><span class="p">)</span>
+</span><span id="line-327">    <span class="n">tt</span> <span class="o">=</span> <span class="n">from_dict</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">timed_text</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)))</span>
+</span><span id="line-328">    <span class="n">timing</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-329">        <span class="n">k</span><span class="p">:</span> <span class="n">v</span>
+</span><span id="line-330">        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"lead_s"</span><span class="p">,</span> <span class="n">lead_s</span><span class="p">),</span> <span class="p">(</span><span class="s2">"min_s"</span><span class="p">,</span> <span class="n">min_s</span><span class="p">),</span> <span class="p">(</span><span class="s2">"tail_s"</span><span class="p">,</span> <span class="n">tail_s</span><span class="p">))</span>
+</span><span id="line-331">        <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span id="line-332">    <span class="p">}</span>
+</span><span id="line-333">    <span class="n">built</span> <span class="o">=</span> <span class="n">_c</span><span class="o">.</span><span class="n">caption_tracks</span><span class="p">(</span><span class="n">tt</span><span class="p">,</span> <span class="n">tracks</span><span class="p">,</span> <span class="n">offset_s</span><span class="o">=</span><span class="n">offset_s</span><span class="p">,</span> <span class="o">**</span><span class="n">timing</span><span class="p">)</span>
+</span><span id="line-334">    <span class="n">paths</span> <span class="o">=</span> <span class="n">_c</span><span class="o">.</span><span class="n">write_caption_tracks</span><span class="p">(</span><span class="n">built</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">,</span> <span class="n">stem</span><span class="o">=</span><span class="n">stem</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="n">fmt</span><span class="p">)</span>
+</span><span id="line-335">    <span class="k">return</span> <span class="p">{</span>
+</span><span id="line-336">        <span class="s2">"tracks"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-337">            <span class="n">lang</span><span class="p">:</span> <span class="p">{</span><span class="s2">"path"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="s2">"n_captions"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">built</span><span class="p">[</span><span class="n">lang</span><span class="p">])}</span>
+</span><span id="line-338">            <span class="k">for</span> <span class="n">lang</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+</span><span id="line-339">        <span class="p">}</span>
+</span><span id="line-340">    <span class="p">}</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -557,7 +564,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=8d53fae4"></script>
+    <script src="../../../_static/documentation_options.js?v=292b7efd"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>

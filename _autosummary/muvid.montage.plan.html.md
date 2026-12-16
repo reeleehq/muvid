@@ -80,7 +80,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 `window` at slot-relative time `t` (seconds).
 
-### *class* muvid.montage.plan.Plan(, duration, tempo_bpm, beats_per_bar, beat_source, section_source, sections, media, slots, reuse=dict(), treatment=dict(), notes=(), plan_version='1.0')
+### *class* muvid.montage.plan.Plan(`*`, duration, tempo_bpm, beats_per_bar, beat_source, section_source, sections, media, slots, reuse=dict(), treatment=dict(), notes=(), plan_version='1.0')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -93,13 +93,13 @@ Read a plan back — a hand-edited `plan.json` renders the same way.
 * **Return type:**
   [`Plan`](#muvid.montage.plan.Plan)
 
-### *class* muvid.montage.plan.PlanContext(, analysis, direction)
+### *class* muvid.montage.plan.PlanContext(`*`, analysis, direction)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 What every archetype gets: the measurements and the direction.
 
-### *class* muvid.montage.plan.Slot(, index, start, end, section, archetype, regions, tiles, transition='cut', transition_s=0.0)
+### *class* muvid.montage.plan.Slot(`*`, index, start, end, section, archetype, regions, tiles, transition='cut', transition_s=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -109,13 +109,13 @@ One span of the montage, in song seconds.
 
 How this slot ARRIVES. The first slot’s is always a cut.
 
-### *class* muvid.montage.plan.SlotDraft(, start, end, section, archetype, regions=1, fresh=(0,), motions=('none',), amplitude=0.0, transition='cut', transition_s=0.0)
+### *class* muvid.montage.plan.SlotDraft(`*`, start, end, section, archetype, regions=1, fresh=(0,), motions=('none',), amplitude=0.0, transition='cut', transition_s=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 What an archetype emits: a span with regions, before media assignment.
 
-### *class* muvid.montage.plan.Tile(, region, media, motion, variant, path, source_in=0.0, use=0)
+### *class* muvid.montage.plan.Tile(`*`, region, media, motion, variant, path, source_in=0.0, use=0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -136,7 +136,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 A framing: top-left `(x, y)` and visible fraction `size` of the
 fitted frame, all in `0..1`. The aspect is the canvas’s.
 
-### muvid.montage.plan.assign_media(drafts, media, reuse, , finale_start=None, active=None, affect_fit=None)
+### muvid.montage.plan.assign_media(drafts, media, reuse, `*`, finale_start=None, active=None, affect_fit=None)
 
 Fill every region of every draft with `(media_index, use_ordinal)`.
 
@@ -166,7 +166,7 @@ actually produced), which goes into the plan for inspection.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]]], [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-### muvid.montage.plan.cut_times(section, analysis, beats_per_cut, , on='grid', bar_line=False)
+### muvid.montage.plan.cut_times(section, analysis, beats_per_cut, `*`, on='grid', bar_line=False)
 
 Slot boundaries inside `section`: `[start, cut, cut, ..., end]`.
 
@@ -200,7 +200,7 @@ per cut or faster, and on a song with no per-beat rank, it is the grid.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### muvid.montage.plan.plan_montage(analysis, media, treatment, , active=None, affect_fit=None)
+### muvid.montage.plan.plan_montage(analysis, media, treatment, `*`, active=None, affect_fit=None)
 
 Pool + measurements + treatment -> a [`Plan`](#muvid.montage.plan.Plan). Pure and deterministic.
 
@@ -226,7 +226,7 @@ True
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Section`](muvid.montage.analysis.html.md#muvid.montage.analysis.Section), [`PlanContext`](#muvid.montage.plan.PlanContext), [`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`SlotDraft`](#muvid.montage.plan.SlotDraft)]]], [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Section`](muvid.montage.analysis.html.md#muvid.montage.analysis.Section), [`PlanContext`](#muvid.montage.plan.PlanContext), [`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`SlotDraft`](#muvid.montage.plan.SlotDraft)]]]
 
-### muvid.montage.plan.tile_path(variant, motion, length_s, , amplitude=0.08, punch_s=0.25)
+### muvid.montage.plan.tile_path(variant, motion, length_s, `*`, amplitude=0.08, punch_s=0.25)
 
 The window path for one still: piecewise linear, slot-relative seconds.
 

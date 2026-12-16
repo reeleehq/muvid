@@ -130,7 +130,7 @@ the clips there are, when no alignment is `clip_id`: a typo must not read as
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)]]
 
-### muvid.footage.strategy.register_lazy_strategy(slug, target_ref, , title=None)
+### muvid.footage.strategy.register_lazy_strategy(slug, target_ref, `*`, title=None)
 
 Register a strategy by a `"module:func"` reference, imported only on first use.
 
@@ -140,7 +140,7 @@ module at registration time — the import happens in [`resolve_strategy()`](#mu
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.footage.strategy.register_parameterised_strategy(prefix, factory, , parameter, title=None)
+### muvid.footage.strategy.register_parameterised_strategy(prefix, factory, `*`, parameter, title=None)
 
 Register `"<prefix>:<argument>"` keys: `factory(argument)` builds the strategy.
 
@@ -150,7 +150,7 @@ Register `"<prefix>:<argument>"` keys: `factory(argument)` builds the strategy.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.footage.strategy.register_selection_strategy(slug, fn, , title=None)
+### muvid.footage.strategy.register_selection_strategy(slug, fn, `*`, title=None)
 
 Register a selection strategy under `slug` (returns it, for inline use).
 
@@ -177,7 +177,7 @@ first. Deterministic, no scores; trust still ranks first (`_build()`).
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](muvid.footage.edl.html.md#muvid.footage.edl.EdlEntry)]]
 
-### muvid.footage.strategy.select_edl(strategy, alignments, song_duration, , context=None)
+### muvid.footage.strategy.select_edl(strategy, alignments, song_duration, `*`, context=None)
 
 Run `strategy` (name or callable) to produce an EDL from `alignments`.
 

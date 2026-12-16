@@ -35,7 +35,7 @@ alias of `_RolledLine`
 
 alias of `_Rollup`
 
-### muvid.cost.estimate_render_cost(project, , quality='balanced', force=False)
+### muvid.cost.estimate_render_cost(project, `*`, quality='balanced', force=False)
 
 Estimate USD cost of running `muvid render` for the whole project.
 

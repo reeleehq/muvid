@@ -16,6 +16,7 @@
    characters
    choreo
    compose
+   contract
    contracts
    cost
    data

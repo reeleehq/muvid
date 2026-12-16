@@ -1170,7 +1170,7 @@ Seconds a transition reads BEFORE its own cut’s start (in that cut’s source)
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### muvid.footage.edl.blend_reads(transition, next_transition, , rate=1.0)
+### muvid.footage.edl.blend_reads(transition, next_transition, `*`, rate=1.0)
 
 `(lead, trail)`: clip seconds a cut’s blends read before its in-point (its own
 `transition`) and past its end (the FOLLOWING cut’s), at the cut’s `rate` — as
@@ -1325,7 +1325,7 @@ Returns `(entries, excluded)`.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](#muvid.footage.edl.EdlEntry)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`ExcludedSpan`](#muvid.footage.edl.ExcludedSpan)]]
 
-### muvid.footage.edl.fill_gaps(entries, song_duration, , start=0.0)
+### muvid.footage.edl.fill_gaps(entries, song_duration, `*`, start=0.0)
 
 Make an edit span the WHOLE song by inserting explicit gap entries.
 
@@ -1355,7 +1355,7 @@ rule; the tests pin both so the coherence stays deliberate.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](#muvid.footage.edl.EdlEntry)]
 
-### muvid.footage.edl.fit_to_song_end(entries, song_duration, , tolerance_s=0.05)
+### muvid.footage.edl.fit_to_song_end(entries, song_duration, `*`, tolerance_s=0.05)
 
 `entries` with every end that overruns `song_duration` by at most
 `tolerance_s` snapped back to it (muvid#388).
@@ -1386,7 +1386,7 @@ the ONE rule the gate ([`placed_as()`](#muvid.footage.edl.placed_as)), the plann
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### muvid.footage.edl.in_point_bounds(cut, , clip_duration_s, next_transition=None, edge_s=0.0)
+### muvid.footage.edl.in_point_bounds(cut, `*`, clip_duration_s, next_transition=None, edge_s=0.0)
 
 The legal `source_in` values `(lo, hi)` for free cut `cut` in a clip of
 `clip_duration_s` seconds — THE owner of that arithmetic (muvid#192), so every
@@ -1429,7 +1429,7 @@ The verdict of [`song_opinion()`](#muvid.footage.edl.song_opinion), or `None` wh
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.footage.edl.longest_span(clip_duration_s, , rate=1.0, transition=None, next_transition=None, edge_s=0.0)
+### muvid.footage.edl.longest_span(clip_duration_s, `*`, rate=1.0, transition=None, next_transition=None, edge_s=0.0)
 
 The longest span (song seconds) a free cut can take from a clip of
 `clip_duration_s` seconds with these blends and `edge_s` kept at BOTH ends — the
@@ -1681,7 +1681,7 @@ the music, it claims no sync for the stretch to contradict).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
-### muvid.footage.edl.unverified_song_stretches(a, , tolerance_s=0.25)
+### muvid.footage.edl.unverified_song_stretches(a, `*`, tolerance_s=0.25)
 
 [`unverified_stretches()`](#muvid.footage.edl.unverified_stretches) on the SONG timeline (`song = clip + offset_s`):
 where this clip’s placement shows footage its measured spans do not confirm
@@ -1698,7 +1698,7 @@ evidence against the placement.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
-### muvid.footage.edl.unverified_stretches(a, , tolerance_s=0.25)
+### muvid.footage.edl.unverified_stretches(a, `*`, tolerance_s=0.25)
 
 The clip-time stretches of `a`’s placement on the song that no measured span
 confirms AT `a.offset_s` (muvid#16 slice 1): the part of the clip the single
@@ -1718,7 +1718,7 @@ Edges inherit the spans’ resolution (about the analysis window).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.footage.edl.validate_edl(edl, alignments, song_duration, , canvas=(1920, 1920), allow_unreliable=False)
+### muvid.footage.edl.validate_edl(edl, alignments, song_duration, `*`, canvas=(1920, 1920), allow_unreliable=False)
 
 Validate an EDL (from a strategy OR a caller) — the ONE gate before any cutting.
 
@@ -1767,7 +1767,7 @@ Returns the normalized list of [`EdlEntry`](#muvid.footage.edl.EdlEntry).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`EdlEntry`](#muvid.footage.edl.EdlEntry)]
 
-### muvid.footage.edl.vouches_for(, confidence, support, margin=None, window_s=None, song_verdict=None, derived=False)
+### muvid.footage.edl.vouches_for(`*`, confidence, support, margin=None, window_s=None, song_verdict=None, derived=False)
 
 Does the aligner vouch for this offset? The ONE place that verdict is reached.
 
@@ -1905,7 +1905,7 @@ True
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`FootageAlignment`](#muvid.footage.edl.FootageAlignment)]
 
-### muvid.footage.edl.with_start(e, start, , bounded=True)
+### muvid.footage.edl.with_start(e, start, `*`, bounded=True)
 
 `e` starting at song time `start` and showing, at every moment it still
 covers, exactly the footage it showed before — its map from song time to clip

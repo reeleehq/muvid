@@ -30,7 +30,7 @@ to the underlying module.
 | [`transcribe_song`](#muvid.facade.transcribe_song)(root, \*[, api_key])              | Run ElevenLabs Scribe on the project's song.                                                                                           |
 | `write_script`(root)                                                                               |                                                                                                                                        |
 
-### muvid.facade.align_lyrics(root, , aligner='scribe-greedy', \*\*aligner_kwargs)
+### muvid.facade.align_lyrics(root, `*`, aligner='scribe-greedy', \*\*aligner_kwargs)
 
 Build `lyrics/alignment.annot` from transcript + lyrics.md.
 
@@ -43,7 +43,7 @@ Returns the path to the alignment store.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.facade.curate_character_interactive(root, name, , decisions, k=8, recipe='person_mock', present=6, max_rounds=20)
+### muvid.facade.curate_character_interactive(root, name, `*`, decisions, k=8, recipe='person_mock', present=6, max_rounds=20)
 
 Interactive curate driven by a pre-recorded decisions JSON.
 
@@ -77,7 +77,7 @@ is-this-a-project precondition that made it write.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.facade.estimate_render_cost(root, , quality='balanced', force=False)
+### muvid.facade.estimate_render_cost(root, `*`, quality='balanced', force=False)
 
 Return a [`muvid.cost.CostRollup`](muvid.cost.html.md#muvid.cost.CostRollup) for the project’s pending shots.
 
@@ -95,14 +95,14 @@ library).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.facade.init_project(root, , title='', song=None)
+### muvid.facade.init_project(root, `*`, title='', song=None)
 
 Create a new music video project. Returns the absolute root path.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.facade.render(root, , quality='balanced', force=False, budget=None, allow_unpriced=False)
+### muvid.facade.render(root, `*`, quality='balanced', force=False, budget=None, allow_unpriced=False)
 
 Render every shot. Returns the produced mp4 paths.
 
@@ -141,7 +141,7 @@ histogram. Stable enough to be programmatic; pass through
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.facade.transcribe_song(root, , api_key=None)
+### muvid.facade.transcribe_song(root, `*`, api_key=None)
 
 Run ElevenLabs Scribe on the project’s song.
 

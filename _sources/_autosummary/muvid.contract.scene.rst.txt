@@ -1,0 +1,13 @@
+muvid.contract.scene
+====================
+
+.. automodule:: muvid.contract.scene
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      scene_to_dict
+      scene_from_dict
+   

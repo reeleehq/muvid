@@ -22,7 +22,7 @@ Nothing here imports numpy or a renderer at module scope, so
 | [`validate_treatment`](#muvid.choreo.tools.validate_treatment)(treatment)                      | Validate a treatment and return the repaired version alongside.   |
 | [`render_choreo`](#muvid.choreo.tools.render_choreo)(audio, output, \*[, cover, ...])     | Render a choreo video.                                            |
 
-### muvid.choreo.tools.analyze_song(audio, , beat_source='auto', max_events=200)
+### muvid.choreo.tools.analyze_song(audio, `*`, beat_source='auto', max_events=200)
 
 Hear a song the way the archetypes will: events, tempo, sections.
 
@@ -52,7 +52,7 @@ This subgenre’s manifest, as a catalogue would show it.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.choreo.tools.render_choreo(audio, output, , cover=None, treatment=None, archetype=None, seed=0, beat_source='auto', strict=False, width=1920, height=1080, fps=30, workdir=None)
+### muvid.choreo.tools.render_choreo(audio, output, `*`, cover=None, treatment=None, archetype=None, seed=0, beat_source='auto', strict=False, width=1920, height=1080, fps=30, workdir=None)
 
 Render a choreo video. The one verb that produces a file.
 

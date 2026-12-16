@@ -43,7 +43,7 @@ better). 2 fps x 90 px x 10x10 puts 50 s of a clip on one ~100-200 KB sheet.
 * **Type:**
   Default sampling of a filmstrip
 
-### muvid.footage.media_views.clip_filmstrip(fp, clip_id, , fps=2.0, height=90, cols=10, rows=10)
+### muvid.footage.media_views.clip_filmstrip(fp, clip_id, `*`, fps=2.0, height=90, cols=10, rows=10)
 
 One clip’s filmstrip record, generating (and caching) it when missing.
 
@@ -53,7 +53,7 @@ rows, first_frame, n_frames}]}`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.media_views.filmstrip_key(clip_hash, , fps, height, cols, rows)
+### muvid.footage.media_views.filmstrip_key(clip_hash, `*`, fps, height, cols, rows)
 
 The cache directory name: the clip’s content and every parameter.
 
@@ -65,7 +65,7 @@ The cache directory name: the clip’s content and every parameter.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.footage.media_views.song_peaks(fp, , n)
+### muvid.footage.media_views.song_peaks(fp, `*`, n)
 
 `{duration_s, n, peaks}` — `n` buckets of the song’s peak 
 

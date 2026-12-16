@@ -43,13 +43,13 @@ to splice in.
 | [`ShapedLyricsWarning`](#muvid.lyrics.ShapedLyricsWarning)   | Lyric lines are indented differently, and the parse is about to drop it.   |
 |------------------------------------------------------------------------|----------------------------------------------------------------------------|
 
-### *class* muvid.lyrics.LyricLine(, text, line_index, section_label='', start_s=None)
+### *class* muvid.lyrics.LyricLine(`*`, text, line_index, section_label='', start_s=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One line of lyric text, optionally with a known start time.
 
-### *class* muvid.lyrics.LyricSection(, label, title='', start_s=None, end_s=None, lines=())
+### *class* muvid.lyrics.LyricSection(`*`, label, title='', start_s=None, end_s=None, lines=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -58,7 +58,7 @@ A user-tagged section in the lyrics markdown.
 Times are *optional* — if not present, alignment is computed from
 transcripts; if present, they override.
 
-### *class* muvid.lyrics.LyricsDoc(, sections)
+### *class* muvid.lyrics.LyricsDoc(`*`, sections)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -129,7 +129,7 @@ holds everything; the user is expected to re-tag with real sections.
 * **Return type:**
   [`LyricsDoc`](#muvid.lyrics.LyricsDoc)
 
-### muvid.lyrics.parse_lyrics_md(md, , preserve_indent=False)
+### muvid.lyrics.parse_lyrics_md(md, `*`, preserve_indent=False)
 
 Parse the user-editable lyrics markdown.
 
@@ -177,7 +177,7 @@ Inverse of `parse_lyrics_md`. Stable round-trip.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.lyrics.transcribe(audio_path, , api_key=None, out_path=None, cache=True)
+### muvid.lyrics.transcribe(audio_path, `*`, api_key=None, out_path=None, cache=True)
 
 Run ElevenLabs Scribe on the audio and (optionally) write the JSON.
 

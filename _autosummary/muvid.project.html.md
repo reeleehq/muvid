@@ -27,7 +27,7 @@ Filesystem-backed music video project.
 All write methods touch the disk immediately; readers always re-read
 the SSOT (no in-memory cache) so external edits are picked up.
 
-#### *classmethod* init(root, , title='', song_path=None, copy_song=True, exist_ok=False)
+#### *classmethod* init(root, `*`, title='', song_path=None, copy_song=True, exist_ok=False)
 
 Create a fresh project directory.
 
@@ -45,7 +45,7 @@ Append a one-line JSON entry to `.muvid/decisions.jsonl`.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### set_song(source, , copy=True)
+#### set_song(source, `*`, copy=True)
 
 Register an audio file as this project’s song.
 

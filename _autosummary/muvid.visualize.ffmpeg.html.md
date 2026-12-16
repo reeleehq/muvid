@@ -131,7 +131,7 @@ The command that runs `tool` (`"ffmpeg"` or `"ffprobe"`): its env override
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.visualize.ffmpeg.decode_pcm(audio, , sample_rate, channels=1)
+### muvid.visualize.ffmpeg.decode_pcm(audio, `*`, sample_rate, channels=1)
 
 Decode `audio` to raw [`PCM_SAMPLE_FORMAT`](#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT) samples on stdout.
 
@@ -238,7 +238,7 @@ Raise a helpful [`FfmpegError`](#muvid.visualize.ffmpeg.FfmpegError) if any of `
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.visualize.ffmpeg.require_filter(name, , needed_for)
+### muvid.visualize.ffmpeg.require_filter(name, `*`, needed_for)
 
 Raise unless this ffmpeg build has the `name` filter.
 
@@ -251,7 +251,7 @@ specific filter has to be there.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.visualize.ffmpeg.run_ffmpeg(args, , overwrite=True)
+### muvid.visualize.ffmpeg.run_ffmpeg(args, `*`, overwrite=True)
 
 Run `ffmpeg` with `args`, raising a readable error on failure.
 
@@ -267,7 +267,7 @@ Run `ffmpeg` with `args`, raising a readable error on failure.
       stderr and the full command, which is what you actually need to
       debug a filtergraph.
 
-### muvid.visualize.ffmpeg.stream_pcm(audio, , sample_rate, channels, chunk_s=10.0)
+### muvid.visualize.ffmpeg.stream_pcm(audio, `*`, sample_rate, channels, chunk_s=10.0)
 
 Decode `audio` to raw [`PCM_SAMPLE_FORMAT`](#muvid.visualize.ffmpeg.PCM_SAMPLE_FORMAT) samples, yielded `chunk_s` at
 a time — [`decode_pcm()`](#muvid.visualize.ffmpeg.decode_pcm)’s streaming twin, for a pass that must not hold a whole

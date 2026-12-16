@@ -41,7 +41,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 What [`check_subgenre_conformance()`](#muvid.subgenres.testing.check_subgenre_conformance) found.
 
-### muvid.subgenres.testing.check_subgenre_conformance(subgenre, , workdir, render=True, inputs=None, params=None)
+### muvid.subgenres.testing.check_subgenre_conformance(subgenre, `*`, workdir, render=True, inputs=None, params=None)
 
 Check a manifest against the contract, and optionally run one render.
 

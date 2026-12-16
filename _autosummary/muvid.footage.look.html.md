@@ -148,7 +148,7 @@ Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueEr
 
 A look could not be compiled. Carries what to do about it.
 
-### *class* muvid.footage.look.LookFragment(fragment, , time_varying)
+### *class* muvid.footage.look.LookFragment(fragment, `*`, time_varying)
 
 Bases: [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
@@ -246,7 +246,7 @@ True
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### muvid.footage.look.motion(keyframes, , canvas, fps)
+### muvid.footage.look.motion(keyframes, `*`, canvas, fps)
 
 A camera path over the cut, as a filter fragment. `looks` picks the filter.
 
@@ -290,7 +290,7 @@ exits 0 having rendered every frame at one wrong size).
 * **Return type:**
   [*LookFragment*](#muvid.footage.look.LookFragment)
 
-### muvid.footage.look.punch_in(, canvas, fps, duration_s, zoom=1.12, anchor=(0.5, 0.5), start_s=0.0, end_s=None)
+### muvid.footage.look.punch_in(`*`, canvas, fps, duration_s, zoom=1.12, anchor=(0.5, 0.5), start_s=0.0, end_s=None)
 
 An in-shot punch-in: hold, then push in, WITHOUT leaving the shot (muvid#66).
 
@@ -343,7 +343,7 @@ windows in the order you want them, rather than a boolean here.
 * **Return type:**
   [*LookFragment*](#muvid.footage.look.LookFragment)
 
-### muvid.footage.look.punch_in_cuts(entries, , canvas, fps, every=2, zoom=1.12, anchor=(0.5, 0.5), offset=0)
+### muvid.footage.look.punch_in_cuts(entries, `*`, canvas, fps, every=2, zoom=1.12, anchor=(0.5, 0.5), offset=0)
 
 Put a punch-in on every `every`-th footage entry — muvid#66’s other half.
 
@@ -378,7 +378,7 @@ seconds-based interval would drift off it.
   `_edl_json` is a table rather than four `if`s. Without it a punch
   bordering a transition restarts its ramp on the blend (muvid#73, #376).
 
-### muvid.footage.look.stylize(look, , canvas, fps, duration_s=None, ffmpeg='ffmpeg', env=None, policy=None)
+### muvid.footage.look.stylize(look, `*`, canvas, fps, duration_s=None, ffmpeg='ffmpeg', env=None, policy=None)
 
 A `looks.Look` compiled against the binary muvid will run.
 

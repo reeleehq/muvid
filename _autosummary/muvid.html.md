@@ -24,7 +24,7 @@ The narrative-pipeline names are imported **lazily** so that `import muvid` (and
 hence `import muvid.visualize`) does not require the heavy AI extras — the
 import of a given name only pulls its dependencies when you actually use it.
 
-### *class* muvid.CharacterRef(, name, description='')
+### *class* muvid.CharacterRef(`*`, name, description='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -34,7 +34,7 @@ The folder contains the canonical card.json + curated reference
 images. We only carry the name + a quick description here so the
 project SSOT stays small.
 
-### *class* muvid.EnvironmentRef(, name, description='')
+### *class* muvid.EnvironmentRef(`*`, name, description='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -49,7 +49,7 @@ Filesystem-backed music video project.
 All write methods touch the disk immediately; readers always re-read
 the SSOT (no in-memory cache) so external edits are picked up.
 
-#### *classmethod* init(root, , title='', song_path=None, copy_song=True, exist_ok=False)
+#### *classmethod* init(root, `*`, title='', song_path=None, copy_song=True, exist_ok=False)
 
 Create a fresh project directory.
 
@@ -67,7 +67,7 @@ Append a one-line JSON entry to `.muvid/decisions.jsonl`.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### set_song(source, , copy=True)
+#### set_song(source, `*`, copy=True)
 
 Register an audio file as this project’s song.
 
@@ -84,13 +84,13 @@ Read, replace, write. Returns the new spec.
 * **Return type:**
   [`ProjectSpec`](muvid.schema.html.md#muvid.schema.ProjectSpec)
 
-### *class* muvid.ProjectSpec(, schema_version=1, title='', song=None, characters=(), environments=(), sections=(), shots=(), global_style='', notes='')
+### *class* muvid.ProjectSpec(`*`, schema_version=1, title='', song=None, characters=(), environments=(), sections=(), shots=(), global_style='', notes='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The top-level project SSOT, persisted as `project.json`.
 
-### *class* muvid.SectionSpec(, id, start_s, end_s, label='', energy='', mood='')
+### *class* muvid.SectionSpec(`*`, id, start_s, end_s, label='', energy='', mood='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -99,7 +99,7 @@ A non-overlapping span of the song with a label.
 `label` is free-form (“intro”, “verse”, “chorus”, “bridge”,
 “outro”) so users can use whatever taxonomy fits their song.
 
-### *class* muvid.ShotSpec(, id, start_s, end_s, section_id='', render_strategy='image_to_video', environment='', characters=(), description='', camera='', framing='medium', notes='')
+### *class* muvid.ShotSpec(`*`, id, start_s, end_s, section_id='', render_strategy='image_to_video', environment='', characters=(), description='', camera='', framing='medium', notes='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -110,13 +110,13 @@ sorted by `start_s` and should be non-overlapping (the validator
 warns otherwise — overlap can be intentional for transitions but
 isn’t supported by the basic compositor).
 
-### *class* muvid.SongInfo(, audio_path, duration_s, sample_rate=0, bitrate=0, bpm=None)
+### *class* muvid.SongInfo(`*`, audio_path, duration_s, sample_rate=0, bitrate=0, bpm=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Metadata for the master audio file.
 
-### muvid.align_lyrics(root, , aligner='scribe-greedy', \*\*aligner_kwargs)
+### muvid.align_lyrics(root, `*`, aligner='scribe-greedy', \*\*aligner_kwargs)
 
 Build `lyrics/alignment.annot` from transcript + lyrics.md.
 
@@ -150,14 +150,14 @@ is-this-a-project precondition that made it write.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.init_project(root, , title='', song=None)
+### muvid.init_project(root, `*`, title='', song=None)
 
 Create a new music video project. Returns the absolute root path.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.render(root, , quality='balanced', force=False, budget=None, allow_unpriced=False)
+### muvid.render(root, `*`, quality='balanced', force=False, budget=None, allow_unpriced=False)
 
 Render every shot. Returns the produced mp4 paths.
 
@@ -181,7 +181,7 @@ silent default.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### muvid.render_audio_video(audio, image=None, , visual='auto', saveas=None, size=(1920, 1080), fps=24, title=None, layout=None, title_style=None, normalize=False, loudness=None, crf=18, preset='medium', audio_bitrate='384k', gop_seconds=2.0, options=None, workdir=None)
+### muvid.render_audio_video(audio, image=None, `*`, visual='auto', saveas=None, size=(1920, 1080), fps=24, title=None, layout=None, title_style=None, normalize=False, loudness=None, crf=18, preset='medium', audio_bitrate='384k', gop_seconds=2.0, options=None, workdir=None)
 
 Render `audio` into a video, using `visual` for the picture.
 
@@ -232,7 +232,7 @@ histogram. Stable enough to be programmatic; pass through
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.transcribe_song(root, , api_key=None)
+### muvid.transcribe_song(root, `*`, api_key=None)
 
 Run ElevenLabs Scribe on the project’s song.
 
@@ -246,29 +246,30 @@ tags. Returns the path to the lyrics markdown.
 
 ### Modules
 
-| [`aac`](muvid.aac.html.md#module-muvid.aac)                   | The AAC encoder's priming, compensated (muvid#379, muvid#385).                       |
-|-----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
-| [`align`](muvid.align.html.md#module-muvid.align)               | Lyric → audio alignment.                                                             |
-| [`characters`](muvid.characters.html.md#module-muvid.characters)     | Character cards + reference image curation via lookbook.                             |
-| [`choreo`](muvid.choreo.html.md#module-muvid.choreo)             | Choreo — event-driven visual music, muvid's second subgenre plugin.                  |
-| [`compose`](muvid.compose.html.md#module-muvid.compose)           | Compose all rendered shots into the final music video.                               |
-| [`contracts`](muvid.contracts.html.md#module-muvid.contracts)       | Adapters between muvid's SSOT and sibling-package shapes.                            |
-| [`cost`](muvid.cost.html.md#module-muvid.cost)                 | Cost estimation for a muvid project.                                                 |
-| [`data`](muvid.data.html.md#module-muvid.data)                 |                                                                                      |
-| [`environments`](muvid.environments.html.md#module-muvid.environments) | Environment cards + canonical establishing image generation.                         |
-| [`events`](muvid.events.html.md#module-muvid.events)             | Surface fal progress events into the muvid project.                                  |
-| [`facade`](muvid.facade.html.md#module-muvid.facade)             | Top-level facade — the verbs the CLI / skill / UI all call.                          |
-| [`footage`](muvid.footage.html.md#module-muvid.footage)           | Footage-aligned music video — align several device recordings of one song, assemble. |
-| [`importing`](muvid.importing.html.md#module-muvid.importing)       | Bring a finished production into a host's projects dir as a `muvid.Project`.         |
-| [`lyrics`](muvid.lyrics.html.md#module-muvid.lyrics)             | Lyrics — transcription and markdown round-trip.                                      |
-| [`lyricvid`](muvid.lyricvid.html.md#module-muvid.lyricvid)         | Lyric video (kinetic typography) — muvid's first subgenre plugin.                    |
-| [`mcp`](muvid.mcp.html.md#module-muvid.mcp)                   | muvid MCP server — the `music_visualizer` tool surface for a remote connector.       |
-| [`montage`](muvid.montage.html.md#module-muvid.montage)           | Montage — a beat-cut video from a pool of stills and clips (subgenre plugin).        |
-| [`paths`](muvid.paths.html.md#module-muvid.paths)               | The ONE place muvid decides where its data lives.                                    |
-| [`project`](muvid.project.html.md#module-muvid.project)           | Project facade — folder layout and persistence.                                      |
-| [`renderers`](muvid.renderers.html.md#module-muvid.renderers)       | Render dispatch — turn a single ShotSpec into `shots/<id>/output.mp4`.               |
-| [`schema`](muvid.schema.html.md#module-muvid.schema)             | Schema for an muvid project — the SSOT data shapes.                                  |
-| [`script`](muvid.script.html.md#module-muvid.script)             | Script (screenplay) markdown ↔ ShotSpec list.                                        |
-| [`subgenres`](muvid.subgenres.html.md#module-muvid.subgenres)       | muvid subgenres — the plugin surface for *another kind of video*.                    |
-| [`ui`](muvid.ui.html.md#module-muvid.ui)                     | Minimal local web UI for an muvid project.                                           |
-| [`visualize`](muvid.visualize.html.md#module-muvid.visualize)       | Turn a song (+ optional cover) into a visualizer music video.                        |
+| [`aac`](muvid.aac.html.md#module-muvid.aac)                   | The AAC encoder's priming, compensated (muvid#379, muvid#385).                          |
+|-----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`align`](muvid.align.html.md#module-muvid.align)               | Lyric → audio alignment.                                                                |
+| [`characters`](muvid.characters.html.md#module-muvid.characters)     | Character cards + reference image curation via lookbook.                                |
+| [`choreo`](muvid.choreo.html.md#module-muvid.choreo)             | Choreo — event-driven visual music, muvid's second subgenre plugin.                     |
+| [`compose`](muvid.compose.html.md#module-muvid.compose)           | Compose all rendered shots into the final music video.                                  |
+| [`contract`](muvid.contract.html.md#module-muvid.contract)         | Language-neutral contract: JSON Schemas and golden fixtures (Scene, Look, Bundle, Job). |
+| [`contracts`](muvid.contracts.html.md#module-muvid.contracts)       | Adapters between muvid's SSOT and sibling-package shapes.                               |
+| [`cost`](muvid.cost.html.md#module-muvid.cost)                 | Cost estimation for a muvid project.                                                    |
+| [`data`](muvid.data.html.md#module-muvid.data)                 |                                                                                         |
+| [`environments`](muvid.environments.html.md#module-muvid.environments) | Environment cards + canonical establishing image generation.                            |
+| [`events`](muvid.events.html.md#module-muvid.events)             | Surface fal progress events into the muvid project.                                     |
+| [`facade`](muvid.facade.html.md#module-muvid.facade)             | Top-level facade — the verbs the CLI / skill / UI all call.                             |
+| [`footage`](muvid.footage.html.md#module-muvid.footage)           | Footage-aligned music video — align several device recordings of one song, assemble.    |
+| [`importing`](muvid.importing.html.md#module-muvid.importing)       | Bring a finished production into a host's projects dir as a `muvid.Project`.            |
+| [`lyrics`](muvid.lyrics.html.md#module-muvid.lyrics)             | Lyrics — transcription and markdown round-trip.                                         |
+| [`lyricvid`](muvid.lyricvid.html.md#module-muvid.lyricvid)         | Lyric video (kinetic typography) — muvid's first subgenre plugin.                       |
+| [`mcp`](muvid.mcp.html.md#module-muvid.mcp)                   | muvid MCP server — the `music_visualizer` tool surface for a remote connector.          |
+| [`montage`](muvid.montage.html.md#module-muvid.montage)           | Montage — a beat-cut video from a pool of stills and clips (subgenre plugin).           |
+| [`paths`](muvid.paths.html.md#module-muvid.paths)               | The ONE place muvid decides where its data lives.                                       |
+| [`project`](muvid.project.html.md#module-muvid.project)           | Project facade — folder layout and persistence.                                         |
+| [`renderers`](muvid.renderers.html.md#module-muvid.renderers)       | Render dispatch — turn a single ShotSpec into `shots/<id>/output.mp4`.                  |
+| [`schema`](muvid.schema.html.md#module-muvid.schema)             | Schema for an muvid project — the SSOT data shapes.                                     |
+| [`script`](muvid.script.html.md#module-muvid.script)             | Script (screenplay) markdown ↔ ShotSpec list.                                           |
+| [`subgenres`](muvid.subgenres.html.md#module-muvid.subgenres)       | muvid subgenres — the plugin surface for *another kind of video*.                       |
+| [`ui`](muvid.ui.html.md#module-muvid.ui)                     | Minimal local web UI for an muvid project.                                              |
+| [`visualize`](muvid.visualize.html.md#module-muvid.visualize)       | Turn a song (+ optional cover) into a visualizer music video.                           |

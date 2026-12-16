@@ -45,7 +45,7 @@ ASR are imported inside the functions that need them.
 | [`Span`](#muvid.lyricvid.timed_text.Span)(start, end, cut)                            | Where a glyph's sound runs, `start` to `end` (seconds), and how its trailing boundary was decided (`cut`, one of [`SPAN_CUTS`](#muvid.lyricvid.timed_text.SPAN_CUTS)). |
 | [`TimedText`](#muvid.lyricvid.timed_text.TimedText)(\*, sections[, duration, source])      | The whole song's text, timed.                                                                                                                                                 |
 
-### *class* muvid.lyricvid.timed_text.Line(, words, index=0, text='')
+### *class* muvid.lyricvid.timed_text.Line(`*`, words, index=0, text='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -61,7 +61,7 @@ cut before a sokuon), `cap` (clamped at `max_span_s`).
 * **Type:**
   How a [`Span`](#muvid.lyricvid.timed_text.Span)’s trailing boundary was decided
 
-### *class* muvid.lyricvid.timed_text.Section(, label, lines)
+### *class* muvid.lyricvid.timed_text.Section(`*`, label, lines)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -74,7 +74,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 Where a glyph’s sound runs, `start` to `end` (seconds), and how its
 trailing boundary was decided (`cut`, one of [`SPAN_CUTS`](#muvid.lyricvid.timed_text.SPAN_CUTS)).
 
-### *class* muvid.lyricvid.timed_text.TimedText(, sections, duration=0.0, source='unknown')
+### *class* muvid.lyricvid.timed_text.TimedText(`*`, sections, duration=0.0, source='unknown')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -99,7 +99,7 @@ vacuous truth that reads as reassurance in a report.
 
 Where the timing came from, for provenance and for honest reporting.
 
-### *class* muvid.lyricvid.timed_text.Word(, text, start, end, measured=True, glyphs=())
+### *class* muvid.lyricvid.timed_text.Word(`*`, text, start, end, measured=True, glyphs=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -114,7 +114,7 @@ glyph texts equal `text`.
 
 False when the time was interpolated inside a line rather than measured.
 
-### muvid.lyricvid.timed_text.from_alignment_result(result, , duration=0.0, source='muvid-align')
+### muvid.lyricvid.timed_text.from_alignment_result(result, `*`, duration=0.0, source='muvid-align')
 
 Convert a [`muvid.align.AlignmentResult`](muvid.align.html.md#muvid.align.AlignmentResult) into a timed tree.
 
@@ -143,7 +143,7 @@ difference between a measured onset and a guessed one.
 * **Return type:**
   [`TimedText`](#muvid.lyricvid.timed_text.TimedText)
 
-### muvid.lyricvid.timed_text.from_alignment_store(project_root, , duration=0.0)
+### muvid.lyricvid.timed_text.from_alignment_store(project_root, `*`, duration=0.0)
 
 Read muvid’s own three-tier alignment (sections / lines / words).
 
@@ -154,7 +154,7 @@ that store rather than growing a second transcription path.
 * **Return type:**
   [`TimedText`](#muvid.lyricvid.timed_text.TimedText)
 
-### muvid.lyricvid.timed_text.from_lyrics_and_audio(audio, , lyrics=None, aligner=None, duration=0.0)
+### muvid.lyricvid.timed_text.from_lyrics_and_audio(audio, `*`, lyrics=None, aligner=None, duration=0.0)
 
 Align `lyrics` to `audio` through muvid’s aligner registry.
 
@@ -172,12 +172,15 @@ With no `lyrics` at all there is nothing to align *to*; the transcript’s
 own words become the text (`source='transcript'`).
 
 `aligner` may be any registered name; unknown names raise from
-`muvid.align` with the registered list.
+`muvid.align` with the registered list. `"anchored"` (or
+`"anchored:<name>"`) runs that aligner in passes, each re-aligning the
+lines after the last one it placed well, which rescues the tail of a sung
+song a single pass loses ([`muvid.lyricvid.anchored`](muvid.lyricvid.anchored.html.md#module-muvid.lyricvid.anchored)).
 
 * **Return type:**
   [`TimedText`](#muvid.lyricvid.timed_text.TimedText)
 
-### muvid.lyricvid.timed_text.from_subtitles(path, , duration=0.0)
+### muvid.lyricvid.timed_text.from_subtitles(path, `*`, duration=0.0)
 
 Read `.srt`, `.lrc` or enhanced `.lrc` into a timed tree.
 
@@ -188,7 +191,7 @@ SRT give line times only, so their words are spread and marked
 * **Return type:**
   [`TimedText`](#muvid.lyricvid.timed_text.TimedText)
 
-### muvid.lyricvid.timed_text.from_words(words, , duration=0.0, line_gap_s=0.9, source='words')
+### muvid.lyricvid.timed_text.from_words(words, `*`, duration=0.0, line_gap_s=0.9, source='words')
 
 Build from a flat `(text, start, end)` stream, splitting lines on gaps.
 

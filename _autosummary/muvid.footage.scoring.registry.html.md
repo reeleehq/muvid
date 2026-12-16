@@ -233,7 +233,7 @@ The registered artifact `name`; `KeyError` names the registered ones.
 * **Return type:**
   [`Artifact`](#muvid.footage.scoring.registry.Artifact)
 
-### muvid.footage.scoring.registry.default_metrics(, include_lipsync=False)
+### muvid.footage.scoring.registry.default_metrics(`*`, include_lipsync=False)
 
 The metric axis order: every registered scorer’s metrics, in registration order.
 
@@ -262,14 +262,14 @@ Every registered metric measured on `input_name` ([`Scorer.inputs`](#muvid.foota
 * **Return type:**
   [`set`](https://docs.python.org/3/builtins/stdtypes.html#set)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### muvid.footage.scoring.registry.register_artifact(artifact, , replace=False)
+### muvid.footage.scoring.registry.register_artifact(artifact, `*`, replace=False)
 
 Add a shared master artifact; a taken name is refused unless `replace`.
 
 * **Return type:**
   [`Artifact`](#muvid.footage.scoring.registry.Artifact)
 
-### muvid.footage.scoring.registry.register_scorer(scorer, , replace=False)
+### muvid.footage.scoring.registry.register_scorer(scorer, `*`, replace=False)
 
 Add `scorer`. A name or a metric already taken is refused unless `replace`.
 
@@ -280,7 +280,7 @@ names.
 * **Return type:**
   [`Scorer`](#muvid.footage.scoring.registry.Scorer)
 
-### muvid.footage.scoring.registry.scorers(, include_lipsync=False)
+### muvid.footage.scoring.registry.scorers(`*`, include_lipsync=False)
 
 Registered scorers in registration order; the opt-in tier only when asked.
 

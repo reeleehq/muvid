@@ -122,7 +122,7 @@ Dialogue is raised (never lowered) toward this speech level (dBFS, median RMS of
 active frames) — a phone held across a room records a voice at -35..-30 dBFS — by at
 most `MAX_DIALOGUE_GAIN_DB`.
 
-### muvid.footage.sound.clip_sound_track(cuts, out_path, , edge_fade_s=0.04, default_db=0.0, sample_rate=48000, keep=None)
+### muvid.footage.sound.clip_sound_track(cuts, out_path, `*`, edge_fade_s=0.04, default_db=0.0, sample_rate=48000, keep=None)
 
 Write the production-sound stem of `cuts` (`AssemblyCut`-like: `song_start`,
 `song_end`, `clip_id`, `clip_in`, `clip_path`, `rate`, `sound_db`) to
@@ -151,7 +151,7 @@ A cut whose sound is meant to be heard (at or over [`DIALOGUE_MIN_DB`](#muvid.fo
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### muvid.footage.sound.mix_params(, default_db=0.0, \*\*measured)
+### muvid.footage.sound.mix_params(`*`, default_db=0.0, \*\*measured)
 
 What a `song_and_clips` render records about its mix, so a later change of these
 defaults is visible against an old render (and a re-render can reproduce it).
@@ -159,7 +159,7 @@ defaults is visible against an old render (and a re-render can reproduce it).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.sound.mix_under(music, dialogue, nat, out_path, , clips_out=None, speech_target_dbfs=-20.0, speech_over_music_db=12.0, duck_db=-8.0, max_duck_db=-30.0, active_dbfs=-55.0, peak_dbfs=-1.0)
+### muvid.footage.sound.mix_under(music, dialogue, nat, out_path, `*`, clips_out=None, speech_target_dbfs=-20.0, speech_over_music_db=12.0, duck_db=-8.0, max_duck_db=-30.0, active_dbfs=-55.0, peak_dbfs=-1.0)
 
 Mix `music` over the clips’ sound, split as `dialogue` and `nat` (wav
 stems of equal length), into `out_path`:
@@ -180,7 +180,7 @@ nat): with the ducked music it sums to the mix. Returns the parameters that made
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.sound.mux_audio(video, audio, out_path, , bitrate='192k', priming_samples=1024)
+### muvid.footage.sound.mux_audio(video, audio, out_path, `*`, bitrate='192k', priming_samples=1024)
 
 `video`’s picture (stream-copied) with `audio` as its one audio track (aac),
 at the video’s length; the encoder’s priming is trimmed off the input (and the tail
@@ -194,13 +194,13 @@ padded back), so the sound is where it was on the picture.
 `(samples, rate)` of a PCM wav: float in [-1, 1], shape `(n, channels)`.
 Stdlib `wave` + numpy, so the stems need no audio library beyond ffmpeg.
 
-### muvid.footage.sound.silent_unless_set(cuts, mute, , level=-60.0)
+### muvid.footage.sound.silent_unless_set(cuts, mute, `*`, level=-60.0)
 
 `cuts` with every cut of a `mute` clip that names no `sound_db` set to
 `level` — the clips whose own audio is a recording of the song (a music video’s
 synced footage), which under the master would double it.
 
-### muvid.footage.sound.song_stem(song_path, out_path, , start_s, duration_s, fade_out_s=0.0, sample_rate=48000)
+### muvid.footage.sound.song_stem(song_path, out_path, `*`, start_s, duration_s, fade_out_s=0.0, sample_rate=48000)
 
 The music stem: `duration_s` of the song from `start_s` (wav), faded out over
 its last `fade_out_s` seconds — the same window and fade the render applies.

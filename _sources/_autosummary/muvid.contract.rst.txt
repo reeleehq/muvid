@@ -1,0 +1,36 @@
+muvid.contract
+==============
+
+.. automodule:: muvid.contract
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      schema
+      validate
+      fixtures
+      look_schema
+      look_defaults
+      write_schemas
+      scene_to_dict
+      scene_from_dict
+      bundle
+      part_for_file
+      file_id
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      ContractError
+   
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :recursive:
+
+   look
+   scene

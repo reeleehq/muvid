@@ -117,7 +117,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One caller’s stateful music-video project (song + clips + alignments + renders).
 
-#### add_clip(clip_id, src_path, , ext, name='', kind='', taken_at=None, taken_source='', source_hash='', link=False)
+#### add_clip(clip_id, src_path, `*`, ext, name='', kind='', taken_at=None, taken_source='', source_hash='', link=False)
 
 Store a footage clip from a local file; returns its `clip_id`. `link`
 stores it as a hardlink of `src_path` (an asset already in another project,
@@ -135,7 +135,7 @@ tell an unchanged source without re-adding it; absent for a byte copy.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### add_song_candidate(candidate_id, src_path, , ext, name='', duration_s=None, song_hash='')
+#### add_song_candidate(candidate_id, src_path, `*`, ext, name='', duration_s=None, song_hash='')
 
 Store a song the footage could be cut to instead — a CANDIDATE, ranked by
 `rank_songs` and chosen with `use_song_candidate`. It is not the project’s
@@ -318,14 +318,14 @@ Named to match `VisualizerProject.renders_dir` so anything that spans
 both muvid genres — `muvid.downloads` — sees one shape instead of
 branching on which drawer it is looking in.
 
-#### set_cover(image_path, , taken_from)
+#### set_cover(image_path, `*`, taken_from)
 
 Store `image_path` as `cover.jpg`, register it; return its artifact id.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### set_song(src_path, , ext, name='', duration_s=None, notice='', link=False, source_url='', joined_from=None)
+#### set_song(src_path, `*`, ext, name='', duration_s=None, notice='', link=False, source_url='', joined_from=None)
 
 Store (replacing) the project’s one clean song from a local file.
 
@@ -360,7 +360,7 @@ With a host catalog the song is registered too, and its id recorded as
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### set_song_sequence(candidate_ids, , crossfade_s)
+#### set_song_sequence(candidate_ids, `*`, crossfade_s)
 
 Record the sequence (replacing it); an empty list forgets it. The ids are
 the caller’s to have checked (`service.set_song_sequence` does): only the
@@ -503,7 +503,7 @@ way it gets there.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.footage.workspace.copy_or_link(src, dest, , link=False)
+### muvid.footage.workspace.copy_or_link(src, dest, `*`, link=False)
 
 Make `dest` (which exists, as a `mkstemp` placeholder) a copy of `src` — or
 with `link=True` a hardlink of it, falling back to a copy when linking fails.
@@ -555,7 +555,7 @@ A temp path beside `dest` for a writer that cannot be told to be careful
 (ffmpeg); on success it is renamed onto `dest` — a new inode, as in
 [`replace_file()`](#muvid.footage.workspace.replace_file) — and on failure removed.
 
-### muvid.footage.workspace.init_footage_project(root, , project_id, title='', canvas='landscape', media_catalog=None, email='')
+### muvid.footage.workspace.init_footage_project(root, `*`, project_id, title='', canvas='landscape', media_catalog=None, email='')
 
 A footage project rooted at `root`, writing its manifest if there is none yet.
 
@@ -566,7 +566,7 @@ Idempotent: an existing manifest is left exactly as it is.
 * **Return type:**
   [`MusicVideoFootageProject`](#muvid.footage.workspace.MusicVideoFootageProject)
 
-### muvid.footage.workspace.normalise_id(value, , label)
+### muvid.footage.workspace.normalise_id(value, `*`, label)
 
 `value` stripped, and refused (`ValueError`) unless it matches
 [`ID_PATTERN`](#muvid.footage.workspace.ID_PATTERN).
@@ -592,7 +592,7 @@ find missing.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.footage.workspace.replace_file(src, dest, , link=False)
+### muvid.footage.workspace.replace_file(src, dest, `*`, link=False)
 
 Put a copy of `src` at `dest` as a NEW file (temp sibling + `os.replace`).
 
@@ -609,7 +609,7 @@ silently change the bytes behind an id that names the old ones. A rename gives
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### muvid.footage.workspace.store_cover(root, image, , taken_from, register, update_manifest)
+### muvid.footage.workspace.store_cover(root, image, `*`, taken_from, register, update_manifest)
 
 Put `image` at `<root>/cover.jpg` (as a NEW file, so a blob the previous cover
 was hardlinked into keeps its bytes), register it, and record

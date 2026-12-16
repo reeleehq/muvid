@@ -73,7 +73,7 @@ subprocess to pull no numpy; the packing is the only thing here that needs it.
 | [`Placement`](#muvid.lyricvid.shape.Placement)(\*, text, x, y, size[, rotated])   | Where one word goes, in [`muvid.lyricvid.scene.Cue`](muvid.lyricvid.scene.html.md#muvid.lyricvid.scene.Cue)'s coordinates.   |
 |-----------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
 
-### *class* muvid.lyricvid.shape.Placement(, text, x, y, size, rotated=False)
+### *class* muvid.lyricvid.shape.Placement(`*`, text, x, y, size, rotated=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -97,7 +97,7 @@ The three sources a shape can come from. Closed, because
 [`muvid.lyricvid.spec.ShapeRef`](muvid.lyricvid.spec.html.md#muvid.lyricvid.spec.ShapeRef) is: the extension seam for a new
 *outline* is [`register_shape()`](#muvid.lyricvid.shape.register_shape), not a fourth kind.
 
-### muvid.lyricvid.shape.bounding_box(placement, , aspect=1.7777777777777777)
+### muvid.lyricvid.shape.bounding_box(placement, `*`, aspect=1.7777777777777777)
 
 `(x0, y0, x1, y1)` of a placement’s layout box, normalised to the canvas.
 
@@ -126,7 +126,7 @@ Every registered outline name, sorted.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### muvid.lyricvid.shape.pack_words_into_shape(texts, , shape_kind='named', shape_value='circle', aspect=1.7777777777777777, base_size=0.06, grid_height=192, margin=0.04, allow_rotation=False, shrink_steps=2, mask_options=None)
+### muvid.lyricvid.shape.pack_words_into_shape(texts, `*`, shape_kind='named', shape_value='circle', aspect=1.7777777777777777, base_size=0.06, grid_height=192, margin=0.04, allow_rotation=False, shrink_steps=2, mask_options=None)
 
 Pack `texts` inside a shape, in the order given.
 
@@ -235,7 +235,7 @@ ValueError: unknown named shape 'banana'; known: apple, circle, heart, square, s
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Any`](https://docs.python.org/3/library/typing.html#typing.Any), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)], [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.lyricvid.shape.shape_mask(kind='named', value='circle', , aspect=1.7777777777777777, grid_height=192, margin=0.04, \*\*options)
+### muvid.lyricvid.shape.shape_mask(kind='named', value='circle', `*`, aspect=1.7777777777777777, grid_height=192, margin=0.04, \*\*options)
 
 Rasterise a shape to a boolean mask over the whole canvas.
 

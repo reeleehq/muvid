@@ -25,7 +25,7 @@ Nothing here imports numpy or ffmpeg at module scope.
 | [`validate_treatment`](#muvid.montage.tools.validate_treatment)(treatment)                    | Validate a treatment, and return the repaired version alongside.        |
 | [`vocabulary`](#muvid.montage.tools.vocabulary)()                                     | The closed vocabularies a treatment may draw on.                        |
 
-### muvid.montage.tools.analyze_song(audio, , beats='auto', beats_per_bar=4, sections=None)
+### muvid.montage.tools.analyze_song(audio, `*`, beats='auto', beats_per_bar=4, sections=None)
 
 Measure a song: tempo, beat grid, downbeats, bar energy and sections.
 
@@ -36,7 +36,7 @@ that will trust a fixed-tempo grid on a rubato ballad.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.montage.tools.plan_montage(audio, , photos=(), clips=(), cover=None, treatment=None, archetype=None, strict=False, beats='auto', beats_per_bar=4, sections=None, out=None)
+### muvid.montage.tools.plan_montage(audio, `*`, photos=(), clips=(), cover=None, treatment=None, archetype=None, strict=False, beats='auto', beats_per_bar=4, sections=None, out=None)
 
 Plan the montage without rendering it: the edit list, as JSON.
 
@@ -46,7 +46,7 @@ to a file as well.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.montage.tools.render_montage(audio, output, , photos=(), clips=(), cover=None, treatment=None, archetype=None, strict=False, beats='auto', beats_per_bar=4, sections=None, width=1920, height=1080, fps=30, workdir=None)
+### muvid.montage.tools.render_montage(audio, output, `*`, photos=(), clips=(), cover=None, treatment=None, archetype=None, strict=False, beats='auto', beats_per_bar=4, sections=None, width=1920, height=1080, fps=30, workdir=None)
 
 Render a montage. The one verb that produces a file.
 

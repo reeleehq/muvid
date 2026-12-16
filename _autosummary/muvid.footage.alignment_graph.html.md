@@ -21,7 +21,7 @@ Pure: no I/O, so it needs neither the workspace nor numpy.
 | [`AlignmentGraph`](#muvid.footage.alignment_graph.AlignmentGraph)(alignments, \*[, song_duration])   | `{clip_id: FootageAlignment}` with the coverage questions asked of it.   |
 |----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
 
-### *class* muvid.footage.alignment_graph.AlignmentGraph(alignments, , song_duration=None)
+### *class* muvid.footage.alignment_graph.AlignmentGraph(alignments, `*`, song_duration=None)
 
 Bases: [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)
 

@@ -27,7 +27,7 @@ mechanical (asdict / kwargs); `schema_version` lets us migrate later.
 | [`ShotSpec`](#muvid.schema.ShotSpec)(\*, id, start_s, end_s[, ...])           | A timeline-locked visual unit of the music video.              |
 | [`SongInfo`](#muvid.schema.SongInfo)(\*, audio_path, duration_s[, ...])       | Metadata for the master audio file.                            |
 
-### *class* muvid.schema.CharacterRef(, name, description='')
+### *class* muvid.schema.CharacterRef(`*`, name, description='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -37,13 +37,13 @@ The folder contains the canonical card.json + curated reference
 images. We only carry the name + a quick description here so the
 project SSOT stays small.
 
-### *class* muvid.schema.EnvironmentRef(, name, description='')
+### *class* muvid.schema.EnvironmentRef(`*`, name, description='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Pointer to an environment folder under `environments/<name>/`.
 
-### *class* muvid.schema.ProjectSpec(, schema_version=1, title='', song=None, characters=(), environments=(), sections=(), shots=(), global_style='', notes='')
+### *class* muvid.schema.ProjectSpec(`*`, schema_version=1, title='', song=None, characters=(), environments=(), sections=(), shots=(), global_style='', notes='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -56,7 +56,7 @@ dispatches on this string.
 
 alias of [`Literal`](https://docs.python.org/3/library/typing.html#typing.Literal)[‘lipsync’, ‘image_to_video’, ‘text_to_video’, ‘animation’, ‘still’]
 
-### *class* muvid.schema.SectionSpec(, id, start_s, end_s, label='', energy='', mood='')
+### *class* muvid.schema.SectionSpec(`*`, id, start_s, end_s, label='', energy='', mood='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -65,7 +65,7 @@ A non-overlapping span of the song with a label.
 `label` is free-form (“intro”, “verse”, “chorus”, “bridge”,
 “outro”) so users can use whatever taxonomy fits their song.
 
-### *class* muvid.schema.ShotSpec(, id, start_s, end_s, section_id='', render_strategy='image_to_video', environment='', characters=(), description='', camera='', framing='medium', notes='')
+### *class* muvid.schema.ShotSpec(`*`, id, start_s, end_s, section_id='', render_strategy='image_to_video', environment='', characters=(), description='', camera='', framing='medium', notes='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -76,7 +76,7 @@ sorted by `start_s` and should be non-overlapping (the validator
 warns otherwise — overlap can be intentional for transitions but
 isn’t supported by the basic compositor).
 
-### *class* muvid.schema.SongInfo(, audio_path, duration_s, sample_rate=0, bitrate=0, bpm=None)
+### *class* muvid.schema.SongInfo(`*`, audio_path, duration_s, sample_rate=0, bitrate=0, bpm=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

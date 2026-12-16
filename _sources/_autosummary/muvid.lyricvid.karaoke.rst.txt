@@ -1,0 +1,21 @@
+muvid.lyricvid.karaoke
+======================
+
+.. automodule:: muvid.lyricvid.karaoke
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      KARAOKE_TREATMENT
+      HONOURED
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      make
+      canvas_for
+      unapplied_settings
+   

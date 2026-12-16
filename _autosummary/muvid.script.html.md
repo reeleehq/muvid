@@ -26,7 +26,7 @@ without learning a strict grammar.
 | [`render_script`](#muvid.script.render_script)(sections, shots)         | Inverse of `parse_script`.                                           |
 | [`write_script`](#muvid.script.write_script)(project)                  | Render the project's current sections+shots to `script/script.md`.   |
 
-### muvid.script.parse_and_apply(project, , path=None)
+### muvid.script.parse_and_apply(project, `*`, path=None)
 
 Parse `script/script.md` and upsert any sections/shots it defines.
 

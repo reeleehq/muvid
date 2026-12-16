@@ -74,7 +74,7 @@ ValueError: canvas 30000x30000 is 900000000 px/frame; the bound is 8294400 (MUVI
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### muvid.choreo.pipeline.palette_from_cover(cover, , workdir)
+### muvid.choreo.pipeline.palette_from_cover(cover, `*`, workdir)
 
 Six colours from an image: dark bg pair, light fg, three spread accents.
 

@@ -66,7 +66,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Playwright (or its Chromium build) is not installed. Carries the remedy.
 
-### muvid.lyricvid.render_web.render(scene, , audio, output, workdir, crf=18, scale=1)
+### muvid.lyricvid.render_web.render(scene, `*`, audio, output, workdir, crf=18, scale=1)
 
 Capture the scene’s page with Playwright and mux the song.
 

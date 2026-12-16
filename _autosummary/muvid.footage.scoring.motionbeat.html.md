@@ -49,7 +49,7 @@ nearest music beat) and Bailando’s (each MUSIC beat scored by its nearest moti
 
 Gaussian width (s) for beat↔motion-peak proximity in the BAS.
 
-### muvid.footage.scoring.motionbeat.beat_alignment_score(event_times, beat_times, , sigma_s=0.12, direction='motion_to_music')
+### muvid.footage.scoring.motionbeat.beat_alignment_score(event_times, beat_times, `*`, sigma_s=0.12, direction='motion_to_music')
 
 The Beat Alignment Score of motion `event_times` (kinematic beats, seconds)
 against music `beat_times`: the mean of `exp(-(d/σ)²/2)`, `d` the distance to
@@ -88,7 +88,7 @@ the spacing is not uniform (muvid#347).
 * **Return type:**
   `ndarray`
 
-### muvid.footage.scoring.motionbeat.motionbeat_tracks(frame_pass, , clip_id, offset_s, beat_times, onset_env, onset_hop_s, t0, hop_s, n, spans=None, rate=1.0)
+### muvid.footage.scoring.motionbeat.motionbeat_tracks(frame_pass, `*`, clip_id, offset_s, beat_times, onset_env, onset_hop_s, t0, hop_s, n, spans=None, rate=1.0)
 
 The two motion-to-beat tracks for one clip (`rate`: the placement’s clock,
 [`clip_to_song_times()`](muvid.footage.scoring.grid.html.md#muvid.footage.scoring.grid.clip_to_song_times)).

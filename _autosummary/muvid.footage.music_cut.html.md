@@ -211,7 +211,7 @@ embeddings), so near-identical shots are not cut next to each other.
 * **Type:**
   Channels about how a cut’s picture differs from the cut before it
 
-### muvid.footage.music_cut.channel_fits(env, s_in, , length, beat_offsets, names=('subject', 'camera'), previous=None)
+### muvid.footage.music_cut.channel_fits(env, s_in, `*`, length, beat_offsets, names=('subject', 'camera'), previous=None)
 
 The hits-on-the-beat term of each measured channel at `s_in` (what the report’s
 `on_beat_channels` averages), scored as [`choose_source_in()`](#muvid.footage.music_cut.choose_source_in) scores it; for a
@@ -221,7 +221,7 @@ how far it is from `previous` (the cut before’s content row).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### muvid.footage.music_cut.choose_source_in(env, , clip_duration, length, beat_offsets=(), used=(), energy=0.0, room=None, ordinal=0, channels=None, previous=None)
+### muvid.footage.music_cut.choose_source_in(env, `*`, clip_duration, length, beat_offsets=(), used=(), energy=0.0, room=None, ordinal=0, channels=None, previous=None)
 
 Where in a video a cut of `length` seconds should start: `(source_in, fit)`.
 

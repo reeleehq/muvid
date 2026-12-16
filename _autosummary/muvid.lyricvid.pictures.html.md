@@ -93,7 +93,7 @@ failure nobody downstream can see.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### muvid.lyricvid.pictures.mosaic_cells(n, block, , size=(1920, 1080), gap=24, aspect=1.3333333333333333, top=0.04, bottom=0.95, min_band=120, width=0.94)
+### muvid.lyricvid.pictures.mosaic_cells(n, block, `*`, size=(1920, 1080), gap=24, aspect=1.3333333333333333, top=0.04, bottom=0.95, min_band=120, width=0.94)
 
 `n` cells in one row above and one row below the text block, centre-out.
 
@@ -103,7 +103,7 @@ are the most central, so a short list of pictures sits near the lyrics.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]]
 
-### muvid.lyricvid.pictures.plan_tiles(pictures, times, cells, , lead=0.15, bounce=Bounce(scale=0.18, duration=0.32, lead=0.04))
+### muvid.lyricvid.pictures.plan_tiles(pictures, times, cells, `*`, lead=0.15, bounce=Bounce(scale=0.18, duration=0.32, lead=0.04))
 
 Place each sung picture in a cell, in order of its word’s first sung time.
 
@@ -115,7 +115,7 @@ the text.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Tile`](#muvid.lyricvid.pictures.Tile)]
 
-### muvid.lyricvid.pictures.render(video, tiles, out, , bounce=Bounce(scale=0.18, duration=0.32, lead=0.04), fade_in=0.35, border=None, border_px=3, crf=18)
+### muvid.lyricvid.pictures.render(video, tiles, out, `*`, bounce=Bounce(scale=0.18, duration=0.32, lead=0.04), fade_in=0.35, border=None, border_px=3, crf=18)
 
 Composite `tiles` onto `video` in one ffmpeg pass; audio is copied.
 
@@ -126,7 +126,7 @@ each of its `beats` when `bounce` is set.
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### muvid.lyricvid.pictures.text_block(video, , background, threshold=40, fps=1.0, downscale=4, margin=40)
+### muvid.lyricvid.pictures.text_block(video, `*`, background, threshold=40, fps=1.0, downscale=4, margin=40)
 
 Where the lyrics are drawn: the box around every non-background pixel of `video`.
 

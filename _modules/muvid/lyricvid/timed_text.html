@@ -119,6 +119,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.characters.html">muvid.characters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.choreo.html">muvid.choreo</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.compose.html">muvid.compose</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.contract.html">muvid.contract</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.contracts.html">muvid.contracts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.cost.html">muvid.cost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.data.html">muvid.data</a></li>
@@ -999,80 +1000,96 @@
 </span><span id="line-784">    <span class="k">return</span> <span class="n">out</span>
 </span><span id="line-785">
 </span><span id="line-786">
+</span><span id="line-787"><span class="c1">#: The aligner name (optionally ``anchored:&lt;inner&gt;``) that selects anchor-and-continue</span>
+</span><span id="line-788"><span class="c1">#: alignment, a wrapper over a registered aligner rather than an entry in the registry.</span>
+</span><span id="line-789"><span class="n">ANCHORED</span> <span class="o">=</span> <span class="s2">"anchored"</span>
+</span><span id="line-790">
+</span><span id="line-791">
 <div class="viewcode-block" id="from_lyrics_and_audio">
 <a class="viewcode-back" href="../../../_autosummary/muvid.lyricvid.timed_text.html#muvid.lyricvid.from_lyrics_and_audio">[docs]</a>
-</span><span id="line-787"><span class="k">def</span><span class="w"> </span><span class="nf">from_lyrics_and_audio</span><span class="p">(</span>
-</span><span id="line-788">    <span class="n">audio</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-789">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-790">    <span class="n">lyrics</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-791">    <span class="n">aligner</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-792">    <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
-</span><span id="line-793"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TimedText</span><span class="p">:</span>
-</span><span id="line-794"><span class="w">    </span><span class="sd">"""Align ``lyrics`` to ``audio`` through muvid's aligner registry.</span>
-</span><span id="line-795">
-</span><span id="line-796"><span class="sd">    Goes through :func:`muvid.align.align_lyrics` rather than calling an ASR</span>
-</span><span id="line-797"><span class="sd">    directly, so a singing-grade aligner registered later is picked up here</span>
-</span><span id="line-798"><span class="sd">    for free. The aligner is chosen honestly by what is installed:</span>
-</span><span id="line-799">
-</span><span id="line-800"><span class="sd">    * ``whisperx-lite`` — offline, free, needs ``faster-whisper``. **Default</span>
-</span><span id="line-801"><span class="sd">      when available.** Runs on the audio itself.</span>
-</span><span id="line-802"><span class="sd">    * ``scribe-greedy`` — needs a Scribe transcript, which costs money and an</span>
-</span><span id="line-803"><span class="sd">      ElevenLabs key; only reached when asked for by name, never as a silent</span>
-</span><span id="line-804"><span class="sd">      fallback that spends.</span>
-</span><span id="line-805">
-</span><span id="line-806"><span class="sd">    With no ``lyrics`` at all there is nothing to align *to*; the transcript's</span>
-</span><span id="line-807"><span class="sd">    own words become the text (``source='transcript'``).</span>
-</span><span id="line-808">
-</span><span id="line-809"><span class="sd">    ``aligner`` may be any registered name; unknown names raise from</span>
-</span><span id="line-810"><span class="sd">    ``muvid.align`` with the registered list.</span>
-</span><span id="line-811"><span class="sd">    """</span>
-</span><span id="line-812">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">media_duration</span>
+</span><span id="line-792"><span class="k">def</span><span class="w"> </span><span class="nf">from_lyrics_and_audio</span><span class="p">(</span>
+</span><span id="line-793">    <span class="n">audio</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-794">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-795">    <span class="n">lyrics</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-796">    <span class="n">aligner</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-797">    <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+</span><span id="line-798"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TimedText</span><span class="p">:</span>
+</span><span id="line-799"><span class="w">    </span><span class="sd">"""Align ``lyrics`` to ``audio`` through muvid's aligner registry.</span>
+</span><span id="line-800">
+</span><span id="line-801"><span class="sd">    Goes through :func:`muvid.align.align_lyrics` rather than calling an ASR</span>
+</span><span id="line-802"><span class="sd">    directly, so a singing-grade aligner registered later is picked up here</span>
+</span><span id="line-803"><span class="sd">    for free. The aligner is chosen honestly by what is installed:</span>
+</span><span id="line-804">
+</span><span id="line-805"><span class="sd">    * ``whisperx-lite`` — offline, free, needs ``faster-whisper``. **Default</span>
+</span><span id="line-806"><span class="sd">      when available.** Runs on the audio itself.</span>
+</span><span id="line-807"><span class="sd">    * ``scribe-greedy`` — needs a Scribe transcript, which costs money and an</span>
+</span><span id="line-808"><span class="sd">      ElevenLabs key; only reached when asked for by name, never as a silent</span>
+</span><span id="line-809"><span class="sd">      fallback that spends.</span>
+</span><span id="line-810">
+</span><span id="line-811"><span class="sd">    With no ``lyrics`` at all there is nothing to align *to*; the transcript's</span>
+</span><span id="line-812"><span class="sd">    own words become the text (``source='transcript'``).</span>
 </span><span id="line-813">
-</span><span id="line-814">    <span class="n">audio</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
-</span><span id="line-815">    <span class="k">if</span> <span class="ow">not</span> <span class="n">audio</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span id="line-816">        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"audio not found: </span><span class="si">{</span><span class="n">audio</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-817">    <span class="n">duration</span> <span class="o">=</span> <span class="n">duration</span> <span class="ow">or</span> <span class="n">media_duration</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
-</span><span id="line-818">
-</span><span id="line-819">    <span class="k">if</span> <span class="n">lyrics</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-820">        <span class="k">if</span> <span class="ow">not</span> <span class="n">_has</span><span class="p">(</span><span class="s2">"faster_whisper"</span><span class="p">):</span>
-</span><span id="line-821">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-</span><span id="line-822">                <span class="s2">"No lyrics were given, so the words must be transcribed — but "</span>
-</span><span id="line-823">                <span class="s2">"faster-whisper is not installed. Either `pip install "</span>
-</span><span id="line-824">                <span class="s2">"faster-whisper` (offline, free), or pass --lyrics / --subtitles."</span>
-</span><span id="line-825">            <span class="p">)</span>
-</span><span id="line-826">        <span class="k">return</span> <span class="n">from_words</span><span class="p">(</span>
-</span><span id="line-827">            <span class="n">_transcribe_words_offline</span><span class="p">(</span><span class="n">audio</span><span class="p">),</span> <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"transcript"</span>
-</span><span id="line-828">        <span class="p">)</span>
-</span><span id="line-829">
-</span><span id="line-830">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid</span><span class="w"> </span><span class="kn">import</span> <span class="n">align</span> <span class="k">as</span> <span class="n">align_mod</span>
-</span><span id="line-831">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_lyrics_md</span>
-</span><span id="line-832">
-</span><span id="line-833">    <span class="n">doc</span> <span class="o">=</span> <span class="n">parse_lyrics_md</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">lyrics</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span>
-</span><span id="line-834">    <span class="k">if</span> <span class="ow">not</span> <span class="n">doc</span><span class="o">.</span><span class="n">lines</span><span class="p">:</span>
-</span><span id="line-835">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no lyric lines found in </span><span class="si">{</span><span class="n">lyrics</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-836">
-</span><span id="line-837">    <span class="n">name</span> <span class="o">=</span> <span class="n">aligner</span>
-</span><span id="line-838">    <span class="n">kwargs</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span id="line-839">    <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-840">        <span class="k">if</span> <span class="n">_has</span><span class="p">(</span><span class="s2">"faster_whisper"</span><span class="p">):</span>
-</span><span id="line-841">            <span class="n">name</span> <span class="o">=</span> <span class="s2">"whisperx-lite"</span>
-</span><span id="line-842">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-843">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-</span><span id="line-844">                <span class="s2">"No offline aligner is available: install faster-whisper "</span>
-</span><span id="line-845">                <span class="s2">"(`pip install faster-whisper`), pass --subtitles with timed "</span>
-</span><span id="line-846">                <span class="s2">"lines, or choose an aligner by name (see muvid.align.list_aligners)."</span>
-</span><span id="line-847">            <span class="p">)</span>
-</span><span id="line-848">    <span class="n">transcript</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span id="line-849">    <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"whisperx-lite"</span><span class="p">:</span>
-</span><span id="line-850">        <span class="n">kwargs</span><span class="p">[</span><span class="s2">"audio_path"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
-</span><span id="line-851">    <span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"scribe-greedy"</span><span class="p">:</span>
-</span><span id="line-852">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcribe</span>  <span class="c1"># ElevenLabs Scribe: paid, keyed</span>
-</span><span id="line-853">
-</span><span id="line-854">        <span class="n">transcript</span> <span class="o">=</span> <span class="n">transcribe</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
-</span><span id="line-855">    <span class="n">result</span> <span class="o">=</span> <span class="n">align_mod</span><span class="o">.</span><span class="n">align_lyrics</span><span class="p">(</span>
-</span><span id="line-856">        <span class="n">doc</span><span class="p">,</span> <span class="n">transcript</span><span class="p">,</span> <span class="n">duration_s</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span> <span class="n">aligner</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
-</span><span id="line-857">    <span class="p">)</span>
-</span><span id="line-858">    <span class="k">return</span> <span class="n">from_alignment_result</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="sa">f</span><span class="s2">"aligner:</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+</span><span id="line-814"><span class="sd">    ``aligner`` may be any registered name; unknown names raise from</span>
+</span><span id="line-815"><span class="sd">    ``muvid.align`` with the registered list. ``"anchored"`` (or</span>
+</span><span id="line-816"><span class="sd">    ``"anchored:&lt;name&gt;"``) runs that aligner in passes, each re-aligning the</span>
+</span><span id="line-817"><span class="sd">    lines after the last one it placed well, which rescues the tail of a sung</span>
+</span><span id="line-818"><span class="sd">    song a single pass loses (:mod:`muvid.lyricvid.anchored`).</span>
+</span><span id="line-819"><span class="sd">    """</span>
+</span><span id="line-820">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">media_duration</span>
+</span><span id="line-821">
+</span><span id="line-822">    <span class="n">audio</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+</span><span id="line-823">    <span class="k">if</span> <span class="ow">not</span> <span class="n">audio</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span id="line-824">        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"audio not found: </span><span class="si">{</span><span class="n">audio</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-825">    <span class="n">duration</span> <span class="o">=</span> <span class="n">duration</span> <span class="ow">or</span> <span class="n">media_duration</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+</span><span id="line-826">
+</span><span id="line-827">    <span class="k">if</span> <span class="n">aligner</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">aligner</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">ANCHORED</span><span class="p">:</span>
+</span><span id="line-828">        <span class="k">if</span> <span class="n">lyrics</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-829">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the anchored aligner needs lyrics to anchor"</span><span class="p">)</span>
+</span><span id="line-830">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.anchored</span><span class="w"> </span><span class="kn">import</span> <span class="n">align_anchored</span>
+</span><span id="line-831">
+</span><span id="line-832">        <span class="n">inner</span> <span class="o">=</span> <span class="n">aligner</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span> <span class="ow">or</span> <span class="kc">None</span>
+</span><span id="line-833">        <span class="k">return</span> <span class="n">align_anchored</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">lyrics</span><span class="o">=</span><span class="n">lyrics</span><span class="p">,</span> <span class="n">aligner</span><span class="o">=</span><span class="n">inner</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">)</span>
+</span><span id="line-834">
+</span><span id="line-835">    <span class="k">if</span> <span class="n">lyrics</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-836">        <span class="k">if</span> <span class="ow">not</span> <span class="n">_has</span><span class="p">(</span><span class="s2">"faster_whisper"</span><span class="p">):</span>
+</span><span id="line-837">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+</span><span id="line-838">                <span class="s2">"No lyrics were given, so the words must be transcribed — but "</span>
+</span><span id="line-839">                <span class="s2">"faster-whisper is not installed. Either `pip install "</span>
+</span><span id="line-840">                <span class="s2">"faster-whisper` (offline, free), or pass --lyrics / --subtitles."</span>
+</span><span id="line-841">            <span class="p">)</span>
+</span><span id="line-842">        <span class="k">return</span> <span class="n">from_words</span><span class="p">(</span>
+</span><span id="line-843">            <span class="n">_transcribe_words_offline</span><span class="p">(</span><span class="n">audio</span><span class="p">),</span> <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"transcript"</span>
+</span><span id="line-844">        <span class="p">)</span>
+</span><span id="line-845">
+</span><span id="line-846">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid</span><span class="w"> </span><span class="kn">import</span> <span class="n">align</span> <span class="k">as</span> <span class="n">align_mod</span>
+</span><span id="line-847">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_lyrics_md</span>
+</span><span id="line-848">
+</span><span id="line-849">    <span class="n">doc</span> <span class="o">=</span> <span class="n">parse_lyrics_md</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">lyrics</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span>
+</span><span id="line-850">    <span class="k">if</span> <span class="ow">not</span> <span class="n">doc</span><span class="o">.</span><span class="n">lines</span><span class="p">:</span>
+</span><span id="line-851">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no lyric lines found in </span><span class="si">{</span><span class="n">lyrics</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-852">
+</span><span id="line-853">    <span class="n">name</span> <span class="o">=</span> <span class="n">aligner</span>
+</span><span id="line-854">    <span class="n">kwargs</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="line-855">    <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-856">        <span class="k">if</span> <span class="n">_has</span><span class="p">(</span><span class="s2">"faster_whisper"</span><span class="p">):</span>
+</span><span id="line-857">            <span class="n">name</span> <span class="o">=</span> <span class="s2">"whisperx-lite"</span>
+</span><span id="line-858">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-859">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+</span><span id="line-860">                <span class="s2">"No offline aligner is available: install faster-whisper "</span>
+</span><span id="line-861">                <span class="s2">"(`pip install faster-whisper`), pass --subtitles with timed "</span>
+</span><span id="line-862">                <span class="s2">"lines, or choose an aligner by name (see muvid.align.list_aligners)."</span>
+</span><span id="line-863">            <span class="p">)</span>
+</span><span id="line-864">    <span class="n">transcript</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="line-865">    <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"whisperx-lite"</span><span class="p">:</span>
+</span><span id="line-866">        <span class="n">kwargs</span><span class="p">[</span><span class="s2">"audio_path"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+</span><span id="line-867">    <span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"scribe-greedy"</span><span class="p">:</span>
+</span><span id="line-868">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcribe</span>  <span class="c1"># ElevenLabs Scribe: paid, keyed</span>
+</span><span id="line-869">
+</span><span id="line-870">        <span class="n">transcript</span> <span class="o">=</span> <span class="n">transcribe</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+</span><span id="line-871">    <span class="n">result</span> <span class="o">=</span> <span class="n">align_mod</span><span class="o">.</span><span class="n">align_lyrics</span><span class="p">(</span>
+</span><span id="line-872">        <span class="n">doc</span><span class="p">,</span> <span class="n">transcript</span><span class="p">,</span> <span class="n">duration_s</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span> <span class="n">aligner</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
+</span><span id="line-873">    <span class="p">)</span>
+</span><span id="line-874">    <span class="k">return</span> <span class="n">from_alignment_result</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="sa">f</span><span class="s2">"aligner:</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -1087,7 +1104,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=8d53fae4"></script>
+    <script src="../../../_static/documentation_options.js?v=292b7efd"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>

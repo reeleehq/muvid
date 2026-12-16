@@ -73,19 +73,19 @@ an event below it makes no object.
 * **Type:**
   Strength gate per density
 
-### *class* muvid.choreo.spec.Direction(, mood='', palette=Palette(), background='solid', density='normal', rationale='')
+### *class* muvid.choreo.spec.Direction(`*`, mood='', palette=Palette(), background='solid', density='normal', rationale='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The song-level creative decision.
 
-### *class* muvid.choreo.spec.Palette(, bg='#0b0b12', bg2='#1b1b2e', fg='#f4f1e8', low='#e4572e', mid='#f3c623', high='#4cc9f0')
+### *class* muvid.choreo.spec.Palette(`*`, bg='#0b0b12', bg2='#1b1b2e', fg='#f4f1e8', low='#e4572e', mid='#f3c623', high='#4cc9f0')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Colours as `#rrggbb`. `low`/`mid`/`high` are the band colours.
 
-### *class* muvid.choreo.spec.Scene(, applies_to=('\*',), archetype='fischinger', params=dict())
+### *class* muvid.choreo.spec.Scene(`*`, applies_to=('\*',), archetype='fischinger', params=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

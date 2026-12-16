@@ -72,7 +72,7 @@ slightly-wrong model output still renders.
 How words are placed on screen. The renderer owns the geometry; the spec
 only names the family and its knobs.
 
-### *class* muvid.lyricvid.spec.Direction(, mood='', palette=Palette(), typography=Typography(), motion_vocabulary=('fade',), rationale='')
+### *class* muvid.lyricvid.spec.Direction(`*`, mood='', palette=Palette(), typography=Typography(), motion_vocabulary=('fade',), rationale='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -92,7 +92,7 @@ How a single word arrives. Composable with the archetype rather than part of it.
 
 What a word does when it is no longer current.
 
-### *class* muvid.lyricvid.spec.Palette(, bg='#101014', fg='#f4f4f0', accent='#e0533d', dim='#4a4a52')
+### *class* muvid.lyricvid.spec.Palette(`*`, bg='#101014', fg='#f4f4f0', accent='#e0533d', dim='#4a4a52')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -113,7 +113,7 @@ to point that at a host path. The spec only admits the kinds; where a
 `mask_image` value is allowed to come FROM is the caller-facing surface’s
 decision (see `MASK_IMAGE_TRUSTED`).
 
-### *class* muvid.lyricvid.spec.Scene(, applies_to=('\*',), archetype='one_word_centred', motion='fade', persistence='clear_on_line', timing=Timing(), shape=None, params=dict())
+### *class* muvid.lyricvid.spec.Scene(`*`, applies_to=('\*',), archetype='one_word_centred', motion='fade', persistence='clear_on_line', timing=Timing(), shape=None, params=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -124,7 +124,7 @@ or `"*"` for the whole song. Sections muvid found but the spec does not
 mention fall back to the first `"*"` scene, so a one-scene spec is valid
 and complete.
 
-### *class* muvid.lyricvid.spec.ShapeRef(, kind='named', value='circle')
+### *class* muvid.lyricvid.spec.ShapeRef(`*`, kind='named', value='circle')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -134,7 +134,7 @@ Where a `shape_fill` / `concrete_page` outline comes from.
 image the caller supplied; `kind='svg_path'` takes a path directly. The
 model may name a shape, but it never draws one.
 
-### *class* muvid.lyricvid.spec.Timing(, quantize_to='word', cut_style='hard', attack_s=0.12, lead_s=0.0)
+### *class* muvid.lyricvid.spec.Timing(`*`, quantize_to='word', cut_style='hard', attack_s=0.12, lead_s=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -199,7 +199,7 @@ exactly what [`json_schema()`](#muvid.lyricvid.spec.json_schema) validates and w
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### *class* muvid.lyricvid.spec.Typography(, family='DejaVu Sans', weight=700, case='as_written', tracking=0.0, max_line_chars=28)
+### *class* muvid.lyricvid.spec.Typography(`*`, family='DejaVu Sans', weight=700, case='as_written', tracking=0.0, max_line_chars=28)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

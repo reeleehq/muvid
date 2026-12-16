@@ -11,7 +11,7 @@ under the original mix. Pure ffmpeg — no fancy crossfades in v0.
 | [`compose`](#muvid.compose.compose)(project, \*[, out_name, use_song_audio])   | Concatenate `shots/*/output.mp4` and (optionally) overlay song audio.   |
 |-----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
 
-### muvid.compose.compose(project, , out_name='final.mp4', use_song_audio=True)
+### muvid.compose.compose(project, `*`, out_name='final.mp4', use_song_audio=True)
 
 Concatenate `shots/*/output.mp4` and (optionally) overlay song audio.
 

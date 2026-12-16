@@ -133,7 +133,7 @@ no LUT a look can name.
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### muvid.paths.project_root(name, , kind='projects')
+### muvid.paths.project_root(name, `*`, kind='projects')
 
 Where a local muvid project named `name` belongs: `{data_home}/{kind}/{name}`.
 
@@ -148,7 +148,7 @@ a project would go.
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### muvid.paths.safe_component(value, , label)
+### muvid.paths.safe_component(value, `*`, label)
 
 A single, traversal-safe path component (no `/`, `\`, `..`, or empties).
 

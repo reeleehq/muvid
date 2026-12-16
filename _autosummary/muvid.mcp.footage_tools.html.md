@@ -76,7 +76,7 @@ alignment, exactly as `set_song` does.
 | [`remove_footage`](#muvid.mcp.footage_tools.remove_footage)(project_id, \*, clip_id)              | Remove one footage clip from the project — its stored file and its entry.                                                                                                                                                                                                                                                                                                                                                                              |
 | [`set_song`](#muvid.mcp.footage_tools.set_song)(project_id, \*[, url, asset_id])            | Set the project's fixed clean song from an http(s) URL, or from a song already in one of your projects (`asset_id`).                                                                                                                                                                                                                                                                                                                                   |
 
-### muvid.mcp.footage_tools.add_footage(project_id, , url='', name='', asset_id='')
+### muvid.mcp.footage_tools.add_footage(project_id, `*`, url='', name='', asset_id='')
 
 Add a footage video clip from an http(s) URL (a recording of the song), or one
 already in one of your projects (`asset_id`). Free.
@@ -95,7 +95,7 @@ many files and is refused here by name.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.add_footage_folder(project_id, , url, name_prefix='')
+### muvid.mcp.footage_tools.add_footage_folder(project_id, `*`, url, name_prefix='')
 
 Add EVERY clip in a shared folder (Drive / Dropbox / OneDrive) in one call. Free.
 
@@ -112,7 +112,7 @@ Returns the added clips and the skipped members. Run `align_footage` afterwards.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.align_footage(project_id, , keep_declared=True)
+### muvid.mcp.footage_tools.align_footage(project_id, `*`, keep_declared=True)
 
 Align every uploaded clip to the song by audio, and persist the result. Free.
 
@@ -149,7 +149,7 @@ A clip placed by hand (`footage_set_offset`) is left as placed and named in
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.assemble_music_video(project_id, , strategy='', edl=None, preset='', weights=None, config=None, canvas='', allow_unreliable=False, span=None)
+### muvid.mcp.footage_tools.assemble_music_video(project_id, `*`, strategy='', edl=None, preset='', weights=None, config=None, canvas='', allow_unreliable=False, span=None)
 
 Assemble the music video — auto (a selection `strategy`) or an explicit `edl`. Free.
 
@@ -287,7 +287,7 @@ no downbeats”, a measurement nobody made (gate, don’t zero).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_beat_signals(project_id, , source='song', max_points=1000)
+### muvid.mcp.footage_tools.footage_beat_signals(project_id, `*`, source='song', max_points=1000)
 
 Where the beat is in the song or in one video — CONTINUOUS signals, to look at,
 threshold and bend, not only beat instants.
@@ -326,7 +326,7 @@ another song is forgotten too: it is still on file.)
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_clear_offset(project_id, , clip_id)
+### muvid.mcp.footage_tools.footage_clear_offset(project_id, `*`, clip_id)
 
 Forget where I placed this video: remove a hand-declared offset, so the next
 `align_footage` measures the clip by its audio instead.
@@ -339,7 +339,7 @@ offset are dropped.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_delete_edit(project_id, , edit_id)
+### muvid.mcp.footage_tools.footage_delete_edit(project_id, `*`, edit_id)
 
 Delete a saved edit. Videos already rendered from it are kept (they still name
 the edit they came from). An unknown `edit_id` is refused, naming the edits.
@@ -381,7 +381,7 @@ whose offsets rendering would refuse.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_edl_from_annotations(project_id, , annotations)
+### muvid.mcp.footage_tools.footage_edl_from_annotations(project_id, `*`, annotations)
 
 The DECISION tier’s annotations, turned back into an `edl=` argument. Free.
 
@@ -395,7 +395,7 @@ another project fails saying so instead of splicing in the wrong spans.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_explain_edit(project_id, , edit_id, start_s=None, end_s=None)
+### muvid.mcp.footage_tools.footage_explain_edit(project_id, `*`, edit_id, start_s=None, end_s=None)
 
 Why each cut of an edit is where it is — the post-mortem, in plain words.
 
@@ -417,7 +417,7 @@ now, hand changes included. Free; reads only.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_filmstrip(project_id, , clip_id)
+### muvid.mcp.footage_tools.footage_filmstrip(project_id, `*`, clip_id)
 
 One video’s filmstrip (the same record `footage_filmstrips` gives per clip, with its
 `clip_id` and `fps`).
@@ -442,7 +442,7 @@ Returns `{fps, clips: {clip_id: {duration_s, n_frames, frame_w, frame_h, sheets:
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_fit_to_beat(project_id, , edit_id, indices=None, min_z=2.5, apply=True)
+### muvid.mcp.footage_tools.footage_fit_to_beat(project_id, `*`, edit_id, indices=None, min_z=2.5, apply=True)
 
 Fit the moves to the beat: for each cut that shows a video in the part of the song
 the edit covers (its span) — or the cuts at `indices` — find the slip and speed
@@ -487,7 +487,7 @@ song seconds, which together tile the song exactly. Reads only.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_get_edit(project_id, , edit_id)
+### muvid.mcp.footage_tools.footage_get_edit(project_id, `*`, edit_id)
 
 One saved edit: its cut list (`edl`, every span of the song, gaps as
 `clip_id: null`), its name and history, and a `coverage` report. Cut indexes in
@@ -496,7 +496,7 @@ One saved edit: its cut list (`edl`, every span of the song, gaps as
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_list_candidates(project_id, , stride_s=None, limit=50, weights=None, preset='')
+### muvid.mcp.footage_tools.footage_list_candidates(project_id, `*`, stride_s=None, limit=50, weights=None, preset='')
 
 The stretches the `weighted` cut could choose, best first (muvid#18 item 3).
 
@@ -532,7 +532,7 @@ saved edit wherever the files are kept.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_merge_cut(project_id, , edit_id, index, into='previous')
+### muvid.mcp.footage_tools.footage_merge_cut(project_id, `*`, edit_id, index, into='previous')
 
 Join cut `index` to its neighbour: the neighbour (`into` “previous” or
 “next”) takes over its span, so the neighbour’s video must cover it. The joined
@@ -541,7 +541,7 @@ cut keeps the neighbour’s video, framing and look. Returns the changed edit.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_peaks(project_id, , n=2000)
+### muvid.mcp.footage_tools.footage_peaks(project_id, `*`, n=2000)
 
 The song’s waveform, to draw under the timeline: `n` equal slices of the song,
 each the loudest moment in it (mono), scaled so the loudest slice is 1.0.
@@ -552,7 +552,7 @@ Returns `{duration_s, n, peaks: [0..1, ...]}`; slice `i` covers song time
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_propose_promo(project_id, , shots, length_s=None, span=None, name='', phrase_bars=0, dissolve_s=None)
+### muvid.mcp.footage_tools.footage_propose_promo(project_id, `*`, shots, length_s=None, span=None, name='', phrase_bars=0, dissolve_s=None)
 
 Cut a promo: the shots you chose, in your order, each held for a phrase of the
 music (a class, a studio, an event — not a music video). Saves it as a named edit.
@@ -583,7 +583,7 @@ role, place on the song, hold and transition, and the average shot length.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_redo_edit(project_id, , edit_id)
+### muvid.mcp.footage_tools.footage_redo_edit(project_id, `*`, edit_id)
 
 Redo the change `footage_undo_edit` last took back. A new change after an undo
 discards what could be redone. Returns the edit as it now is.
@@ -591,7 +591,7 @@ discards what could be redone. Returns the edit as it now is.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_rename_edit(project_id, , edit_id, name)
+### muvid.mcp.footage_tools.footage_rename_edit(project_id, `*`, edit_id, name)
 
 Give an edit a new name — what the edit picker and the renders made from it show.
 
@@ -601,7 +601,7 @@ the rename can be undone like any other change. Returns the edit.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_render(project_id, , edit_id, canvas='', allow_unreliable=False, sound='song')
+### muvid.mcp.footage_tools.footage_render(project_id, `*`, edit_id, canvas='', allow_unreliable=False, sound='song')
 
 Render a SAVED edit (`propose_edit(save=true)` / `footage_save_edit`) into a
 music video. Free, minutes.
@@ -628,7 +628,7 @@ is there when the video carries more than the song.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_replace_edit(project_id, , edit_id, edl)
+### muvid.mcp.footage_tools.footage_replace_edit(project_id, `*`, edit_id, edl)
 
 Replace a saved edit’s whole cut list — the power tool for rewriting an edit at
 once. The new list is checked exactly as `footage_save_edit` checks one; on refusal the
@@ -637,7 +637,7 @@ edit is left as it was. The previous list is not kept.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_save_edit(project_id, , edl, name='', how_made='by hand', edit_id='', span=None)
+### muvid.mcp.footage_tools.footage_save_edit(project_id, `*`, edl, name='', how_made='by hand', edit_id='', span=None)
 
 Save a cut list as a new named edit.
 
@@ -653,7 +653,7 @@ cut to it; default the whole song. Returns the saved edit.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_score_candidates(project_id, , candidates, weights=None, preset='')
+### muvid.mcp.footage_tools.footage_score_candidates(project_id, `*`, candidates, weights=None, preset='')
 
 How well each candidate stretch of a video scores — to choose between takes.
 
@@ -684,7 +684,7 @@ scores do not hold, is refused.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_set_beat_grid(project_id, , tempo_bpm=None, first_beat_s=None, beats=None, beats_per_bar=4, first_bar_beat=0)
+### muvid.mcp.footage_tools.footage_set_beat_grid(project_id, `*`, tempo_bpm=None, first_beat_s=None, beats=None, beats_per_bar=4, first_bar_beat=0)
 
 Tell it where the beats are, when the automatic estimate is wrong for this song.
 
@@ -707,7 +707,7 @@ song is set again). Returns the grid like `beat_grid` does (without the song’s
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_set_cut(project_id, , edit_id, index, clip_id=None, song_start=None, song_end=None, look=None, look_time_varying=None, slip_s=None, rate=None, source_in_s=None)
+### muvid.mcp.footage_tools.footage_set_cut(project_id, `*`, edit_id, index, clip_id=None, song_start=None, song_end=None, look=None, look_time_varying=None, slip_s=None, rate=None, source_in_s=None)
 
 Change one cut of a saved edit (`index` is its position in `footage_get_edit`’s edl).
 
@@ -748,7 +748,7 @@ Parameters left out are unchanged. The changed edit is checked and saved; return
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_set_has_song(project_id, , clip_id, has_song)
+### muvid.mcp.footage_tools.footage_set_has_song(project_id, `*`, clip_id, has_song)
 
 Say whether a video has the song in its own sound — overriding what listening found.
 
@@ -762,7 +762,7 @@ listening again. Takes effect at the next `propose_edit`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_set_offset(project_id, , clip_id, offset_s)
+### muvid.mcp.footage_tools.footage_set_offset(project_id, `*`, clip_id, offset_s)
 
 Place one video on the song BY HAND: the song time at which the video’s own
 first frame plays (negative = the video starts before the song does).
@@ -777,7 +777,7 @@ scores stale, so they are dropped.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_set_span(project_id, , edit_id, start_s, end_s)
+### muvid.mcp.footage_tools.footage_set_span(project_id, `*`, edit_id, start_s, end_s)
 
 Choose which part of the song the video covers — where it starts and ends.
 
@@ -791,7 +791,7 @@ exactly what was there. Returns the edit, with its `span`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_split_cut(project_id, , edit_id, at_s)
+### muvid.mcp.footage_tools.footage_split_cut(project_id, `*`, edit_id, at_s)
 
 Split the cut playing at song time `at_s` into two cuts of the same video.
 
@@ -814,7 +814,7 @@ project on.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_subsegment(project_id, , clip_id, song_start, song_end)
+### muvid.mcp.footage_tools.footage_subsegment(project_id, `*`, clip_id, song_start, song_end)
 
 Which part of one video plays under a stretch of the song. Reads only.
 
@@ -840,7 +840,7 @@ the persisted alignment (run `align_footage` first).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.footage_undo_edit(project_id, , edit_id)
+### muvid.mcp.footage_tools.footage_undo_edit(project_id, `*`, edit_id)
 
 Undo the last change to a saved edit (a cut changed, split, joined, the span, a
 whole replacement — by a person or by the assistant). Returns the edit as it now
@@ -878,7 +878,7 @@ The selection strategies available for full-auto assembly. Free.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.propose_edit(project_id, , strategy='', preset='', weights=None, config=None, save=False, name='', pace='', order='', style='auto', cut_on='')
+### muvid.mcp.footage_tools.propose_edit(project_id, `*`, strategy='', preset='', weights=None, config=None, save=False, name='', pace='', order='', style='auto', cut_on='')
 
 Propose an EDL **without rendering it** — the cheap half of assembly. Free, seconds.
 
@@ -919,7 +919,7 @@ song’s choice). `cut_on` is which beats the cuts land on: `grid` (default) or
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.remove_footage(project_id, , clip_id)
+### muvid.mcp.footage_tools.remove_footage(project_id, `*`, clip_id)
 
 Remove one footage clip from the project — its stored file and its entry. Free.
 
@@ -938,7 +938,7 @@ and whether an alignment / score tracks were actually dropped.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.mcp.footage_tools.set_song(project_id, , url='', asset_id='')
+### muvid.mcp.footage_tools.set_song(project_id, `*`, url='', asset_id='')
 
 Set the project’s fixed clean song from an http(s) URL, or from a song already in
 one of your projects (`asset_id`). Free.

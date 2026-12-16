@@ -28,7 +28,7 @@ a floor. See `misc/docs/footage_scoring_design.md` §3a.
 
 Env-tunable hard gate floors (default disabled → no hard gate; soft metric only).
 
-### muvid.footage.scoring.quality.quality_gate_mask(frame_pass, , offset_s, t0, hop_s, n, spans=None, rate=1.0)
+### muvid.footage.scoring.quality.quality_gate_mask(frame_pass, `*`, offset_s, t0, hop_s, n, spans=None, rate=1.0)
 
 A `quality_ok` grid mask (True = usable), from the env FLOORS (default: all True).
 
@@ -38,7 +38,7 @@ frozen) frame is excluded from selection. Disabled by default to avoid over-mask
 * **Return type:**
   `ndarray`
 
-### muvid.footage.scoring.quality.quality_tracks(frame_pass, , clip_id, offset_s, t0, hop_s, n, spans=None, rate=1.0)
+### muvid.footage.scoring.quality.quality_tracks(frame_pass, `*`, clip_id, offset_s, t0, hop_s, n, spans=None, rate=1.0)
 
 Sharpness / exposure / stability_shake / face_framing tracks for one clip
 (`rate`: the placement’s clock, `clip_to_song_times()`).

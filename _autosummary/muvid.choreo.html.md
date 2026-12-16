@@ -50,20 +50,20 @@ Everything an archetype needs, and the JSON artifact a render leaves behind.
 True
 ```
 
-#### events_in(start, end, , band=None)
+#### events_in(start, end, `*`, band=None)
 
 Events with `start <= t < end` (optionally one band).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Event`](muvid.choreo.analysis.html.md#muvid.choreo.analysis.Event)]
 
-### *class* muvid.choreo.Canvas(, width=1920, height=1080, fps=30)
+### *class* muvid.choreo.Canvas(`*`, width=1920, height=1080, fps=30)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Output geometry.
 
-### *class* muvid.choreo.ChoreoScene(, canvas, duration, backdrops, objects, meta=dict())
+### *class* muvid.choreo.ChoreoScene(`*`, canvas, duration, backdrops, objects, meta=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -98,7 +98,7 @@ Build from a plain mapping — TOTAL over what a model or caller sends.
 * **Return type:**
   [`TreatmentSpec`](muvid.choreo.spec.html.md#muvid.choreo.spec.TreatmentSpec)
 
-### muvid.choreo.analyze(audio, , sample_rate=22050, beat_source='auto', bands={'high': (2000.0, 11025.0), 'low': (20.0, 200.0), 'mid': (200.0, 2000.0)}, min_ioi_beats={'high': 0.25, 'low': 0.5, 'mid': 0.25})
+### muvid.choreo.analyze(audio, `*`, sample_rate=22050, beat_source='auto', bands={'high': (2000.0, 11025.0), 'low': (20.0, 200.0), 'mid': (200.0, 2000.0)}, min_ioi_beats={'high': 0.25, 'low': 0.5, 'mid': 0.25})
 
 Analyse a song (a path, or an already-decoded mono array at `sample_rate`).
 
@@ -108,7 +108,7 @@ grid is always the numpy one; this is the path unit tests use.
 * **Return type:**
   [`Analysis`](muvid.choreo.analysis.html.md#muvid.choreo.analysis.Analysis)
 
-### muvid.choreo.compile_scene(treatment, analysis, , canvas=None, seed=0)
+### muvid.choreo.compile_scene(treatment, analysis, `*`, canvas=None, seed=0)
 
 Every object and backdrop for the whole song. Deterministic given `seed`.
 
@@ -128,7 +128,7 @@ True
 * **Return type:**
   [`ChoreoScene`](muvid.choreo.scene.html.md#muvid.choreo.scene.ChoreoScene)
 
-### muvid.choreo.render_choreo(audio, output, , cover=None, treatment=None, archetype=None, seed=0, beat_source='auto', strict=False, width=1920, height=1080, fps=30, workdir=None)
+### muvid.choreo.render_choreo(audio, output, `*`, cover=None, treatment=None, archetype=None, seed=0, beat_source='auto', strict=False, width=1920, height=1080, fps=30, workdir=None)
 
 Render a choreo video. The one verb that produces a file.
 

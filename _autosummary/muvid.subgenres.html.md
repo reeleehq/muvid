@@ -69,7 +69,7 @@ This module imports nothing heavier than the standard library, so
 | [`Renderer`](#muvid.subgenres.Renderer)(\*args, \*\*kwargs)                      | `(RenderRequest) -> RenderResult`, and nothing else.   |
 | [`Subgenre`](#muvid.subgenres.Subgenre)(\*, slug, title, description, render)    | A declared kind of video, and how to render one.       |
 
-### *class* muvid.subgenres.Example(, description, params=dict(), inputs=dict(), preview=None)
+### *class* muvid.subgenres.Example(`*`, description, params=dict(), inputs=dict(), preview=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -88,7 +88,7 @@ The conformance kit uses the first Example’s inputs for its trial render.
 
 Optional path, relative to the plugin package, of a short sample render.
 
-### *class* muvid.subgenres.RenderRequest(, subgenre, inputs, params=dict(), workdir, output)
+### *class* muvid.subgenres.RenderRequest(`*`, subgenre, inputs, params=dict(), workdir, output)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -104,7 +104,7 @@ Everything a subgenre renderer gets.
     exists, and it belongs to this render — nothing else writes there.
   * **output** ([`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)) – where the finished artifact must be written.
 
-### *class* muvid.subgenres.RenderResult(, output, duration_s=None, artifacts=dict(), meta=dict())
+### *class* muvid.subgenres.RenderResult(`*`, output, duration_s=None, artifacts=dict(), meta=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -124,7 +124,7 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 `(RenderRequest) -> RenderResult`, and nothing else.
 
-### *class* muvid.subgenres.Subgenre(, slug, title, description, render, inputs=dict(), params_schema=dict(), produces='video/mp4', examples=(), intake_kinds=(), cost_profile=None, provider=None, api_versions=())
+### *class* muvid.subgenres.Subgenre(`*`, slug, title, description, render, inputs=dict(), params_schema=dict(), produces='video/mp4', examples=(), intake_kinds=(), cost_profile=None, provider=None, api_versions=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -180,21 +180,21 @@ JSON-able form — what a catalogue, a UI or an agent actually reads.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.subgenres.get_subgenre(slug, , refresh=False)
+### muvid.subgenres.get_subgenre(slug, `*`, refresh=False)
 
 The manifest for `slug`. Imports no renderer.
 
 * **Return type:**
   [`Subgenre`](#muvid.subgenres.Subgenre)
 
-### muvid.subgenres.iter_subgenres(, refresh=False)
+### muvid.subgenres.iter_subgenres(`*`, refresh=False)
 
 Iterate manifests in slug order.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`Subgenre`](#muvid.subgenres.Subgenre)]
 
-### muvid.subgenres.list_subgenres(, refresh=False)
+### muvid.subgenres.list_subgenres(`*`, refresh=False)
 
 Every available subgenre slug, sorted. Imports no renderer.
 
@@ -222,7 +222,7 @@ True
 * **Return type:**
   [`Subgenre`](#muvid.subgenres.Subgenre)
 
-### muvid.subgenres.render_subgenre(slug, , inputs, params=None, workdir, output)
+### muvid.subgenres.render_subgenre(slug, `*`, inputs, params=None, workdir, output)
 
 Render `slug` — the one call that imports plugin code.
 
@@ -246,7 +246,7 @@ called at render time, not at listing time.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.subgenres.subgenre_catalog(, refresh=False)
+### muvid.subgenres.subgenre_catalog(`*`, refresh=False)
 
 JSON-able catalogue: what a CLI, an HTTP route, an MCP tool or an agent serves.
 

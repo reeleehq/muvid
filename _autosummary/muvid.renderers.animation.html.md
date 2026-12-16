@@ -128,7 +128,7 @@ is the other absence, which the callers already handle.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]]
 
-### muvid.renderers.animation.an_camera_move(direction, , known_moves=None)
+### muvid.renderers.animation.an_camera_move(direction, `*`, known_moves=None)
 
 Translate a muvid camera direction into an `an` `camera.move` name.
 
@@ -200,7 +200,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### muvid.renderers.animation.render_animation(ctx, , quality='balanced')
+### muvid.renderers.animation.render_animation(ctx, `*`, quality='balanced')
 
 Synthesize a tiny `an` scene for this shot and orchestrate it.
 

@@ -87,7 +87,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 The sequence plan: every cut on the joint timeline, where each song sits, and an
 account of it (`report`: the crossfade, each song’s clips, the transitions).
 
-### muvid.footage.song_sequence.audio_filtergraph(durations, , crossfade_s=2.0, curve='qsin', input_offset=0, input_format=None)
+### muvid.footage.song_sequence.audio_filtergraph(durations, `*`, crossfade_s=2.0, curve='qsin', input_offset=0, input_format=None)
 
 The ffmpeg `-filter_complex` that joins the songs’ audio, `input_offset`
 (default 0) the index of the first song among ffmpeg’s inputs, with an `acrossfade`
@@ -118,7 +118,7 @@ style, beats) is the first song’s here and each song’s own under `sequence`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### muvid.footage.song_sequence.mux_sequence_audio(songs, out, , crossfade_s=2.0, curve='qsin', durations=None, run=None, output_args=(), input_format='sample_rates=48000:channel_layouts=stereo')
+### muvid.footage.song_sequence.mux_sequence_audio(songs, out, `*`, crossfade_s=2.0, curve='qsin', durations=None, run=None, output_args=(), input_format='sample_rates=48000:channel_layouts=stereo')
 
 Join the song FILES `songs` into one audio file `out` (an ffmpeg run of
 [`audio_filtergraph()`](#muvid.footage.song_sequence.audio_filtergraph)) and return the joint length in seconds: the songs’
@@ -155,7 +155,7 @@ shared out over the songs by length (the gate’s cap is for the whole edit).
 * **Return type:**
   [`SongSequence`](#muvid.footage.song_sequence.SongSequence)
 
-### muvid.footage.song_sequence.sequence_analysis(songs, , crossfade_s=2.0, analyse=None)
+### muvid.footage.song_sequence.sequence_analysis(songs, `*`, crossfade_s=2.0, analyse=None)
 
 ONE [`Analysis`](muvid.montage.analysis.html.md#muvid.montage.analysis.Analysis) of the songs played one after
 another: each song’s grid carried on its own (as [`plan_sequence()`](#muvid.footage.song_sequence.plan_sequence)’s planner
@@ -201,7 +201,7 @@ says so.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`FreeSource`](muvid.footage.music_cut.html.md#muvid.footage.music_cut.FreeSource)]], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### muvid.footage.song_sequence.song_spans(durations, , crossfade_s=2.0)
+### muvid.footage.song_sequence.song_spans(durations, `*`, crossfade_s=2.0)
 
 `(start, end)` of each song on the joint timeline: each starts `crossfade_s`
 before the one before it ends.

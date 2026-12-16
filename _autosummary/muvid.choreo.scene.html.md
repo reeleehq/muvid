@@ -42,19 +42,19 @@ any resolution. Velocities are in the same fractions per second.
 | [`ChoreoScene`](#muvid.choreo.scene.ChoreoScene)(\*, canvas, duration, backdrops, ...) | Everything the renderer needs, and nothing it has to interpret. |
 | [`Obj`](#muvid.choreo.scene.Obj)(\*, t_born, t_die, kind, x, y, size, colour)  | One drawable thing with a life.                                 |
 
-### *class* muvid.choreo.scene.Backdrop(, start, end, kind, top, bottom)
+### *class* muvid.choreo.scene.Backdrop(`*`, start, end, kind, top, bottom)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 What is behind the objects during `[start, end)`.
 
-### *class* muvid.choreo.scene.Canvas(, width=1920, height=1080, fps=30)
+### *class* muvid.choreo.scene.Canvas(`*`, width=1920, height=1080, fps=30)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Output geometry.
 
-### *class* muvid.choreo.scene.ChoreoScene(, canvas, duration, backdrops, objects, meta=dict())
+### *class* muvid.choreo.scene.ChoreoScene(`*`, canvas, duration, backdrops, objects, meta=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -68,7 +68,7 @@ Shape classes the renderer knows how to draw.
 
 How an object moves between birth and death.
 
-### *class* muvid.choreo.scene.Obj(, t_born, t_die, kind, x, y, size, colour, motion='hold', band='', strength=1.0, aspect=1.0, angle=0.0, vx=0.0, vy=0.0, attack_s=0.0, release_s=0.0, layer=0, seed=0)
+### *class* muvid.choreo.scene.Obj(`*`, t_born, t_die, kind, x, y, size, colour, motion='hold', band='', strength=1.0, aspect=1.0, angle=0.0, vx=0.0, vy=0.0, attack_s=0.0, release_s=0.0, layer=0, seed=0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -86,7 +86,7 @@ One drawable thing with a life.
   * **release_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – alpha ramps at the start and end of life.
   * **seed** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – per-object key for `flicker`’s per-frame jitter.
 
-### muvid.choreo.scene.compile_scene(treatment, analysis, , canvas=None, seed=0)
+### muvid.choreo.scene.compile_scene(treatment, analysis, `*`, canvas=None, seed=0)
 
 Every object and backdrop for the whole song. Deterministic given `seed`.
 

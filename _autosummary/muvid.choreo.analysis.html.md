@@ -62,7 +62,7 @@ Everything an archetype needs, and the JSON artifact a render leaves behind.
 True
 ```
 
-#### events_in(start, end, , band=None)
+#### events_in(start, end, `*`, band=None)
 
 Events with `start <= t < end` (optionally one band).
 
@@ -73,19 +73,19 @@ Events with `start <= t < end` (optionally one band).
 
 The three registers, as (low_hz, high_hz]. `high` runs to Nyquist.
 
-### *class* muvid.choreo.analysis.Event(, t, band, strength)
+### *class* muvid.choreo.analysis.Event(`*`, t, band, strength)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One onset: when, in which band, how hard (0..1, band-relative).
 
-### *class* muvid.choreo.analysis.Section(, index, label, start, end, energy_db)
+### *class* muvid.choreo.analysis.Section(`*`, index, label, start, end, energy_db)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A contiguous stretch of similar loudness. `label` is its tier.
 
-### *class* muvid.choreo.analysis.Tempo(, bpm, beats, source)
+### *class* muvid.choreo.analysis.Tempo(`*`, bpm, beats, source)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -95,7 +95,7 @@ The beat grid, and where it came from (`"mixing"` or `"numpy"`).
 
 Seconds per beat.
 
-### muvid.choreo.analysis.analyze(audio, , sample_rate=22050, beat_source='auto', bands={'high': (2000.0, 11025.0), 'low': (20.0, 200.0), 'mid': (200.0, 2000.0)}, min_ioi_beats={'high': 0.25, 'low': 0.5, 'mid': 0.25})
+### muvid.choreo.analysis.analyze(audio, `*`, sample_rate=22050, beat_source='auto', bands={'high': (2000.0, 11025.0), 'low': (20.0, 200.0), 'mid': (200.0, 2000.0)}, min_ioi_beats={'high': 0.25, 'low': 0.5, 'mid': 0.25})
 
 Analyse a song (a path, or an already-decoded mono array at `sample_rate`).
 
@@ -105,7 +105,7 @@ grid is always the numpy one; this is the path unit tests use.
 * **Return type:**
   [`Analysis`](#muvid.choreo.analysis.Analysis)
 
-### muvid.choreo.analysis.beat_grid_numpy(envelope, , hop_s, duration, bpm_min=60.0, bpm_max=200.0, prior_bpm=120.0)
+### muvid.choreo.analysis.beat_grid_numpy(envelope, `*`, hop_s, duration, bpm_min=60.0, bpm_max=200.0, prior_bpm=120.0)
 
 Tempo and beat times from the autocorrelation of an onset envelope.
 
@@ -126,7 +126,7 @@ and enough for the inter-onset interval and the section bars it serves.
 * **Return type:**
   [`Tempo`](#muvid.choreo.analysis.Tempo)
 
-### muvid.choreo.analysis.find_sections(y, , sample_rate, tempo, duration, beats_per_bar=4, min_bars=4, step_db=3.0)
+### muvid.choreo.analysis.find_sections(y, `*`, sample_rate, tempo, duration, beats_per_bar=4, min_bars=4, step_db=3.0)
 
 Coarse sections from per-bar RMS energy, labelled by loudness tier.
 
@@ -146,7 +146,7 @@ exactly and there is always at least one.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Section`](#muvid.choreo.analysis.Section), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-### muvid.choreo.analysis.onset_envelope(flux, , weights={'high': 0.3, 'low': 1.0, 'mid': 0.6})
+### muvid.choreo.analysis.onset_envelope(flux, `*`, weights={'high': 0.3, 'low': 1.0, 'mid': 0.6})
 
 One envelope for the beat tracker: each band normalised, then weighted.
 
@@ -154,7 +154,7 @@ Per-band normalisation (by the band’s own 95th percentile) stops the
 broadband high band — hundreds of bins against the low band’s handful —
 from owning the sum; the weights then let the bass lead.
 
-### muvid.choreo.analysis.pick_onsets(flux, , hop_s, min_ioi_s, window_s=0.5, delta=0.35, hysteresis=0.5)
+### muvid.choreo.analysis.pick_onsets(flux, `*`, hop_s, min_ioi_s, window_s=0.5, delta=0.35, hysteresis=0.5)
 
 Onset `(time, strength)` pairs from one band’s flux.
 

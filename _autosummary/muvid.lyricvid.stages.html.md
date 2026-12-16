@@ -119,7 +119,7 @@ Import and return the stage’s function.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.lyricvid.stages.lyric_stages(, include_plugins=True)
+### muvid.lyricvid.stages.lyric_stages(`*`, include_plugins=True)
 
 The stages available, `{name: Stage}`, muvid’s own first and in order.
 
@@ -130,7 +130,7 @@ load is skipped rather than taking the catalogue down.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Stage`](#muvid.lyricvid.stages.Stage)]
 
-### muvid.lyricvid.stages.run_glyphs(audio, timing, output, , vocals='', workdir='', allow_download=False, no_reconcile=False, keep_unsung=False, silent_glyph='', overrides=None, repair_spills=False, spans=False, romanize='kana')
+### muvid.lyricvid.stages.run_glyphs(audio, timing, output, `*`, vocals='', workdir='', allow_download=False, no_reconcile=False, keep_unsung=False, silent_glyph='', overrides=None, repair_spills=False, spans=False, romanize='kana')
 
 Refine word TIMING (TimedText JSON) to per-glyph times; write OUTPUT JSON.
 
@@ -144,7 +144,7 @@ mapping; see [`LyricProductionSettings.timing_override_values()`](#muvid.lyricvi
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.lyricvid.stages.run_pictures(video, timing, pictures, output, , block=(0, 0, 0, 0), bounce=True, border=None)
+### muvid.lyricvid.stages.run_pictures(video, timing, pictures, output, `*`, block=(0, 0, 0, 0), bounce=True, border=None)
 
 Composite PICTURES (`[{"word", "path", "credit"?}]`) onto VIDEO at OUTPUT.
 

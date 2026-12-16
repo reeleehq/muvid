@@ -35,13 +35,13 @@ The pipeline is four seams, each with a default that genuinely works:
 This module is a PEP 562 lazy facade, like `muvid/__init__.py`: importing it
 pulls nothing heavy, and each attribute is resolved on first use.
 
-### *class* muvid.lyricvid.Canvas(, width=1920, height=1080, fps=30)
+### *class* muvid.lyricvid.Canvas(`*`, width=1920, height=1080, fps=30)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Output geometry. Sizes in the scene are relative to `height`.
 
-### *class* muvid.lyricvid.Scene(, canvas, duration, background, cues, typography, meta=dict())
+### *class* muvid.lyricvid.Scene(`*`, canvas, duration, background, cues, typography, meta=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -51,7 +51,7 @@ Everything a renderer needs, and nothing it has to interpret.
 
 Provenance, for reporting and for tests.
 
-### *class* muvid.lyricvid.TimedText(, sections, duration=0.0, source='unknown')
+### *class* muvid.lyricvid.TimedText(`*`, sections, duration=0.0, source='unknown')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -127,7 +127,7 @@ exactly what `json_schema()` validates and what a file round-trips.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### muvid.lyricvid.compile_scene(treatment, timed_text, , canvas=None)
+### muvid.lyricvid.compile_scene(treatment, timed_text, `*`, canvas=None)
 
 Turn a treatment plus timed text into a fully-resolved [`Scene`](#muvid.lyricvid.Scene).
 
@@ -145,9 +145,13 @@ model wrote reaches a renderer as a coordinate or a time.
 * **Return type:**
   [`Scene`](muvid.lyricvid.scene.html.md#muvid.lyricvid.scene.Scene)
 
-### muvid.lyricvid.render_lyric_video(audio, output, , lyrics=None, subtitles=None, project=None, timed_text=None, treatment=None, renderer='auto', title='', persona=None, aligner=None, width=1920, height=1080, fps=30, workdir=None, captions=None)
+### muvid.lyricvid.render_lyric_video(audio, output, `*`, lyrics=None, subtitles=None, project=None, timed_text=None, treatment=None, renderer='auto', title='', persona=None, aligner=None, width=1920, height=1080, fps=30, workdir=None, captions=None, background=None)
 
 Render a lyric video. The one verb that produces a file.
+
+`background` (a path to an image or a video) is burned under the words
+instead of the flat colour; it needs `renderer` `ass` or `auto` on an
+ffmpeg with libass.
 
 `captions` (`{language: transform}`, or that as JSON) also writes one
 `.srt` per language beside it — see `export_captions()`.
@@ -160,10 +164,12 @@ render before paying for it.
 
 ### Modules
 
-| [`captions`](muvid.lyricvid.captions.html.md#module-muvid.lyricvid.captions)       | Caption tracks: one subtitle file per language, timed per sung line (muvid#145).                                                                                                         |
+| [`anchored`](muvid.lyricvid.anchored.html.md#module-muvid.lyricvid.anchored)       | Anchor-and-continue alignment: keep what was measured, re-align the rest after it.                                                                                                       |
 |------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`captions`](muvid.lyricvid.captions.html.md#module-muvid.lyricvid.captions)       | Caption tracks: one subtitle file per language, timed per sung line (muvid#145).                                                                                                         |
 | [`director`](muvid.lyricvid.director.html.md#module-muvid.lyricvid.director)       | The creative director — a song in, one or more [`TreatmentSpec`](#muvid.lyricvid.TreatmentSpec)s out.                                                                      |
 | [`glyph_align`](muvid.lyricvid.glyph_align.html.md#module-muvid.lyricvid.glyph_align) | Per-glyph timing: when was each written character sung? (muvid#142)                                                                                                                      |
+| [`karaoke`](muvid.lyricvid.karaoke.html.md#module-muvid.lyricvid.karaoke)         | Karaoke: a song and its lyrics in, a sing-along video and its bundle out.                                                                                                                |
 | [`manifest`](muvid.lyricvid.manifest.html.md#module-muvid.lyricvid.manifest)       | The lyric-video subgenre's manifest — muvid's own first plugin.                                                                                                                          |
 | [`pictures`](muvid.lyricvid.pictures.html.md#module-muvid.lyricvid.pictures)       | Pictures for a lyric video: a mosaic that builds up as its words are sung (muvid#151).                                                                                                   |
 | [`pipeline`](muvid.lyricvid.pipeline.html.md#module-muvid.lyricvid.pipeline)       | The lyric-video pipeline — the one path from a song to a finished video.                                                                                                                 |
