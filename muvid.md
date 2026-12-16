@@ -1,4 +1,4 @@
-> built 2026-12-16 21:10 UTC from cd1cd67 (main) · muvid 0.0.255. Details: build_info.json
+> built 2026-12-16 21:15 UTC from 7db6341 (main) · muvid 0.0.256. Details: build_info.json
 
 # index.html.md
 
@@ -3799,6 +3799,7 @@ Returns the normalized list of [`EdlEntry`](_autosummary/muvid.footage.html.md#m
 | [`lacing_bridge`](_autosummary/muvid.footage.lacing_bridge.html.md#module-muvid.footage.lacing_bridge)     | muvid project → lacing standoff records, and the DECISION tier back to an EDL.                                                                                      |
 | [`look`](_autosummary/muvid.footage.look.html.md#module-muvid.footage.look)                       | Compile a `looks` artifact into the fragment the assembler splices.                                                                                                 |
 | [`luts`](_autosummary/muvid.footage.luts.html.md#module-muvid.footage.luts)                       | The LUTs a look's `lut3d` may load: named in the EDL, found at render (muvid#252).                                                                                  |
+| [`media_types`](_autosummary/muvid.footage.media_types.html.md#module-muvid.footage.media_types)         | The media file types a footage project may store, by extension: one list.                                                                                           |
 | [`media_views`](_autosummary/muvid.footage.media_views.html.md#module-muvid.footage.media_views)         | What an editor draws: per-camera filmstrips and the song's waveform peaks.                                                                                          |
 | [`music_cut`](_autosummary/muvid.footage.music_cut.html.md#module-muvid.footage.music_cut)             | Cut footage to the music — the montage half of a music video.                                                                                                       |
 | [`named_looks`](_autosummary/muvid.footage.named_looks.html.md#module-muvid.footage.named_looks)         | Named looks — the camera moves and grades a person can pick for a cut.                                                                                              |
@@ -8634,6 +8635,47 @@ hosted replies carry project-relative paths only.
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+
+# _autosummary/muvid.footage.media_types.html.md
+
+# muvid.footage.media_types
+
+The media file types a footage project may store, by extension: one list.
+
+A stored file’s extension steers which demuxer ffmpeg picks, and a caller chooses
+it (a link’s path, an uploaded file’s name). A `.m3u8` is read as an HLS playlist,
+which opens the local files and URLs it names, so a caller who could pick that
+extension could make a render read another project’s media or fetch around the SSRF
+guard. Every place that names a stored or fetched media file keeps an extension
+only when it is in [`MEDIA_SUFFIXES`](_autosummary/muvid.footage.media_types.html.md#muvid.footage.media_types.MEDIA_SUFFIXES) (`service._ext_of`,
+`workspace._safe_ext`, the MCP transport’s `_url_ext`). Stdlib only: the
+workspace imports it.
+
+### Module Attributes
+
+| [`STILL_SUFFIXES`](_autosummary/muvid.footage.media_types.html.md#muvid.footage.media_types.STILL_SUFFIXES)   | The file types taken as a photo rather than a video (lower-case, with the dot).                                                                 |
+|-------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`AUDIO_SUFFIXES`](_autosummary/muvid.footage.media_types.html.md#muvid.footage.media_types.AUDIO_SUFFIXES)   | The file types a song may be stored as (lower-case, with the dot).                                                                              |
+| [`VIDEO_SUFFIXES`](_autosummary/muvid.footage.media_types.html.md#muvid.footage.media_types.VIDEO_SUFFIXES)   | The file types a video may be stored as (lower-case, with the dot).                                                                             |
+| [`MEDIA_SUFFIXES`](_autosummary/muvid.footage.media_types.html.md#muvid.footage.media_types.MEDIA_SUFFIXES)   | Every extension a fetched or uploaded media file may keep (see the module docstring); outside it, the next candidate (or none) is used instead. |
+
+### muvid.footage.media_types.AUDIO_SUFFIXES *= ('.mp3', '.wav', '.m4a', '.aac', '.flac', '.ogg', '.oga', '.opus', '.aif', '.aiff', '.wma', '.mka')*
+
+The file types a song may be stored as (lower-case, with the dot).
+
+### muvid.footage.media_types.MEDIA_SUFFIXES *= frozenset({'.3gp', '.aac', '.aif', '.aiff', '.avi', '.bmp', '.flac', '.heic', '.heif', '.jpeg', '.jpg', '.m2ts', '.m4a', '.m4v', '.mka', '.mkv', '.mov', '.mp3', '.mp4', '.mpeg', '.mpg', '.mts', '.oga', '.ogg', '.opus', '.png', '.tif', '.tiff', '.ts', '.wav', '.webm', '.webp', '.wma'})*
+
+Every extension a fetched or uploaded media file may keep (see the module
+docstring); outside it, the next candidate (or none) is used instead.
+
+### muvid.footage.media_types.STILL_SUFFIXES *= ('.jpg', '.jpeg', '.png', '.webp', '.bmp', '.tif', '.tiff', '.heic', '.heif')*
+
+The file types taken as a photo rather than a video (lower-case, with the dot).
+
+### muvid.footage.media_types.VIDEO_SUFFIXES *= ('.mp4', '.mov', '.m4v', '.webm', '.avi', '.mkv', '.mpg', '.mpeg', '.3gp', '.mts', '.m2ts', '.ts')*
+
+The file types a video may be stored as (lower-case, with the dot).
 
 
 # _autosummary/muvid.footage.media_views.html.md
@@ -24255,7 +24297,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 21:10 UTC** from commit cd1cd67 on branch main, for **muvid 0.0.255** (from pyproject.toml).
+This documentation was built on **2026-12-16 21:15 UTC** from commit 7db6341 on branch main, for **muvid 0.0.256** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -24264,9 +24306,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | cd1cd67ab14718a4bc298ccf79ea7595b1c3a7ea |
+| Commit              | 7db6341dd6b9551edf7900f9c89e0d3c02e7af33 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.255                                  |
+| Tags at this commit | 0.0.256                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/muvid        |
 
@@ -24275,9 +24317,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/muvid                                                                |
-| Run          | 49902887823                                                                   |
+| Run          | 49903960899                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | bd75f2e90e99491f0459d8ef8e0707ef510c9ffa (in the history of the built commit) |
+| Event commit | 653b4501384b3018e005b67d616be37af06934e9 (in the history of the built commit) |
 
 ## Tools
 
@@ -24302,13 +24344,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.255, the same as the documented version.
+Latest release: 0.0.256, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout cd1cd67ab14718a4bc298ccf79ea7595b1c3a7ea
+git checkout 7db6341dd6b9551edf7900f9c89e0d3c02e7af33
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

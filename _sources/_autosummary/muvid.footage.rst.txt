@@ -63,6 +63,7 @@ muvid.footage
    lacing_bridge
    look
    luts
+   media_types
    media_views
    music_cut
    named_looks

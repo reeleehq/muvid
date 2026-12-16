@@ -1,34 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-16T21:10:13Z",
+  "built_at": "2026-12-16T21:15:50Z",
   "package": {
     "name": "muvid",
-    "version": "0.0.255",
+    "version": "0.0.256",
     "display_name": "muvid",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "cd1cd67ab14718a4bc298ccf79ea7595b1c3a7ea",
-    "short_commit": "cd1cd67",
+    "commit": "7db6341dd6b9551edf7900f9c89e0d3c02e7af33",
+    "short_commit": "7db6341",
     "branch": "main",
     "tags": [
-      "0.0.255"
+      "0.0.256"
     ],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/muvid",
-    "commit_url": "https://github.com/reeleehq/muvid/commit/cd1cd67ab14718a4bc298ccf79ea7595b1c3a7ea",
+    "commit_url": "https://github.com/reeleehq/muvid/commit/7db6341dd6b9551edf7900f9c89e0d3c02e7af33",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/muvid",
-    "sha": "bd75f2e90e99491f0459d8ef8e0707ef510c9ffa",
+    "sha": "653b4501384b3018e005b67d616be37af06934e9",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "49902887823",
-    "run_url": "https://github.com/reeleehq/muvid/actions/runs/49902887823",
+    "run_id": "49903960899",
+    "run_url": "https://github.com/reeleehq/muvid/actions/runs/49903960899",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -57,16 +57,16 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 114,
-    "objects_documented": 1514
+    "modules_documented": 115,
+    "objects_documented": 1518
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.255",
+    "latest": "0.0.256",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/muvid && cd muvid\ngit checkout cd1cd67ab14718a4bc298ccf79ea7595b1c3a7ea\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/muvid && cd muvid\ngit checkout 7db6341dd6b9551edf7900f9c89e0d3c02e7af33\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

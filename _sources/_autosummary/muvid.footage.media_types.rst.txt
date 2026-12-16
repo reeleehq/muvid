@@ -1,0 +1,15 @@
+muvid.footage.media\_types
+==========================
+
+.. automodule:: muvid.footage.media_types
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      STILL_SUFFIXES
+      AUDIO_SUFFIXES
+      VIDEO_SUFFIXES
+      MEDIA_SUFFIXES
+   
