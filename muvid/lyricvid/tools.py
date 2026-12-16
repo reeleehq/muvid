@@ -238,12 +238,13 @@ def render_lyric_video(
     workdir: str | None = None,
     captions: Mapping[str, Any] | str | None = None,
     background: str | None = None,
+    scrim: float | None = None,
 ) -> dict[str, Any]:
     """Render a lyric video. The one verb that produces a file.
 
     ``background`` (a path to an image or a video) is burned under the words
     instead of the flat colour; it needs ``renderer`` ``ass`` or ``auto`` on an
-    ffmpeg with libass.
+    ffmpeg with libass. ``scrim`` (0..1) is the band behind the words over it.
 
     ``captions`` (``{language: transform}``, or that as JSON) also writes one
     ``.srt`` per language beside it — see :func:`export_captions`.
@@ -287,6 +288,7 @@ def render_lyric_video(
             ("height", height),
             ("fps", fps),
             ("captions", captions or None),
+            ("scrim", scrim),
         )
         if v is not None
     }

@@ -249,9 +249,10 @@ muvid karaoke make instrumental.wav --vocals vocals.wav --lyrics lyrics.md \
 - **`--background`** is an image or a video the words are burned over (looped or
   cut to the song, scaled to cover the frame); the words then get an outline and a
   translucent band behind them. A Ken Burns pass or a track of stock clips is
-  made upstream and handed in as one video. **Local callers only**: it is not an
-  input of the lyric-video manifest, so the MCP tools do not take it, and a
-  playlist or concat file is refused (it would send ffmpeg to other files).
+  made upstream and handed in as one video. Over MCP it is a link
+  (`render_lyric_video(background=..., scrim=...)` or the lyric-video manifest's
+  `background` input): the file must BE a picture or a video, and a page, an
+  archive, an SVG, a playlist or a concat list is refused.
 - **`--look look.json`** is a `muvid.contract` Look: the lyric production
   settings plus the karaoke dials (background, export aspect and height, mix,
   guide, key, tempo). `karaoke make` applies the treatment, the background and

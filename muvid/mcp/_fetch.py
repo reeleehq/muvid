@@ -335,8 +335,9 @@ def fetch_media(
     :func:`resolve_media_link` (share links normalised, a folder refused with
     :class:`FolderLinkError`), then :func:`fetch_to_file_streaming` (SSRF-guarded,
     streamed to disk under ``max_bytes`` and :func:`deadline_for` it, the payload's
-    ``kind`` — ``'audio'``, ``'video'``, ``'image'`` — asserted before a byte is
-    written; ``''`` asserts nothing). Every surface that takes a media URL goes through
+    ``kind`` — ``'audio'``, ``'video'``, ``'image'``, or ``'visual'`` (an image or a
+    video, strictly recognised) — asserted before a byte is written; ``''`` asserts
+    nothing). Every surface that takes a media URL goes through
     here and adds only its own words to a :class:`FetchError`. ``max_bytes`` defaults
     to :data:`MAX_BYTES`, read at call time. Returns ``dest``.
     """
@@ -346,6 +347,43 @@ def fetch_media(
         max_bytes=MAX_BYTES if max_bytes is None else max_bytes,
         expect_kind=kind,
     )
+
+
+#: The ``x-muvid-kind`` meaning "an image or a video" (muvid#461); see
+#: :data:`muvid.subgenres._schema.MEDIA_KINDS`.
+VISUAL_KIND = "visual"
+#: The families ``visual`` admits, as graze's sniffer names them.
+VISUAL_FAMILIES = frozenset({"image", "video"})
+
+
+def _visual_checked(chunks, uri: str):
+    """Pass ``chunks`` through only when their first bytes are an image or a video.
+
+    Strict, unlike graze's permissive check (an unrecognised payload passes there): a
+    background reaches ffmpeg's demuxer, and the payloads graze does not recognise
+    include text formats that name OTHER files for ffmpeg to open (an HLS playlist, a
+    concat list). So "unknown" is refused here, by name.
+    """
+    from graze.content_kind import SNIFF_BYTES, sniff_content_family
+
+    head, held = b"", []
+    it = iter(chunks)
+    for chunk in it:
+        held.append(chunk)
+        head += chunk
+        if len(head) >= SNIFF_BYTES:
+            break
+    family = sniff_content_family(head[:SNIFF_BYTES])
+    if family == "image" and head.lstrip()[:1] == b"<":
+        family = "markup (SVG)"  # an image graze reads from its text: it can name files
+    if family not in VISUAL_FAMILIES:
+        what = "a format muvid does not recognise" if family is None else f"{family} bytes"
+        raise FetchError(
+            f"expected an image or a video from {uri}, got {what}. A background must be "
+            "a picture (PNG, JPEG, GIF, WebP, TIFF) or a video (MP4, MOV, WebM, MKV, AVI)."
+        )
+    yield from held
+    yield from it
 
 
 def _kind_guarded(chunks, expect_kind: str, uri: str):
@@ -360,6 +398,9 @@ def _kind_guarded(chunks, expect_kind: str, uri: str):
     """
     if not expect_kind:
         yield from chunks
+        return
+    if expect_kind == VISUAL_KIND:
+        yield from _visual_checked(chunks, uri)
         return
     from graze.content_kind import ContentKindMismatch, kind_checked
 

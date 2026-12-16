@@ -214,6 +214,8 @@ def render_lyric_video(
     width: int = 1920,
     height: int = 1080,
     fps: int = 30,
+    background: str | None = None,
+    scrim: float | None = None,
 ) -> dict:
     """Render a lyric video. Free — no model is called on this path.
 
@@ -222,6 +224,11 @@ def render_lyric_video(
     it. ``renderer='auto'`` picks ``ass`` where this ffmpeg can burn subtitles
     in and ``web`` otherwise, and records which; ``ass`` additionally returns
     an editable ``.ass`` subtitle file among the artifacts.
+
+    ``background`` is a link to an image or a video to burn the words over (it
+    must BE one: a page, an archive or a playlist is refused before download
+    finishes); ``scrim`` (0..1, default 0.45) is the dark band behind the words
+    over it. A background needs the ``ass`` renderer.
     """
     import uuid
 
@@ -240,7 +247,28 @@ def render_lyric_video(
             )
         treatment = {"scenes": [{"archetype": archetype}]}
 
+    if scrim is not None and not (
+        isinstance(scrim, (int, float)) and 0 <= float(scrim) <= 1
+    ):
+        raise _tool_error(f"scrim must be a number from 0 to 1, got {scrim!r}")
+    if background and renderer == "web":
+        raise _tool_error("a background needs the ass renderer, not web")
     proj, inputs = _fetch_inputs(project_id, audio, lyrics, subtitles)
+    if background:
+        inputs["background"] = str(
+            _resolve_input(
+                background,
+                Path(proj.root) / "lyricvid" / "background",
+                label="background",
+                kind="visual",
+            )
+        )
+        from muvid.lyricvid.render_ass import probe_background
+
+        try:  # refused here, before any alignment runs (the renderer re-checks)
+            probe_background(Path(inputs["background"]))
+        except ValueError as exc:
+            raise _tool_error(f"background refused: {exc}") from exc
     render_id = uuid.uuid4().hex[:12]
     # The workspace's own layout: renders/<id>/<render_stem>.mp4 + meta.json beside it.
     # That is what downloads.resolve() and list_renders() read; writing
@@ -262,6 +290,8 @@ def render_lyric_video(
             height=height,
             fps=fps,
             workdir=str(render_dir / "work"),
+            background=inputs.get("background"),
+            scrim=scrim,
         )
     except (ValueError, FileNotFoundError, RuntimeError) as exc:
         # A caller sees WHAT was wrong, never a traceback, never a host path.
