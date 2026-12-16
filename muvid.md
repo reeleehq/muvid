@@ -1,4 +1,4 @@
-> built 2026-12-16 18:35 UTC from 946c14f (main) · muvid 0.0.253. Details: build_info.json
+> built 2026-12-16 20:21 UTC from 0fbde34 (main) · muvid 0.0.254. Details: build_info.json
 
 # index.html.md
 
@@ -14233,8 +14233,13 @@ mis-matched. This module does that, as a wrapper over any aligner:
 2. keep the leading run of lines that were measured well enough
    ([`MIN_MEASURED`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.MIN_MEASURED) of their words measured, not interpolated);
 3. move `t0` to just before the last kept word’s end and go to 1;
-4. when a pass keeps nothing (an ad-lib, an instrumental before the next line),
-   slide `t0` on by [`SLIDE_S`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.SLIDE_S) and retry the same line.
+4. when a pass keeps nothing (an instrumental before the next line), slide `t0`
+   on by [`SLIDE_S`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.SLIDE_S) and retry the same line;
+5. when the slide for one line passes [`MAX_SLIDE_S`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.MAX_SLIDE_S) past where its search
+   began (the line is sung differently from its text: an ad-lib, a changed word, a
+   skipped line), give up on THAT line, go back to where its search began and go
+   on with the next one (muvid#462). Without this bound one unplaceable line slid
+   past every later line and lost them all.
 
 It is a wrapper, not an aligner, so it is not an entry in [`muvid.align`](_autosummary/muvid.align.html.md#module-muvid.align)’s
 registry: any aligner registered there (`whisperx-lite` by default) is the
@@ -14242,10 +14247,12 @@ per-pass measure, and a better one registered later improves this for free. The
 pass is the one seam (`align_pass`); the default cuts the audio from `t0` with
 ffmpeg and runs [`muvid.lyricvid.timed_text.from_lyrics_and_audio()`](_autosummary/muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.from_lyrics_and_audio) on it.
 
-A line the passes never place well is NOT dropped: once sliding cannot reach it,
-the remaining lines are kept as the last pass returned them (their interpolated
-words say so: `Word.measured` is `False`). The result has every lyric line, and
-`TimedText.measured` stays the honest flag.
+A line the passes never place well is NOT dropped: it is given the gap between
+its placed neighbours, its written words spread evenly over it with
+`Word.measured=False`, so the renderer shows it and a timing editor can flag it
+for correction. When passes run out ([`MAX_PASSES`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.MAX_PASSES)), the remaining lines are
+kept as the last pass returned them (interpolated words say so too). The result
+has every lyric line, and `TimedText.measured` stays the honest flag.
 
 ### Module Attributes
 
@@ -14253,6 +14260,7 @@ words say so: `Word.measured` is `False`). The result has every lyric line, and
 |-----------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`PAD_S`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.PAD_S)          | The next pass starts this long before the last kept word ends, so a word sung straight after it is not cut at its attack.                                                                                                             |
 | [`SLIDE_S`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.SLIDE_S)        | How far `t0` slides when a pass places nothing, before the same line is retried.                                                                                                                                                      |
+| [`MAX_SLIDE_S`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.MAX_SLIDE_S)    | How far past where its search began `t0` may slide for ONE line before that line is given up on (and filled from its neighbours).                                                                                                     |
 | [`SEGMENT_RATE`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.SEGMENT_RATE)   | Sample rate of the cut segments (speech aligners resample to 16 kHz anyway).                                                                                                                                                          |
 | [`MAX_PASSES`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.MAX_PASSES)     | The most passes one alignment may run.                                                                                                                                                                                                |
 | [`AlignPass`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.AlignPass)      | `(audio, t0, lyrics_file, aligner, workdir) -> TimedText` for the audio from `t0` on, with times on that SEGMENT's clock (`0` = `t0`); [`align_anchored()`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.align_anchored) shifts them onto the song's. |
@@ -14270,12 +14278,19 @@ words say so: `Word.measured` is `False`). The result has every lyric line, and
 
 alias of `Callable`[[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path), [`float`](https://docs.python.org/3/builtins/functions.html#float), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path), `str | None`, [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)], [`TimedText`](_autosummary/muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText)]
 
-### muvid.lyricvid.anchored.MAX_PASSES *= 64*
+### muvid.lyricvid.anchored.MAX_PASSES *= 128*
 
 The most passes one alignment may run. Each pass runs the inner aligner once,
 so this bounds the work a long song full of ad-libs can cost (and what a remote
-caller choosing `aligner="anchored"` can ask for). Past it, the remaining lines
-are kept as the last pass gave them, as when sliding runs out.
+caller choosing `aligner="anchored"` can ask for); each unplaceable line costs
+up to `MAX_SLIDE_S / SLIDE_S + 1` passes. Past it, the remaining lines are
+kept as the last pass gave them.
+
+### muvid.lyricvid.anchored.MAX_SLIDE_S *= 20.0*
+
+How far past where its search began `t0` may slide for ONE line before that
+line is given up on (and filled from its neighbours). 20 s spans an instrumental
+break; on a real song it is what let every line after an ad-lib be placed.
 
 ### muvid.lyricvid.anchored.MIN_MEASURED *= 0.6*
 
@@ -14294,7 +14309,7 @@ Sample rate of the cut segments (speech aligners resample to 16 kHz anyway).
 
 How far `t0` slides when a pass places nothing, before the same line is retried.
 
-### muvid.lyricvid.anchored.align_anchored(audio, \*, lyrics, aligner=None, align_pass=<function default_pass>, min_measured=0.6, pad_s=0.25, slide_s=2.0, duration=None, workdir=None)
+### muvid.lyricvid.anchored.align_anchored(audio, \*, lyrics, aligner=None, align_pass=<function default_pass>, min_measured=0.6, pad_s=0.25, slide_s=2.0, max_slide_s=20.0, duration=None, workdir=None)
 
 Align `lyrics` to `audio` in passes, each starting after the last line placed well.
 
@@ -14309,6 +14324,8 @@ Align `lyrics` to `audio` in passes, each starting after the last line placed we
     line to be kept from a pass.
   * **pad_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – The next pass starts this long before the last kept word’s end.
   * **slide_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – Where a pass keeps nothing, the start moves on by this much.
+  * **max_slide_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – How far the start may slide for one line before that line
+    is given up on and filled from its neighbours.
   * **duration** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The song’s length in seconds (default: measured with ffprobe).
   * **workdir** ([`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Where the passes’ files go (default: a temporary directory).
 * **Return type:**
@@ -24219,7 +24236,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 18:35 UTC** from commit 946c14f on branch main, for **muvid 0.0.253** (from pyproject.toml).
+This documentation was built on **2026-12-16 20:21 UTC** from commit 0fbde34 on branch main, for **muvid 0.0.254** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -24228,9 +24245,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 946c14f7a3e35e3d22ac4f5c2e8916b8d1dceffa |
+| Commit              | 0fbde347169d61f7d87f5d8bb2ad6f3491a07e3c |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.253                                  |
+| Tags at this commit | 0.0.254                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/muvid        |
 
@@ -24239,9 +24256,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/muvid                                                                |
-| Run          | 49870601110                                                                   |
+| Run          | 49892927703                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | ce86f4dcbf9b53d8b44dd9f87967b593aad9680d (in the history of the built commit) |
+| Event commit | d9553df348f106e47f19aaaa3e7d4b116b23038d (in the history of the built commit) |
 
 ## Tools
 
@@ -24266,13 +24283,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.253, the same as the documented version.
+Latest release: 0.0.254, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 946c14f7a3e35e3d22ac4f5c2e8916b8d1dceffa
+git checkout 0fbde347169d61f7d87f5d8bb2ad6f3491a07e3c
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

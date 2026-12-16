@@ -11,6 +11,7 @@ muvid.lyricvid.anchored
       MIN_MEASURED
       PAD_S
       SLIDE_S
+      MAX_SLIDE_S
       SEGMENT_RATE
       MAX_PASSES
       AlignPass
