@@ -48,6 +48,7 @@ need them, so importing this module costs a caller nothing.
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -167,8 +168,19 @@ SCRIM_PAD_CAPS = 0.9
 BACKGROUND_DEMUXERS = frozenset(
     {"mov", "mp4", "matroska", "webm", "avi", "mpegts", "gif", "image2"}
 )
-#: Demuxers that read one still picture (plus every ``*_pipe`` image demuxer).
-_STILL_DEMUXERS = frozenset({"image2"})
+#: Demuxers that read one still picture. Named, never ``*_pipe``: ``svg_pipe`` is a
+#: pipe too, and an SVG can reference other files (muvid#461).
+_STILL_DEMUXERS = frozenset(
+    {"image2", "png_pipe", "jpeg_pipe", "webp_pipe", "bmp_pipe", "tiff_pipe"}
+)
+#: The video codecs a background's first stream may be decoded with. ``image2``
+#: picks its decoder by file extension, so the demuxer alone does not exclude SVG.
+BACKGROUND_CODECS = frozenset(
+    {
+        "png", "mjpeg", "webp", "bmp", "tiff", "gif",
+        "h264", "hevc", "vp8", "vp9", "av1", "mpeg4", "prores", "mpeg2video",
+    }
+)
 #: Input options for a background: the file protocol only, so nothing it names can
 #: send ffmpeg to another file or a URL.
 BACKGROUND_INPUT_OPTS = ("-protocol_whitelist", "file")
@@ -1088,10 +1100,12 @@ def _is_still(path: Path) -> bool:
             "-v",
             "error",
             *BACKGROUND_INPUT_OPTS,
+            "-select_streams",
+            "v:0",
             "-show_entries",
-            "format=format_name",
+            "format=format_name:stream=codec_name",
             "-of",
-            "default=nw=1:nk=1",
+            "json",
             str(path),
         ],
         capture_output=True,
@@ -1101,8 +1115,16 @@ def _is_still(path: Path) -> bool:
         raise ValueError(
             f"background is neither an image nor a video ffmpeg can read: {path}"
         )
-    names = set(out.stdout.strip().split(","))
-    if names & _STILL_DEMUXERS or any(n.endswith("_pipe") for n in names):
+    probe = json.loads(out.stdout or "{}")
+    names = set((probe.get("format") or {}).get("format_name", "").split(","))
+    codecs = {st.get("codec_name") for st in probe.get("streams") or []}
+    if not codecs or not codecs <= BACKGROUND_CODECS:
+        raise ValueError(
+            f"background {path.name!r} has no picture muvid decodes "
+            f"(found {sorted(c for c in codecs if c)}); use PNG, JPEG, WebP, GIF, "
+            "BMP, TIFF, or an H.264/HEVC/VP8/VP9/AV1/ProRes video"
+        )
+    if names & _STILL_DEMUXERS:
         return True
     if names & BACKGROUND_DEMUXERS:
         return False

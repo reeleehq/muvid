@@ -137,7 +137,11 @@ def validate(
 
 #: The media kinds an input may declare with ``x-muvid-kind`` (muvid#293). ``""`` is
 #: "a file, but nothing to assert about its bytes" (lyrics text, a plugin's own format).
-MEDIA_KINDS = ("audio", "video", "image", "")
+#: ``"visual"`` is "an image OR a video" (a background, muvid#461), and is STRICT where
+#: the others are permissive: its bytes must be recognised as an image or a video, so
+#: an unrecognised payload (a playlist, a concat list: text that would send ffmpeg to
+#: other files) is refused at the fetch rather than reaching a demuxer.
+MEDIA_KINDS = ("audio", "video", "image", "", "visual")
 _MEDIA_TOPS = MEDIA_KINDS[:3]
 
 #: The backstop behind a declared kind (muvid#328, one table for what were two): input

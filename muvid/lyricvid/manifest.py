@@ -45,6 +45,19 @@ _INPUTS = {
             "description": "Path to an existing muvid project, to reuse the "
             "word timings it has already aligned rather than re-deriving them.",
         },
+        "background": {
+            "type": "string",
+            # muvid#461: strict, an image or a video recognised by its bytes. A
+            # playlist or concat list (text naming OTHER files for ffmpeg to open)
+            # is refused at the fetch, and render_ass refuses any demuxer outside
+            # BACKGROUND_DEMUXERS and reads it with the file protocol only.
+            "x-muvid-kind": "visual",
+            "description": "An image or a video to burn the words over, instead "
+            "of the flat background colour: a still is held, a video is looped or "
+            "cut to the song, both scaled to cover the frame. The words then get "
+            "an outline and a translucent band behind them (see the scrim "
+            "parameter). Needs the ass renderer (or auto on an ffmpeg with libass).",
+        },
     },
 }
 
@@ -76,6 +89,16 @@ _PARAMS = {
         "aligner": {
             "type": "string",
             "description": "Which registered muvid aligner to use for word times.",
+        },
+        "scrim": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            # = muvid.lyricvid.render_ass.SCRIM_OPACITY (a test pins the two;
+            # manifests stay stdlib-only)
+            "default": 0.45,
+            "description": "With a background: the opacity of the dark band "
+            "behind the lyric lines (0 = none, 1 = solid). Ignored without one.",
         },
         "width": {"type": "integer", "default": 1920, "minimum": 16},
         "height": {"type": "integer", "default": 1080, "minimum": 16},

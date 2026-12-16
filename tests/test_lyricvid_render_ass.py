@@ -225,3 +225,25 @@ def test_a_playlist_background_is_refused_not_followed(tmp_path):
         render(_two_line_scene(2.0), audio=audio, output=tmp_path / "o.mp4",
                workdir=tmp_path / "wd", background=listing)
     assert not (tmp_path / "o.mp4").exists()
+
+
+def test_an_svg_background_is_refused_even_by_its_extension(tmp_path):
+    """image2 picks its decoder by extension: an .svg must not reach librsvg (muvid#461)."""
+    from muvid.lyricvid.render_ass import _is_still
+
+    svg = tmp_path / "bg.svg"
+    svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">'
+                   '<rect width="8" height="8" fill="red"/></svg>')
+    with pytest.raises(ValueError):
+        _is_still(svg)
+
+
+def test_an_extensionless_picture_is_a_still(tmp_path):
+    """A fetched background has no extension; ffmpeg reads it through png_pipe."""
+    from muvid.lyricvid.render_ass import _is_still
+
+    bare = tmp_path / "background"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
+                    "color=red:s=64x48", "-frames:v", "1", "-f", "image2", "-c:v", "png",
+                    str(bare)], check=True)
+    assert _is_still(bare) is True
