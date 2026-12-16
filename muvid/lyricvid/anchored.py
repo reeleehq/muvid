@@ -256,7 +256,8 @@ def align_anchored(
         for k in range(first, len(wanted) - i):
             line = got[k] if k < len(got) else None
             placed.append(
-                None if line is None
+                None
+                if line is None
                 else _on_song_clock(line, t0, index=i + k, text=wanted[i + k][1])
             )
 
