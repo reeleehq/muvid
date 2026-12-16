@@ -10,8 +10,13 @@ mis-matched. This module does that, as a wrapper over any aligner:
 2. keep the leading run of lines that were measured well enough
    (:data:`MIN_MEASURED` of their words measured, not interpolated);
 3. move ``t0`` to just before the last kept word's end and go to 1;
-4. when a pass keeps nothing (an ad-lib, an instrumental before the next line),
-   slide ``t0`` on by :data:`SLIDE_S` and retry the same line.
+4. when a pass keeps nothing (an instrumental before the next line), slide ``t0``
+   on by :data:`SLIDE_S` and retry the same line;
+5. when the slide for one line passes :data:`MAX_SLIDE_S` past where its search
+   began (the line is sung differently from its text: an ad-lib, a changed word, a
+   skipped line), give up on THAT line, go back to where its search began and go
+   on with the next one (muvid#462). Without this bound one unplaceable line slid
+   past every later line and lost them all.
 
 It is a wrapper, not an aligner, so it is not an entry in :mod:`muvid.align`'s
 registry: any aligner registered there (``whisperx-lite`` by default) is the
@@ -19,10 +24,12 @@ per-pass measure, and a better one registered later improves this for free. The
 pass is the one seam (``align_pass``); the default cuts the audio from ``t0`` with
 ffmpeg and runs :func:`muvid.lyricvid.timed_text.from_lyrics_and_audio` on it.
 
-A line the passes never place well is NOT dropped: once sliding cannot reach it,
-the remaining lines are kept as the last pass returned them (their interpolated
-words say so: ``Word.measured`` is ``False``). The result has every lyric line, and
-``TimedText.measured`` stays the honest flag.
+A line the passes never place well is NOT dropped: it is given the gap between
+its placed neighbours, its written words spread evenly over it with
+``Word.measured=False``, so the renderer shows it and a timing editor can flag it
+for correction. When passes run out (:data:`MAX_PASSES`), the remaining lines are
+kept as the last pass returned them (interpolated words say so too). The result
+has every lyric line, and ``TimedText.measured`` stays the honest flag.
 """
 
 from __future__ import annotations
@@ -33,7 +40,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Callable
 
-from muvid.lyricvid.timed_text import Line, Section, TimedText
+from muvid.lyricvid.timed_text import Line, Section, TimedText, Word
 
 __all__ = [
     "align_anchored",
@@ -41,6 +48,7 @@ __all__ = [
     "MIN_MEASURED",
     "PAD_S",
     "SLIDE_S",
+    "MAX_SLIDE_S",
     "SEGMENT_RATE",
     "MAX_PASSES",
 ]
@@ -52,13 +60,21 @@ MIN_MEASURED = 0.6
 PAD_S = 0.25
 #: How far ``t0`` slides when a pass places nothing, before the same line is retried.
 SLIDE_S = 2.0
+#: How far past where its search began ``t0`` may slide for ONE line before that
+#: line is given up on (and filled from its neighbours). 20 s spans an instrumental
+#: break; on a real song it is what let every line after an ad-lib be placed.
+MAX_SLIDE_S = 20.0
+#: The shortest a filled-in (unplaced) word may last, where its neighbours leave
+#: less room than this per word.
+MIN_FILL_WORD_S = 0.1
 #: Sample rate of the cut segments (speech aligners resample to 16 kHz anyway).
 SEGMENT_RATE = 16000
 #: The most passes one alignment may run. Each pass runs the inner aligner once,
 #: so this bounds the work a long song full of ad-libs can cost (and what a remote
-#: caller choosing ``aligner="anchored"`` can ask for). Past it, the remaining lines
-#: are kept as the last pass gave them, as when sliding runs out.
-MAX_PASSES = int(os.environ.get("MUVID_ANCHORED_MAX_PASSES", "64"))
+#: caller choosing ``aligner="anchored"`` can ask for); each unplaceable line costs
+#: up to ``MAX_SLIDE_S / SLIDE_S + 1`` passes. Past it, the remaining lines are
+#: kept as the last pass gave them.
+MAX_PASSES = int(os.environ.get("MUVID_ANCHORED_MAX_PASSES", "128"))
 
 #: ``(audio, t0, lyrics_file, aligner, workdir) -> TimedText`` for the audio from
 #: ``t0`` on, with times on that SEGMENT's clock (``0`` = ``t0``);
@@ -119,6 +135,46 @@ def _on_song_clock(line: Line, t0: float, *, index: int, text: str) -> Line:
     )
 
 
+def _fill_unplaced(
+    placed: list[Line | None], wanted: list[tuple[str, str]], *, duration: float
+) -> list[Line]:
+    """Give each run of unplaced lines the gap between its placed neighbours.
+
+    The written words are spread evenly over the gap, ``measured=False``.
+
+    >>> w = lambda t, a, b: Word(text=t, start=a, end=b)
+    >>> lines = [Line(words=(w('a', 1.0, 2.0),), index=0, text='a'), None,
+    ...          Line(words=(w('d', 6.0, 7.0),), index=2, text='d')]
+    >>> out = _fill_unplaced(lines, [('*', 'a'), ('*', 'b c'), ('*', 'd')], duration=9.0)
+    >>> [(x.text, x.start, x.end, x.measured) for x in out[1].words]
+    [('b', 2.0, 4.0, False), ('c', 4.0, 6.0, False)]
+    """
+    out: list[Line] = []
+    n, k = len(placed), 0
+    while k < n:
+        if placed[k] is not None:
+            out.append(placed[k])
+            k += 1
+            continue
+        end = k
+        while end < n and placed[end] is None:
+            end += 1
+        lo = out[-1].end if out else 0.0
+        hi = placed[end].start if end < n else duration
+        texts = [(j, wanted[j][1]) for j in range(k, end)]
+        n_words = sum(max(1, len(t.split())) for _, t in texts)
+        step = max(hi - lo, n_words * MIN_FILL_WORD_S) / n_words
+        at = lo
+        for j, text in texts:
+            words = []
+            for token in text.split() or [text]:
+                words.append(Word(text=token, start=at, end=at + step, measured=False))
+                at += step
+            out.append(Line(words=tuple(words), index=j, text=text))
+        k = end
+    return out
+
+
 def align_anchored(
     audio: Path | str,
     *,
@@ -128,6 +184,7 @@ def align_anchored(
     min_measured: float = MIN_MEASURED,
     pad_s: float = PAD_S,
     slide_s: float = SLIDE_S,
+    max_slide_s: float = MAX_SLIDE_S,
     duration: float | None = None,
     workdir: Path | str | None = None,
 ) -> TimedText:
@@ -144,6 +201,8 @@ def align_anchored(
             line to be kept from a pass.
         pad_s: The next pass starts this long before the last kept word's end.
         slide_s: Where a pass keeps nothing, the start moves on by this much.
+        max_slide_s: How far the start may slide for one line before that line
+            is given up on and filled from its neighbours.
         duration: The song's length in seconds (default: measured with ffprobe).
         workdir: Where the passes' files go (default: a temporary directory).
 
@@ -190,8 +249,19 @@ def align_anchored(
     wd = Path(workdir) if workdir else Path(tempfile.mkdtemp(prefix="muvid-anchored-"))
     wd.mkdir(parents=True, exist_ok=True)
 
-    placed: list[Line] = []
+    placed: list[Line | None] = []  # None: given up on, filled from neighbours
+
+    def keep_as_given(got: list[Line], first: int, t0: float) -> None:
+        """Out of passes: the rest as this pass returned it (missing ones: None)."""
+        for k in range(first, len(wanted) - i):
+            line = got[k] if k < len(got) else None
+            placed.append(
+                None if line is None
+                else _on_song_clock(line, t0, index=i + k, text=wanted[i + k][1])
+            )
+
     t0, i, n_pass, inner = 0.0, 0, 0, "unknown"
+    anchor: float | None = None  # where the search for line i began
     while i < len(wanted):
         lyr = wd / f"pass{n_pass:03d}.txt"
         lyr.write_text(
@@ -209,36 +279,21 @@ def align_anchored(
                 _on_song_clock(line, t0, index=i + kept, text=wanted[i + kept][1])
             )
             kept += 1
-        if kept and n_pass < MAX_PASSES:
+        if n_pass >= MAX_PASSES:
+            keep_as_given(got, kept, t0)
+            break
+        if kept:
             i += kept
             t0 = max(0.0, placed[-1].end - pad_s)
-        elif kept:  # out of passes: keep the rest of this pass as it came back
-            for k, line in enumerate(got[kept:], start=kept):
-                placed.append(
-                    _on_song_clock(line, t0, index=i + k, text=wanted[i + k][1])
-                )
-            if len(placed) < len(wanted):
-                raise ValueError(
-                    f"the aligner returned no time for "
-                    f"{len(wanted) - len(placed)} line(s)"
-                )
-            i = len(wanted)
-        elif t0 + slide_s < duration - slide_s and n_pass < MAX_PASSES:
-            t0 += slide_s  # junk before the next line: slide on, retry the same line
-        else:
-            # nothing more can be placed well: keep the rest as this pass gave it
-            for k, line in enumerate(got):
-                placed.append(
-                    _on_song_clock(line, t0, index=i + k, text=wanted[i + k][1])
-                )
-            if len(placed) < len(wanted):
-                missing = [text for _, text in wanted[len(placed) :]]
-                raise ValueError(
-                    f"the aligner returned no time for {len(missing)} "
-                    f"line(s), from {missing[0]!r} on"
-                )
-            i = len(wanted)
+            anchor = None
+            continue
+        anchor = t0 if anchor is None else anchor
+        t0 += slide_s  # junk before the next line: slide on, retry the same line
+        if t0 - anchor > max_slide_s or t0 >= duration - slide_s:
+            placed.append(None)  # line i cannot be placed: go on without it
+            i, t0, anchor = i + 1, anchor, None
 
+    placed = _fill_unplaced(placed, wanted, duration=duration)
     sections: list[Section] = []
     for line, (label, _) in zip(placed, wanted):
         if sections and sections[-1].label == label:
