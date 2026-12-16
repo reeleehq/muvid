@@ -377,7 +377,9 @@ def _visual_checked(chunks, uri: str):
     if family == "image" and head.lstrip()[:1] == b"<":
         family = "markup (SVG)"  # an image graze reads from its text: it can name files
     if family not in VISUAL_FAMILIES:
-        what = "a format muvid does not recognise" if family is None else f"{family} bytes"
+        what = (
+            "a format muvid does not recognise" if family is None else f"{family} bytes"
+        )
         raise FetchError(
             f"expected an image or a video from {uri}, got {what}. A background must be "
             "a picture (PNG, JPEG, GIF, WebP, TIFF) or a video (MP4, MOV, WebM, MKV, AVI)."

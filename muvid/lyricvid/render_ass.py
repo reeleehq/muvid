@@ -177,8 +177,20 @@ _STILL_DEMUXERS = frozenset(
 #: picks its decoder by file extension, so the demuxer alone does not exclude SVG.
 BACKGROUND_CODECS = frozenset(
     {
-        "png", "mjpeg", "webp", "bmp", "tiff", "gif",
-        "h264", "hevc", "vp8", "vp9", "av1", "mpeg4", "prores", "mpeg2video",
+        "png",
+        "mjpeg",
+        "webp",
+        "bmp",
+        "tiff",
+        "gif",
+        "h264",
+        "hevc",
+        "vp8",
+        "vp9",
+        "av1",
+        "mpeg4",
+        "prores",
+        "mpeg2video",
     }
 )
 #: Input options for a background: the file protocol only, so nothing it names can
