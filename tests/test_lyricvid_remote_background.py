@@ -101,6 +101,8 @@ def test_the_mcp_tool_fetches_background_as_visual(monkeypatch, tmp_path):
     monkeypatch.setattr(lt, "_resolve_input", fake_resolve)
     monkeypatch.setattr(lt._lv, "render_lyric_video", fake_render)
     monkeypatch.setattr(lt, "_download_claim", lambda *a: {})
+    monkeypatch.setattr("muvid.lyricvid.render_ass.probe_background",
+                        lambda path: ("png_pipe", True))
     lt.render_lyric_video("p1", audio="https://example.test/a.wav",
                           background="https://example.test/bg.mp4", scrim=0.3,
                           renderer="ass")
@@ -118,3 +120,31 @@ def test_the_mcp_tool_refuses_a_bad_scrim_or_the_web_renderer(kw, match):
     with pytest.raises(ToolError, match=match):
         lt.render_lyric_video("p1", audio="https://example.test/a.wav",
                               background="https://example.test/bg.png", **kw)
+
+
+def test_the_mcp_tool_refuses_an_unreadable_background_before_rendering(monkeypatch, tmp_path):
+    pytest.importorskip("fastmcp")
+    from fastmcp.exceptions import ToolError
+
+    from muvid.mcp import lyricvid_tools as lt
+
+    class _Proj:
+        root = str(tmp_path)
+
+    def fake_resolve(url, dest, *, label, kind=None):
+        Path(dest).parent.mkdir(parents=True, exist_ok=True)
+        Path(dest).write_bytes(b"not a picture")
+        return Path(dest)
+
+    def refuse(path):
+        raise ValueError("no picture")
+
+    rendered = []
+    monkeypatch.setattr(lt, "_project", lambda pid: _Proj())
+    monkeypatch.setattr(lt, "_resolve_input", fake_resolve)
+    monkeypatch.setattr(lt._lv, "render_lyric_video", lambda *a, **k: rendered.append(1))
+    monkeypatch.setattr("muvid.lyricvid.render_ass.probe_background", refuse)
+    with pytest.raises(ToolError, match="background refused"):
+        lt.render_lyric_video("p1", audio="https://example.test/a.wav",
+                              background="https://example.test/bg.png")
+    assert rendered == []

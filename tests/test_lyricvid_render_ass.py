@@ -247,3 +247,14 @@ def test_an_extensionless_picture_is_a_still(tmp_path):
                     "color=red:s=64x48", "-frames:v", "1", "-f", "image2", "-c:v", "png",
                     str(bare)], check=True)
     assert _is_still(bare) is True
+
+
+def test_the_burn_reads_with_the_demuxer_the_probe_accepted(tmp_path):
+    """No second detection: what was checked is what is read (muvid#461 review)."""
+    from muvid.lyricvid.render_ass import _background_input
+    from muvid.lyricvid.scene import Canvas
+
+    clip = _clip(tmp_path / "bg.mp4", seconds=1.0)
+    args = _background_input(clip, canvas=Canvas(width=64, height=48, fps=24), song_s=2.0)
+    assert args[:2] == ["-f", "mov"]
+    assert args[args.index("-protocol_whitelist") + 1] == "file"

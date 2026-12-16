@@ -1085,14 +1085,18 @@ def _video_args(*, crf: int, fps: int) -> list[str]:
     ]
 
 
-def _is_still(path: Path) -> bool:
-    """Whether ``path`` is one picture (looped) rather than a video; refuses anything else.
+def probe_background(path: Path) -> tuple[str, bool]:
+    """``(demuxer, still)`` for a background, or ``ValueError`` for anything else.
 
     ffprobe names the demuxer it would use, and only the demuxers of
     :data:`BACKGROUND_DEMUXERS` are accepted: a playlist or concat file (``hls``,
     ``concat``, ``ffconcat``…) would make ffmpeg open OTHER files or URLs, so a
     background is a picture or a video, never a list of where to read from. Both the
-    probe and the burn also run with ``-protocol_whitelist file``.
+    probe and the burn run with ``-protocol_whitelist file``, and the burn reads with
+    ``-f <the demuxer accepted here>`` rather than detecting again, so nothing can
+    differ between what was checked and what is read (muvid#461 review). The MCP
+    transport calls this right after the fetch, so a bad background is refused
+    before any alignment runs; the renderer calls it again as the backstop.
     """
     out = subprocess.run(
         [
@@ -1124,14 +1128,20 @@ def _is_still(path: Path) -> bool:
             f"(found {sorted(c for c in codecs if c)}); use PNG, JPEG, WebP, GIF, "
             "BMP, TIFF, or an H.264/HEVC/VP8/VP9/AV1/ProRes video"
         )
-    if names & _STILL_DEMUXERS:
-        return True
-    if names & BACKGROUND_DEMUXERS:
-        return False
+    for name in (probe.get("format") or {}).get("format_name", "").split(","):
+        if name in _STILL_DEMUXERS:
+            return name, True
+        if name in BACKGROUND_DEMUXERS:
+            return name, False
     raise ValueError(
         f"background {path.name!r} is read by ffmpeg as {sorted(names)}, which is not "
         "a picture or a video container muvid accepts"
     )
+
+
+def _is_still(path: Path) -> bool:
+    """Whether a background is one picture (looped) rather than a video."""
+    return probe_background(path)[1]
 
 
 def lyric_band(scene: Scene) -> tuple[int, int] | None:
@@ -1159,8 +1169,11 @@ def lyric_band(scene: Scene) -> tuple[int, int] | None:
 
 def _background_input(background: Path, *, canvas: Canvas, song_s: float) -> list[str]:
     """ffmpeg input args for a still (looped) or a video (looped, cut at the song)."""
-    if _is_still(background):
+    demuxer, still = probe_background(background)
+    if still:
         return [
+            "-f",
+            demuxer,
             "-loop",
             "1",
             "-framerate",
@@ -1172,6 +1185,8 @@ def _background_input(background: Path, *, canvas: Canvas, song_s: float) -> lis
             str(background),
         ]
     return [
+        "-f",
+        demuxer,
         "-stream_loop",
         "-1",
         "-t",

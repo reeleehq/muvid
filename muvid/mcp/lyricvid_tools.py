@@ -263,6 +263,12 @@ def render_lyric_video(
                 kind="visual",
             )
         )
+        from muvid.lyricvid.render_ass import probe_background
+
+        try:  # refused here, before any alignment runs (the renderer re-checks)
+            probe_background(Path(inputs["background"]))
+        except ValueError as exc:
+            raise _tool_error(f"background refused: {exc}") from exc
     render_id = uuid.uuid4().hex[:12]
     # The workspace's own layout: renders/<id>/<render_stem>.mp4 + meta.json beside it.
     # That is what downloads.resolve() and list_renders() read; writing
