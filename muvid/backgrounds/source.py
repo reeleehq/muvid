@@ -265,7 +265,10 @@ def _line_text(line) -> str:
 
 
 def song_sections(
-    timed_text: Any, *, duration: float | None = None, max_section_s: float = MAX_SECTION_S
+    timed_text: Any,
+    *,
+    duration: float | None = None,
+    max_section_s: float = MAX_SECTION_S,
 ) -> list[SongSection]:
     """The song cut where its timed sections start, covering ``[0, duration]``.
 
@@ -283,12 +286,7 @@ def song_sections(
     """
     tt = _as_timed_text(timed_text)
     total = float(duration if duration is not None else tt.duration)
-    lines = [
-        (sec.label, ln)
-        for sec in tt.sections
-        for ln in sec.lines
-        if ln.words
-    ]
+    lines = [(sec.label, ln) for sec in tt.sections for ln in sec.lines if ln.words]
     if total <= 0:
         raise ValueError("the song has no duration: pass duration=")
     if not lines:
@@ -397,9 +395,9 @@ def keyword_terms(
     for ws in words:
         tf = Counter(ws)
         first = {w: i for i, w in reversed(list(enumerate(ws)))}
-        ranked = sorted(
-            tf, key=lambda w: (-tf[w] * math.log(1 + n / df[w]), first[w])
-        )[:per_query]
+        ranked = sorted(tf, key=lambda w: (-tf[w] * math.log(1 + n / df[w]), first[w]))[
+            :per_query
+        ]
         queries: list[str] = []
         if brief and ranked:
             queries.append(f"{brief} {ranked[0]}")
@@ -480,7 +478,9 @@ def _dest_for(candidate: Candidate, media_dir: Path) -> Path:
     # cleaned for a file name, plus a hash of the real id: two ids that clean to the
     # same name never share a file (and so never each other's credit)
     stem = _SAFE_ID.sub("-", f"{candidate.provider}-{candidate.id}").strip("-")[:80]
-    tag = hashlib.sha256(f"{candidate.provider}\0{candidate.id}".encode()).hexdigest()[:8]
+    tag = hashlib.sha256(f"{candidate.provider}\0{candidate.id}".encode()).hexdigest()[
+        :8
+    ]
     return media_dir / f"{stem}-{tag}{suffix}"
 
 
@@ -602,7 +602,10 @@ def _relative(path: Path, base: Path) -> str:
 
 
 def _provider_instances(
-    entries: Sequence[Mapping[str, Any]], *, base: Path | None, table: Mapping[str, ProviderSpec]
+    entries: Sequence[Mapping[str, Any]],
+    *,
+    base: Path | None,
+    table: Mapping[str, ProviderSpec],
 ) -> tuple[list[tuple[str, Provider, tuple[str, ...]]], list[str]]:
     usable, notes = [], []
     for entry in entries:
@@ -780,7 +783,9 @@ def resolve_background(
                 notes.append(f"skipped {c.provider} {c.id}: {_scrub(e)}")
                 return False
             ready[c.key] = (file, still, length)
-            by_key[c.key] = c  # the prepared candidate: its credit may be the item's own
+            by_key[c.key] = (
+                c  # the prepared candidate: its credit may be the item's own
+            )
         _, still, length = ready[c.key]
         return still or length is None or length - margin >= need
 
@@ -823,7 +828,9 @@ def resolve_background(
             used[chosen.key] += 1
             spans.setdefault(chosen.key, []).append([a, b])
             credit = dict(by_key[chosen.key].credit)
-            clips.append({"ref": _relative(file, base), "in": a, "out": b, "credit": credit})
+            clips.append(
+                {"ref": _relative(file, base), "in": a, "out": b, "credit": credit}
+            )
 
     resolved: dict[str, Any] = {"kind": "clips", "clips": clips}
     if "scrim" in background:

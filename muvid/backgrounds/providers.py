@@ -88,8 +88,12 @@ def _rendition_url(hit: Any) -> str:
     ]
     if not playable:
         return hit.url
-    above = sorted((r for r in playable if r.height >= TARGET_HEIGHT), key=lambda r: r.height)
-    below = sorted((r for r in playable if r.height < TARGET_HEIGHT), key=lambda r: -r.height)
+    above = sorted(
+        (r for r in playable if r.height >= TARGET_HEIGHT), key=lambda r: r.height
+    )
+    below = sorted(
+        (r for r in playable if r.height < TARGET_HEIGHT), key=lambda r: -r.height
+    )
     return (above or below)[0].url
 
 
@@ -244,16 +248,16 @@ class FolderProvider:
         return sorted(
             p
             for p in self.folder.iterdir()
-            if p.is_file() and not p.name.startswith(".") and p.suffix.lower() in suffixes
+            if p.is_file()
+            and not p.name.startswith(".")
+            and p.suffix.lower() in suffixes
         )
 
     def search(
         self, query: str, *, media: str, n: int, min_duration_s: float | None = None
     ) -> Sequence[Candidate]:
         words = _tokens(query)
-        files = sorted(
-            self._files(media), key=lambda p: -len(words & _tokens(p.stem))
-        )
+        files = sorted(self._files(media), key=lambda p: -len(words & _tokens(p.stem)))
         return [
             Candidate(
                 provider=self.name,
