@@ -935,3 +935,57 @@ def test_an_undeclared_plan_reads_as_moving(monkeypatch):
         env=looks.FfmpegEnv(filters=frozenset()),
     )
     assert is_time_varying(frag)
+
+
+def _ffmpegs():
+    """The ffmpeg on PATH, plus the tone-mapping one muvid#380 points HDR renders at."""
+    from muvid.footage.colour import TONEMAP_FILTERS
+    from muvid.visualize.ffmpeg import find_ffmpeg_with
+
+    found = find_ffmpeg_with(*TONEMAP_FILTERS)
+    return [None] + ([found] if found else [])
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("ffmpeg", _ffmpegs())
+def test_a_fade_between_two_moving_shots_renders(tmp_path, monkeypatch, ffmpeg):
+    """A dissolve between two VIDEO cuts that both carry a moving camera path renders.
+
+    A moving path compiles to ``zoompan``. On ffmpeg 7.1 (imageio-ffmpeg's build, the
+    one with ``zscale`` that HDR phone footage is rendered with, muvid#380) its output
+    has no frame rate on video input, ``xfade`` refuses to configure ("The inputs
+    needs to be a constant frame rate"), the blend part comes out empty and the whole
+    render fails; ffmpeg 8 sets the rate and hid it. Both sides move (a push in, then
+    a push out), as in a calm edit with a slow move on every shot; the sources are
+    24 fps videos rendered at 25, as phone footage is.
+    """
+    if ffmpeg:
+        monkeypatch.setenv("MUVID_FFMPEG", ffmpeg)
+    w, h, fps = 320, 180, 25
+    src = tmp_path / "v.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i"]
+        + [f"testsrc2=size={w}x{h}:rate=24:d=7", "-c:v", "libx264"]
+        + ["-pix_fmt", "yuv420p", str(src)],
+        check=True,
+        capture_output=True,
+    )
+    full, close = CropWindow(0, 0, 1, 1), CropWindow(0.05, 0.05, 0.9, 0.9)
+    push = motion([(0.0, full), (3.0, close)], canvas=(w, h), fps=fps)
+    pull = motion([(0.0, close), (3.0, full)], canvas=(w, h), fps=fps)
+    assert "zoompan" in str(push) and "zoompan" in str(pull)
+    cuts = [
+        AssemblyCut(0.0, 3.0, "A", 0.0, str(src), look=push, look_time_varying=True),
+        AssemblyCut(
+            3.0,
+            6.0,
+            "B",
+            3.0,
+            str(src),
+            look=pull,
+            look_time_varying=True,
+            transition=Transition(0.4, "fade"),
+        ),
+    ]
+    frames = _assemble(tmp_path, "two_moves", cuts, w, h, fps)
+    assert len(frames) == 6 * fps
