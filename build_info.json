@@ -1,34 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-17T06:32:25Z",
+  "built_at": "2026-12-17T17:03:52Z",
   "package": {
     "name": "muvid",
-    "version": "0.0.258",
+    "version": "0.0.259",
     "display_name": "muvid",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "582fe7b1e967e418202834627461f0da793a3766",
-    "short_commit": "582fe7b",
+    "commit": "aa437499a8eccf98e1add68f7e626b637c61323b",
+    "short_commit": "aa43749",
     "branch": "main",
-    "tags": [
-      "0.0.258"
-    ],
+    "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/muvid",
-    "commit_url": "https://github.com/reeleehq/muvid/commit/582fe7b1e967e418202834627461f0da793a3766",
+    "commit_url": "https://github.com/reeleehq/muvid/commit/aa437499a8eccf98e1add68f7e626b637c61323b",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/muvid",
-    "sha": "982cd2f4fba3a188ec1b209b0962127516518b50",
+    "sha": "d3b74c46e37f33be738a646bc7935b64d27fc236",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "49990990669",
-    "run_url": "https://github.com/reeleehq/muvid/actions/runs/49990990669",
+    "run_id": "50106067045",
+    "run_url": "https://github.com/reeleehq/muvid/actions/runs/50106067045",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -62,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.258",
+    "latest": "0.0.259",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/muvid && cd muvid\ngit checkout 582fe7b1e967e418202834627461f0da793a3766\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/muvid && cd muvid\ngit checkout aa437499a8eccf98e1add68f7e626b637c61323b\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
