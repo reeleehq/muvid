@@ -12,6 +12,7 @@
 
    aac
    align
+   backgrounds
    catalog
    characters
    choreo

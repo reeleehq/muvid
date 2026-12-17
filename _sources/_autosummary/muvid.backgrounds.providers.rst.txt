@@ -1,0 +1,19 @@
+muvid.backgrounds.providers
+===========================
+
+.. automodule:: muvid.backgrounds.providers
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      ILLUSTRATION_SOURCES
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      IllustrationProvider
+      FolderProvider
+   

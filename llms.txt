@@ -9,6 +9,10 @@
 - [muvid](_autosummary/muvid.html.md): muvid — tools to make music videos.
 - [muvid.aac](_autosummary/muvid.aac.html.md): The AAC encoder’s priming, compensated (muvid#379, muvid#385).
 - [muvid.align](_autosummary/muvid.align.html.md): Lyric → audio alignment.
+- [muvid.backgrounds](_autosummary/muvid.backgrounds.html.md): Backgrounds: what a lyric or karaoke video plays behind its words (muvid#468).
+- [muvid.backgrounds.providers](_autosummary/muvid.backgrounds.providers.html.md): The built-in source providers (muvid#468): illustration’s sources, and a folder.
+- [muvid.backgrounds.render](_autosummary/muvid.backgrounds.render.html.md): Turn a Look background of any concrete kind into what the ASS burn takes (muvid#468).
+- [muvid.backgrounds.source](_autosummary/muvid.backgrounds.source.html.md): Resolve a source background into a clips background, by the lyrics (muvid#468).
 - [muvid.characters](_autosummary/muvid.characters.html.md): Character cards + reference image curation via lookbook.
 - [muvid.choreo](_autosummary/muvid.choreo.html.md): Choreo — event-driven visual music, muvid’s second subgenre plugin.
 - [muvid.choreo.analysis](_autosummary/muvid.choreo.analysis.html.md): Turn a song into an EVENT LIST — the musical facts every archetype draws from.
@@ -122,7 +126,7 @@
 - [muvid.visualize.video](_autosummary/muvid.visualize.video.html.md): Render an audio file into a video: pick a visual, mux, normalize, encode.
 - [muvid.visualize.visuals](_autosummary/muvid.visualize.visuals.html.md): Visual strategies: how the picture of an audio-driven video is produced.
 - [For AI agents](ai-agents.html.md): muvid ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-16 21:23 UTC from commit b3fdffd on branch main, for muvid 0...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-17 06:32 UTC from commit 582fe7b on branch main, for muvid 0...
 
 ## Optional
 

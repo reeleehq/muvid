@@ -249,6 +249,7 @@ tags. Returns the path to the lyrics markdown.
 | [`aac`](muvid.aac.html.md#module-muvid.aac)                   | The AAC encoder's priming, compensated (muvid#379, muvid#385).                          |
 |-----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
 | [`align`](muvid.align.html.md#module-muvid.align)               | Lyric → audio alignment.                                                                |
+| [`backgrounds`](muvid.backgrounds.html.md#module-muvid.backgrounds)   | Backgrounds: what a lyric or karaoke video plays behind its words (muvid#468).          |
 | [`characters`](muvid.characters.html.md#module-muvid.characters)     | Character cards + reference image curation via lookbook.                                |
 | [`choreo`](muvid.choreo.html.md#module-muvid.choreo)             | Choreo — event-driven visual music, muvid's second subgenre plugin.                     |
 | [`compose`](muvid.compose.html.md#module-muvid.compose)           | Compose all rendered shots into the final music video.                                  |

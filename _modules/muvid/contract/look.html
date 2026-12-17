@@ -116,6 +116,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../_autosummary/muvid.html">muvid</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.aac.html">muvid.aac</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.align.html">muvid.align</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.backgrounds.html">muvid.backgrounds</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.characters.html">muvid.characters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.choreo.html">muvid.choreo</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../_autosummary/muvid.compose.html">muvid.compose</a></li>
@@ -222,161 +223,237 @@
 </span><span id="line-30">    <span class="p">},</span>
 </span><span id="line-31"><span class="p">}</span>
 </span><span id="line-32">
-</span><span id="line-33">
-</span><span id="line-34"><span class="k">def</span><span class="w"> </span><span class="nf">_variant</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">props</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="p">(),</span> <span class="n">scrim</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-</span><span id="line-35">    <span class="n">properties</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"const"</span><span class="p">:</span> <span class="n">kind</span><span class="p">},</span> <span class="o">**</span><span class="n">props</span><span class="p">}</span>
-</span><span id="line-36">    <span class="k">if</span> <span class="n">scrim</span><span class="p">:</span>
-</span><span id="line-37">        <span class="n">properties</span><span class="p">[</span><span class="s2">"scrim"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_SCRIM</span>
-</span><span id="line-38">    <span class="k">return</span> <span class="p">{</span>
-</span><span id="line-39">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
-</span><span id="line-40">        <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="line-41">        <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"kind"</span><span class="p">,</span> <span class="o">*</span><span class="n">required</span><span class="p">],</span>
-</span><span id="line-42">        <span class="s2">"properties"</span><span class="p">:</span> <span class="n">properties</span><span class="p">,</span>
-</span><span id="line-43">    <span class="p">}</span>
-</span><span id="line-44">
-</span><span id="line-45">
-</span><span id="line-46"><span class="k">def</span><span class="w"> </span><span class="nf">_gain</span><span class="p">(</span><span class="n">default</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span id="line-47">    <span class="k">return</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"maximum"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">:</span> <span class="n">default</span><span class="p">}</span>
-</span><span id="line-48">
-</span><span id="line-49">
-</span><span id="line-50"><span class="c1">#: The karaoke dials, merged into the Look's ``properties``.</span>
-</span><span id="line-51"><span class="n">KARAOKE_DIALS_SCHEMA</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-52">    <span class="s2">"schema"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"const"</span><span class="p">:</span> <span class="n">LOOK_SCHEMA_ID</span><span class="p">},</span>
-</span><span id="line-53">    <span class="s2">"name"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">},</span>
-</span><span id="line-54">    <span class="s2">"mix"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-55">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
-</span><span id="line-56">        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Gains, 1 = as separated."</span><span class="p">,</span>
-</span><span id="line-57">        <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="line-58">        <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">_gain</span><span class="p">()</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"lead"</span><span class="p">,</span> <span class="s2">"backing"</span><span class="p">,</span> <span class="s2">"band"</span><span class="p">)},</span>
-</span><span id="line-59">    <span class="p">},</span>
-</span><span id="line-60">    <span class="s2">"guide"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-61">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
-</span><span id="line-62">        <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="line-63">        <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-64">            <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"enum"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"off"</span><span class="p">,</span> <span class="s2">"voice"</span><span class="p">,</span> <span class="s2">"instrument"</span><span class="p">],</span> <span class="s2">"default"</span><span class="p">:</span> <span class="s2">"off"</span><span class="p">},</span>
-</span><span id="line-65">            <span class="s2">"instrument"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-66">                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-</span><span id="line-67">                <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"A General MIDI program name."</span><span class="p">,</span>
-</span><span id="line-68">            <span class="p">},</span>
-</span><span id="line-69">            <span class="s2">"volume"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"maximum"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">},</span>
-</span><span id="line-70">        <span class="p">},</span>
-</span><span id="line-71">    <span class="p">},</span>
-</span><span id="line-72">    <span class="s2">"key"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-73">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"integer"</span><span class="p">,</span>
-</span><span id="line-74">        <span class="s2">"minimum"</span><span class="p">:</span> <span class="o">-</span><span class="mi">12</span><span class="p">,</span>
-</span><span id="line-75">        <span class="s2">"maximum"</span><span class="p">:</span> <span class="mi">12</span><span class="p">,</span>
-</span><span id="line-76">        <span class="s2">"default"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-</span><span id="line-77">        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Semitones."</span><span class="p">,</span>
-</span><span id="line-78">    <span class="p">},</span>
-</span><span id="line-79">    <span class="s2">"tempo"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-80">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span>
-</span><span id="line-81">        <span class="s2">"minimum"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">,</span>
-</span><span id="line-82">        <span class="s2">"maximum"</span><span class="p">:</span> <span class="mf">2.0</span><span class="p">,</span>
-</span><span id="line-83">        <span class="s2">"default"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span>
-</span><span id="line-84">        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Ratio; word times are divided by it."</span><span class="p">,</span>
-</span><span id="line-85">    <span class="p">},</span>
-</span><span id="line-86">    <span class="s2">"background"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-87">        <span class="s2">"oneOf"</span><span class="p">:</span> <span class="p">[</span>
-</span><span id="line-88">            <span class="n">_variant</span><span class="p">(</span><span class="s2">"none"</span><span class="p">,</span> <span class="p">{},</span> <span class="n">scrim</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
-</span><span id="line-89">            <span class="n">_variant</span><span class="p">(</span>
-</span><span id="line-90">                <span class="s2">"colour"</span><span class="p">,</span>
-</span><span id="line-91">                <span class="p">{</span><span class="s2">"colour"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span> <span class="s2">"pattern"</span><span class="p">:</span> <span class="n">COLOUR_PATTERN</span><span class="p">}},</span>
-</span><span id="line-92">                <span class="n">required</span><span class="o">=</span><span class="p">[</span><span class="s2">"colour"</span><span class="p">],</span>
-</span><span id="line-93">                <span class="n">scrim</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="line-94">            <span class="p">),</span>
-</span><span id="line-95">            <span class="n">_variant</span><span class="p">(</span><span class="s2">"image"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"ref"</span><span class="p">:</span> <span class="n">_REF</span><span class="p">},</span> <span class="n">required</span><span class="o">=</span><span class="p">[</span><span class="s2">"ref"</span><span class="p">]),</span>
-</span><span id="line-96">            <span class="n">_variant</span><span class="p">(</span>
-</span><span id="line-97">                <span class="s2">"kenburns"</span><span class="p">,</span>
-</span><span id="line-98">                <span class="p">{</span>
-</span><span id="line-99">                    <span class="s2">"refs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"array"</span><span class="p">,</span> <span class="s2">"items"</span><span class="p">:</span> <span class="n">_REF</span><span class="p">,</span> <span class="s2">"minItems"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
-</span><span id="line-100">                    <span class="s2">"zoom_max"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-101">                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span>
-</span><span id="line-102">                        <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
-</span><span id="line-103">                        <span class="s2">"maximum"</span><span class="p">:</span> <span class="mf">1.12</span><span class="p">,</span>
-</span><span id="line-104">                        <span class="s2">"default"</span><span class="p">:</span> <span class="mf">1.12</span><span class="p">,</span>
-</span><span id="line-105">                    <span class="p">},</span>
-</span><span id="line-106">                    <span class="s2">"seconds_per_image"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-107">                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span>
-</span><span id="line-108">                        <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">8</span><span class="p">,</span>
-</span><span id="line-109">                        <span class="s2">"default"</span><span class="p">:</span> <span class="mi">8</span><span class="p">,</span>
-</span><span id="line-110">                    <span class="p">},</span>
-</span><span id="line-111">                <span class="p">},</span>
-</span><span id="line-112">                <span class="n">required</span><span class="o">=</span><span class="p">[</span><span class="s2">"refs"</span><span class="p">],</span>
-</span><span id="line-113">            <span class="p">),</span>
-</span><span id="line-114">            <span class="n">_variant</span><span class="p">(</span><span class="s2">"video"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"ref"</span><span class="p">:</span> <span class="n">_REF</span><span class="p">},</span> <span class="n">required</span><span class="o">=</span><span class="p">[</span><span class="s2">"ref"</span><span class="p">]),</span>
-</span><span id="line-115">            <span class="n">_variant</span><span class="p">(</span>
-</span><span id="line-116">                <span class="s2">"clips"</span><span class="p">,</span>
-</span><span id="line-117">                <span class="p">{</span>
-</span><span id="line-118">                    <span class="s2">"clips"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-119">                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"array"</span><span class="p">,</span>
-</span><span id="line-120">                        <span class="s2">"minItems"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
-</span><span id="line-121">                        <span class="s2">"items"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-122">                            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
-</span><span id="line-123">                            <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="line-124">                            <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ref"</span><span class="p">,</span> <span class="s2">"credit"</span><span class="p">],</span>
-</span><span id="line-125">                            <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-126">                                <span class="s2">"ref"</span><span class="p">:</span> <span class="n">_REF</span><span class="p">,</span>
-</span><span id="line-127">                                <span class="s2">"in"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-</span><span id="line-128">                                <span class="s2">"out"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-</span><span id="line-129">                                <span class="s2">"credit"</span><span class="p">:</span> <span class="n">_CREDIT</span><span class="p">,</span>
-</span><span id="line-130">                            <span class="p">},</span>
-</span><span id="line-131">                        <span class="p">},</span>
-</span><span id="line-132">                    <span class="p">}</span>
-</span><span id="line-133">                <span class="p">},</span>
-</span><span id="line-134">                <span class="n">required</span><span class="o">=</span><span class="p">[</span><span class="s2">"clips"</span><span class="p">],</span>
-</span><span id="line-135">            <span class="p">),</span>
-</span><span id="line-136">        <span class="p">]</span>
-</span><span id="line-137">    <span class="p">},</span>
-</span><span id="line-138">    <span class="s2">"export"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-139">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
-</span><span id="line-140">        <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="line-141">        <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span>
-</span><span id="line-142">            <span class="s2">"aspect"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"enum"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"16:9"</span><span class="p">,</span> <span class="s2">"9:16"</span><span class="p">,</span> <span class="s2">"1:1"</span><span class="p">],</span> <span class="s2">"default"</span><span class="p">:</span> <span class="s2">"16:9"</span><span class="p">},</span>
-</span><span id="line-143">            <span class="s2">"height"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"enum"</span><span class="p">:</span> <span class="p">[</span><span class="mi">720</span><span class="p">,</span> <span class="mi">1080</span><span class="p">],</span> <span class="s2">"default"</span><span class="p">:</span> <span class="mi">1080</span><span class="p">},</span>
-</span><span id="line-144">        <span class="p">},</span>
-</span><span id="line-145">    <span class="p">},</span>
-</span><span id="line-146"><span class="p">}</span>
-</span><span id="line-147">
-</span><span id="line-148"><span class="c1">#: The defaults as a plain dict (what an absent dial means).</span>
-</span><span id="line-149"><span class="n">LOOK_DEFAULTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-150">    <span class="s2">"mix"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"lead"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"backing"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"band"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">},</span>
-</span><span id="line-151">    <span class="s2">"guide"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"off"</span><span class="p">,</span> <span class="s2">"volume"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">},</span>
-</span><span id="line-152">    <span class="s2">"key"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-</span><span id="line-153">    <span class="s2">"tempo"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span>
-</span><span id="line-154">    <span class="s2">"background"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="s2">"none"</span><span class="p">},</span>
-</span><span id="line-155">    <span class="s2">"export"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"aspect"</span><span class="p">:</span> <span class="s2">"16:9"</span><span class="p">,</span> <span class="s2">"height"</span><span class="p">:</span> <span class="mi">1080</span><span class="p">},</span>
-</span><span id="line-156"><span class="p">}</span>
-</span><span id="line-157">
-</span><span id="line-158">
+</span><span id="line-33"><span class="c1">#: The styles of a Ken Burns path (burns' ``ken_burns_path``). ``wander`` is a</span>
+</span><span id="line-34"><span class="c1">#: seeded travelling path (burns&gt;=0.0.34); an older burns draws ``push`` and says so.</span>
+</span><span id="line-35"><span class="n">KENBURNS_STYLES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"push"</span><span class="p">,</span> <span class="s2">"drift"</span><span class="p">,</span> <span class="s2">"wander"</span><span class="p">)</span>
+</span><span id="line-36"><span class="n">_KENBURNS_PATH</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-37">    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+</span><span id="line-38">    <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="line-39">    <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-40">        <span class="s2">"style"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"enum"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">KENBURNS_STYLES</span><span class="p">),</span> <span class="s2">"default"</span><span class="p">:</span> <span class="s2">"push"</span><span class="p">},</span>
+</span><span id="line-41">        <span class="s2">"seed"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"integer"</span><span class="p">,</span> <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+</span><span id="line-42">    <span class="p">},</span>
+</span><span id="line-43"><span class="p">}</span>
+</span><span id="line-44"><span class="c1">#: What a ``source`` background may bring back, in the order it is preferred.</span>
+</span><span id="line-45"><span class="n">SOURCE_MEDIA</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"video"</span><span class="p">,</span> <span class="s2">"image"</span><span class="p">)</span>
+</span><span id="line-46"><span class="n">_PROVIDER</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-47">    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+</span><span id="line-48">    <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="line-49">    <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+</span><span id="line-50">    <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-51">        <span class="s2">"name"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-52">            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
+</span><span id="line-53">            <span class="s2">"minLength"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+</span><span id="line-54">            <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"A registered provider (muvid.backgrounds.providers)."</span><span class="p">,</span>
+</span><span id="line-55">        <span class="p">},</span>
+</span><span id="line-56">        <span class="s2">"ref"</span><span class="p">:</span> <span class="p">{</span><span class="o">**</span><span class="n">_REF</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"A folder, for the folder provider."</span><span class="p">},</span>
+</span><span id="line-57">        <span class="s2">"licence"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-58">            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
+</span><span id="line-59">            <span class="s2">"minLength"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+</span><span id="line-60">            <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"The licence of a folder's files."</span><span class="p">,</span>
+</span><span id="line-61">        <span class="p">},</span>
+</span><span id="line-62">        <span class="s2">"params"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-63">            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+</span><span id="line-64">            <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"The provider's own search parameters."</span><span class="p">,</span>
+</span><span id="line-65">        <span class="p">},</span>
+</span><span id="line-66">    <span class="p">},</span>
+</span><span id="line-67"><span class="p">}</span>
+</span><span id="line-68">
+</span><span id="line-69">
+</span><span id="line-70"><span class="k">def</span><span class="w"> </span><span class="nf">_variant</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">props</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="p">(),</span> <span class="n">scrim</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+</span><span id="line-71">    <span class="n">properties</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"const"</span><span class="p">:</span> <span class="n">kind</span><span class="p">},</span> <span class="o">**</span><span class="n">props</span><span class="p">}</span>
+</span><span id="line-72">    <span class="k">if</span> <span class="n">scrim</span><span class="p">:</span>
+</span><span id="line-73">        <span class="n">properties</span><span class="p">[</span><span class="s2">"scrim"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_SCRIM</span>
+</span><span id="line-74">    <span class="k">return</span> <span class="p">{</span>
+</span><span id="line-75">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+</span><span id="line-76">        <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="line-77">        <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"kind"</span><span class="p">,</span> <span class="o">*</span><span class="n">required</span><span class="p">],</span>
+</span><span id="line-78">        <span class="s2">"properties"</span><span class="p">:</span> <span class="n">properties</span><span class="p">,</span>
+</span><span id="line-79">    <span class="p">}</span>
+</span><span id="line-80">
+</span><span id="line-81">
+</span><span id="line-82"><span class="k">def</span><span class="w"> </span><span class="nf">_gain</span><span class="p">(</span><span class="n">default</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span id="line-83">    <span class="k">return</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"maximum"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">:</span> <span class="n">default</span><span class="p">}</span>
+</span><span id="line-84">
+</span><span id="line-85">
+</span><span id="line-86"><span class="c1">#: The karaoke dials, merged into the Look's ``properties``.</span>
+</span><span id="line-87"><span class="n">KARAOKE_DIALS_SCHEMA</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-88">    <span class="s2">"schema"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"const"</span><span class="p">:</span> <span class="n">LOOK_SCHEMA_ID</span><span class="p">},</span>
+</span><span id="line-89">    <span class="s2">"name"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">},</span>
+</span><span id="line-90">    <span class="s2">"mix"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-91">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+</span><span id="line-92">        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Gains, 1 = as separated."</span><span class="p">,</span>
+</span><span id="line-93">        <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="line-94">        <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">_gain</span><span class="p">()</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"lead"</span><span class="p">,</span> <span class="s2">"backing"</span><span class="p">,</span> <span class="s2">"band"</span><span class="p">)},</span>
+</span><span id="line-95">    <span class="p">},</span>
+</span><span id="line-96">    <span class="s2">"guide"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-97">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+</span><span id="line-98">        <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="line-99">        <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-100">            <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"enum"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"off"</span><span class="p">,</span> <span class="s2">"voice"</span><span class="p">,</span> <span class="s2">"instrument"</span><span class="p">],</span> <span class="s2">"default"</span><span class="p">:</span> <span class="s2">"off"</span><span class="p">},</span>
+</span><span id="line-101">            <span class="s2">"instrument"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-102">                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
+</span><span id="line-103">                <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"A General MIDI program name."</span><span class="p">,</span>
+</span><span id="line-104">            <span class="p">},</span>
+</span><span id="line-105">            <span class="s2">"volume"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"maximum"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">},</span>
+</span><span id="line-106">        <span class="p">},</span>
+</span><span id="line-107">    <span class="p">},</span>
+</span><span id="line-108">    <span class="s2">"key"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-109">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"integer"</span><span class="p">,</span>
+</span><span id="line-110">        <span class="s2">"minimum"</span><span class="p">:</span> <span class="o">-</span><span class="mi">12</span><span class="p">,</span>
+</span><span id="line-111">        <span class="s2">"maximum"</span><span class="p">:</span> <span class="mi">12</span><span class="p">,</span>
+</span><span id="line-112">        <span class="s2">"default"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+</span><span id="line-113">        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Semitones."</span><span class="p">,</span>
+</span><span id="line-114">    <span class="p">},</span>
+</span><span id="line-115">    <span class="s2">"tempo"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-116">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span>
+</span><span id="line-117">        <span class="s2">"minimum"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">,</span>
+</span><span id="line-118">        <span class="s2">"maximum"</span><span class="p">:</span> <span class="mf">2.0</span><span class="p">,</span>
+</span><span id="line-119">        <span class="s2">"default"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span>
+</span><span id="line-120">        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Ratio; word times are divided by it."</span><span class="p">,</span>
+</span><span id="line-121">    <span class="p">},</span>
+</span><span id="line-122">    <span class="s2">"background"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-123">        <span class="s2">"oneOf"</span><span class="p">:</span> <span class="p">[</span>
+</span><span id="line-124">            <span class="n">_variant</span><span class="p">(</span><span class="s2">"none"</span><span class="p">,</span> <span class="p">{},</span> <span class="n">scrim</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+</span><span id="line-125">            <span class="n">_variant</span><span class="p">(</span>
+</span><span id="line-126">                <span class="s2">"colour"</span><span class="p">,</span>
+</span><span id="line-127">                <span class="p">{</span><span class="s2">"colour"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span> <span class="s2">"pattern"</span><span class="p">:</span> <span class="n">COLOUR_PATTERN</span><span class="p">}},</span>
+</span><span id="line-128">                <span class="n">required</span><span class="o">=</span><span class="p">[</span><span class="s2">"colour"</span><span class="p">],</span>
+</span><span id="line-129">                <span class="n">scrim</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="line-130">            <span class="p">),</span>
+</span><span id="line-131">            <span class="n">_variant</span><span class="p">(</span><span class="s2">"image"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"ref"</span><span class="p">:</span> <span class="n">_REF</span><span class="p">},</span> <span class="n">required</span><span class="o">=</span><span class="p">[</span><span class="s2">"ref"</span><span class="p">]),</span>
+</span><span id="line-132">            <span class="n">_variant</span><span class="p">(</span>
+</span><span id="line-133">                <span class="s2">"kenburns"</span><span class="p">,</span>
+</span><span id="line-134">                <span class="p">{</span>
+</span><span id="line-135">                    <span class="s2">"refs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"array"</span><span class="p">,</span> <span class="s2">"items"</span><span class="p">:</span> <span class="n">_REF</span><span class="p">,</span> <span class="s2">"minItems"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+</span><span id="line-136">                    <span class="s2">"zoom_max"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-137">                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span>
+</span><span id="line-138">                        <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+</span><span id="line-139">                        <span class="s2">"maximum"</span><span class="p">:</span> <span class="mf">1.12</span><span class="p">,</span>
+</span><span id="line-140">                        <span class="s2">"default"</span><span class="p">:</span> <span class="mf">1.12</span><span class="p">,</span>
+</span><span id="line-141">                    <span class="p">},</span>
+</span><span id="line-142">                    <span class="s2">"seconds_per_image"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-143">                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span>
+</span><span id="line-144">                        <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">8</span><span class="p">,</span>
+</span><span id="line-145">                        <span class="s2">"default"</span><span class="p">:</span> <span class="mi">8</span><span class="p">,</span>
+</span><span id="line-146">                    <span class="p">},</span>
+</span><span id="line-147">                    <span class="s2">"path"</span><span class="p">:</span> <span class="n">_KENBURNS_PATH</span><span class="p">,</span>
+</span><span id="line-148">                <span class="p">},</span>
+</span><span id="line-149">                <span class="n">required</span><span class="o">=</span><span class="p">[</span><span class="s2">"refs"</span><span class="p">],</span>
+</span><span id="line-150">            <span class="p">),</span>
+</span><span id="line-151">            <span class="n">_variant</span><span class="p">(</span>
+</span><span id="line-152">                <span class="s2">"video"</span><span class="p">,</span>
+</span><span id="line-153">                <span class="p">{</span>
+</span><span id="line-154">                    <span class="s2">"ref"</span><span class="p">:</span> <span class="n">_REF</span><span class="p">,</span>
+</span><span id="line-155">                    <span class="s2">"loop"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-156">                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"boolean"</span><span class="p">,</span>
+</span><span id="line-157">                        <span class="s2">"default"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="line-158">                        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Replay until the song ends; false plays it "</span>
+</span><span id="line-159">                        <span class="s2">"once and holds its last frame."</span><span class="p">,</span>
+</span><span id="line-160">                    <span class="p">},</span>
+</span><span id="line-161">                    <span class="s2">"in"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+</span><span id="line-162">                    <span class="s2">"out"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+</span><span id="line-163">                <span class="p">},</span>
+</span><span id="line-164">                <span class="n">required</span><span class="o">=</span><span class="p">[</span><span class="s2">"ref"</span><span class="p">],</span>
+</span><span id="line-165">            <span class="p">),</span>
+</span><span id="line-166">            <span class="n">_variant</span><span class="p">(</span>
+</span><span id="line-167">                <span class="s2">"clips"</span><span class="p">,</span>
+</span><span id="line-168">                <span class="p">{</span>
+</span><span id="line-169">                    <span class="s2">"clips"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-170">                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"array"</span><span class="p">,</span>
+</span><span id="line-171">                        <span class="s2">"minItems"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+</span><span id="line-172">                        <span class="s2">"items"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-173">                            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+</span><span id="line-174">                            <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="line-175">                            <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ref"</span><span class="p">,</span> <span class="s2">"credit"</span><span class="p">],</span>
+</span><span id="line-176">                            <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-177">                                <span class="s2">"ref"</span><span class="p">:</span> <span class="n">_REF</span><span class="p">,</span>
+</span><span id="line-178">                                <span class="s2">"in"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+</span><span id="line-179">                                <span class="s2">"out"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+</span><span id="line-180">                                <span class="s2">"credit"</span><span class="p">:</span> <span class="n">_CREDIT</span><span class="p">,</span>
+</span><span id="line-181">                            <span class="p">},</span>
+</span><span id="line-182">                        <span class="p">},</span>
+</span><span id="line-183">                    <span class="p">}</span>
+</span><span id="line-184">                <span class="p">},</span>
+</span><span id="line-185">                <span class="n">required</span><span class="o">=</span><span class="p">[</span><span class="s2">"clips"</span><span class="p">],</span>
+</span><span id="line-186">            <span class="p">),</span>
+</span><span id="line-187">            <span class="n">_variant</span><span class="p">(</span>
+</span><span id="line-188">                <span class="s2">"source"</span><span class="p">,</span>
+</span><span id="line-189">                <span class="p">{</span>
+</span><span id="line-190">                    <span class="s2">"providers"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-191">                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"array"</span><span class="p">,</span>
+</span><span id="line-192">                        <span class="s2">"minItems"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+</span><span id="line-193">                        <span class="s2">"items"</span><span class="p">:</span> <span class="n">_PROVIDER</span><span class="p">,</span>
+</span><span id="line-194">                        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Where to look, in order of preference."</span><span class="p">,</span>
+</span><span id="line-195">                    <span class="p">},</span>
+</span><span id="line-196">                    <span class="s2">"media"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-197">                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"array"</span><span class="p">,</span>
+</span><span id="line-198">                        <span class="s2">"minItems"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+</span><span id="line-199">                        <span class="s2">"uniqueItems"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="line-200">                        <span class="s2">"items"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"enum"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">SOURCE_MEDIA</span><span class="p">)},</span>
+</span><span id="line-201">                        <span class="s2">"default"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">SOURCE_MEDIA</span><span class="p">),</span>
+</span><span id="line-202">                    <span class="p">},</span>
+</span><span id="line-203">                    <span class="s2">"brief"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-204">                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
+</span><span id="line-205">                        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"What the pictures should feel like, added to "</span>
+</span><span id="line-206">                        <span class="s2">"the words the lyrics give."</span><span class="p">,</span>
+</span><span id="line-207">                    <span class="p">},</span>
+</span><span id="line-208">                    <span class="s2">"seed"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"integer"</span><span class="p">,</span> <span class="s2">"minimum"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+</span><span id="line-209">                <span class="p">},</span>
+</span><span id="line-210">                <span class="n">required</span><span class="o">=</span><span class="p">[</span><span class="s2">"providers"</span><span class="p">],</span>
+</span><span id="line-211">            <span class="p">),</span>
+</span><span id="line-212">        <span class="p">]</span>
+</span><span id="line-213">    <span class="p">},</span>
+</span><span id="line-214">    <span class="s2">"export"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-215">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+</span><span id="line-216">        <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="line-217">        <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="line-218">            <span class="s2">"aspect"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"enum"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"16:9"</span><span class="p">,</span> <span class="s2">"9:16"</span><span class="p">,</span> <span class="s2">"1:1"</span><span class="p">],</span> <span class="s2">"default"</span><span class="p">:</span> <span class="s2">"16:9"</span><span class="p">},</span>
+</span><span id="line-219">            <span class="s2">"height"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"enum"</span><span class="p">:</span> <span class="p">[</span><span class="mi">720</span><span class="p">,</span> <span class="mi">1080</span><span class="p">],</span> <span class="s2">"default"</span><span class="p">:</span> <span class="mi">1080</span><span class="p">},</span>
+</span><span id="line-220">        <span class="p">},</span>
+</span><span id="line-221">    <span class="p">},</span>
+</span><span id="line-222"><span class="p">}</span>
+</span><span id="line-223">
+</span><span id="line-224"><span class="c1">#: The defaults as a plain dict (what an absent dial means).</span>
+</span><span id="line-225"><span class="n">LOOK_DEFAULTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-226">    <span class="s2">"mix"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"lead"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"backing"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"band"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">},</span>
+</span><span id="line-227">    <span class="s2">"guide"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"off"</span><span class="p">,</span> <span class="s2">"volume"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">},</span>
+</span><span id="line-228">    <span class="s2">"key"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+</span><span id="line-229">    <span class="s2">"tempo"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span>
+</span><span id="line-230">    <span class="s2">"background"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="s2">"colour"</span><span class="p">,</span> <span class="s2">"colour"</span><span class="p">:</span> <span class="s2">"#000000"</span><span class="p">},</span>
+</span><span id="line-231">    <span class="s2">"export"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"aspect"</span><span class="p">:</span> <span class="s2">"16:9"</span><span class="p">,</span> <span class="s2">"height"</span><span class="p">:</span> <span class="mi">1080</span><span class="p">},</span>
+</span><span id="line-232"><span class="p">}</span>
+</span><span id="line-233">
+</span><span id="line-234">
 <div class="viewcode-block" id="look_defaults">
 <a class="viewcode-back" href="../../../_autosummary/muvid.contract.look.html#muvid.contract.look_defaults">[docs]</a>
-</span><span id="line-159"><span class="k">def</span><span class="w"> </span><span class="nf">look_defaults</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span id="line-160"><span class="w">    </span><span class="sd">"""A deep copy of :data:`LOOK_DEFAULTS`."""</span>
-</span><span id="line-161">    <span class="k">return</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">LOOK_DEFAULTS</span><span class="p">)</span></div>
+</span><span id="line-235"><span class="k">def</span><span class="w"> </span><span class="nf">look_defaults</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span id="line-236"><span class="w">    </span><span class="sd">"""A deep copy of :data:`LOOK_DEFAULTS`."""</span>
+</span><span id="line-237">    <span class="k">return</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">LOOK_DEFAULTS</span><span class="p">)</span></div>
 
-</span><span id="line-162">
-</span><span id="line-163">
+</span><span id="line-238">
+</span><span id="line-239">
 <div class="viewcode-block" id="look_schema">
 <a class="viewcode-back" href="../../../_autosummary/muvid.contract.look.html#muvid.contract.look_schema">[docs]</a>
-</span><span id="line-164"><span class="k">def</span><span class="w"> </span><span class="nf">look_schema</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span id="line-165"><span class="w">    </span><span class="sd">"""Generate the Look schema: production settings + karaoke dials."""</span>
-</span><span id="line-166">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.stages</span><span class="w"> </span><span class="kn">import</span> <span class="n">LYRIC_PRODUCTION_SCHEMA</span>
-</span><span id="line-167">
-</span><span id="line-168">    <span class="n">props</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">LYRIC_PRODUCTION_SCHEMA</span><span class="p">[</span><span class="s2">"properties"</span><span class="p">])</span>
-</span><span id="line-169">    <span class="k">if</span> <span class="n">clash</span> <span class="o">:=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">props</span><span class="p">)</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">KARAOKE_DIALS_SCHEMA</span><span class="p">)):</span>
-</span><span id="line-170">        <span class="c1"># the two are flattened into one object: a shared name would silently</span>
-</span><span id="line-171">        <span class="c1"># replace one setting with the other, and change the TS type's shape</span>
-</span><span id="line-172">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"production settings and karaoke dials both define </span><span class="si">{</span><span class="n">clash</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-173">    <span class="n">props</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">KARAOKE_DIALS_SCHEMA</span><span class="p">))</span>
-</span><span id="line-174">    <span class="k">return</span> <span class="p">{</span>
-</span><span id="line-175">        <span class="s2">"$schema"</span><span class="p">:</span> <span class="s2">"https://json-schema.org/draft/2020-12/schema"</span><span class="p">,</span>
-</span><span id="line-176">        <span class="s2">"$id"</span><span class="p">:</span> <span class="s2">"https://reeleehq.github.io/muvid/contract/look.schema.json"</span><span class="p">,</span>
-</span><span id="line-177">        <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"muvid look"</span><span class="p">,</span>
-</span><span id="line-178">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
-</span><span id="line-179">        <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="line-180">        <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"schema"</span><span class="p">],</span>
-</span><span id="line-181">        <span class="s2">"properties"</span><span class="p">:</span> <span class="n">props</span><span class="p">,</span>
-</span><span id="line-182">    <span class="p">}</span></div>
+</span><span id="line-240"><span class="k">def</span><span class="w"> </span><span class="nf">look_schema</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span id="line-241"><span class="w">    </span><span class="sd">"""Generate the Look schema: production settings + karaoke dials."""</span>
+</span><span id="line-242">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.stages</span><span class="w"> </span><span class="kn">import</span> <span class="n">LYRIC_PRODUCTION_SCHEMA</span>
+</span><span id="line-243">
+</span><span id="line-244">    <span class="n">props</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">LYRIC_PRODUCTION_SCHEMA</span><span class="p">[</span><span class="s2">"properties"</span><span class="p">])</span>
+</span><span id="line-245">    <span class="k">if</span> <span class="n">clash</span> <span class="o">:=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">props</span><span class="p">)</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">KARAOKE_DIALS_SCHEMA</span><span class="p">)):</span>
+</span><span id="line-246">        <span class="c1"># the two are flattened into one object: a shared name would silently</span>
+</span><span id="line-247">        <span class="c1"># replace one setting with the other, and change the TS type's shape</span>
+</span><span id="line-248">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"production settings and karaoke dials both define </span><span class="si">{</span><span class="n">clash</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-249">    <span class="n">props</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">KARAOKE_DIALS_SCHEMA</span><span class="p">))</span>
+</span><span id="line-250">    <span class="k">return</span> <span class="p">{</span>
+</span><span id="line-251">        <span class="s2">"$schema"</span><span class="p">:</span> <span class="s2">"https://json-schema.org/draft/2020-12/schema"</span><span class="p">,</span>
+</span><span id="line-252">        <span class="s2">"$id"</span><span class="p">:</span> <span class="s2">"https://reeleehq.github.io/muvid/contract/look.schema.json"</span><span class="p">,</span>
+</span><span id="line-253">        <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"muvid look"</span><span class="p">,</span>
+</span><span id="line-254">        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+</span><span id="line-255">        <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="line-256">        <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"schema"</span><span class="p">],</span>
+</span><span id="line-257">        <span class="s2">"properties"</span><span class="p">:</span> <span class="n">props</span><span class="p">,</span>
+</span><span id="line-258">    <span class="p">}</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -391,7 +468,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=d55a645a"></script>
+    <script src="../../../_static/documentation_options.js?v=3d40c798"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -1,0 +1,20 @@
+muvid.backgrounds.render
+========================
+
+.. automodule:: muvid.backgrounds.render
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      background_plan
+      burns_path
+      materialize
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Materialized
+   

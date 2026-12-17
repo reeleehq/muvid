@@ -7,6 +7,10 @@
 - [muvid](muvid.html.md): muvid — tools to make music videos.
 - [muvid.aac](muvid.aac.html.md): The AAC encoder’s priming, compensated (muvid#379, muvid#385).
 - [muvid.align](muvid.align.html.md): Lyric → audio alignment.
+- [muvid.backgrounds](muvid.backgrounds.html.md): Backgrounds: what a lyric or karaoke video plays behind its words (muvid#468).
+- [muvid.backgrounds.providers](muvid.backgrounds.providers.html.md): The built-in source providers (muvid#468): illustration’s sources, and a folder.
+- [muvid.backgrounds.render](muvid.backgrounds.render.html.md): Turn a Look background of any concrete kind into what the ASS burn takes (muvid#468).
+- [muvid.backgrounds.source](muvid.backgrounds.source.html.md): Resolve a source background into a clips background, by the lyrics (muvid#468).
 - [muvid.characters](muvid.characters.html.md): Character cards + reference image curation via lookbook.
 - [muvid.choreo](muvid.choreo.html.md): Choreo — event-driven visual music, muvid’s second subgenre plugin.
 - [muvid.choreo.analysis](muvid.choreo.analysis.html.md): Turn a song into an EVENT LIST — the musical facts every archetype draws from.

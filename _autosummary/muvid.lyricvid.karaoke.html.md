@@ -22,9 +22,14 @@ What this does NOT do is any Look setting it cannot honour. `mix`, `guide`,
 stems, outside muvid (muvid#158: muvid imports no separator), and the production
 settings other than `treatment` belong to the staged lyric production. A Look
 that sets any of them is REFUSED, by name, rather than rendered without them: a
-video that silently ignores “Key +2” is a plausible artifact nobody re-checks. A
-Ken Burns pass or a clip track is made upstream and handed in as a video
-(`background=`), so those background kinds are refused by name too.
+video that silently ignores “Key +2” is a plausible artifact nobody re-checks.
+
+Every background kind is honoured (muvid#468, [`muvid.backgrounds`](muvid.backgrounds.html.md#module-muvid.backgrounds)): a
+`source` is resolved first, on the timing, into a `clips` plan kept beside the
+video (`<stem>.background.json`, with the fetched files in `<stem>.media/`),
+then any kind is materialized into what the burn takes; a Ken Burns pass, a clip
+track or a trimmed video is rendered to `<stem>.background.mp4`, and whatever it
+used is credited in `<stem>.credits.json`.
 
 ### Module Attributes
 
@@ -89,13 +94,16 @@ Make a karaoke video of `audio` with `lyrics`, and its bundle manifest.
   * **workdir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Intermediates (default: a temporary directory).
 * **Returns:**
   `output`, `ass`, `timing`, `look`, `bundle`,
-  `duration_s`, `canvas`, `timing_source`, `timing_measured` and the
-  render’s `meta`.
+  `duration_s`, `canvas`, `timing_source`, `timing_measured`, the
+  render’s `meta`, and for the background `background` (the file burnt
+  under the words, if any), `background_plan` and `credits` (paths, when
+  written) and `background_notes`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – The Look fails its schema, sets something this cannot apply,
-      or asks for a background kind made upstream.
+      or its background cannot be made (a ref with no folder, a `source`
+      with nothing usable found).
 
 ### muvid.lyricvid.karaoke.unapplied_settings(look)
 

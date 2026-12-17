@@ -1,0 +1,32 @@
+muvid.backgrounds
+=================
+
+.. automodule:: muvid.backgrounds
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      materialize
+      resolve_background
+      register_provider
+      register_terms
+      register_select
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Materialized
+      ResolvedBackground
+   
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :recursive:
+
+   providers
+   render
+   source

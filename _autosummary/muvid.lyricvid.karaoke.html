@@ -86,6 +86,7 @@
 <li class="toctree-l2 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="muvid.html">muvid<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul class="current" x-show="expanded">
 <li class="toctree-l3"><a class="reference internal" href="muvid.aac.html">muvid.aac</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.align.html">muvid.align</a></li>
+<li class="toctree-l3"><a class="reference internal" href="muvid.backgrounds.html">muvid.backgrounds</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.characters.html">muvid.characters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.choreo.html">muvid.choreo</a></li>
 <li class="toctree-l3"><a class="reference internal" href="muvid.compose.html">muvid.compose</a></li>
@@ -163,9 +164,13 @@ content-addressed with its provenance, validated before it is written.</p></li>
 stems, outside muvid (muvid#158: muvid imports no separator), and the production
 settings other than <code class="docutils literal notranslate"><span class="pre">treatment</span></code> belong to the staged lyric production. A Look
 that sets any of them is REFUSED, by name, rather than rendered without them: a
-video that silently ignores “Key +2” is a plausible artifact nobody re-checks. A
-Ken Burns pass or a clip track is made upstream and handed in as a video
-(<code class="docutils literal notranslate"><span class="pre">background=</span></code>), so those background kinds are refused by name too.</p>
+video that silently ignores “Key +2” is a plausible artifact nobody re-checks.</p>
+<p>Every background kind is honoured (muvid#468, <a class="reference internal" href="muvid.backgrounds.html#module-muvid.backgrounds" title="muvid.backgrounds"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.backgrounds</span></code></a>): a
+<code class="docutils literal notranslate"><span class="pre">source</span></code> is resolved first, on the timing, into a <code class="docutils literal notranslate"><span class="pre">clips</span></code> plan kept beside the
+video (<code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;.background.json</span></code>, with the fetched files in <code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;.media/</span></code>),
+then any kind is materialized into what the burn takes; a Ken Burns pass, a clip
+track or a trimmed video is rendered to <code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;.background.mp4</span></code>, and whatever it
+used is credited in <code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;.credits.json</span></code>.</p>
 <p class="rubric">Module Attributes</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
@@ -251,15 +256,18 @@ re-align after the last line a pass placed well.</p></li>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">output</span></code>, <code class="docutils literal notranslate"><span class="pre">ass</span></code>, <code class="docutils literal notranslate"><span class="pre">timing</span></code>, <code class="docutils literal notranslate"><span class="pre">look</span></code>, <code class="docutils literal notranslate"><span class="pre">bundle</span></code>,
-<code class="docutils literal notranslate"><span class="pre">duration_s</span></code>, <code class="docutils literal notranslate"><span class="pre">canvas</span></code>, <code class="docutils literal notranslate"><span class="pre">timing_source</span></code>, <code class="docutils literal notranslate"><span class="pre">timing_measured</span></code> and the
-render’s <code class="docutils literal notranslate"><span class="pre">meta</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">duration_s</span></code>, <code class="docutils literal notranslate"><span class="pre">canvas</span></code>, <code class="docutils literal notranslate"><span class="pre">timing_source</span></code>, <code class="docutils literal notranslate"><span class="pre">timing_measured</span></code>, the
+render’s <code class="docutils literal notranslate"><span class="pre">meta</span></code>, and for the background <code class="docutils literal notranslate"><span class="pre">background</span></code> (the file burnt
+under the words, if any), <code class="docutils literal notranslate"><span class="pre">background_plan</span></code> and <code class="docutils literal notranslate"><span class="pre">credits</span></code> (paths, when
+written) and <code class="docutils literal notranslate"><span class="pre">background_notes</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]</span></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" rel="nofollow noopener" title="(in Python v3.15)"><strong>ValueError</strong><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a> – The Look fails its schema, sets something this cannot apply,
-    or asks for a background kind made upstream.</p>
+    or its background cannot be made (a ref with no folder, a <code class="docutils literal notranslate"><span class="pre">source</span></code>
+    with nothing usable found).</p>
 </dd>
 </dl>
 </dd></dl>
@@ -303,7 +311,7 @@ render’s <code class="docutils literal notranslate"><span class="pre">meta</sp
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=d55a645a"></script>
+<script src="../_static/documentation_options.js?v=3d40c798"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

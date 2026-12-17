@@ -1,4 +1,4 @@
-> built 2026-12-16 21:23 UTC from b3fdffd (main) · muvid 0.0.257. Details: build_info.json
+> built 2026-12-17 06:32 UTC from 582fe7b (main) · muvid 0.0.258. Details: build_info.json
 
 # index.html.md
 
@@ -776,6 +776,7 @@ tags. Returns the path to the lyrics markdown.
 | [`aac`](_autosummary/muvid.aac.html.md#module-muvid.aac)                   | The AAC encoder's priming, compensated (muvid#379, muvid#385).                          |
 |-----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
 | [`align`](_autosummary/muvid.align.html.md#module-muvid.align)               | Lyric → audio alignment.                                                                |
+| [`backgrounds`](_autosummary/muvid.backgrounds.html.md#module-muvid.backgrounds)   | Backgrounds: what a lyric or karaoke video plays behind its words (muvid#468).          |
 | [`characters`](_autosummary/muvid.characters.html.md#module-muvid.characters)     | Character cards + reference image curation via lookbook.                                |
 | [`choreo`](_autosummary/muvid.choreo.html.md#module-muvid.choreo)             | Choreo — event-driven visual music, muvid's second subgenre plugin.                     |
 | [`compose`](_autosummary/muvid.compose.html.md#module-muvid.compose)           | Compose all rendered shots into the final music video.                                  |
@@ -1110,6 +1111,506 @@ standard `(sections, lines, words)` tier set.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+
+# _autosummary/muvid.backgrounds.html.md
+
+# muvid.backgrounds
+
+Backgrounds: what a lyric or karaoke video plays behind its words (muvid#468).
+
+A Look’s `background` ([`muvid.contract`](_autosummary/muvid.contract.html.md#module-muvid.contract)) is one of seven kinds. Four are
+burnt directly by the renderer (`none`, `colour`, `image`, a looping
+`video`); three are made into one video first; and one is not media at all:
+
+* `materialize()` ([`muvid.backgrounds.render`](_autosummary/muvid.backgrounds.render.html.md#module-muvid.backgrounds.render)) turns any concrete kind
+  into what the burn takes, a file or a colour, plus the credits of what it used.
+  `kenburns`, `clips` and a trimmed or play-once `video` become a
+  [`muvid.montage`](_autosummary/muvid.montage.html.md#module-muvid.montage) plan, rendered by montage’s bounded ffmpeg stages; the
+  > Ken Burns path itself comes from `burns`.
+* `resolve_background()` ([`muvid.backgrounds.source`](_autosummary/muvid.backgrounds.source.html.md#module-muvid.backgrounds.source)) turns a `source`
+  (a request: “find footage for these lyrics”) into a concrete `clips`
+  background and its credits, through three registries, each one keyword
+  argument: **providers** (search and fetch; the default needs no account),
+  **terms** (lyrics to search words; the default spends nothing) and **select**
+  (which candidate plays where). The resolved plan is data: store it and render
+  it again without searching.
+
+Renderers only ever see concrete kinds. `import muvid.backgrounds` is light;
+the montage renderer, `burns` and `illustration` load on first use (extra
+`muvid[backgrounds]`).
+
+### Functions
+
+| `materialize`(background, \*, base, width, ...)   | What the burn takes for `background`, rendered into `workdir` when it must be.   |
+|---------------------------------------------------|----------------------------------------------------------------------------------|
+| `resolve_background`(background, timed_text, ...) | Resolve a `source` background into a `clips` background and its credits.         |
+| `register_provider`(name, factory, \*[, ...])     | Make `name` usable as a `source` provider (replaces an existing one).            |
+| `register_terms`(name, fn)                        | Make `name` a terms strategy.                                                    |
+| `register_select`(name, fn)                       | Make `name` a select strategy.                                                   |
+
+### Classes
+
+| `Materialized`(\*[, file, colour, scrim, ...])     | What the burn takes behind the words, and the record of how it was made.   |
+|----------------------------------------------------|----------------------------------------------------------------------------|
+| `ResolvedBackground`(\*, background, credits, ...) | The plan a `source` became.                                                |
+
+### Modules
+
+| [`providers`](_autosummary/muvid.backgrounds.providers.html.md#module-muvid.backgrounds.providers)   | The built-in `source` providers (muvid#468): `illustration`'s sources, and a folder.    |
+|-------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`render`](_autosummary/muvid.backgrounds.render.html.md#module-muvid.backgrounds.render)         | Turn a Look `background` of any concrete kind into what the ASS burn takes (muvid#468). |
+| [`source`](_autosummary/muvid.backgrounds.source.html.md#module-muvid.backgrounds.source)         | Resolve a `source` background into a `clips` background, by the lyrics (muvid#468).     |
+
+
+# _autosummary/muvid.backgrounds.providers.html.md
+
+# muvid.backgrounds.providers
+
+The built-in `source` providers (muvid#468): `illustration`’s sources, and a folder.
+
+muvid adds no scraper. Searching stock and open-media archives is `illustration`’s
+job (reeleehq/illustration): one `search()` over Wikimedia Commons, the Internet
+Archive, Pexels, Pixabay, Openverse and more, every hit carrying its licence,
+attribution and whether its bytes may be downloaded. A provider here only names
+which of its sources serve each medium and turns a hit into a `Candidate`.
+
+* `wikimedia` (video and images) and `internet_archive` (films) need no account;
+  they are [`DEFAULT_PROVIDERS`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.DEFAULT_PROVIDERS).
+* `pexels` and `pixabay` are usable only when `illustration` has their key
+  (its credentials: `PEXELS_API_KEY`, `PIXABAY_API_KEY` or its config store);
+  without one they are skipped, and the resolver says so.
+* `openverse` serves images, keyless.
+* `folder` is a local folder (`ref`, relative to the Look’s folder) whose files
+  all carry the `licence` the Look states: footage the caller owns.
+
+Licences: by default only hits `illustration` classes as commercially safe are kept
+(`license_allow=True`: CC0, public domain, CC BY, CC BY-SA, the Pexels licence), a
+hit with no recorded licence or one marked not cacheable is dropped, and an entry’s
+`params` go to the source untouched (`{"license_allow": [...]}` widens or narrows
+the gate).
+
+### Module Attributes
+
+| [`ILLUSTRATION_SOURCES`](_autosummary/muvid.backgrounds.providers.html.md#muvid.backgrounds.providers.ILLUSTRATION_SOURCES)   | Our provider name -> `{medium: illustration source}`.   |
+|-------------------------------------------------------------------------|---------------------------------------------------------|
+
+### Classes
+
+| [`IllustrationProvider`](_autosummary/muvid.backgrounds.providers.html.md#muvid.backgrounds.providers.IllustrationProvider)(name, sources[, params])   | One of `illustration`'s sources per medium, as a `source` provider.             |
+|--------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`FolderProvider`](_autosummary/muvid.backgrounds.providers.html.md#muvid.backgrounds.providers.FolderProvider)(folder, licence[, name])         | The media files of one folder, ranked by how many query words their names hold. |
+
+### *class* muvid.backgrounds.providers.FolderProvider(folder, licence, name='folder')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The media files of one folder, ranked by how many query words their names hold.
+
+Every file is offered for every query (a folder is a pool the caller chose);
+a name that shares words with the query comes first.
+
+### muvid.backgrounds.providers.ILLUSTRATION_SOURCES *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]]* *= {'internet_archive': {'video': 'internet_archive_video'}, 'openverse': {'image': 'openverse'}, 'pexels': {'image': 'pexels', 'video': 'pexels_video'}, 'pixabay': {'image': 'pixabay', 'video': 'pixabay_video'}, 'wikimedia': {'image': 'wikimedia', 'video': 'wikimedia_video'}}*
+
+Our provider name -> `{medium: illustration source}`.
+
+### *class* muvid.backgrounds.providers.IllustrationProvider(name, sources, params=dict())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One of `illustration`’s sources per medium, as a `source` provider.
+
+#### prepare(candidate)
+
+Complete a hit through `illustration.resolve` (an archive film’s MP4,
+its licence re-read from the item). Raises `ValueError` when it then has
+no licence or no playable file.
+
+* **Return type:**
+  [`Candidate`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.Candidate)
+
+
+# _autosummary/muvid.backgrounds.render.html.md
+
+# muvid.backgrounds.render
+
+Turn a Look `background` of any concrete kind into what the ASS burn takes (muvid#468).
+
+The burn ([`muvid.lyricvid.render_ass`](_autosummary/muvid.lyricvid.render_ass.html.md#module-muvid.lyricvid.render_ass)) reads one thing behind the words: a colour,
+a picture, or a video it loops. A Look’s `background` says more than that
+(`kenburns` panels, a list of `clips`, a video trimmed or played once), so this
+module is the step between the two: [`materialize()`](_autosummary/muvid.backgrounds.render.html.md#muvid.backgrounds.render.materialize) returns a [`Materialized`](_autosummary/muvid.backgrounds.render.html.md#muvid.backgrounds.render.Materialized),
+a `file` (or a `colour`) plus the scrim, the credits of what it used and the notes
+of anything drawn differently from what was asked.
+
+**One renderer, not a second ffmpeg graph.** `kenburns`, `clips` and a trimmed or
+play-once `video` are expressed as a [`muvid.montage.plan.Plan`](_autosummary/muvid.montage.plan.html.md#muvid.montage.plan.Plan) (slots, tiles,
+windows, crossfades) and rendered by [`muvid.montage.render.render_plan()`](_autosummary/muvid.montage.render.html.md#muvid.montage.render.render_plan), whose
+bounded stages (one ffmpeg per part, a stream-copy concat, one mux) already keep memory
+flat in the number of cuts. [`background_plan()`](_autosummary/muvid.backgrounds.render.html.md#muvid.backgrounds.render.background_plan) is the pure half: the plan, no
+rendering, so a test or a UI can read it. `burns` owns the camera (`ken_burns_path`
+returns a normalised `t -> Rect`); muvid only samples it into montage keyframes, and
+the path is a keyword (`kenburns_path`) so a test, or a better camera, plugs in.
+
+**The crossfade arithmetic.** montage centres a `n`-frame blend on the boundary
+(`n // 2` frames of the incoming clip before it, the rest of the outgoing one after),
+so a clip’s blends read `n_in / 2` frames before its slot and `n_out / 2` after.
+A clip’s *footprint* is its `[in, out]` source span, and its slot is that footprint
+minus the half-blends (`length = footprint - n_in / 2 - n_out / 2`) with `source_in`
+moved to `in + n_in / 2`: the solo part and both blends then read exactly
+`[in, out]`, never past it. Blends are even frame counts, at most a quarter of either
+neighbour’s footprint, so montage’s own clamp never shortens one behind our back. The
+last slot ends at `duration` with no outgoing blend, so the video is as long as the
+song. Stills have no source to run out of, so their slot is the full `seconds` asked.
+
+**Trust.** Every file passes `muvid.lyricvid.render_ass.probe_background()` before
+it is used (a named still or video demuxer and codec, never a playlist or a concat list
+that would make ffmpeg open other files), the same check a fetched background gets. The
+frame held after a play-once video is extracted by muvid itself.
+
+Every heavy import (montage, burns, render_ass) is inside a function:
+`import muvid.backgrounds` stays light.
+
+### Functions
+
+| [`background_plan`](_autosummary/muvid.backgrounds.render.html.md#muvid.backgrounds.render.background_plan)(background, \*, base, width, ...)   | The montage plan for a `kenburns`, `clips` or trimmed/play-once `video` background.   |
+|------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`burns_path`](_autosummary/muvid.backgrounds.render.html.md#muvid.backgrounds.render.burns_path)(index, \*, style, seed, zoom)            | `(camera, note)`: burns' `ken_burns_path` for panel `index`, as `t -> (x, y, w, h)`.  |
+| [`materialize`](_autosummary/muvid.backgrounds.render.html.md#muvid.backgrounds.render.materialize)(background, \*, base, width, ...)       | What the burn takes for `background`, rendered into `workdir` when it must be.        |
+
+### Classes
+
+| [`Materialized`](_autosummary/muvid.backgrounds.render.html.md#muvid.backgrounds.render.Materialized)(\*[, file, colour, scrim, ...])   | What the burn takes behind the words, and the record of how it was made.   |
+|-------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
+
+### *class* muvid.backgrounds.render.Materialized(`*`, file=None, colour=None, scrim=None, credits=(), notes=())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What the burn takes behind the words, and the record of how it was made.
+
+#### colour *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+`"#rrggbb"` when there is no file.
+
+#### credits *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[dict](https://docs.python.org/3/builtins/stdtypes.html#dict), ...]*
+
+`title?`, `author?`, `licence`, `source_url?` and
+`used_s` (`[[in, out], ...]` of the source seconds on screen).
+
+* **Type:**
+  One per source used
+
+#### file *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+A picture or a video to burn the words over.
+
+#### notes *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]*
+
+What was drawn differently from what was asked, in words.
+
+#### scrim *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+The background’s own scrim, when it set one.
+
+### muvid.backgrounds.render.background_plan(background, \*, base, width, height, fps, duration, kenburns_path=<function burns_path>, workdir=None)
+
+The montage plan for a `kenburns`, `clips` or trimmed/play-once `video` background.
+
+`None` for every kind that needs none (`none`, `colour`, `image`, a plain
+looping `video`). The plan is canvas-independent (windows are normalised), so
+`width` and `height` are accepted only to keep one call shape with
+[`materialize()`](_autosummary/muvid.backgrounds.render.html.md#muvid.backgrounds.render.materialize). `workdir` is where a play-once video’s held frame goes; it is
+required only for that one case. Files named by the background are probed here, and
+refused if they are not a picture or a video.
+
+### muvid.backgrounds.render.burns_path(index, `*`, style, seed, zoom)
+
+`(camera, note)`: burns’ `ken_burns_path` for panel `index`, as `t -> (x, y, w, h)`.
+
+The fitted frame is treated as the image (`output_aspect = image_aspect = 1`), so
+the window is square in image units and maps straight onto montage’s
+square-normalised [`Window`](_autosummary/muvid.montage.plan.html.md#muvid.montage.plan.Window). `push` and `drift` take
+no seed. `wander` is a seeded route (reeleehq/burns#52): when the installed burns
+does not have it (its `ken_burns_path` takes no `seed`), `push` is drawn and
+the note says so. The check is a capability test, not an `except`: an error
+raised by a burns that HAS `wander` is burns’ bug and surfaces as one.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`float`](https://docs.python.org/3/builtins/functions.html#float)], [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
+
+### muvid.backgrounds.render.materialize(background, \*, base, width, height, fps, duration, audio, workdir, kenburns_path=<function burns_path>)
+
+What the burn takes for `background`, rendered into `workdir` when it must be.
+
+`none` is black, `colour` its colour (no file). `image` and a plain looping
+`video` are the file itself (probed first). `kenburns`, `clips` and a trimmed
+or play-once `video` are rendered to `workdir/background.mp4` as a montage plan
+over `audio` (`duration` long, at `width` x `height` and `fps`).
+
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – a `source` background (a request: resolve it first with
+      `muvid.backgrounds.resolve_background()`), an unknown kind, a ref that
+      cannot be resolved here, or a file that is not a picture or a video.
+* **Return type:**
+  [`Materialized`](_autosummary/muvid.backgrounds.render.html.md#muvid.backgrounds.render.Materialized)
+
+
+# _autosummary/muvid.backgrounds.source.html.md
+
+# muvid.backgrounds.source
+
+Resolve a `source` background into a `clips` background, by the lyrics (muvid#468).
+
+A `source` background is a REQUEST (“footage for these lyrics, from these places,
+feeling like this brief”), not media. Renderers only know concrete kinds, so it is
+resolved first, into a `clips` background whose every clip carries its credit,
+and the result is returned as data: the caller stores it, and the same plan renders
+again without a second search (searches drift; a stored plan does not).
+
+Three registries, each one keyword argument of [`resolve_background()`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.resolve_background), each with
+a default that works with no account and spends nothing:
+
+`providers`
+: search (and, for remote media, a URL the resolver fetches) per named source.
+  Registered in [`muvid.backgrounds.providers`](_autosummary/muvid.backgrounds.providers.html.md#module-muvid.backgrounds.providers): `wikimedia` and
+  `internet_archive` (keyless; the default pair), `pexels` and `pixabay`
+  (usable only when their key is set), `openverse` (images) and `folder` (a
+  local folder, with the licence its owner states). Searching is
+  `illustration`’s: muvid adds no scraper.
+
+`terms`
+: the lyrics of each timed section (plus the brief) to search queries. The
+  default, `keywords`, ranks each section’s content words by how particular
+  they are to it (no model, no network); an LLM strategy registers beside it.
+
+`select`
+: for one shot, the candidates in the order to try them. The default,
+  `spread`, never repeats a clip in a song while an unused one is left, and
+  varies its first pick by the seed.
+
+Every fetched file is checked twice before it is used: as a strict image or video
+at the fetch (`muvid.mcp._fetch`, kind `visual`) and by the background probe’s
+demuxer and codec allowlist (`render_ass.probe_background`). A candidate that
+fails either is skipped, and said so in `notes`.
+
+### Module Attributes
+
+| [`DEFAULT_PROVIDERS`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.DEFAULT_PROVIDERS)   | no account needed.                                                                                                                                                                                |
+|----------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`providers`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.providers)           | name -> [`ProviderSpec`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.ProviderSpec); filled by [`muvid.backgrounds.providers`](_autosummary/muvid.backgrounds.providers.html.md#module-muvid.backgrounds.providers). |
+| [`terms_strategies`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.terms_strategies)    | name -> `terms(texts, *, brief) -> [[query, ...] per section]`.                                                                                                                                   |
+| [`select_strategies`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.select_strategies)   | name -> `select(shot, pools, *, used, seed) -> [Candidate, ...]`.                                                                                                                                 |
+
+### Functions
+
+| [`register_provider`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.register_provider)(name, factory, \*[, ...])     | Make `name` usable as a `source` provider (replaces an existing one).        |
+|--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`register_terms`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.register_terms)(name, fn)                        | Make `name` a terms strategy.                                                |
+| [`register_select`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.register_select)(name, fn)                       | Make `name` a select strategy.                                               |
+| [`song_sections`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.song_sections)(timed_text, \*[, duration, ...])  | The song cut where its timed sections start, covering `[0, duration]`.       |
+| [`shots_for`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.shots_for)(sections, \*[, shot_s])               | Each section cut into equal shots about `shot_s` long (at least one).        |
+| [`keyword_terms`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.keyword_terms)(texts, \*[, brief, per_query])    | Search queries per section, best first: the section's most particular words. |
+| [`spread_select`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.spread_select)(shot, pools, \*, used[, seed])    | The candidates to try for `shot`, in order.                                  |
+| [`resolve_background`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.resolve_background)(background, timed_text, ...) | Resolve a `source` background into a `clips` background and its credits.     |
+
+### Classes
+
+| [`Candidate`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.Candidate)(\*, provider, id, media, credit[, ...])   | One piece of media a provider offers: where it is, what it is, whose it is.                                                                        |
+|------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`Provider`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.Provider)(\*args, \*\*kwargs)                        | Search one source.                                                                                                                                 |
+| [`ProviderSpec`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.ProviderSpec)(factory[, unavailable, media])         | A registered provider: `factory(entry, base)` builds it from a Look entry; `unavailable()` says why it cannot run here (a key not set), or `None`. |
+| [`ResolvedBackground`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.ResolvedBackground)(\*, background, credits, ...)    | The plan a `source` became.                                                                                                                        |
+| [`Shot`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.Shot)(index, section, start, end)                    | One clip's place in the song: `section` indexes [`song_sections()`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.song_sections).                                  |
+| [`SongSection`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.SongSection)(label, start, end, text)                | A stretch of the song and the words sung in it.                                                                                                    |
+
+### *class* muvid.backgrounds.source.Candidate(`*`, provider, id, media, credit, url='', path='', duration_s=None, query='', raw=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One piece of media a provider offers: where it is, what it is, whose it is.
+
+Exactly one of `url` (remote: the resolver fetches it) and `path` (local:
+used in place) is set. `credit` is a Look clip credit (`licence` required).
+
+#### raw *: [Any](https://docs.python.org/3/library/typing.html#typing.Any)*
+
+The provider’s own record, for its `prepare` (never compared or stored).
+
+### muvid.backgrounds.source.DEFAULT_PROVIDERS *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)], ...]* *= ({'name': 'wikimedia'}, {'name': 'internet_archive'})*
+
+no account needed.
+
+* **Type:**
+  What a `source` asks of when a caller has nothing to say
+
+### *class* muvid.backgrounds.source.Provider(\*args, \*\*kwargs)
+
+Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
+
+Search one source. `media` is `"video"` or `"image"`.
+
+A provider may also define `prepare(candidate) -> Candidate`: the second call
+a search hit needs before it can be fetched (a film’s playable file, its
+licence re-read from the item). The resolver calls it only on the candidates
+it tries, never on every hit, and skips one it raises for.
+
+### *class* muvid.backgrounds.source.ProviderSpec(factory, unavailable=<function ProviderSpec.<lambda>>, media=('video', 'image'))
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A registered provider: `factory(entry, base)` builds it from a Look entry;
+`unavailable()` says why it cannot run here (a key not set), or `None`.
+
+### *class* muvid.backgrounds.source.ResolvedBackground(`*`, background, credits, sections, notes=(), request=dict())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The plan a `source` became. `background` is a Look `clips` background.
+
+### *class* muvid.backgrounds.source.Shot(index, section, start, end)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One clip’s place in the song: `section` indexes [`song_sections()`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.song_sections).
+
+### *class* muvid.backgrounds.source.SongSection(label, start, end, text)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A stretch of the song and the words sung in it.
+
+### muvid.backgrounds.source.keyword_terms(texts, `*`, brief='', per_query=2)
+
+Search queries per section, best first: the section’s most particular words.
+
+A word scores its count in the section times how few sections share it
+(tf-idf), ties broken by first appearance. Each section gets its top words
+together, then each alone, then the brief (with the top word, then alone).
+
+```pycon
+>>> keyword_terms(["the river runs to the river sea", "fire in the night"])
+[['river runs', 'river', 'runs'], ['fire night', 'fire', 'night']]
+>>> keyword_terms(["", "stars"], brief="night city")
+[['night city'], ['night city stars', 'stars', 'night city']]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### muvid.backgrounds.source.providers *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [ProviderSpec](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.ProviderSpec)]* *= {'folder': ProviderSpec(factory=<function \_folder>, unavailable=<function <lambda>>, media=('video', 'image')), 'internet_archive': ProviderSpec(factory=<function <lambda>>, unavailable=<function \_no_illustration>, media=('video',)), 'openverse': ProviderSpec(factory=<function <lambda>>, unavailable=<function \_no_illustration>, media=('image',)), 'pexels': ProviderSpec(factory=<function <lambda>>, unavailable=<function \_key_missing.<locals>.unavailable>, media=('video', 'image')), 'pixabay': ProviderSpec(factory=<function <lambda>>, unavailable=<function \_key_missing.<locals>.unavailable>, media=('video', 'image')), 'wikimedia': ProviderSpec(factory=<function <lambda>>, unavailable=<function \_no_illustration>, media=('video', 'image'))}*
+
+name -> [`ProviderSpec`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.ProviderSpec); filled by [`muvid.backgrounds.providers`](_autosummary/muvid.backgrounds.providers.html.md#module-muvid.backgrounds.providers).
+
+### muvid.backgrounds.source.register_provider(name, factory, \*, unavailable=<function <lambda>>, media=('video', 'image'))
+
+Make `name` usable as a `source` provider (replaces an existing one).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### muvid.backgrounds.source.register_select(name, fn)
+
+Make `name` a select strategy.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### muvid.backgrounds.source.register_terms(name, fn)
+
+Make `name` a terms strategy.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### muvid.backgrounds.source.resolve_background(background, timed_text, `*`, base, media_dir=None, source_base=None, duration=None, providers=None, terms='keywords', select='spread', fetch=None, probe=None, shot_s=10.0, max_section_s=40.0, per_query=8, crossfade_s=None)
+
+Resolve a `source` background into a `clips` background and its credits.
+
+* **Parameters:**
+  * **background** ([`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]) – The Look’s `source` background.
+  * **timed_text** ([`Any`](https://docs.python.org/3/library/typing.html#typing.Any)) – The song’s timing (a `TimedText`, its dict, or a JSON file).
+  * **base** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)) – The folder the resolved refs are relative to (where the plan is kept).
+  * **media_dir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Where fetched files go; under `base` (default `base/media`).
+    A file already there is reused, so re-resolving fetches nothing new. A
+    local file (the folder provider) is linked in, so every ref is under
+    `base`.
+  * **source_base** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The folder a provider’s own `ref` resolves against (the
+    Look’s folder; default `base`).
+  * **duration** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The song’s length (default: the timing’s).
+  * **providers** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`ProviderSpec`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.ProviderSpec)]]) – The provider registry (default [`providers`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.providers), filled by
+    [`muvid.backgrounds.providers`](_autosummary/muvid.backgrounds.providers.html.md#module-muvid.backgrounds.providers)).
+  * **terms** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]]]) – A registered strategy name or the callable itself.
+  * **select** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Candidate`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.Candidate)]]]) – A registered strategy name or the callable itself.
+  * **fetch** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Candidate`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.Candidate), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)], [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]]) – How a remote candidate is fetched (default
+    `fetch_checked()`), and how a file is checked (default
+    `probe_checked()`: `(still, duration)`, raising to refuse it).
+  * **probe** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)], [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool), [`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]]]) – How a remote candidate is fetched (default
+    `fetch_checked()`), and how a file is checked (default
+    `probe_checked()`: `(still, duration)`, raising to refuse it).
+  * **shot_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – The target shot length; sections are cut into shots about this long.
+  * **crossfade_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The crossfade the clips renderer draws between clips (default
+    `muvid.backgrounds.render.CLIPS_CROSSFADE_S`); a video’s window
+    is its shot plus this, so the crossfades do not eat into the song.
+* **Return type:**
+  [`ResolvedBackground`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.ResolvedBackground)
+* **Returns:**
+  A [`ResolvedBackground`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.ResolvedBackground); `background` validates as a Look `clips`.
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – Not a `source`; no usable provider; nothing found or usable.
+
+### muvid.backgrounds.source.select_strategies *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)[..., [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[Candidate](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.Candidate)]]]* *= {'spread': <function spread_select>}*
+
+name -> `select(shot, pools, *, used, seed) -> [Candidate, ...]`.
+
+### muvid.backgrounds.source.shots_for(sections, `*`, shot_s=10.0)
+
+Each section cut into equal shots about `shot_s` long (at least one).
+
+```pycon
+>>> [(s.section, s.start, s.end) for s in shots_for([SongSection("v", 0, 25, "")])]
+[(0, 0.0, 12.5), (0, 12.5, 25.0)]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Shot`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.Shot)]
+
+### muvid.backgrounds.source.song_sections(timed_text, `*`, duration=None, max_section_s=40.0)
+
+The song cut where its timed sections start, covering `[0, duration]`.
+
+The time before the first sung word belongs to the first section and an
+instrumental gap to the section before it. A section longer than
+`max_section_s` is split at line starts. A song with no timed words is one
+section with no text.
+
+```pycon
+>>> from muvid.lyricvid.timed_text import from_words
+>>> tt = from_words([("rain", 2, 3), ("falls", 3, 4), ("sun", 30, 31)], line_gap_s=5)
+>>> [(s.start, s.end, s.text) for s in song_sections(tt, duration=40)]
+[(0.0, 40.0, 'rain falls sun')]
+>>> [(s.start, s.end, s.text) for s in song_sections(tt, duration=40, max_section_s=20)]
+[(0.0, 30.0, 'rain falls'), (30.0, 40.0, 'sun')]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`SongSection`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.SongSection)]
+
+### muvid.backgrounds.source.spread_select(shot, pools, `*`, used, seed=0)
+
+The candidates to try for `shot`, in order.
+
+Unused candidates of the shot’s own section first (the first pick drawn from
+the best `SELECT_WINDOW` by `seed`), then unused ones of the other
+sections nearest first, then repeats, least used first. So a clip plays twice
+in a song only when the pool is too small.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Candidate`](_autosummary/muvid.backgrounds.source.html.md#muvid.backgrounds.source.Candidate)]
+
+### muvid.backgrounds.source.terms_strategies *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)[..., [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]]]]* *= {'keywords': <function keyword_terms>}*
+
+name -> `terms(texts, *, brief) -> [[query, ...] per section]`.
 
 
 # _autosummary/muvid.characters.html.md
@@ -2374,6 +2875,8 @@ lyric production settings schema (`muvid.lyricvid.stages`) plus
 
 | [`REF_PATTERN`](_autosummary/muvid.contract.look.html.md#muvid.contract.look.REF_PATTERN)          | A content address or a relative path (no leading slash, no `..` segment).   |
 |-----------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| [`KENBURNS_STYLES`](_autosummary/muvid.contract.look.html.md#muvid.contract.look.KENBURNS_STYLES)      | The styles of a Ken Burns path (burns' `ken_burns_path`).                   |
+| [`SOURCE_MEDIA`](_autosummary/muvid.contract.look.html.md#muvid.contract.look.SOURCE_MEDIA)         | What a `source` background may bring back, in the order it is preferred.    |
 | [`KARAOKE_DIALS_SCHEMA`](_autosummary/muvid.contract.look.html.md#muvid.contract.look.KARAOKE_DIALS_SCHEMA) | The karaoke dials, merged into the Look's `properties`.                     |
 | [`LOOK_DEFAULTS`](_autosummary/muvid.contract.look.html.md#muvid.contract.look.LOOK_DEFAULTS)        | The defaults as a plain dict (what an absent dial means).                   |
 
@@ -2383,17 +2886,26 @@ lyric production settings schema (`muvid.lyricvid.stages`) plus
 |--------------------------------------------------------------------|----------------------------------------------------------------------------------|
 | [`look_schema`](_autosummary/muvid.contract.look.html.md#muvid.contract.look.look_schema)()     | Generate the Look schema: production settings + karaoke dials.                   |
 
-### muvid.contract.look.KARAOKE_DIALS_SCHEMA *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)]* *= {'background': {'oneOf': [{'additionalProperties': False, 'properties': {'kind': {'const': 'none'}}, 'required': ['kind'], 'type': 'object'}, {'additionalProperties': False, 'properties': {'colour': {'pattern': '^#[0-9a-fA-F]{6}$', 'type': 'string'}, 'kind': {'const': 'colour'}}, 'required': ['kind', 'colour'], 'type': 'object'}, {'additionalProperties': False, 'properties': {'kind': {'const': 'image'}, 'ref': {'pattern': '^(sha256:[0-9a-f]{64}|(?!/)(?!.\*(^|/)\\\\.\\\\.(/|$)).+)$', 'type': 'string'}, 'scrim': {'default': 0.45, 'maximum': 1, 'minimum': 0, 'type': 'number'}}, 'required': ['kind', 'ref'], 'type': 'object'}, {'additionalProperties': False, 'properties': {'kind': {'const': 'kenburns'}, 'refs': {'items': {'pattern': '^(sha256:[0-9a-f]{64}|(?!/)(?!.\*(^|/)\\\\.\\\\.(/|$)).+)$', 'type': 'string'}, 'minItems': 1, 'type': 'array'}, 'scrim': {'default': 0.45, 'maximum': 1, 'minimum': 0, 'type': 'number'}, 'seconds_per_image': {'default': 8, 'minimum': 8, 'type': 'number'}, 'zoom_max': {'default': 1.12, 'maximum': 1.12, 'minimum': 1, 'type': 'number'}}, 'required': ['kind', 'refs'], 'type': 'object'}, {'additionalProperties': False, 'properties': {'kind': {'const': 'video'}, 'ref': {'pattern': '^(sha256:[0-9a-f]{64}|(?!/)(?!.\*(^|/)\\\\.\\\\.(/|$)).+)$', 'type': 'string'}, 'scrim': {'default': 0.45, 'maximum': 1, 'minimum': 0, 'type': 'number'}}, 'required': ['kind', 'ref'], 'type': 'object'}, {'additionalProperties': False, 'properties': {'clips': {'items': {'additionalProperties': False, 'properties': {'credit': {'additionalProperties': False, 'properties': {'author': {'type': 'string'}, 'licence': {'minLength': 1, 'type': 'string'}, 'source_url': {'type': 'string'}, 'title': {'type': 'string'}}, 'required': ['licence'], 'type': 'object'}, 'in': {'minimum': 0, 'type': 'number'}, 'out': {'minimum': 0, 'type': 'number'}, 'ref': {'pattern': '^(sha256:[0-9a-f]{64}|(?!/)(?!.\*(^|/)\\\\.\\\\.(/|$)).+)$', 'type': 'string'}}, 'required': ['ref', 'credit'], 'type': 'object'}, 'minItems': 1, 'type': 'array'}, 'kind': {'const': 'clips'}, 'scrim': {'default': 0.45, 'maximum': 1, 'minimum': 0, 'type': 'number'}}, 'required': ['kind', 'clips'], 'type': 'object'}]}, 'export': {'additionalProperties': False, 'properties': {'aspect': {'default': '16:9', 'enum': ['16:9', '9:16', '1:1']}, 'height': {'default': 1080, 'enum': [720, 1080]}}, 'type': 'object'}, 'guide': {'additionalProperties': False, 'properties': {'instrument': {'description': 'A General MIDI program name.', 'type': 'string'}, 'source': {'default': 'off', 'enum': ['off', 'voice', 'instrument']}, 'volume': {'default': 0.5, 'maximum': 1, 'minimum': 0, 'type': 'number'}}, 'type': 'object'}, 'key': {'default': 0, 'description': 'Semitones.', 'maximum': 12, 'minimum': -12, 'type': 'integer'}, 'mix': {'additionalProperties': False, 'description': 'Gains, 1 = as separated.', 'properties': {'backing': {'default': 1.0, 'maximum': 2, 'minimum': 0, 'type': 'number'}, 'band': {'default': 1.0, 'maximum': 2, 'minimum': 0, 'type': 'number'}, 'lead': {'default': 1.0, 'maximum': 2, 'minimum': 0, 'type': 'number'}}, 'type': 'object'}, 'name': {'type': 'string'}, 'schema': {'const': 'muvid.look/1'}, 'tempo': {'default': 1.0, 'description': 'Ratio; word times are divided by it.', 'maximum': 2.0, 'minimum': 0.5, 'type': 'number'}}*
+### muvid.contract.look.KARAOKE_DIALS_SCHEMA *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)]* *= {'background': {'oneOf': [{'additionalProperties': False, 'properties': {'kind': {'const': 'none'}}, 'required': ['kind'], 'type': 'object'}, {'additionalProperties': False, 'properties': {'colour': {'pattern': '^#[0-9a-fA-F]{6}$', 'type': 'string'}, 'kind': {'const': 'colour'}}, 'required': ['kind', 'colour'], 'type': 'object'}, {'additionalProperties': False, 'properties': {'kind': {'const': 'image'}, 'ref': {'pattern': '^(sha256:[0-9a-f]{64}|(?!/)(?!.\*(^|/)\\\\.\\\\.(/|$)).+)$', 'type': 'string'}, 'scrim': {'default': 0.45, 'maximum': 1, 'minimum': 0, 'type': 'number'}}, 'required': ['kind', 'ref'], 'type': 'object'}, {'additionalProperties': False, 'properties': {'kind': {'const': 'kenburns'}, 'path': {'additionalProperties': False, 'properties': {'seed': {'default': 0, 'minimum': 0, 'type': 'integer'}, 'style': {'default': 'push', 'enum': ['push', 'drift', 'wander']}}, 'type': 'object'}, 'refs': {'items': {'pattern': '^(sha256:[0-9a-f]{64}|(?!/)(?!.\*(^|/)\\\\.\\\\.(/|$)).+)$', 'type': 'string'}, 'minItems': 1, 'type': 'array'}, 'scrim': {'default': 0.45, 'maximum': 1, 'minimum': 0, 'type': 'number'}, 'seconds_per_image': {'default': 8, 'minimum': 8, 'type': 'number'}, 'zoom_max': {'default': 1.12, 'maximum': 1.12, 'minimum': 1, 'type': 'number'}}, 'required': ['kind', 'refs'], 'type': 'object'}, {'additionalProperties': False, 'properties': {'in': {'minimum': 0, 'type': 'number'}, 'kind': {'const': 'video'}, 'loop': {'default': True, 'description': 'Replay until the song ends; false plays it once and holds its last frame.', 'type': 'boolean'}, 'out': {'minimum': 0, 'type': 'number'}, 'ref': {'pattern': '^(sha256:[0-9a-f]{64}|(?!/)(?!.\*(^|/)\\\\.\\\\.(/|$)).+)$', 'type': 'string'}, 'scrim': {'default': 0.45, 'maximum': 1, 'minimum': 0, 'type': 'number'}}, 'required': ['kind', 'ref'], 'type': 'object'}, {'additionalProperties': False, 'properties': {'clips': {'items': {'additionalProperties': False, 'properties': {'credit': {'additionalProperties': False, 'properties': {'author': {'type': 'string'}, 'licence': {'minLength': 1, 'type': 'string'}, 'source_url': {'type': 'string'}, 'title': {'type': 'string'}}, 'required': ['licence'], 'type': 'object'}, 'in': {'minimum': 0, 'type': 'number'}, 'out': {'minimum': 0, 'type': 'number'}, 'ref': {'pattern': '^(sha256:[0-9a-f]{64}|(?!/)(?!.\*(^|/)\\\\.\\\\.(/|$)).+)$', 'type': 'string'}}, 'required': ['ref', 'credit'], 'type': 'object'}, 'minItems': 1, 'type': 'array'}, 'kind': {'const': 'clips'}, 'scrim': {'default': 0.45, 'maximum': 1, 'minimum': 0, 'type': 'number'}}, 'required': ['kind', 'clips'], 'type': 'object'}, {'additionalProperties': False, 'properties': {'brief': {'description': 'What the pictures should feel like, added to the words the lyrics give.', 'type': 'string'}, 'kind': {'const': 'source'}, 'media': {'default': ['video', 'image'], 'items': {'enum': ['video', 'image']}, 'minItems': 1, 'type': 'array', 'uniqueItems': True}, 'providers': {'description': 'Where to look, in order of preference.', 'items': {'additionalProperties': False, 'properties': {'licence': {'description': "The licence of a folder's files.", 'minLength': 1, 'type': 'string'}, 'name': {'description': 'A registered provider (muvid.backgrounds.providers).', 'minLength': 1, 'type': 'string'}, 'params': {'description': "The provider's own search parameters.", 'type': 'object'}, 'ref': {'description': 'A folder, for the folder provider.', 'pattern': '^(sha256:[0-9a-f]{64}|(?!/)(?!.\*(^|/)\\\\.\\\\.(/|$)).+)$', 'type': 'string'}}, 'required': ['name'], 'type': 'object'}, 'minItems': 1, 'type': 'array'}, 'scrim': {'default': 0.45, 'maximum': 1, 'minimum': 0, 'type': 'number'}, 'seed': {'default': 0, 'minimum': 0, 'type': 'integer'}}, 'required': ['kind', 'providers'], 'type': 'object'}]}, 'export': {'additionalProperties': False, 'properties': {'aspect': {'default': '16:9', 'enum': ['16:9', '9:16', '1:1']}, 'height': {'default': 1080, 'enum': [720, 1080]}}, 'type': 'object'}, 'guide': {'additionalProperties': False, 'properties': {'instrument': {'description': 'A General MIDI program name.', 'type': 'string'}, 'source': {'default': 'off', 'enum': ['off', 'voice', 'instrument']}, 'volume': {'default': 0.5, 'maximum': 1, 'minimum': 0, 'type': 'number'}}, 'type': 'object'}, 'key': {'default': 0, 'description': 'Semitones.', 'maximum': 12, 'minimum': -12, 'type': 'integer'}, 'mix': {'additionalProperties': False, 'description': 'Gains, 1 = as separated.', 'properties': {'backing': {'default': 1.0, 'maximum': 2, 'minimum': 0, 'type': 'number'}, 'band': {'default': 1.0, 'maximum': 2, 'minimum': 0, 'type': 'number'}, 'lead': {'default': 1.0, 'maximum': 2, 'minimum': 0, 'type': 'number'}}, 'type': 'object'}, 'name': {'type': 'string'}, 'schema': {'const': 'muvid.look/1'}, 'tempo': {'default': 1.0, 'description': 'Ratio; word times are divided by it.', 'maximum': 2.0, 'minimum': 0.5, 'type': 'number'}}*
 
 The karaoke dials, merged into the Look’s `properties`.
 
-### muvid.contract.look.LOOK_DEFAULTS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)]* *= {'background': {'kind': 'none'}, 'export': {'aspect': '16:9', 'height': 1080}, 'guide': {'source': 'off', 'volume': 0.5}, 'key': 0, 'mix': {'backing': 1.0, 'band': 1.0, 'lead': 1.0}, 'tempo': 1.0}*
+### muvid.contract.look.KENBURNS_STYLES *= ('push', 'drift', 'wander')*
+
+The styles of a Ken Burns path (burns’ `ken_burns_path`). `wander` is a
+seeded travelling path (burns>=0.0.34); an older burns draws `push` and says so.
+
+### muvid.contract.look.LOOK_DEFAULTS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)]* *= {'background': {'colour': '#000000', 'kind': 'colour'}, 'export': {'aspect': '16:9', 'height': 1080}, 'guide': {'source': 'off', 'volume': 0.5}, 'key': 0, 'mix': {'backing': 1.0, 'band': 1.0, 'lead': 1.0}, 'tempo': 1.0}*
 
 The defaults as a plain dict (what an absent dial means).
 
 ### muvid.contract.look.REF_PATTERN *= '^(sha256:[0-9a-f]{64}|(?!/)(?!.\*(^|/)\\\\.\\\\.(/|$)).+)$'*
 
 A content address or a relative path (no leading slash, no `..` segment).
+
+### muvid.contract.look.SOURCE_MEDIA *= ('video', 'image')*
+
+What a `source` background may bring back, in the order it is preferred.
 
 ### muvid.contract.look.look_defaults()
 
@@ -15731,9 +16243,14 @@ What this does NOT do is any Look setting it cannot honour. `mix`, `guide`,
 stems, outside muvid (muvid#158: muvid imports no separator), and the production
 settings other than `treatment` belong to the staged lyric production. A Look
 that sets any of them is REFUSED, by name, rather than rendered without them: a
-video that silently ignores “Key +2” is a plausible artifact nobody re-checks. A
-Ken Burns pass or a clip track is made upstream and handed in as a video
-(`background=`), so those background kinds are refused by name too.
+video that silently ignores “Key +2” is a plausible artifact nobody re-checks.
+
+Every background kind is honoured (muvid#468, [`muvid.backgrounds`](_autosummary/muvid.backgrounds.html.md#module-muvid.backgrounds)): a
+`source` is resolved first, on the timing, into a `clips` plan kept beside the
+video (`<stem>.background.json`, with the fetched files in `<stem>.media/`),
+then any kind is materialized into what the burn takes; a Ken Burns pass, a clip
+track or a trimmed video is rendered to `<stem>.background.mp4`, and whatever it
+used is credited in `<stem>.credits.json`.
 
 ### Module Attributes
 
@@ -15798,13 +16315,16 @@ Make a karaoke video of `audio` with `lyrics`, and its bundle manifest.
   * **workdir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Intermediates (default: a temporary directory).
 * **Returns:**
   `output`, `ass`, `timing`, `look`, `bundle`,
-  `duration_s`, `canvas`, `timing_source`, `timing_measured` and the
-  render’s `meta`.
+  `duration_s`, `canvas`, `timing_source`, `timing_measured`, the
+  render’s `meta`, and for the background `background` (the file burnt
+  under the words, if any), `background_plan` and `credits` (paths, when
+  written) and `background_notes`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – The Look fails its schema, sets something this cannot apply,
-      or asks for a background kind made upstream.
+      or its background cannot be made (a ref with no folder, a `source`
+      with nothing usable found).
 
 ### muvid.lyricvid.karaoke.unapplied_settings(look)
 
@@ -24297,20 +24817,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 21:23 UTC** from commit b3fdffd on branch main, for **muvid 0.0.257** (from pyproject.toml).
+This documentation was built on **2026-12-17 06:32 UTC** from commit 582fe7b on branch main, for **muvid 0.0.258** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.257) is ahead of the latest release on PyPI (0.0.256): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | b3fdffde6610a1f7a0215b8b519b2d6c39a52bcf |
+| Commit              | 582fe7b1e967e418202834627461f0da793a3766 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.257                                  |
+| Tags at this commit | 0.0.258                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/muvid        |
 
@@ -24319,9 +24837,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/muvid                                                                |
-| Run          | 49905691393                                                                   |
+| Run          | 49990990669                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 0fa164651eeab4b47a2764a1e571ad3c23666360 (in the history of the built commit) |
+| Event commit | 982cd2f4fba3a188ec1b209b0962127516518b50 (in the history of the built commit) |
 
 ## Tools
 
@@ -24346,13 +24864,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.256, older than the documented version (0.0.257).
+Latest release: 0.0.258, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout b3fdffde6610a1f7a0215b8b519b2d6c39a52bcf
+git checkout 582fe7b1e967e418202834627461f0da793a3766
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

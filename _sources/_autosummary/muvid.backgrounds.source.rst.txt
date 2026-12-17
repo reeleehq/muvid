@@ -1,0 +1,39 @@
+muvid.backgrounds.source
+========================
+
+.. automodule:: muvid.backgrounds.source
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DEFAULT_PROVIDERS
+      providers
+      terms_strategies
+      select_strategies
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      register_provider
+      register_terms
+      register_select
+      song_sections
+      shots_for
+      keyword_terms
+      spread_select
+      resolve_background
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Candidate
+      Provider
+      ProviderSpec
+      ResolvedBackground
+      Shot
+      SongSection
+   

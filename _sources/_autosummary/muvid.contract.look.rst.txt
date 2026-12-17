@@ -9,6 +9,8 @@ muvid.contract.look
    .. autosummary::
    
       REF_PATTERN
+      KENBURNS_STYLES
+      SOURCE_MEDIA
       KARAOKE_DIALS_SCHEMA
       LOOK_DEFAULTS
    
