@@ -248,8 +248,7 @@ muvid karaoke make instrumental.wav --vocals vocals.wav --lyrics lyrics.md \
   and look for lines whose words are all `measured: false` to correct by hand.
 - **`--background`** is an image or a video the words are burned over (looped or
   cut to the song, scaled to cover the frame); the words then get an outline and a
-  translucent band behind them. A Ken Burns pass or a track of stock clips is
-  made upstream and handed in as one video. Over MCP it is a link
+  translucent band behind them. Over MCP it is a link
   (`render_lyric_video(background=..., scrim=...)` or the lyric-video manifest's
   `background` input): the file must BE a picture or a video, and a page, an
   archive, an SVG, a playlist or a concat list is refused.
@@ -259,6 +258,22 @@ muvid karaoke make instrumental.wav --vocals vocals.wav --lyrics lyrics.md \
   the export; a Look that sets **anything else** away from its default (mix,
   guide, key, tempo, or a production setting such as `keep_unsung`) is
   **refused** by name: the audio dials are applied before the audio reaches muvid.
+- **The Look's `background`** (muvid#468, `muvid.backgrounds`): absent or `none`
+  is black; `colour`; `image`; `video` (loops by default; `loop: false` plays it
+  once and holds its last frame; `in`/`out` trim it); `kenburns` (images panned
+  and zoomed, `path.style` `push`, `drift` or `wander`, a seeded travelling route
+  from burns); `clips` (fixed clips in order, crossfaded, each with its credit);
+  and **`source`**, a request rather than media: footage found by the lyrics.
+  `source` searches, per timed section, the section's most particular words plus
+  the `brief`, in the named `providers` (`wikimedia` and `internet_archive` need
+  no account; `pexels`/`pixabay` only with a key; `folder` is your own footage,
+  with the `licence` you state), keeps only commercially safe licences, and
+  never repeats a clip while an unused one is left. The plan it settled on is
+  written as `<stem>.background.json` (its `background` is a plain `clips`
+  background: put it in a Look to render the same video again without
+  searching), the files in `<stem>.media/`, and every source used, with its
+  licence and the seconds used, in `<stem>.credits.json`. Show the credits when
+  you publish the video: CC BY and CC BY-SA require attribution.
 - It writes, beside the mp4, the `.ass` (one event per line, `\kf` per word, so
   libass measures the words), the timing, the Look and a `.bundle.json` naming
   every part by its sha256 with its provenance (`muvid.contract`'s Bundle).

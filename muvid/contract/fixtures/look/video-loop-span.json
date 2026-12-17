@@ -1,0 +1,11 @@
+{
+  "schema": "muvid.look/1",
+  "name": "one pass of the waves",
+  "background": {
+    "kind": "video",
+    "ref": "backgrounds/waves.mp4",
+    "loop": false,
+    "in": 4,
+    "out": 64.5
+  }
+}

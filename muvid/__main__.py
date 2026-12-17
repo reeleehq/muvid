@@ -273,8 +273,10 @@ def karaoke_make(
     --timed-text gives the timing; --vocals aligns on a vocal stem while AUDIO
     (the accompaniment) plays. Writes the mp4, its .ass, the timing, the look
     and a bundle manifest side by side (default: AUDIO's folder). --look is a
-    Look JSON (see muvid.contract); --background an image or a video to burn the
-    words over.
+    Look JSON (see muvid.contract), whose background may be a colour, an image,
+    a video, a Ken Burns pass, a list of clips, or a source: footage found by the
+    lyrics, its plan, media and credits written beside the video. --background
+    is an image or a video to burn the words over, overriding the Look's.
     """
     from muvid.lyricvid.karaoke import make
 

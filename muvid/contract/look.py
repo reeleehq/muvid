@@ -30,6 +30,42 @@ _CREDIT = {
     },
 }
 
+#: The styles of a Ken Burns path (burns' ``ken_burns_path``). ``wander`` is a
+#: seeded travelling path (burns>=0.0.34); an older burns draws ``push`` and says so.
+KENBURNS_STYLES = ("push", "drift", "wander")
+_KENBURNS_PATH = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "style": {"enum": list(KENBURNS_STYLES), "default": "push"},
+        "seed": {"type": "integer", "minimum": 0, "default": 0},
+    },
+}
+#: What a ``source`` background may bring back, in the order it is preferred.
+SOURCE_MEDIA = ("video", "image")
+_PROVIDER = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["name"],
+    "properties": {
+        "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A registered provider (muvid.backgrounds.providers).",
+        },
+        "ref": {**_REF, "description": "A folder, for the folder provider."},
+        "licence": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The licence of a folder's files.",
+        },
+        "params": {
+            "type": "object",
+            "description": "The provider's own search parameters.",
+        },
+    },
+}
+
 
 def _variant(kind: str, props: dict[str, Any], *, required=(), scrim=True):
     properties = {"kind": {"const": kind}, **props}
@@ -108,10 +144,25 @@ KARAOKE_DIALS_SCHEMA: dict[str, Any] = {
                         "minimum": 8,
                         "default": 8,
                     },
+                    "path": _KENBURNS_PATH,
                 },
                 required=["refs"],
             ),
-            _variant("video", {"ref": _REF}, required=["ref"]),
+            _variant(
+                "video",
+                {
+                    "ref": _REF,
+                    "loop": {
+                        "type": "boolean",
+                        "default": True,
+                        "description": "Replay until the song ends; false plays it "
+                        "once and holds its last frame.",
+                    },
+                    "in": {"type": "number", "minimum": 0},
+                    "out": {"type": "number", "minimum": 0},
+                },
+                required=["ref"],
+            ),
             _variant(
                 "clips",
                 {
@@ -133,6 +184,31 @@ KARAOKE_DIALS_SCHEMA: dict[str, Any] = {
                 },
                 required=["clips"],
             ),
+            _variant(
+                "source",
+                {
+                    "providers": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": _PROVIDER,
+                        "description": "Where to look, in order of preference.",
+                    },
+                    "media": {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": True,
+                        "items": {"enum": list(SOURCE_MEDIA)},
+                        "default": list(SOURCE_MEDIA),
+                    },
+                    "brief": {
+                        "type": "string",
+                        "description": "What the pictures should feel like, added to "
+                        "the words the lyrics give.",
+                    },
+                    "seed": {"type": "integer", "minimum": 0, "default": 0},
+                },
+                required=["providers"],
+            ),
         ]
     },
     "export": {
@@ -151,7 +227,7 @@ LOOK_DEFAULTS: dict[str, Any] = {
     "guide": {"source": "off", "volume": 0.5},
     "key": 0,
     "tempo": 1.0,
-    "background": {"kind": "none"},
+    "background": {"kind": "colour", "colour": "#000000"},
     "export": {"aspect": "16:9", "height": 1080},
 }
 

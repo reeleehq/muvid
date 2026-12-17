@@ -1,0 +1,5 @@
+{
+  "schema": "muvid.look/1",
+  "name": "plain",
+  "background": {"kind": "colour", "colour": "#000000"}
+}

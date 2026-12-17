@@ -14,6 +14,6 @@ const tick = () => { drawer.setTime(audio.currentTime); raf = requestAnimationFr
 
 The drawer does no layout: a cue's `x`, `y` are its centre as fractions of the stage and `size` is a fraction of the stage height, so give the container the scene's canvas aspect (and `position` other than static: the stage is absolutely positioned inside it). Colours must be `#rrggbb`; anything else throws.
 
-The Scene types and Zod schema in `src/generated/` are generated from `muvid/contract/schemas/scene.schema.json`, and `src/generated/constants.json` from muvid's Python constants (`render_web.drawer_constants`). Never edit them: run `npm run gen`. `npm run build` also writes `muvid/lyricvid/web/lyric_scene.iife.js`, the committed bundle muvid's Python web renderer inlines into its page.
+The Scene and Look types and Zod schemas in `src/generated/` (`SceneSchema`, `LookSchema`; a Look's `background` is a typed union narrowed by `kind`) are generated from `muvid/contract/schemas/{scene,look}.schema.json`, and `src/generated/constants.json` from muvid's Python constants (`render_web.drawer_constants`). Never edit them: run `npm run gen`. `npm run build` also writes `muvid/lyricvid/web/lyric_scene.iife.js`, the committed bundle muvid's Python web renderer inlines into its page.
 
 Scripts: `npm run gen`, `npm run typecheck`, `npm test`, `npm run build`.

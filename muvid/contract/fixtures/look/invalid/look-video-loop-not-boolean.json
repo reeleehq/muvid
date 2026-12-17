@@ -1,0 +1,4 @@
+{
+  "schema": "muvid.look/1",
+  "background": {"kind": "video", "ref": "waves.mp4", "loop": "yes"}
+}

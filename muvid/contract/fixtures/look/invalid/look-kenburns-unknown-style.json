@@ -1,0 +1,4 @@
+{
+  "schema": "muvid.look/1",
+  "background": {"kind": "kenburns", "refs": ["a.jpg"], "path": {"style": "spin"}}
+}

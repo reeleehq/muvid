@@ -283,6 +283,15 @@ lyricvid = [
     # stdlib subset in muvid.subgenres._schema cannot do.
     "jsonschema>=4.18",
 ]
+# A karaoke/lyric background beyond a colour, a picture or a looping video (muvid#468,
+# muvid.backgrounds): burns draws the Ken Burns camera path (MIT; it brings moviepy,
+# MIT, though muvid renders the path with montage's ffmpeg stages), and illustration
+# searches the open-media archives a `source` background is resolved from (MIT; keyless
+# Wikimedia Commons and Internet Archive by default, Pexels/Pixabay only with a key).
+backgrounds = [
+    "burns>=0.0.34",  # its `wander` path (reeleehq/burns#53)
+    "illustration>=0.0.42",
+]
 # iPhone HEIC photos on their own (muvid#140): CI installs this so the HEIC test runs; the
 # `scoring` extra already includes the same dependency, which is how the studio gets it.
 photos = [
@@ -415,7 +424,7 @@ project_name = ""
 # hardcodes the same value in its two install-deps-uv steps; keep the three sites in
 # agreement.
 [tool.wads.ci.install]
-extras = "ai,mcp,ui,lyricvid,photos,scoring-shots"
+extras = "ai,mcp,ui,lyricvid,photos,scoring-shots,backgrounds"
 
 [tool.wads.ci.commands]
 pre_test = []

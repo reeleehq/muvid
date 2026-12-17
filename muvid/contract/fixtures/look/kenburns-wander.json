@@ -1,0 +1,12 @@
+{
+  "schema": "muvid.look/1",
+  "name": "wandering harbour",
+  "background": {
+    "kind": "kenburns",
+    "refs": ["backgrounds/harbour-dusk.jpg", "backgrounds/lighthouse.jpg"],
+    "zoom_max": 1.12,
+    "seconds_per_image": 20,
+    "path": {"style": "wander", "seed": 7},
+    "scrim": 0.4
+  }
+}

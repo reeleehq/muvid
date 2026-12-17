@@ -157,8 +157,10 @@ _FIRST_HOP_REFUSAL = (
 )
 
 #: Sent with every fetch: ``http.client`` sends none, and some hosts answer a request
-#: without one with a 403 that would read as a private link.
-USER_AGENT = "muvid-fetch"
+#: without one with a 403 that would read as a private link. It names muvid and where
+#: it lives, as Wikimedia's user-agent policy asks: its media servers answered a bare
+#: ``muvid-fetch`` with HTTP 429 from the third file on, and this with none (muvid#468).
+USER_AGENT = "muvid (+https://github.com/reeleehq/muvid)"
 
 
 def _validate_target(uri: str) -> None:
