@@ -502,7 +502,12 @@ def _skippable_errors() -> tuple[type[BaseException], ...]:
     return (OSError, ValueError, FfmpegError)
 
 
-_ABS_PATH = re.compile(r"(?<![\w.:])/(?:[^\s'\"/:]+/)+([^\s'\"/:]+)")
+#: An absolute path, POSIX (``/a/b/c``) or Windows (``C:\\a\\b`` or ``C:/a/b``);
+#: group 1 or 2 is its last component.
+_ABS_PATH = re.compile(
+    r"(?<![\w.:])/(?:[^\s'\"/:]+/)+([^\s'\"/:]+)"
+    r"|\b[A-Za-z]:[\\/](?:[^\s'\"\\/:]+[\\/])*([^\s'\"\\/:]+)"
+)
 
 
 def _scrub(error: BaseException) -> str:
@@ -511,8 +516,10 @@ def _scrub(error: BaseException) -> str:
 
     >>> _scrub(ValueError("refused /home/someone/x/clip.webm: not a video"))
     'refused clip.webm: not a video'
+    >>> _scrub(ValueError(r"refused C:\\Users\\someone\\x\\clip.webm: not a video"))
+    'refused clip.webm: not a video'
     """
-    return _ABS_PATH.sub(r"\1", str(error))
+    return _ABS_PATH.sub(lambda m: m.group(1) or m.group(2), str(error))
 
 
 def fetch_checked(candidate: Candidate, dest: Path) -> Path:
