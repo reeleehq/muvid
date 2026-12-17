@@ -817,10 +817,15 @@ def _render_transition(part, out: Path, *, w, h, fps, crf: int, preset: str) -> 
     # Each side also keeps its own cut's clock (`look_from`, muvid#376): the outgoing
     # side of a photo's Ken Burns move is read from the photo's first on-screen frame
     # and trimmed, so the blend's first frame is the solo's next frame, not frame 0.
+    #
+    # A side whose look moves also gets ``fps`` back in its tail: ``zoompan`` (every
+    # moving camera path) leaves the stream's frame rate unset (1/0) on video input, and
+    # ``xfade`` refuses to configure without a constant rate, so a dissolve between two
+    # moving shots rendered nothing at all. Other sides keep their pinned chain.
     def _norm(cut, look_from: int) -> str:
-        return _part_filter(
-            cut, w=w, h=h, fps=fps, tail=",format=yuv420p", look_from=look_from
-        )
+        moving = cut.look and getattr(cut, "look_time_varying", False)
+        tail = f",fps={fps},format=yuv420p" if moving else ",format=yuv420p"
+        return _part_filter(cut, w=w, h=h, fps=fps, tail=tail, look_from=look_from)
 
     n = part.n_frames
     prev_from, cut_from = part.prev_look_from, part.look_from
