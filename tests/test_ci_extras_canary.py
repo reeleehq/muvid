@@ -25,6 +25,8 @@ _REQUIRED_IN_CI = [
     ("pi_heif", "photos"),  # the HEIC photo test (muvid#140)
     ("jsonschema", "lyricvid"),  # muvid/contract: karaoke make + the contract tests
     ("scenedetect", "scoring-shots"),  # the default shot detector's real test (muvid#220)
+    ("burns", "backgrounds"),  # the Ken Burns background camera (muvid#468)
+    ("illustration", "backgrounds"),  # the source-background providers (muvid#468)
 ]
 
 

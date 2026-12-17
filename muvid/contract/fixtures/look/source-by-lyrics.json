@@ -1,0 +1,16 @@
+{
+  "schema": "muvid.look/1",
+  "name": "found footage",
+  "background": {
+    "kind": "source",
+    "providers": [
+      {"name": "wikimedia"},
+      {"name": "internet_archive"},
+      {"name": "folder", "ref": "my-clips", "licence": "own footage"}
+    ],
+    "media": ["video", "image"],
+    "brief": "night city lights",
+    "seed": 3,
+    "scrim": 0.5
+  }
+}

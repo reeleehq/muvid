@@ -20,9 +20,14 @@ What this does NOT do is any Look setting it cannot honour. ``mix``, ``guide``,
 stems, outside muvid (muvid#158: muvid imports no separator), and the production
 settings other than ``treatment`` belong to the staged lyric production. A Look
 that sets any of them is REFUSED, by name, rather than rendered without them: a
-video that silently ignores "Key +2" is a plausible artifact nobody re-checks. A
-Ken Burns pass or a clip track is made upstream and handed in as a video
-(``background=``), so those background kinds are refused by name too.
+video that silently ignores "Key +2" is a plausible artifact nobody re-checks.
+
+Every background kind is honoured (muvid#468, :mod:`muvid.backgrounds`): a
+``source`` is resolved first, on the timing, into a ``clips`` plan kept beside the
+video (``<stem>.background.json``, with the fetched files in ``<stem>.media/``),
+then any kind is materialized into what the burn takes; a Ken Burns pass, a clip
+track or a trimmed video is rendered to ``<stem>.background.mp4``, and whatever it
+used is credited in ``<stem>.credits.json``.
 """
 
 from __future__ import annotations
@@ -56,8 +61,6 @@ HONOURED = frozenset({"schema", "name", "treatment", "background", "export"})
 _ASPECTS = {"16:9": (16, 9), "9:16": (9, 16), "1:1": (1, 1)}
 #: Frame rate of the export.
 EXPORT_FPS = 30
-#: Background kinds this renderer burns itself; the others arrive as a video.
-_DIRECT_BACKGROUNDS = ("none", "colour", "image", "video")
 
 
 def canvas_for(export: Mapping[str, Any]) -> tuple[int, int]:
@@ -118,31 +121,6 @@ def _load_look(look: Mapping[str, Any] | str | Path | None) -> tuple[dict, Path 
     return json.loads(path.read_text(encoding="utf-8")), path.parent
 
 
-def _background_of(
-    look: Mapping[str, Any], base: Path | None
-) -> tuple[Path | None, str | None, float | None]:
-    """``(file, colour, scrim)`` from the Look's background dial."""
-    bg = look.get("background") or {"kind": "none"}
-    kind = bg.get("kind", "none")
-    if kind not in _DIRECT_BACKGROUNDS:
-        raise ValueError(
-            f"a {kind!r} background is made upstream (muvid.montage, burns, a clip "
-            "stage) and handed in as a video: pass it as background=<video>"
-        )
-    if kind == "colour":
-        return None, bg["colour"], None
-    if kind in ("image", "video"):
-        ref = bg["ref"]
-        if ref.startswith("sha256:") or base is None:
-            # seam candidate: a ref resolver (muvid.footage.assets resolves sha256)
-            raise ValueError(
-                f"background ref {ref!r} cannot be resolved here (a content address, or "
-                "a Look given as a dict has no folder): pass background=<path>"
-            )
-        return base / ref, None, bg.get("scrim")
-    return None, None, None
-
-
 def make(
     audio: str | Path,
     *,
@@ -178,12 +156,15 @@ def make(
 
     Returns:
         A JSON-ready dict: ``output``, ``ass``, ``timing``, ``look``, ``bundle``,
-        ``duration_s``, ``canvas``, ``timing_source``, ``timing_measured`` and the
-        render's ``meta``.
+        ``duration_s``, ``canvas``, ``timing_source``, ``timing_measured``, the
+        render's ``meta``, and for the background ``background`` (the file burnt
+        under the words, if any), ``background_plan`` and ``credits`` (paths, when
+        written) and ``background_notes``.
 
     Raises:
         ValueError: The Look fails its schema, sets something this cannot apply,
-            or asks for a background kind made upstream.
+            or its background cannot be made (a ref with no folder, a ``source``
+            with nothing usable found).
     """
     from muvid.contract import bundle as make_bundle
     from muvid.contract import look_defaults, part_for_file, validate
@@ -213,9 +194,6 @@ def make(
             "leaves them at default."
         )
     resolved = {**look_defaults(), **look_dict}
-    bg_file, bg_colour, bg_scrim = _background_of(resolved, look_base)
-    if background is not None:
-        bg_file = Path(background)
 
     output = Path(output) if output else audio.with_name(f"{audio.stem}.karaoke.mp4")
     root = output.parent
@@ -238,11 +216,24 @@ def make(
             json.dumps(timed.to_dict(), ensure_ascii=False, indent=1), encoding="utf-8"
         )
 
+    width, height = canvas_for(resolved["export"])
+    bg = _make_background(
+        resolved["background"],
+        explicit=background,
+        look_base=look_base,
+        root=root,
+        stem=stem,
+        timing_path=timing_path,
+        audio=audio,
+        canvas=(width, height),
+        workdir=wd / "background",
+    )
+    bg_file, bg_colour = bg["file"], bg["colour"]
+
     treatment = json.loads(json.dumps(resolved.get("treatment") or KARAOKE_TREATMENT))
     if bg_colour:
         direction = treatment.setdefault("direction", {})
         direction["palette"] = {**(direction.get("palette") or {}), "bg": bg_colour}
-    width, height = canvas_for(resolved["export"])
     inputs: dict[str, Any] = {"audio": str(audio), "timed_text": str(timing_path)}
     params: dict[str, Any] = {
         "treatment": treatment,
@@ -253,8 +244,8 @@ def make(
     }
     if bg_file is not None:
         inputs["background"] = str(bg_file)
-        if bg_scrim is not None and background is None:
-            params["scrim"] = bg_scrim
+        if bg["scrim"] is not None:
+            params["scrim"] = bg["scrim"]
     result = render_lyric_video(
         RenderRequest(
             subgenre="lyric-video",
@@ -284,6 +275,9 @@ def make(
         timing_source=result.meta.get("timing_source"),
         look_path=look_path,
         bg_file=bg_file,
+        bg_rendered=bg["rendered"],
+        plan_path=bg["plan"],
+        credits_path=bg["credits"],
         ass_path=ass_path,
         output=output,
         canvas=(width, height),
@@ -308,8 +302,99 @@ def make(
         "timing_source": meta.get("timing_source"),
         "timing_measured": meta.get("timing_measured"),
         "meta": meta,
+        "background": str(bg_file) if bg_file else None,
+        "background_plan": str(bg["plan"]) if bg["plan"] else None,
+        "credits": str(bg["credits"]) if bg["credits"] else None,
+        "background_notes": list(bg["notes"]),
     }
     return out
+
+
+def _make_background(
+    spec: Mapping[str, Any],
+    *,
+    explicit: str | Path | None,
+    look_base: Path | None,
+    root: Path,
+    stem: str,
+    timing_path: Path,
+    audio: Path,
+    canvas: tuple[int, int],
+    workdir: Path,
+) -> dict[str, Any]:
+    """The Look's background made into what the burn takes, and its records.
+
+    An explicit ``background=`` file wins, as is. A ``source`` is resolved on the
+    timing into a ``clips`` plan (written beside the video, its media under
+    ``<stem>.media/``); then any kind is materialized. A rendered background is
+    moved beside the video; credits are written when anything was credited.
+    """
+    out: dict[str, Any] = {
+        "file": None,
+        "colour": None,
+        "scrim": None,
+        "rendered": False,
+        "plan": None,
+        "credits": None,
+        "notes": (),
+    }
+    if explicit is not None:
+        return {**out, "file": Path(explicit)}
+    from muvid.backgrounds import materialize, resolve_background
+    from muvid.visualize.ffmpeg import media_duration
+
+    duration = float(media_duration(audio))
+    base, credits, notes = look_base, None, []
+    if spec.get("kind") == "source":
+        plan = resolve_background(
+            spec,
+            timing_path,
+            base=root,
+            media_dir=root / f"{stem}.media",
+            source_base=look_base,
+            duration=duration,
+        )
+        out["plan"] = root / f"{stem}.background.json"
+        out["plan"].write_text(
+            json.dumps(plan.to_dict(), ensure_ascii=False, indent=1), encoding="utf-8"
+        )
+        spec, base, credits = plan.background, root, plan.credits
+        notes += plan.notes
+    width, height = canvas
+    made = materialize(
+        spec,
+        base=base,
+        width=width,
+        height=height,
+        fps=EXPORT_FPS,
+        duration=duration,
+        audio=audio,
+        workdir=workdir,
+    )
+    notes += made.notes
+    credits = credits if credits is not None else made.credits
+    file = made.file
+    if file is not None and workdir in file.parents:
+        kept = root / f"{stem}.background{file.suffix}"
+        shutil.move(str(file), kept)
+        file, out["rendered"] = kept, True
+    if credits:
+        out["credits"] = root / f"{stem}.credits.json"
+        out["credits"].write_text(
+            json.dumps(
+                {"video": f"{stem}.mp4", "credits": [dict(c) for c in credits]},
+                ensure_ascii=False,
+                indent=1,
+            ),
+            encoding="utf-8",
+        )
+    return {
+        **out,
+        "file": file,
+        "colour": made.colour,
+        "scrim": made.scrim,
+        "notes": tuple(notes),
+    }
 
 
 def _bundle(
@@ -331,6 +416,9 @@ def _bundle(
     canvas,
     part_for_file,
     make_bundle,
+    bg_rendered=False,
+    plan_path=None,
+    credits_path=None,
 ) -> dict:
     """The Bundle naming every part :func:`make` read or wrote, with provenance."""
     version = _muvid_version()
@@ -365,10 +453,23 @@ def _bundle(
     look_part = part(look_path, "look", "input")
     parts += [timing, look_part]
     render_inputs = [song["id"], timing["id"], look_part["id"]]
+    bg_inputs = [look_part["id"]]
+    if plan_path is not None:
+        plan_part = part(
+            plan_path, "background", "resolve", inputs=[look_part["id"], timing["id"]]
+        )
+        parts.append(plan_part)
+        bg_inputs = [plan_part["id"]]
     if bg_file is not None:
-        bg_part = part(bg_file, "background", "input")
+        bg_part = (
+            part(bg_file, "background", "render", inputs=bg_inputs)
+            if bg_rendered
+            else part(bg_file, "background", "input")
+        )
         parts.append(bg_part)
         render_inputs.append(bg_part["id"])
+    if credits_path is not None:
+        parts.append(part(credits_path, "credits", "render", inputs=bg_inputs))
     parts.append(part(ass_path, "subtitles", "render", inputs=render_inputs))
     parts.append(
         part(
