@@ -84,7 +84,7 @@ More visual channels [muvid#132](https://github.com/reeleehq/muvid/issues/132) Â
 
 A **promo** (a class, a studio, an event: chosen shots held for phrases, the people's own sound kept under the music) is `muvid-promo`, not this skill.
 
-`tituli` for any text on screen (a title card, credits, captions; composite onto the finished video, never onto the stills). `arioso` to generate a song when the person has none (licence-clean for publishing). `burns` for Ken Burns motion specs and saliency. `mixing.audio.beat_grid` for the beat. `yb` to publish.
+`tituli` for any text on screen (a title card, credits, captions; composite onto the finished video, never onto the stills). `foley` for a sound effect over a cut or a run of photos (a whoosh, a tape rewind, a riser), through its `foley-sound-design` skill, *One sound for an edit*: library, then licence-clean online sources, then generation; never a sound synthesised from the song. `arioso` to generate a song when the person has none (licence-clean for publishing). `burns` for Ken Burns motion specs and saliency. `mixing.audio.beat_grid` for the beat. `yb` to publish.
 
 ## References
 

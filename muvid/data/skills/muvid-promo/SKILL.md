@@ -45,7 +45,7 @@ A promo is edited the other way round from a music video. In a music video the p
 
 ## Why it lives here
 
-Weighed against the fleet: `braidio` weaves narration-led productions (speech is the spine and music the bed), `reelee` is the thin app layer, `nw` ships no genres, and `artful` holds storyboards (the arc could become one, later). muvid's footage service already owns free cuts to a song's bars, named editable edits, the renderer and `explain_edit`, so a promo is a new way to fill an edit there, not a new kind of project. The ducker is `mixing.audio.duck_audio`. Text on screen (a title on the hook, an end card with the offer) is `tituli`, composited onto the finished video. Publishing is `yb`.
+Weighed against the fleet: `braidio` weaves narration-led productions (speech is the spine and music the bed), `reelee` is the thin app layer, `nw` ships no genres, and `artful` holds storyboards (the arc could become one, later). muvid's footage service already owns free cuts to a song's bars, named editable edits, the renderer and `explain_edit`, so a promo is a new way to fill an edit there, not a new kind of project. The ducker is `mixing.audio.duck_audio`. Text on screen (a title on the hook, an end card with the offer) is `tituli`, composited onto the finished video. A sound effect on a cut (a whoosh, a riser, an impact) is `foley` (its `foley-sound-design` skill, *One sound for an edit*), never synthesised by hand. Publishing is `yb`.
 
 ## Known gaps
 
