@@ -38,6 +38,7 @@ Every heavy import (montage, burns, render_ass) is inside a function:
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
@@ -203,7 +204,7 @@ class _Pool:
 
 def _probe_source(path: Path, *, index: int) -> _Source:
     from muvid.lyricvid.render_ass import probe_background
-    from muvid.visualize.ffmpeg import probe
+    from muvid.visualize.ffmpeg import picture_duration, probe
 
     _, still = probe_background(
         path
@@ -212,7 +213,9 @@ def _probe_source(path: Path, *, index: int) -> _Source:
     video = next(s for s in info["streams"] if s.get("codec_type") == "video")
     duration = None
     if not still:
-        d = info.get("format", {}).get("duration") or video.get("duration")
+        # the PICTURE's length: a film's audio may outlast it, and a window read
+        # past the last frame would be a frozen frame (muvid#322)
+        d = picture_duration(path) or info.get("format", {}).get("duration")
         duration = float(d) if d else None
         if not duration or duration <= 0:
             raise ValueError(f"background video {path.name!r} has no duration")
@@ -411,7 +414,9 @@ def _plan_with_record(
 ):
     """``(plan, credits, notes)``; ``plan`` is ``None`` for kinds that need none."""
     kind = background.get("kind", "none")
-    n_total = int(round(duration * fps))
+    # up, never down: a background a frame short of the song is looped by the burn,
+    # and its first frame flashes at the very end
+    n_total = int(math.ceil(duration * fps - 1e-9))
     if kind == "kenburns":
         return _kenburns_plan(background, base, fps, duration, n_total, kenburns_path)
     if kind == "clips":

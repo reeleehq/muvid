@@ -84,6 +84,12 @@ SELECT_WINDOW = 3
 #: The opening and closing fraction of a long video never chosen as a window
 #: (title cards, leaders, end credits).
 EDGE_FRACTION = 0.05
+#: The shortest piece of a video worth a cut: a shorter clip is passed over for a
+#: shot that still has this much to fill (and the blends of a longer one are never
+#: capped by the renderer, which allows a blend a quarter of a clip).
+MIN_CLIP_S = 4.0
+#: A shot is covered when less than this is left to fill (rounding, not a gap).
+COVERED_S = 0.01
 #: Source time kept spare on each side of a window, for the crossfades.
 WINDOW_MARGIN_S = 1.0
 #: The fetch cap for one background file, in bytes (env ``MUVID_BACKGROUND_MAX_BYTES``).
@@ -469,8 +475,44 @@ def _dest_for(candidate: Candidate, media_dir: Path) -> Path:
     suffix = Path(urlparse(candidate.url).path).suffix.lower()
     if suffix not in MEDIA_SUFFIXES:
         suffix = ".mp4" if candidate.media == "video" else ".jpg"
-    stem = _SAFE_ID.sub("-", f"{candidate.provider}-{candidate.id}").strip("-")[:96]
-    return media_dir / f"{stem}{suffix}"
+    import hashlib
+
+    # cleaned for a file name, plus a hash of the real id: two ids that clean to the
+    # same name never share a file (and so never each other's credit)
+    stem = _SAFE_ID.sub("-", f"{candidate.provider}-{candidate.id}").strip("-")[:80]
+    tag = hashlib.sha256(f"{candidate.provider}\0{candidate.id}".encode()).hexdigest()[:8]
+    return media_dir / f"{stem}-{tag}{suffix}"
+
+
+class SourceError(ValueError):
+    """A provider could not answer (its service refused, failed or was unreachable).
+
+    A provider raises it, or an ``OSError``, for what is the SOURCE's trouble; the
+    resolver notes it and goes on. Anything else a provider raises is a bug and
+    propagates.
+    """
+
+
+def _skippable_errors() -> tuple[type[BaseException], ...]:
+    """What makes one candidate or one search unusable, never the song: a network
+    or file error, a refusal (``ValueError``: the fetch guard, the probe, a
+    provider's :class:`SourceError`) and an ffmpeg that could not read the file."""
+    from muvid.visualize.ffmpeg import FfmpegError
+
+    return (OSError, ValueError, FfmpegError)
+
+
+_ABS_PATH = re.compile(r"(?<![\w.:])/(?:[^\s'\"/:]+/)+([^\s'\"/:]+)")
+
+
+def _scrub(error: BaseException) -> str:
+    """An error's words with every absolute path cut to its file name: a note is
+    written into the plan, which is shared with the video.
+
+    >>> _scrub(ValueError("refused /home/someone/x/clip.webm: not a video"))
+    'refused clip.webm: not a video'
+    """
+    return _ABS_PATH.sub(r"\1", str(error))
 
 
 def fetch_checked(candidate: Candidate, dest: Path) -> Path:
@@ -565,6 +607,12 @@ def _provider_instances(
         if reason := spec.unavailable():
             notes.append(f"provider {name!r} skipped: {reason}")
             continue
+        if "license_allow" in (entry.get("params") or {}):
+            notes.append(
+                f"provider {name!r}: its licence filter is set by the Look "
+                f"(license_allow={entry['params']['license_allow']!r}); read each "
+                "credit's licence before publishing"
+            )
         usable.append((name, spec.factory(entry, base), spec.media))
     return usable, notes
 
@@ -579,6 +627,7 @@ def _pool_for(
     per_query: int,
     notes: list[str],
 ) -> list[Candidate]:
+    skippable = _skippable_errors()
     pool: dict[tuple[str, str], Candidate] = {}
     for query in queries:
         for name, provider, offers in found:
@@ -592,8 +641,8 @@ def _pool_for(
                         n=per_query,
                         min_duration_s=shot_s if medium == "video" else None,
                     )
-                except Exception as e:  # noqa: BLE001 - one source down must not sink the song; said in notes
-                    notes.append(f"{name} search for {query!r} failed: {e}")
+                except skippable as e:  # one source down must not sink the song
+                    notes.append(f"{name} search for {query!r} failed: {_scrub(e)}")
                     continue
                 for c in hits:
                     pool.setdefault(c.key, c)
@@ -703,47 +752,71 @@ def resolve_background(
     clips: list[dict[str, Any]] = []
     spans: dict[tuple[str, str], list[list[float]]] = {}
     by_key: dict[tuple[str, str], Candidate] = {}
+    skippable = _skippable_errors()
+
+    def usable(c: Candidate, *, need: float, margin: float) -> bool:
+        """Fetch and check ``c`` once; is it long enough for ``need`` seconds here?"""
+        if c.key in refused:
+            return False
+        if c.key not in ready:
+            try:
+                if prepare := getattr(instances.get(c.provider), "prepare", None):
+                    c = prepare(c)
+                file = (
+                    _local_copy(c, media_dir)
+                    if c.path
+                    else fetch(c, _dest_for(c, media_dir))
+                )
+                still, length = probe(file)
+            except skippable as e:  # a bad candidate is skipped and named, never fatal
+                refused.add(c.key)
+                notes.append(f"skipped {c.provider} {c.id}: {_scrub(e)}")
+                return False
+            ready[c.key] = (file, still, length)
+            by_key[c.key] = c  # the prepared candidate: its credit may be the item's own
+        _, still, length = ready[c.key]
+        return still or length is None or length - margin >= need
+
+    # A shot is filled with clips until its time is covered, so the plan never relies
+    # on the renderer starting the list again (which would replay the first clips and
+    # shift every later section). A video's crossfades are read from inside its own
+    # window: its window is what it shows plus one crossfade (half for the song's
+    # first clip, which has no incoming blend), the clips renderer's arithmetic.
     for shot in shots:
-        chosen = None
-        for c in select_fn(shot, pools, used=used, seed=seed):
-            if c.key in refused:
-                continue
-            if c.key not in ready:
-                try:
-                    if prepare := getattr(instances.get(c.provider), "prepare", None):
-                        c = prepare(c)
-                    file = (
-                        _local_copy(c, media_dir)
-                        if c.path
-                        else fetch(c, _dest_for(c, media_dir))
-                    )
-                    still, length = probe(file)
-                except Exception as e:  # noqa: BLE001 - a bad candidate is skipped and named, never fatal
-                    refused.add(c.key)
-                    notes.append(f"skipped {c.provider} {c.id}: {e}")
-                    continue
-                ready[c.key] = (file, still, length)
-            chosen = c
-            break
-        if chosen is None:
-            raise ValueError(
-                f"no usable footage for {shot.start:.1f}-{shot.end:.1f} s: "
-                + "; ".join(notes[-5:])
+        remaining, part = shot.length, 0
+        while remaining > COVERED_S:
+            margin = crossfade_s / 2 if not clips else crossfade_s
+            need = min(remaining, MIN_CLIP_S)
+            chosen = next(
+                (
+                    c
+                    for c in select_fn(shot, pools, used=used, seed=seed)
+                    if usable(c, need=need, margin=margin)
+                ),
+                None,
             )
-        file, still, length = ready[chosen.key]
-        rng = random.Random(f"{seed}:{shot.index}:{chosen.provider}:{chosen.id}")
-        # a video's crossfades are read from its own window, so it is longer than
-        # its shot by one crossfade; a still has no source to run out of
-        a, b = (
-            (0.0, round(shot.length, 3))
-            if still
-            else _window(length, shot.length + crossfade_s, rng=rng)
-        )
-        used[chosen.key] += 1
-        by_key[chosen.key] = chosen
-        spans.setdefault(chosen.key, []).append([a, b])
-        clip = {"ref": _relative(file, base), "in": a, "out": b, "credit": dict(chosen.credit)}
-        clips.append(clip)
+            if chosen is None:
+                raise ValueError(
+                    f"no usable footage for {shot.start:.1f}-{shot.end:.1f} s: "
+                    + "; ".join(notes[-5:])
+                )
+            file, still, length = ready[chosen.key]
+            if still:
+                a, b = 0.0, round(remaining, 3)
+                shown = remaining
+            else:
+                rng = random.Random(
+                    f"{seed}:{shot.index}:{part}:{chosen.provider}:{chosen.id}"
+                )
+                want = min(remaining, (length - margin) if length else remaining)
+                a, b = _window(length, want + margin, rng=rng)
+                shown = (b - a) - margin
+            remaining -= shown
+            part += 1
+            used[chosen.key] += 1
+            spans.setdefault(chosen.key, []).append([a, b])
+            credit = dict(by_key[chosen.key].credit)
+            clips.append({"ref": _relative(file, base), "in": a, "out": b, "credit": credit})
 
     resolved: dict[str, Any] = {"kind": "clips", "clips": clips}
     if "scrim" in background:

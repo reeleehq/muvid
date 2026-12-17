@@ -25,11 +25,12 @@ the gate).
 from __future__ import annotations
 
 import re
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from muvid.backgrounds.source import Candidate, register_provider
+from muvid.backgrounds.source import Candidate, SourceError, register_provider
 
 __all__ = ["IllustrationProvider", "FolderProvider", "ILLUSTRATION_SOURCES"]
 
@@ -58,6 +59,19 @@ def _illustration():
             "pip install 'muvid[backgrounds]'"
         ) from e
     return illustration
+
+
+@contextmanager
+def _source_trouble(name: str):
+    """illustration's ``ProviderError`` (a source that failed, refused or rate-limited
+    us) as a :class:`SourceError`, which the resolver notes and goes past. Its other
+    errors are bugs or misconfiguration, and raise."""
+    from illustration.errors import ProviderError
+
+    try:
+        yield
+    except ProviderError as e:
+        raise SourceError(f"{name}: {e}") from e
 
 
 def _rendition_url(hit: Any) -> str:
@@ -114,7 +128,10 @@ class IllustrationProvider:
         kwargs: dict[str, Any] = {"license_allow": True, **self.params}
         # not illustration's min_duration: it drops every hit with no recorded
         # length, which is every Internet Archive film; the probe measures those
-        hits = _illustration().search(query, n=n, source=source, media=media, **kwargs)
+        with _source_trouble(self.name):
+            hits = _illustration().search(
+                query, n=n, source=source, media=media, **kwargs
+            )
         out = []
         for hit in hits:
             credit = _credit(hit)
@@ -143,7 +160,8 @@ class IllustrationProvider:
         no licence or no playable file."""
         if candidate.raw is None:
             return candidate
-        hit = _illustration().resolve(candidate.raw)
+        with _source_trouble(self.name):
+            hit = _illustration().resolve(candidate.raw)
         credit = _credit(hit)
         if credit is None or hit.cacheable is False:
             raise ValueError("no licence on the item itself")

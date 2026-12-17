@@ -260,3 +260,26 @@ def test_a_source_is_resolved_planned_credited_and_rendered(tmp_path, inputs, mo
     again = make(song, timed_text=timing, output=root / "again.mp4",
                  look=root / "again.look.json", workdir=tmp_path / "wd2")
     assert not queries and Path(again["background"]).is_file()
+
+
+def test_a_treatments_own_background_survives_the_black_default(tmp_path, inputs):
+    from muvid.lyricvid.karaoke import KARAOKE_TREATMENT, make
+
+    song, _, timing = inputs
+    paper = json.loads(json.dumps(KARAOKE_TREATMENT))
+    paper["direction"]["palette"] = {"bg": "#f4ecdd", "fg": "#17130e"}
+
+    def corner(background):
+        dials = {"treatment": paper, "export": {"aspect": "16:9", "height": 720}}
+        if background is not None:
+            dials["background"] = background
+        name = "said" if background else "silent"
+        out = make(song, timed_text=timing, output=tmp_path / name / "k.mp4",
+                   look=_look(tmp_path, **dials), workdir=tmp_path / f"wd-{name}")
+        return subprocess.run(["ffmpeg", "-v", "error", "-ss", "0.2", "-i", out["output"],
+                               "-frames:v", "1", "-vf", "crop=32:32:0:0,scale=1:1",
+                               "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+                              capture_output=True, check=True).stdout[0]
+
+    assert corner(None) > 200  # the paper colour, not black
+    assert corner({"kind": "none"}) < 24  # a Look that says none gets black

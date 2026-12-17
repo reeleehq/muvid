@@ -31,9 +31,17 @@ function tuples(node) {
 // `z.any().superRefine` written for zod 4). Branches cannot overlap when each fixes
 // a different `kind` constant, or each has a different JSON type. Any other `oneOf`
 // is left alone.
-const jsonType = (b) =>
-  b?.type ?? (Array.isArray(b?.enum) ? [...new Set(b.enum.map((v) => typeof v))].join() : b?.properties ? "object" : undefined);
+// A branch's JSON types as a set (`integer` is a `number`), or undefined when unknown.
+const jsonTypes = (b) => {
+  const raw = b?.type ?? (Array.isArray(b?.enum) ? b.enum.map((v) => (v === null ? "null" : typeof v)) : b?.properties ? "object" : undefined);
+  if (raw === undefined) return undefined;
+  return new Set([].concat(raw).map((t) => (t === "integer" ? "number" : t)));
+};
 const distinct = (keys) => keys.length > 1 && keys.every((k) => k !== undefined) && new Set(keys).size === keys.length;
+const disjoint = (sets) =>
+  sets.length > 1 &&
+  sets.every((s) => s !== undefined) &&
+  sets.every((a, i) => sets.every((b, j) => i === j || [...a].every((t) => !b.has(t))));
 
 function exclusiveUnions(node) {
   if (Array.isArray(node)) return node.map(exclusiveUnions);
@@ -41,7 +49,7 @@ function exclusiveUnions(node) {
     const out = {};
     for (const [k, v] of Object.entries(node)) out[k] = exclusiveUnions(v);
     const branches = out.oneOf || [];
-    if (distinct(branches.map((b) => b?.properties?.kind?.const)) || distinct(branches.map(jsonType))) {
+    if (distinct(branches.map((b) => b?.properties?.kind?.const)) || disjoint(branches.map(jsonTypes))) {
       out.anyOf = out.oneOf;
       delete out.oneOf;
     }

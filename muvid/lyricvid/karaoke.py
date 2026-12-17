@@ -231,6 +231,11 @@ def make(
     bg_file, bg_colour = bg["file"], bg["colour"]
 
     treatment = json.loads(json.dumps(resolved.get("treatment") or KARAOKE_TREATMENT))
+    own_bg = ((treatment.get("direction") or {}).get("palette") or {}).get("bg")
+    if own_bg and "background" not in look_dict:
+        # black is the default only of a Look that says nothing: a treatment that
+        # brings its own background colour (the paper look) keeps it
+        bg_colour = None
     if bg_colour:
         direction = treatment.setdefault("direction", {})
         direction["palette"] = {**(direction.get("palette") or {}), "bg": bg_colour}

@@ -94,9 +94,10 @@ def test_the_plan_is_a_valid_clips_background_covering_the_song(tmp_path):
     bg = r.background
     validate("look", {"schema": "muvid.look/1", "background": bg})
     assert bg["kind"] == "clips" and bg["scrim"] == 0.3
-    # each video window is its shot plus one crossfade (the renderer's blends)
-    total = sum(c["out"] - c["in"] - 0.8 for c in bg["clips"])
-    assert total == pytest.approx(60.0, abs=0.01)
+    # each video window is what it shows plus one crossfade (the renderer's blends),
+    # half for the song's first clip, which has no incoming blend
+    shown = sum(c["out"] - c["in"] - 0.8 for c in bg["clips"]) + 0.4
+    assert shown == pytest.approx(60.0, abs=0.01)
     # each section searched by its own words
     assert [s["queries"][0] for s in r.sections] == ["river runs", "fire burns"]
     # refs are relative to base and point at the fetched files
@@ -268,3 +269,42 @@ def test_folder_files_are_linked_under_the_plan_folder(tmp_path):
     assert refs == {"media/folder-river-bank.mp4"}
     assert (out / "media" / "folder-river-bank.mp4").samefile(look_dir / "mine" / "river-bank.mp4")
     assert (look_dir / "mine" / "river-bank.mp4").exists()
+
+
+def test_a_short_video_never_leaves_its_shot_unfilled(tmp_path):
+    lengths = {"river-0": 4.5, "fire-0": 4.5}  # each shorter than a 10 s shot
+
+    def probe(path):
+        name = path.name.split("-", 1)[1].rsplit("-", 1)[0]
+        return False, lengths.get(name, 30.0)
+
+    r = _resolve(tmp_path, probe=probe, bg={"seed": 0})
+    clips = r.background["clips"]
+    shown = sum(c["out"] - c["in"] - 0.8 for c in clips) + 0.4
+    assert shown == pytest.approx(60.0, abs=0.01)  # covered by more clips, not wrapped
+    for c in clips:
+        assert c["out"] - c["in"] <= lengths.get(c["ref"].split("-", 1)[1].rsplit("-", 1)[0], 30.0)
+
+
+def test_skip_notes_carry_no_local_path(tmp_path):
+    def fetch(c, dest):
+        raise ValueError(f"refused {dest}: markup")
+
+    with pytest.raises(ValueError, match="markup") as refused:
+        _resolve(tmp_path, fetch=fetch)
+    assert str(tmp_path) not in str(refused.value)
+
+
+def test_two_ids_that_clean_alike_get_two_files(tmp_path):
+    a = Candidate(provider="p", id="é/1", media="video", url="https://x.test/a.mp4", credit={"licence": "CC0"})
+    b = Candidate(provider="p", id="è/1", media="video", url="https://x.test/b.mp4", credit={"licence": "CC0"})
+    assert src._dest_for(a, tmp_path) != src._dest_for(b, tmp_path)
+
+
+def test_a_bug_in_a_provider_is_not_swallowed(tmp_path):
+    class Broken(_Fake):
+        def search(self, *a, **k):
+            raise TypeError("search() got an unexpected keyword argument")
+
+    with pytest.raises(TypeError):
+        _resolve(tmp_path, fakes=(Broken("broken"),))
