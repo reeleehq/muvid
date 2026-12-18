@@ -321,7 +321,9 @@ def render_lyric_video(
             workdir=str(render_dir / "work"),
             background=inputs.get("background"),
             scrim=scrim,
-            timed_text=str(prepared.timed_text) if prepared and prepared.timed_text else None,
+            timed_text=str(prepared.timed_text)
+            if prepared and prepared.timed_text
+            else None,
         )
     except (ValueError, FileNotFoundError, RuntimeError) as exc:
         # A caller sees WHAT was wrong, never a traceback, never a host path.

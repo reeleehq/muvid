@@ -124,8 +124,12 @@ def prepare_background(
         )
         try:
             plan = resolve_background(
-                bg, timing, base=base, media_dir=base / f"{stem}.media",
-                source_base=base, duration=duration,
+                bg,
+                timing,
+                base=base,
+                media_dir=base / f"{stem}.media",
+                source_base=base,
+                duration=duration,
             )
         except (ValueError, OSError) as exc:
             raise _tool_error(f"background source refused: {exc}") from exc
@@ -143,8 +147,14 @@ def prepare_background(
     work = base / f"{stem}.background-work"
     try:
         made = materialize(
-            bg, base=base, width=width, height=height, fps=fps,
-            duration=duration, audio=audio, workdir=work,
+            bg,
+            base=base,
+            width=width,
+            height=height,
+            fps=fps,
+            duration=duration,
+            audio=audio,
+            workdir=work,
         )
     except (ValueError, OSError) as exc:
         raise _tool_error(f"background refused: {exc}") from exc
@@ -159,13 +169,21 @@ def prepare_background(
     if credits:
         credits_path = base / f"{stem}.credits.json"
         credits_path.write_text(
-            json.dumps({"credits": [dict(c) for c in credits]}, ensure_ascii=False, indent=1),
+            json.dumps(
+                {"credits": [dict(c) for c in credits]}, ensure_ascii=False, indent=1
+            ),
             encoding="utf-8",
         )
     return PreparedBackground(
-        file=file, colour=made.colour, scrim=made.scrim, timed_text=timing,
-        plan=plan_path, credits=tuple(credits), notes=notes + tuple(made.notes),
-        kind=background["kind"], extra={"credits_file": credits_path},
+        file=file,
+        colour=made.colour,
+        scrim=made.scrim,
+        timed_text=timing,
+        plan=plan_path,
+        credits=tuple(credits),
+        notes=notes + tuple(made.notes),
+        kind=background["kind"],
+        extra={"credits_file": credits_path},
     )
 
 
@@ -179,7 +197,7 @@ def _require_available(bg: Mapping[str, Any]) -> None:
         spec = _src.providers.get(entry["name"])
         if spec is None:
             why.append(f"{entry['name']}: not a known provider")
-        elif (reason := spec.unavailable()):
+        elif reason := spec.unavailable():
             why.append(f"{entry['name']}: {reason}")
         else:
             return
