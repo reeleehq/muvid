@@ -156,6 +156,14 @@ sung line, and an optional <code class="docutils literal notranslate"><span clas
 <p>The alignment module consumes both: it reads <code class="docutils literal notranslate"><span class="pre">lyrics.md</span></code> for the
 <em>text</em> the user committed to, and <code class="docutils literal notranslate"><span class="pre">transcript.json</span></code> for the <em>timing</em>
 to splice in.</p>
+<p class="rubric">Module Attributes</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.lyrics.PLACEHOLDER_WORDS" title="muvid.lyrics.PLACEHOLDER_WORDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PLACEHOLDER_WORDS</span></code></a></p></td>
+<td><p>dropped even when <code class="docutils literal notranslate"><span class="pre">bracketed="keep"</span></code> (muvid#471).</p></td>
+</tr>
+</tbody>
+</table>
 <p class="rubric">Functions</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
@@ -171,7 +179,7 @@ to splice in.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#muvid.lyrics.lyrics_from_transcript" title="muvid.lyrics.lyrics_from_transcript"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lyrics_from_transcript</span></code></a>(transcript)</p></td>
 <td><p>Build a default LyricsDoc from a transcription response.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.lyrics.parse_lyrics_md" title="muvid.lyrics.parse_lyrics_md"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_lyrics_md</span></code></a>(md, *[, preserve_indent])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.lyrics.parse_lyrics_md" title="muvid.lyrics.parse_lyrics_md"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_lyrics_md</span></code></a>(md, *[, preserve_indent, ...])</p></td>
 <td><p>Parse the user-editable lyrics markdown.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_lyrics_md</span></code>(path, *[, preserve_indent])</p></td>
@@ -186,10 +194,13 @@ to splice in.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#muvid.lyrics.transcribe" title="muvid.lyrics.transcribe"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transcribe</span></code></a>(audio_path, *[, api_key, ...])</p></td>
 <td><p>Run ElevenLabs Scribe on the audio and (optionally) write the JSON.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.lyrics.words_from_transcript" title="muvid.lyrics.words_from_transcript"><code class="xref py py-obj docutils literal notranslate"><span class="pre">words_from_transcript</span></code></a>(transcript)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.lyrics.unbracket" title="muvid.lyrics.unbracket"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unbracket</span></code></a>(text)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(Oh-oh-oh)</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">Oh-oh-oh</span></code>: the words an aligner should measure (muvid#471).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.lyrics.words_from_transcript" title="muvid.lyrics.words_from_transcript"><code class="xref py py-obj docutils literal notranslate"><span class="pre">words_from_transcript</span></code></a>(transcript)</p></td>
 <td><p>Normalize Scribe's word entries: <code class="docutils literal notranslate"><span class="pre">[{text,</span> <span class="pre">start,</span> <span class="pre">end,</span> <span class="pre">confidence},</span> <span class="pre">...]</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_lyrics_md</span></code>(path, doc)</p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_lyrics_md</span></code>(path, doc)</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -218,7 +229,7 @@ to splice in.</p>
 </table>
 <dl class="py class">
 <dt class="sig sig-object py" id="muvid.lyrics.LyricLine">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">muvid.lyrics.</span></span><span class="sig-name descname"><span class="pre">LyricLine</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">line_index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">section_label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/lyrics.html#LyricLine"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.lyrics.LyricLine" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.lyrics.LyricLine'">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">muvid.lyrics.</span></span><span class="sig-name descname"><span class="pre">LyricLine</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">line_index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">section_label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backing</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/lyrics.html#LyricLine"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.lyrics.LyricLine" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.lyrics.LyricLine'">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
 <p>One line of lyric text, optionally with a known start time.</p>
 <dl class="field-list simple">
@@ -240,6 +251,17 @@ transcripts; if present, they override.</p>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
 <p>Full parsed view of the user’s lyrics markdown.</p>
 <dl class="field-list simple">
+</dl>
+</dd></dl>
+<dl class="py data">
+<dt class="sig sig-object py" id="muvid.lyrics.PLACEHOLDER_WORDS">
+<span class="sig-prename descclassname"><span class="pre">muvid.lyrics.</span></span><span class="sig-name descname"><span class="pre">PLACEHOLDER_WORDS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'break',</span> <span class="pre">'guitar</span> <span class="pre">solo',</span> <span class="pre">'instrumental',</span> <span class="pre">'instrumental</span> <span class="pre">break',</span> <span class="pre">'instrumental</span> <span class="pre">solo',</span> <span class="pre">'interlude',</span> <span class="pre">'intro',</span> <span class="pre">'music',</span> <span class="pre">'outro',</span> <span class="pre">'silence',</span> <span class="pre">'solo'})</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.lyrics.PLACEHOLDER_WORDS" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.lyrics.PLACEHOLDER_WORDS'">¶</a></dt>
+<dd><p>dropped even when
+<code class="docutils literal notranslate"><span class="pre">bracketed="keep"</span></code> (muvid#471). Compared on the lowercased inner text.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Bracketed lines that are stage directions, not singing</p>
+</dd>
 </dl>
 </dd></dl>
 <dl class="py exception">
@@ -314,7 +336,7 @@ holds everything; the user is expected to re-tag with real sections.</p>
 </dd></dl>
 <dl class="py function">
 <dt class="sig sig-object py" id="muvid.lyrics.parse_lyrics_md">
-<span class="sig-prename descclassname"><span class="pre">muvid.lyrics.</span></span><span class="sig-name descname"><span class="pre">parse_lyrics_md</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">md</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">preserve_indent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/lyrics.html#parse_lyrics_md"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.lyrics.parse_lyrics_md" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.lyrics.parse_lyrics_md'">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">muvid.lyrics.</span></span><span class="sig-name descname"><span class="pre">parse_lyrics_md</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">md</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">preserve_indent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bracketed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'drop'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/lyrics.html#parse_lyrics_md"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.lyrics.parse_lyrics_md" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.lyrics.parse_lyrics_md'">¶</a></dt>
 <dd><p>Parse the user-editable lyrics markdown.</p>
 <p>Format:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="p">[</span><span class="n">section_label</span><span class="p">]</span> <span class="n">optional</span> <span class="n">title</span>
@@ -327,7 +349,11 @@ holds everything; the user is expected to re-tag with real sections.</p>
 </div>
 <p>Empty lines are separators between sections. <code class="docutils literal notranslate"><span class="pre">(instrumental)</span></code> or
 any line starting with <code class="docutils literal notranslate"><span class="pre">(</span></code> and ending with <code class="docutils literal notranslate"><span class="pre">)</span></code> is treated as a
-non-lyric placeholder (no LyricLine emitted).</p>
+non-lyric placeholder (no LyricLine emitted). In song lyrics such a line
+is usually <em>sung</em> (an echo, <code class="docutils literal notranslate"><span class="pre">(Oh-oh-oh)</span></code>): <code class="docutils literal notranslate"><span class="pre">bracketed="keep"</span></code> emits it
+as a line with <code class="docutils literal notranslate"><span class="pre">backing=True</span></code> whose text keeps its brackets (use
+<a class="reference internal" href="#muvid.lyrics.unbracket" title="muvid.lyrics.unbracket"><code class="xref py py-func docutils literal notranslate"><span class="pre">unbracket()</span></code></a> for what an aligner measures). The default <code class="docutils literal notranslate"><span class="pre">"drop"</span></code>
+leaves every other genre unchanged (muvid#471).</p>
 <p>Leading whitespace is stripped by default, and the result for every
 existing input is unchanged by that default (pinned by a golden test). When
 the lines are indented <em>differently</em> from one another — a drawn layout —
@@ -377,6 +403,20 @@ default, so re-running on the same audio is free. Pass
 </dl>
 </dd></dl>
 <dl class="py function">
+<dt class="sig sig-object py" id="muvid.lyrics.unbracket">
+<span class="sig-prename descclassname"><span class="pre">muvid.lyrics.</span></span><span class="sig-name descname"><span class="pre">unbracket</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/lyrics.html#unbracket"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.lyrics.unbracket" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.lyrics.unbracket'">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">(Oh-oh-oh)</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">Oh-oh-oh</span></code>: the words an aligner should measure (muvid#471).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">unbracket</span><span class="p">(</span><span class="s2">"(Oh-oh-oh)"</span><span class="p">),</span> <span class="n">unbracket</span><span class="p">(</span><span class="s2">"plain"</span><span class="p">)</span>
+</span><span id="line-2"><span class="go">('Oh-oh-oh', 'plain')</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
 <dt class="sig sig-object py" id="muvid.lyrics.words_from_transcript">
 <span class="sig-prename descclassname"><span class="pre">muvid.lyrics.</span></span><span class="sig-name descname"><span class="pre">words_from_transcript</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">transcript</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/lyrics.html#words_from_transcript"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.lyrics.words_from_transcript" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.lyrics.words_from_transcript'">¶</a></dt>
 <dd><p>Normalize Scribe’s word entries: <code class="docutils literal notranslate"><span class="pre">[{text,</span> <span class="pre">start,</span> <span class="pre">end,</span> <span class="pre">confidence},</span> <span class="pre">...]</span></code>.</p>
@@ -396,6 +436,7 @@ pass-through; absent → <code class="docutils literal notranslate"><span class=
 <li><a :data-current="activeSection === '#muvid.lyrics.LyricLine'" class="reference internal" href="#muvid.lyrics.LyricLine"><code class="docutils literal notranslate"><span class="pre">LyricLine</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.lyrics.LyricSection'" class="reference internal" href="#muvid.lyrics.LyricSection"><code class="docutils literal notranslate"><span class="pre">LyricSection</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.lyrics.LyricsDoc'" class="reference internal" href="#muvid.lyrics.LyricsDoc"><code class="docutils literal notranslate"><span class="pre">LyricsDoc</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.lyrics.PLACEHOLDER_WORDS'" class="reference internal" href="#muvid.lyrics.PLACEHOLDER_WORDS"><code class="docutils literal notranslate"><span class="pre">PLACEHOLDER_WORDS</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.lyrics.ShapedLyricsWarning'" class="reference internal" href="#muvid.lyrics.ShapedLyricsWarning"><code class="docutils literal notranslate"><span class="pre">ShapedLyricsWarning</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.lyrics.indentation_varies'" class="reference internal" href="#muvid.lyrics.indentation_varies"><code class="docutils literal notranslate"><span class="pre">indentation_varies()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.lyrics.layout_dropped'" class="reference internal" href="#muvid.lyrics.layout_dropped"><code class="docutils literal notranslate"><span class="pre">layout_dropped()</span></code></a></li>
@@ -404,6 +445,7 @@ pass-through; absent → <code class="docutils literal notranslate"><span class=
 <li><a :data-current="activeSection === '#muvid.lyrics.parse_lyrics_md'" class="reference internal" href="#muvid.lyrics.parse_lyrics_md"><code class="docutils literal notranslate"><span class="pre">parse_lyrics_md()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.lyrics.render_lyrics_md'" class="reference internal" href="#muvid.lyrics.render_lyrics_md"><code class="docutils literal notranslate"><span class="pre">render_lyrics_md()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.lyrics.transcribe'" class="reference internal" href="#muvid.lyrics.transcribe"><code class="docutils literal notranslate"><span class="pre">transcribe()</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.lyrics.unbracket'" class="reference internal" href="#muvid.lyrics.unbracket"><code class="docutils literal notranslate"><span class="pre">unbracket()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.lyrics.words_from_transcript'" class="reference internal" href="#muvid.lyrics.words_from_transcript"><code class="docutils literal notranslate"><span class="pre">words_from_transcript()</span></code></a></li>
 </ul>
 </div>
@@ -418,7 +460,7 @@ pass-through; absent → <code class="docutils literal notranslate"><span class=
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=b383845b"></script>
+<script src="../_static/documentation_options.js?v=17fb0042"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

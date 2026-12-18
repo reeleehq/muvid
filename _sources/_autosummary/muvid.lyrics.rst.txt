@@ -4,6 +4,12 @@ muvid.lyrics
 .. automodule:: muvid.lyrics
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      PLACEHOLDER_WORDS
+   
    .. rubric:: Functions
 
    .. autosummary::
@@ -17,6 +23,7 @@ muvid.lyrics
       read_transcript
       render_lyrics_md
       transcribe
+      unbracket
       words_from_transcript
       write_lyrics_md
    

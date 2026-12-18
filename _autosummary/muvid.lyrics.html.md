@@ -16,20 +16,26 @@ The alignment module consumes both: it reads `lyrics.md` for the
 *text* the user committed to, and `transcript.json` for the *timing*
 to splice in.
 
+### Module Attributes
+
+| [`PLACEHOLDER_WORDS`](#muvid.lyrics.PLACEHOLDER_WORDS)   | dropped even when `bracketed="keep"` (muvid#471).   |
+|----------------------------------------------------------------------|-----------------------------------------------------|
+
 ### Functions
 
-| [`indentation_varies`](#muvid.lyrics.indentation_varies)(indents)                | True when lyric lines are indented differently: a shape a parse would lose.          |
-|---------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
-| [`layout_dropped`](#muvid.lyrics.layout_dropped)(md)                         | What the default parse flattens, as data: `None` for ordinary lyrics.                |
-| [`line_indents`](#muvid.lyrics.line_indents)(md)                           | The leading whitespace of each lyric line, aligned with `parse_lyrics_md(md).lines`. |
-| [`lyrics_from_transcript`](#muvid.lyrics.lyrics_from_transcript)(transcript)         | Build a default LyricsDoc from a transcription response.                             |
-| [`parse_lyrics_md`](#muvid.lyrics.parse_lyrics_md)(md, \*[, preserve_indent]) | Parse the user-editable lyrics markdown.                                             |
-| `read_lyrics_md`(path, \*[, preserve_indent])                                               |                                                                                      |
-| `read_transcript`(path)                                                                     |                                                                                      |
-| [`render_lyrics_md`](#muvid.lyrics.render_lyrics_md)(doc)                      | Inverse of `parse_lyrics_md`.                                                        |
-| [`transcribe`](#muvid.lyrics.transcribe)(audio_path, \*[, api_key, ...]) | Run ElevenLabs Scribe on the audio and (optionally) write the JSON.                  |
-| [`words_from_transcript`](#muvid.lyrics.words_from_transcript)(transcript)          | Normalize Scribe's word entries: `[{text, start, end, confidence}, ...]`.            |
-| `write_lyrics_md`(path, doc)                                                                |                                                                                      |
+| [`indentation_varies`](#muvid.lyrics.indentation_varies)(indents)                     | True when lyric lines are indented differently: a shape a parse would lose.          |
+|--------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| [`layout_dropped`](#muvid.lyrics.layout_dropped)(md)                              | What the default parse flattens, as data: `None` for ordinary lyrics.                |
+| [`line_indents`](#muvid.lyrics.line_indents)(md)                                | The leading whitespace of each lyric line, aligned with `parse_lyrics_md(md).lines`. |
+| [`lyrics_from_transcript`](#muvid.lyrics.lyrics_from_transcript)(transcript)              | Build a default LyricsDoc from a transcription response.                             |
+| [`parse_lyrics_md`](#muvid.lyrics.parse_lyrics_md)(md, \*[, preserve_indent, ...]) | Parse the user-editable lyrics markdown.                                             |
+| `read_lyrics_md`(path, \*[, preserve_indent])                                                    |                                                                                      |
+| `read_transcript`(path)                                                                          |                                                                                      |
+| [`render_lyrics_md`](#muvid.lyrics.render_lyrics_md)(doc)                           | Inverse of `parse_lyrics_md`.                                                        |
+| [`transcribe`](#muvid.lyrics.transcribe)(audio_path, \*[, api_key, ...])      | Run ElevenLabs Scribe on the audio and (optionally) write the JSON.                  |
+| [`unbracket`](#muvid.lyrics.unbracket)(text)                                 | `(Oh-oh-oh)` -> `Oh-oh-oh`: the words an aligner should measure (muvid#471).         |
+| [`words_from_transcript`](#muvid.lyrics.words_from_transcript)(transcript)               | Normalize Scribe's word entries: `[{text, start, end, confidence}, ...]`.            |
+| `write_lyrics_md`(path, doc)                                                                     |                                                                                      |
 
 ### Classes
 
@@ -43,7 +49,7 @@ to splice in.
 | [`ShapedLyricsWarning`](#muvid.lyrics.ShapedLyricsWarning)   | Lyric lines are indented differently, and the parse is about to drop it.   |
 |------------------------------------------------------------------------|----------------------------------------------------------------------------|
 
-### *class* muvid.lyrics.LyricLine(`*`, text, line_index, section_label='', start_s=None)
+### *class* muvid.lyrics.LyricLine(`*`, text, line_index, section_label='', start_s=None, backing=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -63,6 +69,14 @@ transcripts; if present, they override.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Full parsed view of the user’s lyrics markdown.
+
+### muvid.lyrics.PLACEHOLDER_WORDS *= frozenset({'break', 'guitar solo', 'instrumental', 'instrumental break', 'instrumental solo', 'interlude', 'intro', 'music', 'outro', 'silence', 'solo'})*
+
+dropped even when
+`bracketed="keep"` (muvid#471). Compared on the lowercased inner text.
+
+* **Type:**
+  Bracketed lines that are stage directions, not singing
 
 ### *exception* muvid.lyrics.ShapedLyricsWarning
 
@@ -129,7 +143,7 @@ holds everything; the user is expected to re-tag with real sections.
 * **Return type:**
   [`LyricsDoc`](#muvid.lyrics.LyricsDoc)
 
-### muvid.lyrics.parse_lyrics_md(md, `*`, preserve_indent=False)
+### muvid.lyrics.parse_lyrics_md(md, `*`, preserve_indent=False, bracketed='drop')
 
 Parse the user-editable lyrics markdown.
 
@@ -146,7 +160,11 @@ another line
 
 Empty lines are separators between sections. `(instrumental)` or
 any line starting with `(` and ending with `)` is treated as a
-non-lyric placeholder (no LyricLine emitted).
+non-lyric placeholder (no LyricLine emitted). In song lyrics such a line
+is usually *sung* (an echo, `(Oh-oh-oh)`): `bracketed="keep"` emits it
+as a line with `backing=True` whose text keeps its brackets (use
+[`unbracket()`](#muvid.lyrics.unbracket) for what an aligner measures). The default `"drop"`
+leaves every other genre unchanged (muvid#471).
 
 Leading whitespace is stripped by default, and the result for every
 existing input is unchanged by that default (pinned by a golden test). When
@@ -190,6 +208,18 @@ default, so re-running on the same audio is free. Pass
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### muvid.lyrics.unbracket(text)
+
+`(Oh-oh-oh)` -> `Oh-oh-oh`: the words an aligner should measure (muvid#471).
+
+```pycon
+>>> unbracket("(Oh-oh-oh)"), unbracket("plain")
+('Oh-oh-oh', 'plain')
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### muvid.lyrics.words_from_transcript(transcript)
 
