@@ -140,6 +140,14 @@ class ShapedLyricsWarning(UserWarning):
     """
 
 
+#: Bracketed lines that are stage directions, not singing: dropped even when
+#: ``bracketed="keep"`` (muvid#471). Compared on the lowercased inner text.
+PLACEHOLDER_WORDS = frozenset(
+    {"instrumental", "solo", "guitar solo", "intro", "outro", "interlude", "break",
+     "music", "silence", "instrumental break", "instrumental solo"}
+)
+
+
 def unbracket(text: str) -> str:
     """``(Oh-oh-oh)`` -> ``Oh-oh-oh``: the words an aligner should measure (muvid#471).
 
@@ -311,9 +319,10 @@ def _parse_lyrics_md(
             start_s = float(anchor.group(1))
             line = ANCHOR_RE.sub("", line).strip()
         if bracketed == "keep" and unbracket(line) != line:
-            backing = bool(unbracket(line))
-            if not backing:
-                continue  # "()" has nothing to sing
+            inner = unbracket(line).lower()
+            if not inner or inner in PLACEHOLDER_WORDS:
+                continue  # nothing to sing: "()" or a stage direction
+            backing = True
         if line.startswith("#"):
             # Markdown headers other than [section] tags are ignored.
             continue
