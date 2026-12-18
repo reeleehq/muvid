@@ -890,7 +890,9 @@ def from_lyrics_and_audio(
         sections=tuple(
             replace(
                 sec,
-                lines=tuple(replace(l, text=shown.get(l.index, l.text)) for l in sec.lines),
+                lines=tuple(
+                    replace(l, text=shown.get(l.index, l.text)) for l in sec.lines
+                ),
             )
             for sec in tt.sections
         ),

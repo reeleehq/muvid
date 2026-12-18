@@ -36,7 +36,9 @@ class LyricLine:
     line_index: int  # 0-based, contiguous across the whole song
     section_label: str = ""
     start_s: float | None = None  # the user's manual anchor, if any
-    backing: bool = field(default=False, repr=False)  # a sung line written in brackets, kept by ``bracketed="keep"``
+    backing: bool = field(
+        default=False, repr=False
+    )  # a sung line written in brackets, kept by ``bracketed="keep"``
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -143,8 +145,19 @@ class ShapedLyricsWarning(UserWarning):
 #: Bracketed lines that are stage directions, not singing: dropped even when
 #: ``bracketed="keep"`` (muvid#471). Compared on the lowercased inner text.
 PLACEHOLDER_WORDS = frozenset(
-    {"instrumental", "solo", "guitar solo", "intro", "outro", "interlude", "break",
-     "music", "silence", "instrumental break", "instrumental solo"}
+    {
+        "instrumental",
+        "solo",
+        "guitar solo",
+        "intro",
+        "outro",
+        "interlude",
+        "break",
+        "music",
+        "silence",
+        "instrumental break",
+        "instrumental solo",
+    }
 )
 
 

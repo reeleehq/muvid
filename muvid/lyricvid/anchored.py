@@ -266,7 +266,8 @@ def align_anchored(
     while i < len(wanted):
         lyr = wd / f"pass{n_pass:03d}.txt"
         lyr.write_text(
-            "\n".join(unbracket(text) for _, text in wanted[i:]) + "\n", encoding="utf-8"
+            "\n".join(unbracket(text) for _, text in wanted[i:]) + "\n",
+            encoding="utf-8",
         )
         tt = align_pass(audio, t0, lyr, aligner, wd)
         n_pass += 1
