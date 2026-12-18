@@ -231,14 +231,14 @@ def align_anchored(
         >>> tt.source, tt.measured
         ('anchored:fake', True)
     """
-    from muvid.lyrics import parse_lyrics_md
+    from muvid.lyrics import parse_lyrics_md, unbracket
 
     if aligner is not None and aligner.partition(":")[0] == "anchored":
         raise ValueError(
             "anchored alignment cannot wrap itself; name the inner aligner"
         )
     audio, lyrics = Path(audio), Path(lyrics)
-    doc = parse_lyrics_md(lyrics.read_text(encoding="utf-8"))
+    doc = parse_lyrics_md(lyrics.read_text(encoding="utf-8"), bracketed="keep")
     wanted = [(ln.section_label or "*", ln.text) for ln in doc.lines]
     if not wanted:
         raise ValueError(f"no lyric lines found in {lyrics}")
@@ -266,7 +266,7 @@ def align_anchored(
     while i < len(wanted):
         lyr = wd / f"pass{n_pass:03d}.txt"
         lyr.write_text(
-            "\n".join(text for _, text in wanted[i:]) + "\n", encoding="utf-8"
+            "\n".join(unbracket(text) for _, text in wanted[i:]) + "\n", encoding="utf-8"
         )
         tt = align_pass(audio, t0, lyr, aligner, wd)
         n_pass += 1

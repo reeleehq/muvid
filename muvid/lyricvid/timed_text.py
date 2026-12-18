@@ -844,9 +844,23 @@ def from_lyrics_and_audio(
         )
 
     from muvid import align as align_mod
-    from muvid.lyrics import parse_lyrics_md
+    from dataclasses import replace as _replace
 
-    doc = parse_lyrics_md(Path(lyrics).read_text(encoding="utf-8"))
+    from muvid.lyrics import LyricsDoc, LyricSection, parse_lyrics_md, unbracket
+
+    doc = parse_lyrics_md(Path(lyrics).read_text(encoding="utf-8"), bracketed="keep")
+    shown = {ln.line_index: ln.text for ln in doc.lines}
+    # The aligner measures the words without their brackets; the display keeps them.
+    doc = LyricsDoc(
+        sections=tuple(
+            LyricSection(
+                label=s.label,
+                title=s.title,
+                lines=tuple(_replace(l, text=unbracket(l.text)) for l in s.lines),
+            )
+            for s in doc.sections
+        )
+    )
     if not doc.lines:
         raise ValueError(f"no lyric lines found in {lyrics}")
 
@@ -871,4 +885,15 @@ def from_lyrics_and_audio(
     result = align_mod.align_lyrics(
         doc, transcript, duration_s=duration, aligner=name, **kwargs
     )
-    return from_alignment_result(result, duration=duration, source=f"aligner:{name}")
+    tt = from_alignment_result(result, duration=duration, source=f"aligner:{name}")
+    return TimedText(
+        sections=tuple(
+            replace(
+                sec,
+                lines=tuple(replace(l, text=shown.get(l.index, l.text)) for l in sec.lines),
+            )
+            for sec in tt.sections
+        ),
+        duration=tt.duration,
+        source=tt.source,
+    )
