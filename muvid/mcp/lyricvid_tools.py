@@ -214,7 +214,7 @@ def render_lyric_video(
     width: int = 1920,
     height: int = 1080,
     fps: int = 30,
-    background: str | None = None,
+    background: str | dict | None = None,
     scrim: float | None = None,
 ) -> dict:
     """Render a lyric video. Free — no model is called on this path.
@@ -229,6 +229,14 @@ def render_lyric_video(
     must BE one: a page, an archive or a playlist is refused before download
     finishes); ``scrim`` (0..1, default 0.45) is the dark band behind the words
     over it. A background needs the ``ass`` renderer.
+
+    ``background`` may instead be a Look background object (``colour``, ``image``,
+    ``kenburns`` over several pictures, ``video`` with an ``in``/``out`` span or
+    ``loop: false``, ``clips``, or ``source``: footage found by the lyrics), with
+    each ``ref`` a link, fetched and checked like the single link. A ``source``
+    searches the providers it names (keyless ones by default; ``pexels`` and
+    ``pixabay`` only where this host has their key) and the reply carries the
+    ``background_plan`` and the ``credits`` to show.
     """
     import uuid
 
@@ -254,7 +262,28 @@ def render_lyric_video(
     if background and renderer == "web":
         raise _tool_error("a background needs the ass renderer, not web")
     proj, inputs = _fetch_inputs(project_id, audio, lyrics, subtitles)
-    if background:
+    prepared = None
+    if isinstance(background, dict):
+        from muvid.mcp._look_background import prepare_background
+
+        prepared = prepare_background(
+            background,
+            base=Path(proj.root) / "lyricvid" / "background",
+            audio=Path(inputs["audio"]),
+            lyrics=Path(inputs["lyrics"]) if inputs.get("lyrics") else None,
+            subtitles=Path(inputs["subtitles"]) if inputs.get("subtitles") else None,
+            width=width,
+            height=height,
+            fps=fps,
+            stem=uuid.uuid4().hex[:8],
+        )
+        if prepared.file is not None:
+            inputs["background"] = str(prepared.file)
+            if scrim is None:
+                scrim = prepared.scrim
+        if prepared.colour and background.get("kind") == "colour":
+            treatment = _with_palette_bg(treatment, prepared.colour)
+    elif background:
         inputs["background"] = str(
             _resolve_input(
                 background,
@@ -292,6 +321,7 @@ def render_lyric_video(
             workdir=str(render_dir / "work"),
             background=inputs.get("background"),
             scrim=scrim,
+            timed_text=str(prepared.timed_text) if prepared and prepared.timed_text else None,
         )
     except (ValueError, FileNotFoundError, RuntimeError) as exc:
         # A caller sees WHAT was wrong, never a traceback, never a host path.
@@ -310,8 +340,30 @@ def render_lyric_video(
             f"artifact_id='{render_id}')` for a link to watch and download this."
         ),
     }
+    if prepared is not None:
+        meta["background"] = {
+            "kind": prepared.kind,
+            "plan": _under(prepared.plan, proj.root),
+            "credits": [dict(c) for c in prepared.credits],
+            "credits_file": _under(prepared.extra.get("credits_file"), proj.root),
+            "notes": list(prepared.notes),
+        }
     proj.write_render_meta(render_id, meta)
     return meta
+
+
+def _under(path: Path | None, root: Any) -> str | None:
+    """``path`` relative to the project root (a caller never sees a host path)."""
+    return None if path is None else Path(path).relative_to(Path(root)).as_posix()
+
+
+def _with_palette_bg(treatment: dict | None, colour: str) -> dict:
+    """``treatment`` with its palette background set to ``colour`` (the Look's colour)."""
+    out = dict(treatment or {"scenes": [{"archetype": "stacked_lines"}]})
+    direction = dict(out.get("direction") or {})
+    direction["palette"] = {**(direction.get("palette") or {}), "bg": colour}
+    out["direction"] = direction
+    return out
 
 
 def _refuse_untrusted_shapes(treatment: dict) -> None:
