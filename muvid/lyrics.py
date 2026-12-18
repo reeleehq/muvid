@@ -36,6 +36,7 @@ class LyricLine:
     line_index: int  # 0-based, contiguous across the whole song
     section_label: str = ""
     start_s: float | None = None  # the user's manual anchor, if any
+    backing: bool = field(default=False, repr=False)  # a sung line written in brackets, kept by ``bracketed="keep"``
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -139,7 +140,21 @@ class ShapedLyricsWarning(UserWarning):
     """
 
 
-def parse_lyrics_md(md: str, *, preserve_indent: bool = False) -> LyricsDoc:
+def unbracket(text: str) -> str:
+    """``(Oh-oh-oh)`` -> ``Oh-oh-oh``: the words an aligner should measure (muvid#471).
+
+    >>> unbracket("(Oh-oh-oh)"), unbracket("plain")
+    ('Oh-oh-oh', 'plain')
+    """
+    t = text.strip()
+    if len(t) > 1 and t.startswith("(") and t.endswith(")"):
+        return t[1:-1].strip()
+    return text
+
+
+def parse_lyrics_md(
+    md: str, *, preserve_indent: bool = False, bracketed: str = "drop"
+) -> LyricsDoc:
     """Parse the user-editable lyrics markdown.
 
     Format::
@@ -153,7 +168,11 @@ def parse_lyrics_md(md: str, *, preserve_indent: bool = False) -> LyricsDoc:
 
     Empty lines are separators between sections. ``(instrumental)`` or
     any line starting with ``(`` and ending with ``)`` is treated as a
-    non-lyric placeholder (no LyricLine emitted).
+    non-lyric placeholder (no LyricLine emitted). In song lyrics such a line
+    is usually *sung* (an echo, ``(Oh-oh-oh)``): ``bracketed="keep"`` emits it
+    as a line with ``backing=True`` whose text keeps its brackets (use
+    :func:`unbracket` for what an aligner measures). The default ``"drop"``
+    leaves every other genre unchanged (muvid#471).
 
     Leading whitespace is stripped by default, and the result for every
     existing input is unchanged by that default (pinned by a golden test). When
@@ -172,7 +191,11 @@ def parse_lyrics_md(md: str, *, preserve_indent: bool = False) -> LyricsDoc:
     >>> [L.text for L in parse_lyrics_md(md, preserve_indent=True).lines]
     ['Il pleut', '  des voix']
     """
-    doc, indents = _parse_lyrics_md(md, preserve_indent=preserve_indent)
+    if bracketed not in ("drop", "keep"):
+        raise ValueError(f"bracketed must be 'drop' or 'keep', got {bracketed!r}")
+    doc, indents = _parse_lyrics_md(
+        md, preserve_indent=preserve_indent, bracketed=bracketed
+    )
     if not preserve_indent:
         _warn_if_shaped(doc, indents, stacklevel=3)
     return doc
@@ -241,7 +264,7 @@ def indentation_varies(indents: Iterable[str]) -> bool:
 
 
 def _parse_lyrics_md(
-    md: str, *, preserve_indent: bool
+    md: str, *, preserve_indent: bool, bracketed: str = "drop"
 ) -> tuple[LyricsDoc, tuple[str, ...]]:
     """The parse proper: the doc, plus each lyric line's leading whitespace."""
     sections: list[LyricSection] = []
@@ -278,7 +301,8 @@ def _parse_lyrics_md(
             current_label = m.group(1).strip()
             current_title = m.group(2).strip()
             continue
-        if line.startswith("(") and line.endswith(")"):
+        backing = False
+        if bracketed == "drop" and line.startswith("(") and line.endswith(")"):
             # Non-lyric placeholder; ignored.
             continue
         anchor = ANCHOR_RE.search(line)
@@ -286,6 +310,10 @@ def _parse_lyrics_md(
         if anchor:
             start_s = float(anchor.group(1))
             line = ANCHOR_RE.sub("", line).strip()
+        if bracketed == "keep" and unbracket(line) != line:
+            backing = bool(unbracket(line))
+            if not backing:
+                continue  # "()" has nothing to sing
         if line.startswith("#"):
             # Markdown headers other than [section] tags are ignored.
             continue
@@ -299,6 +327,7 @@ def _parse_lyrics_md(
                 line_index=line_index,
                 section_label=current_label or "",
                 start_s=start_s,
+                backing=backing,
             )
         )
         line_index += 1
