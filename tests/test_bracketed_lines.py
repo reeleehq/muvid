@@ -76,12 +76,30 @@ def test_anchored_transcribes_once_and_reports_progress(tmp_path, monkeypatch):
     seen = []
     tt = anchored.align_anchored(
         tmp_path / "s.wav", lyrics=tmp_path / "l.txt", aligner="whisperx-lite",
-        duration=10.0, workdir=tmp_path, on_progress=seen.append,
+        duration=10.0, workdir=tmp_path, on_progress=seen.append, transcribe_once=True,
     )
     assert len(calls) == 1
     assert [l.text for l in tt.lines()] == ["alpha", "beta", "gamma"]
     assert seen[-1]["lines_done"] == seen[-1]["lines_total"] == 3
     assert [s["lines_done"] for s in seen] == sorted(s["lines_done"] for s in seen)
+
+
+def test_transcribe_once_is_off_by_default(tmp_path, monkeypatch):
+    import muvid.align as al
+    from muvid.lyricvid import anchored
+
+    monkeypatch.delenv("MUVID_ANCHORED_TRANSCRIBE_ONCE", raising=False)
+    monkeypatch.setattr(al, "transcribe_words", lambda *a, **k: pytest.fail("transcribed"))
+    (tmp_path / "s.wav").write_bytes(b"")
+    (tmp_path / "l.txt").write_text("alpha\n")
+    got = []
+
+    def own(audio, t0, lyrics, aligner, workdir):
+        got.append(1)
+        return TimedText(sections=(Section(label="*", lines=(Line(words=(Word(text="alpha", start=1, end=2),)),)),), duration=5.0, source="own")
+
+    anchored.align_anchored(tmp_path / "s.wav", lyrics=tmp_path / "l.txt", align_pass=own, duration=5.0, workdir=tmp_path)
+    assert got
 
 
 def test_transcribe_once_can_be_turned_off(tmp_path, monkeypatch):

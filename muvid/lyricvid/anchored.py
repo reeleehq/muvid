@@ -248,9 +248,11 @@ def align_anchored(
         workdir: Where the passes' files go (default: a temporary directory).
         transcribe_once: With the default pass and a faster-whisper aligner, transcribe
             the whole song once and let each pass re-run only the matcher on the words
-            after its ``t0`` (:func:`transcript_pass`); ``False`` re-transcribes the
-            remainder every pass, as before. ``None``: on, unless the environment
-            variable ``MUVID_ANCHORED_TRANSCRIBE_ONCE`` is ``0``. A custom
+            after its ``t0`` (:func:`transcript_pass`). Faster (66 s against about
+            5 min on one 155 s song) but measured WORSE: 213 of 251 words measured
+            against 234 per pass, because a transcription started at ``t0`` hears
+            the tail afresh. Default off; ``None`` reads the environment variable
+            ``MUVID_ANCHORED_TRANSCRIBE_ONCE`` (``1`` turns it on). A custom
             ``align_pass`` is never replaced.
         on_progress: Called after every pass with ``{"pass": n, "lines_done": k,
             "lines_total": N, "t0": seconds}`` (``lines_done`` counts lines placed or
@@ -298,7 +300,7 @@ def align_anchored(
 
         duration = media_duration(audio)
     if transcribe_once is None:
-        transcribe_once = os.environ.get("MUVID_ANCHORED_TRANSCRIBE_ONCE", "1") != "0"
+        transcribe_once = os.environ.get("MUVID_ANCHORED_TRANSCRIBE_ONCE", "0") == "1"
     if align_pass is default_pass and transcribe_once and _inner_is_whisper(aligner):
         from muvid.align import transcribe_words
 
