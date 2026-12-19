@@ -889,8 +889,10 @@ def from_lyrics_and_audio(
                 "lines, or choose an aligner by name (see muvid.align.list_aligners)."
             )
     transcript: dict = {}
+    run_name = name
     if name == "whisperx-lite" and words is not None:
-        transcript = {"words": words}
+        # The same greedy matcher, on a transcript made elsewhere: no faster-whisper here.
+        transcript, run_name = {"words": words}, "scribe-greedy"
     elif name == "whisperx-lite":
         kwargs["audio_path"] = str(audio)
     elif name == "scribe-greedy":
@@ -898,7 +900,7 @@ def from_lyrics_and_audio(
 
         transcript = transcribe(audio)
     result = align_mod.align_lyrics(
-        doc, transcript, duration_s=duration, aligner=name, **kwargs
+        doc, transcript, duration_s=duration, aligner=run_name, **kwargs
     )
     tt = from_alignment_result(result, duration=duration, source=f"aligner:{name}")
     return TimedText(
