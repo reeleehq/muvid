@@ -1,4 +1,4 @@
-> built 2026-12-18 18:10 UTC from 31f172d (main) · muvid 0.0.262. Details: build_info.json
+> built 2026-12-19 07:42 UTC from 2e6d453 (main) · muvid 0.0.263. Details: build_info.json
 
 # index.html.md
 
@@ -908,6 +908,7 @@ can be edited by other tools.
 | [`drop_infeasible_matches`](_autosummary/muvid.align.html.md#muvid.align.drop_infeasible_matches)(words_by_line, \*, ...)    | The matched words the song has time for: a word at `t` whose `words_after` lyric words cannot be sung in `duration_s - t` at `max_words_per_s` is dropped (muvid#101) — the lyric left cannot fit, so the match is wrong, however good the token. |
 | [`list_aligners`](_autosummary/muvid.align.html.md#muvid.align.list_aligners)()                                    | Return all registered aligner names, sorted.                                                                                                                                                                                                      |
 | [`register_aligner`](_autosummary/muvid.align.html.md#muvid.align.register_aligner)(name, fn, \*, description[, ...]) | Register an aligner under `name`.                                                                                                                                                                                                                 |
+| [`transcribe_words`](_autosummary/muvid.align.html.md#muvid.align.transcribe_words)(audio_path, \*[, model_size])     | Word-timestamped transcript of `audio_path`: `[{text, start, end, type, confidence}]`.                                                                                                                                                            |
 | [`write_alignment_store`](_autosummary/muvid.align.html.md#muvid.align.write_alignment_store)(alignment, \*, path[, ...])  | Write alignment to a `lacing.SqliteStore` file (.annot).                                                                                                                                                                                          |
 
 ### Classes
@@ -1101,6 +1102,16 @@ The function should accept `(lyrics, transcript, *, duration_s,
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### muvid.align.transcribe_words(audio_path, `*`, model_size='small')
+
+Word-timestamped transcript of `audio_path`: `[{text, start, end, type, confidence}]`.
+
+The transcription `whisperx-lite` aligns against, on its own so a caller
+that aligns the same audio many times (`align_anchored`) can transcribe it once.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 ### muvid.align.write_alignment_store(alignment, `*`, path, asset_id='song:audio', rate=1000)
 
@@ -14893,7 +14904,7 @@ Sample rate of the cut segments (speech aligners resample to 16 kHz anyway).
 
 How far `t0` slides when a pass places nothing, before the same line is retried.
 
-### muvid.lyricvid.anchored.align_anchored(audio, \*, lyrics, aligner=None, align_pass=<function default_pass>, min_measured=0.6, pad_s=0.25, slide_s=2.0, max_slide_s=20.0, duration=None, workdir=None)
+### muvid.lyricvid.anchored.align_anchored(audio, \*, lyrics, aligner=None, align_pass=<function default_pass>, min_measured=0.6, pad_s=0.25, slide_s=2.0, max_slide_s=20.0, duration=None, workdir=None, transcribe_once=None, on_progress=None)
 
 Align `lyrics` to `audio` in passes, each starting after the last line placed well.
 
@@ -14912,6 +14923,16 @@ Align `lyrics` to `audio` in passes, each starting after the last line placed we
     is given up on and filled from its neighbours.
   * **duration** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The song’s length in seconds (default: measured with ffprobe).
   * **workdir** ([`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Where the passes’ files go (default: a temporary directory).
+  * **transcribe_once** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – With the default pass and a faster-whisper aligner, transcribe
+    the whole song once and let each pass re-run only the matcher on the words
+    after its `t0` (`transcript_pass()`); `False` re-transcribes the
+    remainder every pass, as before. `None`: on, unless the environment
+    variable `MUVID_ANCHORED_TRANSCRIBE_ONCE` is `0`. A custom
+    `align_pass` is never replaced.
+  * **on_progress** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]]) – Called after every pass with `{"pass": n, "lines_done": k,
+    "lines_total": N, "t0": seconds}` (`lines_done` counts lines placed or
+    given up on), and once more at the end with `lines_done == lines_total`.
+    An exception it raises stops the alignment.
 * **Return type:**
   [`TimedText`](_autosummary/muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText)
 * **Returns:**
@@ -16589,7 +16610,7 @@ function”, resolved lazily so listing costs no import.
 * **Type:**
   name -> “module
 
-### muvid.lyricvid.pipeline.build_timed_text(`*`, audio, lyrics=None, subtitles=None, project=None, aligner=None, timed_text=None)
+### muvid.lyricvid.pipeline.build_timed_text(`*`, audio, lyrics=None, subtitles=None, project=None, aligner=None, timed_text=None, on_progress=None)
 
 Get measured word times from whichever input the caller actually has.
 
@@ -16598,6 +16619,10 @@ file (`TimedText.to_dict` JSON — e.g. one refined to per-glyph times by
 [`muvid.lyricvid.glyph_align`](_autosummary/muvid.lyricvid.glyph_align.html.md#module-muvid.lyricvid.glyph_align)) is used as is; then an existing muvid
 alignment beats a subtitle file, which beats aligning lyrics ourselves,
 which beats transcribing from nothing.
+
+`on_progress` is called after each pass of the `anchored` aligner with
+`{"pass", "lines_done", "lines_total", "t0"}` (see
+[`muvid.lyricvid.anchored.align_anchored()`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.align_anchored)); other inputs never call it.
 
 * **Return type:**
   [`TimedText`](_autosummary/muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText)
@@ -18069,9 +18094,14 @@ that store rather than growing a second transcription path.
 * **Return type:**
   [`TimedText`](_autosummary/muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText)
 
-### muvid.lyricvid.timed_text.from_lyrics_and_audio(audio, `*`, lyrics=None, aligner=None, duration=0.0)
+### muvid.lyricvid.timed_text.from_lyrics_and_audio(audio, `*`, lyrics=None, aligner=None, duration=0.0, words=None, on_progress=None)
 
 Align `lyrics` to `audio` through muvid’s aligner registry.
+
+`words` is a transcript already made of `audio` (`muvid.align.transcribe_words`
+rows) for the `whisperx-lite` aligner to match against instead of transcribing
+again; `on_progress` is handed to the anchored aligner (see
+[`muvid.lyricvid.anchored.align_anchored()`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.align_anchored)) and ignored by the others.
 
 Goes through [`muvid.align.align_lyrics()`](_autosummary/muvid.align.html.md#muvid.align.align_lyrics) rather than calling an ASR
 directly, so a singing-grade aligner registered later is picked up here
@@ -24847,7 +24877,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-18 18:10 UTC** from commit 31f172d on branch main, for **muvid 0.0.262** (from pyproject.toml).
+This documentation was built on **2026-12-19 07:42 UTC** from commit 2e6d453 on branch main, for **muvid 0.0.263** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -24856,9 +24886,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 31f172d54a86442d3e7a4a1f6a1a66a387acaf8c |
+| Commit              | 2e6d45346c002483c2016dbd0382a50955ecd8d0 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.262                                  |
+| Tags at this commit | 0.0.263                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/muvid        |
 
@@ -24867,9 +24897,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/muvid                                                                |
-| Run          | 50354754648                                                                   |
+| Run          | 50459996673                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 8c4f78d141273f0876a62a0f184f48c464a6a94c (in the history of the built commit) |
+| Event commit | 29b4c23c45bebd7b3d5b9f7b7901e09cc7220329 (in the history of the built commit) |
 
 ## Tools
 
@@ -24894,13 +24924,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.262, the same as the documented version.
+Latest release: 0.0.263, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 31f172d54a86442d3e7a4a1f6a1a66a387acaf8c
+git checkout 2e6d45346c002483c2016dbd0382a50955ecd8d0
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -154,9 +154,14 @@ that store rather than growing a second transcription path.
 * **Return type:**
   [`TimedText`](#muvid.lyricvid.timed_text.TimedText)
 
-### muvid.lyricvid.timed_text.from_lyrics_and_audio(audio, `*`, lyrics=None, aligner=None, duration=0.0)
+### muvid.lyricvid.timed_text.from_lyrics_and_audio(audio, `*`, lyrics=None, aligner=None, duration=0.0, words=None, on_progress=None)
 
 Align `lyrics` to `audio` through muvid’s aligner registry.
+
+`words` is a transcript already made of `audio` (`muvid.align.transcribe_words`
+rows) for the `whisperx-lite` aligner to match against instead of transcribing
+again; `on_progress` is handed to the anchored aligner (see
+[`muvid.lyricvid.anchored.align_anchored()`](muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.align_anchored)) and ignored by the others.
 
 Goes through [`muvid.align.align_lyrics()`](muvid.align.html.md#muvid.align.align_lyrics) rather than calling an ASR
 directly, so a singing-grade aligner registered later is picked up here

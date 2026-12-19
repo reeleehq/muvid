@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-18 18:10 UTC** from commit 31f172d on branch main, for **muvid 0.0.262** (from pyproject.toml).
+This documentation was built on **2026-12-19 07:42 UTC** from commit 2e6d453 on branch main, for **muvid 0.0.263** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,9 +9,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 31f172d54a86442d3e7a4a1f6a1a66a387acaf8c |
+| Commit              | 2e6d45346c002483c2016dbd0382a50955ecd8d0 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.262                                  |
+| Tags at this commit | 0.0.263                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/muvid        |
 
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/muvid                                                                |
-| Run          | 50354754648                                                                   |
+| Run          | 50459996673                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 8c4f78d141273f0876a62a0f184f48c464a6a94c (in the history of the built commit) |
+| Event commit | 29b4c23c45bebd7b3d5b9f7b7901e09cc7220329 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.262, the same as the documented version.
+Latest release: 0.0.263, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 31f172d54a86442d3e7a4a1f6a1a66a387acaf8c
+git checkout 2e6d45346c002483c2016dbd0382a50955ecd8d0
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

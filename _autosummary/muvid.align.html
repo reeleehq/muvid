@@ -213,7 +213,10 @@ can be edited by other tools.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#muvid.align.register_aligner" title="muvid.align.register_aligner"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_aligner</span></code></a>(name, fn, *, description[, ...])</p></td>
 <td><p>Register an aligner under <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.align.write_alignment_store" title="muvid.align.write_alignment_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_alignment_store</span></code></a>(alignment, *, path[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.align.transcribe_words" title="muvid.align.transcribe_words"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transcribe_words</span></code></a>(audio_path, *[, model_size])</p></td>
+<td><p>Word-timestamped transcript of <code class="docutils literal notranslate"><span class="pre">audio_path</span></code>: <code class="docutils literal notranslate"><span class="pre">[{text,</span> <span class="pre">start,</span> <span class="pre">end,</span> <span class="pre">type,</span> <span class="pre">confidence}]</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.align.write_alignment_store" title="muvid.align.write_alignment_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_alignment_store</span></code></a>(alignment, *, path[, ...])</p></td>
 <td><p>Write alignment to a <code class="docutils literal notranslate"><span class="pre">lacing.SqliteStore</span></code> file (.annot).</p></td>
 </tr>
 </tbody>
@@ -459,6 +462,18 @@ which then read as not measured.</p>
 </dl>
 </dd></dl>
 <dl class="py function">
+<dt class="sig sig-object py" id="muvid.align.transcribe_words">
+<span class="sig-prename descclassname"><span class="pre">muvid.align.</span></span><span class="sig-name descname"><span class="pre">transcribe_words</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">audio_path</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'small'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/align.html#transcribe_words"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.align.transcribe_words" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.align.transcribe_words'">¶</a></dt>
+<dd><p>Word-timestamped transcript of <code class="docutils literal notranslate"><span class="pre">audio_path</span></code>: <code class="docutils literal notranslate"><span class="pre">[{text,</span> <span class="pre">start,</span> <span class="pre">end,</span> <span class="pre">type,</span> <span class="pre">confidence}]</span></code>.</p>
+<p>The transcription <code class="docutils literal notranslate"><span class="pre">whisperx-lite</span></code> aligns against, on its own so a caller
+that aligns the same audio many times (<code class="docutils literal notranslate"><span class="pre">align_anchored</span></code>) can transcribe it once.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
 <dt class="sig sig-object py" id="muvid.align.write_alignment_store">
 <span class="sig-prename descclassname"><span class="pre">muvid.align.</span></span><span class="sig-name descname"><span class="pre">write_alignment_store</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alignment</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">asset_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'song:audio'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/align.html#write_alignment_store"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.align.write_alignment_store" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.align.write_alignment_store'">¶</a></dt>
 <dd><p>Write alignment to a <code class="docutils literal notranslate"><span class="pre">lacing.SqliteStore</span></code> file (.annot).</p>
@@ -493,6 +508,7 @@ standard <code class="docutils literal notranslate"><span class="pre">(sections,
 <li><a :data-current="activeSection === '#muvid.align.drop_infeasible_matches'" class="reference internal" href="#muvid.align.drop_infeasible_matches"><code class="docutils literal notranslate"><span class="pre">drop_infeasible_matches()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.align.list_aligners'" class="reference internal" href="#muvid.align.list_aligners"><code class="docutils literal notranslate"><span class="pre">list_aligners()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.align.register_aligner'" class="reference internal" href="#muvid.align.register_aligner"><code class="docutils literal notranslate"><span class="pre">register_aligner()</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.align.transcribe_words'" class="reference internal" href="#muvid.align.transcribe_words"><code class="docutils literal notranslate"><span class="pre">transcribe_words()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.align.write_alignment_store'" class="reference internal" href="#muvid.align.write_alignment_store"><code class="docutils literal notranslate"><span class="pre">write_alignment_store()</span></code></a></li>
 </ul>
 </div>
@@ -507,7 +523,7 @@ standard <code class="docutils literal notranslate"><span class="pre">(sections,
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=20038a28"></script>
+<script src="../_static/documentation_options.js?v=847b0e31"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

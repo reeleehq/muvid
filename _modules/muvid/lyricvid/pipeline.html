@@ -374,190 +374,197 @@
 </span><span id="line-173">    <span class="n">project</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="line-174">    <span class="n">aligner</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="line-175">    <span class="n">timed_text</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-176"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TimedText</span><span class="p">:</span>
-</span><span id="line-177"><span class="w">    </span><span class="sd">"""Get measured word times from whichever input the caller actually has.</span>
-</span><span id="line-178">
-</span><span id="line-179"><span class="sd">    Order of preference is by how much the input is *trusted*: a saved timing</span>
-</span><span id="line-180"><span class="sd">    file (``TimedText.to_dict`` JSON — e.g. one refined to per-glyph times by</span>
-</span><span id="line-181"><span class="sd">    :mod:`muvid.lyricvid.glyph_align`) is used as is; then an existing muvid</span>
-</span><span id="line-182"><span class="sd">    alignment beats a subtitle file, which beats aligning lyrics ourselves,</span>
-</span><span id="line-183"><span class="sd">    which beats transcribing from nothing.</span>
-</span><span id="line-184"><span class="sd">    """</span>
-</span><span id="line-185">    <span class="k">if</span> <span class="n">timed_text</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-186">        <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-</span><span id="line-187">
-</span><span id="line-188">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.timed_text</span><span class="w"> </span><span class="kn">import</span> <span class="n">from_dict</span>
-</span><span id="line-189">
-</span><span id="line-190">        <span class="k">return</span> <span class="n">from_dict</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">timed_text</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)))</span>
-</span><span id="line-191">    <span class="k">if</span> <span class="n">project</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-192">        <span class="k">return</span> <span class="n">from_alignment_store</span><span class="p">(</span><span class="n">project</span><span class="p">)</span>
-</span><span id="line-193">    <span class="k">if</span> <span class="n">subtitles</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-194">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">media_duration</span>
-</span><span id="line-195">
-</span><span id="line-196">        <span class="k">return</span> <span class="n">from_subtitles</span><span class="p">(</span><span class="n">subtitles</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="n">media_duration</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">audio</span><span class="p">)))</span>
-</span><span id="line-197">    <span class="k">return</span> <span class="n">from_lyrics_and_audio</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">lyrics</span><span class="o">=</span><span class="n">lyrics</span><span class="p">,</span> <span class="n">aligner</span><span class="o">=</span><span class="n">aligner</span><span class="p">)</span></div>
+</span><span id="line-176">    <span class="n">on_progress</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-177"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TimedText</span><span class="p">:</span>
+</span><span id="line-178"><span class="w">    </span><span class="sd">"""Get measured word times from whichever input the caller actually has.</span>
+</span><span id="line-179">
+</span><span id="line-180"><span class="sd">    Order of preference is by how much the input is *trusted*: a saved timing</span>
+</span><span id="line-181"><span class="sd">    file (``TimedText.to_dict`` JSON — e.g. one refined to per-glyph times by</span>
+</span><span id="line-182"><span class="sd">    :mod:`muvid.lyricvid.glyph_align`) is used as is; then an existing muvid</span>
+</span><span id="line-183"><span class="sd">    alignment beats a subtitle file, which beats aligning lyrics ourselves,</span>
+</span><span id="line-184"><span class="sd">    which beats transcribing from nothing.</span>
+</span><span id="line-185">
+</span><span id="line-186"><span class="sd">    ``on_progress`` is called after each pass of the ``anchored`` aligner with</span>
+</span><span id="line-187"><span class="sd">    ``{"pass", "lines_done", "lines_total", "t0"}`` (see</span>
+</span><span id="line-188"><span class="sd">    :func:`muvid.lyricvid.anchored.align_anchored`); other inputs never call it.</span>
+</span><span id="line-189"><span class="sd">    """</span>
+</span><span id="line-190">    <span class="k">if</span> <span class="n">timed_text</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-191">        <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+</span><span id="line-192">
+</span><span id="line-193">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.timed_text</span><span class="w"> </span><span class="kn">import</span> <span class="n">from_dict</span>
+</span><span id="line-194">
+</span><span id="line-195">        <span class="k">return</span> <span class="n">from_dict</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">timed_text</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)))</span>
+</span><span id="line-196">    <span class="k">if</span> <span class="n">project</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-197">        <span class="k">return</span> <span class="n">from_alignment_store</span><span class="p">(</span><span class="n">project</span><span class="p">)</span>
+</span><span id="line-198">    <span class="k">if</span> <span class="n">subtitles</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-199">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">media_duration</span>
+</span><span id="line-200">
+</span><span id="line-201">        <span class="k">return</span> <span class="n">from_subtitles</span><span class="p">(</span><span class="n">subtitles</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="n">media_duration</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">audio</span><span class="p">)))</span>
+</span><span id="line-202">    <span class="k">return</span> <span class="n">from_lyrics_and_audio</span><span class="p">(</span>
+</span><span id="line-203">        <span class="n">audio</span><span class="p">,</span> <span class="n">lyrics</span><span class="o">=</span><span class="n">lyrics</span><span class="p">,</span> <span class="n">aligner</span><span class="o">=</span><span class="n">aligner</span><span class="p">,</span> <span class="n">on_progress</span><span class="o">=</span><span class="n">on_progress</span>
+</span><span id="line-204">    <span class="p">)</span></div>
 
-</span><span id="line-198">
-</span><span id="line-199">
-</span><span id="line-200"><span class="k">def</span><span class="w"> </span><span class="nf">_lyrics_layout_dropped</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-201"><span class="w">    </span><span class="sd">"""The layout the lyrics file lost, only when that file set the word times.</span>
-</span><span id="line-202">
-</span><span id="line-203"><span class="sd">    A saved timing, an alignment or subtitles win over ``lyrics`` in</span>
-</span><span id="line-204"><span class="sd">    :func:`build_timed_text`, so the file was never parsed and nothing was lost.</span>
-</span><span id="line-205"><span class="sd">    """</span>
-</span><span id="line-206">    <span class="n">lyrics</span> <span class="o">=</span> <span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"lyrics"</span><span class="p">)</span>
-</span><span id="line-207">    <span class="k">if</span> <span class="ow">not</span> <span class="n">lyrics</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"timed_text"</span><span class="p">,</span> <span class="s2">"project"</span><span class="p">,</span> <span class="s2">"subtitles"</span><span class="p">)):</span>
-</span><span id="line-208">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-209">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">layout_dropped</span>
-</span><span id="line-210">
-</span><span id="line-211">    <span class="k">return</span> <span class="n">layout_dropped</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">lyrics</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span>
-</span><span id="line-212">
-</span><span id="line-213">
+</span><span id="line-205">
+</span><span id="line-206">
+</span><span id="line-207"><span class="k">def</span><span class="w"> </span><span class="nf">_lyrics_layout_dropped</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-208"><span class="w">    </span><span class="sd">"""The layout the lyrics file lost, only when that file set the word times.</span>
+</span><span id="line-209">
+</span><span id="line-210"><span class="sd">    A saved timing, an alignment or subtitles win over ``lyrics`` in</span>
+</span><span id="line-211"><span class="sd">    :func:`build_timed_text`, so the file was never parsed and nothing was lost.</span>
+</span><span id="line-212"><span class="sd">    """</span>
+</span><span id="line-213">    <span class="n">lyrics</span> <span class="o">=</span> <span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"lyrics"</span><span class="p">)</span>
+</span><span id="line-214">    <span class="k">if</span> <span class="ow">not</span> <span class="n">lyrics</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"timed_text"</span><span class="p">,</span> <span class="s2">"project"</span><span class="p">,</span> <span class="s2">"subtitles"</span><span class="p">)):</span>
+</span><span id="line-215">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-216">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">layout_dropped</span>
+</span><span id="line-217">
+</span><span id="line-218">    <span class="k">return</span> <span class="n">layout_dropped</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">lyrics</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span>
+</span><span id="line-219">
+</span><span id="line-220">
 <div class="viewcode-block" id="render">
 <a class="viewcode-back" href="../../../_autosummary/muvid.lyricvid.pipeline.html#muvid.lyricvid.pipeline.render">[docs]</a>
-</span><span id="line-214"><span class="k">def</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">RenderRequest</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RenderResult</span><span class="p">:</span>
-</span><span id="line-215"><span class="w">    </span><span class="sd">"""Render one lyric video. Satisfies :class:`muvid.subgenres.Renderer`.</span>
-</span><span id="line-216">
-</span><span id="line-217"><span class="sd">    ``request.inputs`` takes ``audio`` (required) and any of ``lyrics``,</span>
-</span><span id="line-218"><span class="sd">    ``subtitles``, ``project``, and ``background`` (an image or a video the words</span>
-</span><span id="line-219"><span class="sd">    are burned over; ``ass`` renderer only, muvid#457). Over MCP a background is</span>
-</span><span id="line-220"><span class="sd">    fetched as ``x-muvid-kind: visual`` (muvid#461): its bytes must be recognised</span>
-</span><span id="line-221"><span class="sd">    as an image or a video, so a playlist or concat list never reaches ffmpeg, and</span>
-</span><span id="line-222"><span class="sd">    the renderer also refuses any other demuxer and reads it file-protocol only.</span>
-</span><span id="line-223"><span class="sd">    ``params["scrim"]`` sets the band behind the words over a background. ``request.params`` takes ``treatment`` (a</span>
-</span><span id="line-224"><span class="sd">    treatment spec as a mapping, or omitted to have one proposed), ``renderer``,</span>
-</span><span id="line-225"><span class="sd">    ``width``, ``height``, ``fps``, ``aligner`` and ``persona``, and</span>
-</span><span id="line-226"><span class="sd">    ``captions`` — ``{language: transform}`` (see :mod:`muvid.lyricvid.captions`),</span>
-</span><span id="line-227"><span class="sd">    each written beside the video as an ``.srt`` artifact ``captions.&lt;language&gt;``.</span>
-</span><span id="line-228"><span class="sd">    """</span>
-</span><span id="line-229">    <span class="n">inputs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">inputs</span><span class="p">)</span>
-</span><span id="line-230">    <span class="n">params</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">params</span><span class="p">)</span>
-</span><span id="line-231">
-</span><span id="line-232">    <span class="n">audio</span> <span class="o">=</span> <span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"audio"</span><span class="p">)</span>
-</span><span id="line-233">    <span class="k">if</span> <span class="ow">not</span> <span class="n">audio</span><span class="p">:</span>
-</span><span id="line-234">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"lyric-video needs inputs['audio']"</span><span class="p">)</span>
-</span><span id="line-235">    <span class="n">audio</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
-</span><span id="line-236">    <span class="k">if</span> <span class="ow">not</span> <span class="n">audio</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span id="line-237">        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"audio not found: </span><span class="si">{</span><span class="n">audio</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-221"><span class="k">def</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">RenderRequest</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RenderResult</span><span class="p">:</span>
+</span><span id="line-222"><span class="w">    </span><span class="sd">"""Render one lyric video. Satisfies :class:`muvid.subgenres.Renderer`.</span>
+</span><span id="line-223">
+</span><span id="line-224"><span class="sd">    ``request.inputs`` takes ``audio`` (required) and any of ``lyrics``,</span>
+</span><span id="line-225"><span class="sd">    ``subtitles``, ``project``, and ``background`` (an image or a video the words</span>
+</span><span id="line-226"><span class="sd">    are burned over; ``ass`` renderer only, muvid#457). Over MCP a background is</span>
+</span><span id="line-227"><span class="sd">    fetched as ``x-muvid-kind: visual`` (muvid#461): its bytes must be recognised</span>
+</span><span id="line-228"><span class="sd">    as an image or a video, so a playlist or concat list never reaches ffmpeg, and</span>
+</span><span id="line-229"><span class="sd">    the renderer also refuses any other demuxer and reads it file-protocol only.</span>
+</span><span id="line-230"><span class="sd">    ``params["scrim"]`` sets the band behind the words over a background. ``request.params`` takes ``treatment`` (a</span>
+</span><span id="line-231"><span class="sd">    treatment spec as a mapping, or omitted to have one proposed), ``renderer``,</span>
+</span><span id="line-232"><span class="sd">    ``width``, ``height``, ``fps``, ``aligner`` and ``persona``, and</span>
+</span><span id="line-233"><span class="sd">    ``captions`` — ``{language: transform}`` (see :mod:`muvid.lyricvid.captions`),</span>
+</span><span id="line-234"><span class="sd">    each written beside the video as an ``.srt`` artifact ``captions.&lt;language&gt;``.</span>
+</span><span id="line-235"><span class="sd">    """</span>
+</span><span id="line-236">    <span class="n">inputs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">inputs</span><span class="p">)</span>
+</span><span id="line-237">    <span class="n">params</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">params</span><span class="p">)</span>
 </span><span id="line-238">
-</span><span id="line-239">    <span class="n">timed</span> <span class="o">=</span> <span class="n">build_timed_text</span><span class="p">(</span>
-</span><span id="line-240">        <span class="n">audio</span><span class="o">=</span><span class="n">audio</span><span class="p">,</span>
-</span><span id="line-241">        <span class="n">lyrics</span><span class="o">=</span><span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"lyrics"</span><span class="p">),</span>
-</span><span id="line-242">        <span class="n">subtitles</span><span class="o">=</span><span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"subtitles"</span><span class="p">),</span>
-</span><span id="line-243">        <span class="n">project</span><span class="o">=</span><span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"project"</span><span class="p">),</span>
-</span><span id="line-244">        <span class="n">aligner</span><span class="o">=</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"aligner"</span><span class="p">),</span>
-</span><span id="line-245">        <span class="n">timed_text</span><span class="o">=</span><span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"timed_text"</span><span class="p">),</span>
-</span><span id="line-246">    <span class="p">)</span>
-</span><span id="line-247">    <span class="c1"># Read BEFORE the backend runs, so a vanished file fails before any output</span>
-</span><span id="line-248">    <span class="c1"># exists, and the report describes the text that set the timing.</span>
-</span><span id="line-249">    <span class="n">layout_dropped</span> <span class="o">=</span> <span class="n">_lyrics_layout_dropped</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
-</span><span id="line-250">
-</span><span id="line-251">    <span class="n">repair_notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-252">    <span class="n">treatment_in</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"treatment"</span><span class="p">)</span>
-</span><span id="line-253">    <span class="k">if</span> <span class="n">treatment_in</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-254">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.director</span><span class="w"> </span><span class="kn">import</span> <span class="n">propose_treatments</span>
-</span><span id="line-255">
-</span><span id="line-256">        <span class="n">persona</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"persona"</span><span class="p">)</span>
-</span><span id="line-257">        <span class="n">treatment</span> <span class="o">=</span> <span class="n">propose_treatments</span><span class="p">(</span>
-</span><span id="line-258">            <span class="n">timed</span><span class="p">,</span>
-</span><span id="line-259">            <span class="n">n</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
-</span><span id="line-260">            <span class="n">song_title</span><span class="o">=</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
-</span><span id="line-261">            <span class="n">personas</span><span class="o">=</span><span class="p">[</span><span class="n">persona</span><span class="p">]</span> <span class="k">if</span> <span class="n">persona</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-262">        <span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-</span><span id="line-263">        <span class="n">treatment_source</span> <span class="o">=</span> <span class="s2">"proposed"</span>
-</span><span id="line-264">    <span class="k">else</span><span class="p">:</span>
-</span><span id="line-265">        <span class="n">treatment</span><span class="p">,</span> <span class="n">repair_notes</span> <span class="o">=</span> <span class="n">spec_mod</span><span class="o">.</span><span class="n">coerce</span><span class="p">(</span><span class="n">treatment_in</span><span class="p">)</span>
-</span><span id="line-266">        <span class="n">treatment_source</span> <span class="o">=</span> <span class="s2">"supplied"</span>
-</span><span id="line-267">        <span class="k">if</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"strict"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">repair_notes</span><span class="p">:</span>
-</span><span id="line-268">            <span class="c1"># A caller who wants exactly what they asked for, or nothing.</span>
-</span><span id="line-269">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-270">                <span class="s2">"treatment needed repairs and strict=True: "</span> <span class="o">+</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">repair_notes</span><span class="p">)</span>
-</span><span id="line-271">            <span class="p">)</span>
-</span><span id="line-272">
-</span><span id="line-273">    <span class="n">canvas</span> <span class="o">=</span> <span class="n">Canvas</span><span class="p">(</span>
-</span><span id="line-274">        <span class="n">width</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"width"</span><span class="p">,</span> <span class="mi">1920</span><span class="p">)),</span>
-</span><span id="line-275">        <span class="n">height</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"height"</span><span class="p">,</span> <span class="mi">1080</span><span class="p">)),</span>
-</span><span id="line-276">        <span class="n">fps</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"fps"</span><span class="p">,</span> <span class="mi">30</span><span class="p">)),</span>
-</span><span id="line-277">    <span class="p">)</span>
-</span><span id="line-278">    <span class="n">check_render_bounds</span><span class="p">(</span><span class="n">canvas</span><span class="p">,</span> <span class="n">timed</span><span class="o">.</span><span class="n">duration</span><span class="p">)</span>
-</span><span id="line-279">    <span class="n">tracks</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="line-280">    <span class="k">if</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"captions"</span><span class="p">):</span>
-</span><span id="line-281">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.captions</span><span class="w"> </span><span class="kn">import</span> <span class="n">caption_tracks</span>
-</span><span id="line-282">
-</span><span id="line-283">        <span class="c1"># built BEFORE the render: an uncovered line fails now, not after a</span>
-</span><span id="line-284">        <span class="c1"># render the caller then has to redo</span>
-</span><span id="line-285">        <span class="n">tracks</span> <span class="o">=</span> <span class="n">caption_tracks</span><span class="p">(</span><span class="n">timed</span><span class="p">,</span> <span class="n">params</span><span class="p">[</span><span class="s2">"captions"</span><span class="p">])</span>
-</span><span id="line-286">    <span class="n">scene</span> <span class="o">=</span> <span class="n">compile_scene</span><span class="p">(</span><span class="n">treatment</span><span class="p">,</span> <span class="n">timed</span><span class="p">,</span> <span class="n">canvas</span><span class="o">=</span><span class="n">canvas</span><span class="p">)</span>
-</span><span id="line-287">
-</span><span id="line-288">    <span class="n">requested</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"renderer"</span><span class="p">,</span> <span class="n">DEFAULT_RENDERER</span><span class="p">)</span>
-</span><span id="line-289">    <span class="n">backend_name</span> <span class="o">=</span> <span class="n">select_renderer</span><span class="p">(</span><span class="n">requested</span><span class="p">)</span>
-</span><span id="line-290">    <span class="n">background</span> <span class="o">=</span> <span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"background"</span><span class="p">)</span>
-</span><span id="line-291">    <span class="k">if</span> <span class="n">background</span> <span class="ow">and</span> <span class="n">backend_name</span> <span class="o">!=</span> <span class="s2">"ass"</span><span class="p">:</span>
-</span><span id="line-292">        <span class="c1"># refused, not dropped: a video with the flat colour where a picture was</span>
-</span><span id="line-293">        <span class="c1"># asked for is a plausible artifact nobody would re-check</span>
-</span><span id="line-294">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-295">            <span class="sa">f</span><span class="s2">"a background is burned by the 'ass' renderer only, not </span><span class="si">{</span><span class="n">backend_name</span><span class="si">!r}</span><span class="s2">; "</span>
-</span><span id="line-296">            <span class="s2">"pass renderer='ass' (it needs an ffmpeg built with libass)"</span>
-</span><span id="line-297">        <span class="p">)</span>
-</span><span id="line-298">    <span class="n">backend</span> <span class="o">=</span> <span class="n">resolve_renderer</span><span class="p">(</span><span class="n">backend_name</span><span class="p">)</span>
-</span><span id="line-299">    <span class="n">request</span><span class="o">.</span><span class="n">workdir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-300">    <span class="n">request</span><span class="o">.</span><span class="n">output</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-301">
-</span><span id="line-302">    <span class="n">extra_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span id="line-303">    <span class="k">if</span> <span class="n">background</span><span class="p">:</span>
-</span><span id="line-304">        <span class="n">extra_kwargs</span><span class="p">[</span><span class="s2">"background"</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">background</span><span class="p">)</span>
-</span><span id="line-305">        <span class="k">if</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"scrim"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-306">            <span class="n">extra_kwargs</span><span class="p">[</span><span class="s2">"scrim"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="s2">"scrim"</span><span class="p">])</span>
-</span><span id="line-307">    <span class="n">result</span> <span class="o">=</span> <span class="n">backend</span><span class="p">(</span>
-</span><span id="line-308">        <span class="n">scene</span><span class="p">,</span>
-</span><span id="line-309">        <span class="n">audio</span><span class="o">=</span><span class="n">audio</span><span class="p">,</span>
-</span><span id="line-310">        <span class="n">output</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">output</span><span class="p">,</span>
-</span><span id="line-311">        <span class="n">workdir</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">workdir</span><span class="p">,</span>
-</span><span id="line-312">        <span class="o">**</span><span class="n">extra_kwargs</span><span class="p">,</span>
-</span><span id="line-313">    <span class="p">)</span>
-</span><span id="line-314">
-</span><span id="line-315">    <span class="c1"># Keep the treatment alongside the video: a lyric video you cannot re-derive</span>
-</span><span id="line-316">    <span class="c1"># or hand-edit is an opaque artifact, which is the thing this design avoids.</span>
-</span><span id="line-317">    <span class="n">spec_path</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">workdir</span> <span class="o">/</span> <span class="s2">"treatment.json"</span>
-</span><span id="line-318">    <span class="n">spec_path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">treatment</span><span class="o">.</span><span class="n">to_json</span><span class="p">(),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
-</span><span id="line-319">    <span class="n">caption_paths</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span id="line-320">    <span class="k">if</span> <span class="n">tracks</span><span class="p">:</span>
-</span><span id="line-321">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.captions</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_caption_tracks</span>
-</span><span id="line-322">
-</span><span id="line-323">        <span class="n">caption_paths</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-324">            <span class="sa">f</span><span class="s2">"captions.</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">path</span>
-</span><span id="line-325">            <span class="k">for</span> <span class="n">lang</span><span class="p">,</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">write_caption_tracks</span><span class="p">(</span><span class="n">tracks</span><span class="p">,</span> <span class="n">request</span><span class="o">.</span><span class="n">workdir</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-</span><span id="line-326">        <span class="p">}</span>
-</span><span id="line-327">
-</span><span id="line-328">    <span class="n">meta</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-329">        <span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">meta</span><span class="p">),</span>
-</span><span id="line-330">        <span class="c1"># AFTER the backend's meta, so the choice `auto` made is recorded in one</span>
-</span><span id="line-331">        <span class="c1"># vocabulary ("ass"/"web") rather than whatever the backend calls itself</span>
-</span><span id="line-332">        <span class="s2">"renderer"</span><span class="p">:</span> <span class="n">backend_name</span><span class="p">,</span>
-</span><span id="line-333">        <span class="s2">"renderer_requested"</span><span class="p">:</span> <span class="n">requested</span><span class="p">,</span>
-</span><span id="line-334">        <span class="s2">"treatment_source"</span><span class="p">:</span> <span class="n">treatment_source</span><span class="p">,</span>
-</span><span id="line-335">        <span class="s2">"timing_source"</span><span class="p">:</span> <span class="n">timed</span><span class="o">.</span><span class="n">source</span><span class="p">,</span>
-</span><span id="line-336">        <span class="s2">"timing_measured"</span><span class="p">:</span> <span class="n">timed</span><span class="o">.</span><span class="n">measured</span><span class="p">,</span>
-</span><span id="line-337">    <span class="p">}</span>
-</span><span id="line-338">    <span class="c1"># A repaired treatment renders something other than what was asked for.</span>
-</span><span id="line-339">    <span class="c1"># That is fine — but only if the caller can SEE it. Omit-when-empty.</span>
-</span><span id="line-340">    <span class="k">if</span> <span class="n">repair_notes</span><span class="p">:</span>
-</span><span id="line-341">        <span class="n">meta</span><span class="p">[</span><span class="s2">"treatment_repairs"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">repair_notes</span><span class="p">)</span>
-</span><span id="line-342">    <span class="k">if</span> <span class="n">scene</span><span class="o">.</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"uncovered_sections"</span><span class="p">):</span>
-</span><span id="line-343">        <span class="n">meta</span><span class="p">[</span><span class="s2">"uncovered_sections"</span><span class="p">]</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">meta</span><span class="p">[</span><span class="s2">"uncovered_sections"</span><span class="p">]</span>
-</span><span id="line-344">    <span class="c1"># Indented lyrics are parsed flat, so a drawn layout does not reach the</span>
-</span><span id="line-345">    <span class="c1"># scene. A Python warning is invisible to an MCP caller; this key is not.</span>
-</span><span id="line-346">    <span class="c1"># Omit-when-absent, and not a treatment repair (strict=True would refuse).</span>
-</span><span id="line-347">    <span class="k">if</span> <span class="n">layout_dropped</span><span class="p">:</span>
-</span><span id="line-348">        <span class="n">meta</span><span class="p">[</span><span class="s2">"lyrics_layout_ignored"</span><span class="p">]</span> <span class="o">=</span> <span class="n">layout_dropped</span>
-</span><span id="line-349">    <span class="k">return</span> <span class="n">RenderResult</span><span class="p">(</span>
-</span><span id="line-350">        <span class="n">output</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">output</span><span class="p">,</span>
-</span><span id="line-351">        <span class="n">duration_s</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">duration_s</span>
-</span><span id="line-352">        <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">duration_s</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-</span><span id="line-353">        <span class="k">else</span> <span class="n">timed</span><span class="o">.</span><span class="n">duration</span><span class="p">,</span>
-</span><span id="line-354">        <span class="n">artifacts</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">artifacts</span><span class="p">),</span> <span class="s2">"treatment"</span><span class="p">:</span> <span class="n">spec_path</span><span class="p">,</span> <span class="o">**</span><span class="n">caption_paths</span><span class="p">},</span>
-</span><span id="line-355">        <span class="n">meta</span><span class="o">=</span><span class="n">meta</span><span class="p">,</span>
-</span><span id="line-356">    <span class="p">)</span></div>
+</span><span id="line-239">    <span class="n">audio</span> <span class="o">=</span> <span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"audio"</span><span class="p">)</span>
+</span><span id="line-240">    <span class="k">if</span> <span class="ow">not</span> <span class="n">audio</span><span class="p">:</span>
+</span><span id="line-241">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"lyric-video needs inputs['audio']"</span><span class="p">)</span>
+</span><span id="line-242">    <span class="n">audio</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+</span><span id="line-243">    <span class="k">if</span> <span class="ow">not</span> <span class="n">audio</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span id="line-244">        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"audio not found: </span><span class="si">{</span><span class="n">audio</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-245">
+</span><span id="line-246">    <span class="n">timed</span> <span class="o">=</span> <span class="n">build_timed_text</span><span class="p">(</span>
+</span><span id="line-247">        <span class="n">audio</span><span class="o">=</span><span class="n">audio</span><span class="p">,</span>
+</span><span id="line-248">        <span class="n">lyrics</span><span class="o">=</span><span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"lyrics"</span><span class="p">),</span>
+</span><span id="line-249">        <span class="n">subtitles</span><span class="o">=</span><span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"subtitles"</span><span class="p">),</span>
+</span><span id="line-250">        <span class="n">project</span><span class="o">=</span><span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"project"</span><span class="p">),</span>
+</span><span id="line-251">        <span class="n">aligner</span><span class="o">=</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"aligner"</span><span class="p">),</span>
+</span><span id="line-252">        <span class="n">timed_text</span><span class="o">=</span><span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"timed_text"</span><span class="p">),</span>
+</span><span id="line-253">    <span class="p">)</span>
+</span><span id="line-254">    <span class="c1"># Read BEFORE the backend runs, so a vanished file fails before any output</span>
+</span><span id="line-255">    <span class="c1"># exists, and the report describes the text that set the timing.</span>
+</span><span id="line-256">    <span class="n">layout_dropped</span> <span class="o">=</span> <span class="n">_lyrics_layout_dropped</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+</span><span id="line-257">
+</span><span id="line-258">    <span class="n">repair_notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-259">    <span class="n">treatment_in</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"treatment"</span><span class="p">)</span>
+</span><span id="line-260">    <span class="k">if</span> <span class="n">treatment_in</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-261">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.director</span><span class="w"> </span><span class="kn">import</span> <span class="n">propose_treatments</span>
+</span><span id="line-262">
+</span><span id="line-263">        <span class="n">persona</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"persona"</span><span class="p">)</span>
+</span><span id="line-264">        <span class="n">treatment</span> <span class="o">=</span> <span class="n">propose_treatments</span><span class="p">(</span>
+</span><span id="line-265">            <span class="n">timed</span><span class="p">,</span>
+</span><span id="line-266">            <span class="n">n</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+</span><span id="line-267">            <span class="n">song_title</span><span class="o">=</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+</span><span id="line-268">            <span class="n">personas</span><span class="o">=</span><span class="p">[</span><span class="n">persona</span><span class="p">]</span> <span class="k">if</span> <span class="n">persona</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-269">        <span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="line-270">        <span class="n">treatment_source</span> <span class="o">=</span> <span class="s2">"proposed"</span>
+</span><span id="line-271">    <span class="k">else</span><span class="p">:</span>
+</span><span id="line-272">        <span class="n">treatment</span><span class="p">,</span> <span class="n">repair_notes</span> <span class="o">=</span> <span class="n">spec_mod</span><span class="o">.</span><span class="n">coerce</span><span class="p">(</span><span class="n">treatment_in</span><span class="p">)</span>
+</span><span id="line-273">        <span class="n">treatment_source</span> <span class="o">=</span> <span class="s2">"supplied"</span>
+</span><span id="line-274">        <span class="k">if</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"strict"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">repair_notes</span><span class="p">:</span>
+</span><span id="line-275">            <span class="c1"># A caller who wants exactly what they asked for, or nothing.</span>
+</span><span id="line-276">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-277">                <span class="s2">"treatment needed repairs and strict=True: "</span> <span class="o">+</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">repair_notes</span><span class="p">)</span>
+</span><span id="line-278">            <span class="p">)</span>
+</span><span id="line-279">
+</span><span id="line-280">    <span class="n">canvas</span> <span class="o">=</span> <span class="n">Canvas</span><span class="p">(</span>
+</span><span id="line-281">        <span class="n">width</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"width"</span><span class="p">,</span> <span class="mi">1920</span><span class="p">)),</span>
+</span><span id="line-282">        <span class="n">height</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"height"</span><span class="p">,</span> <span class="mi">1080</span><span class="p">)),</span>
+</span><span id="line-283">        <span class="n">fps</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"fps"</span><span class="p">,</span> <span class="mi">30</span><span class="p">)),</span>
+</span><span id="line-284">    <span class="p">)</span>
+</span><span id="line-285">    <span class="n">check_render_bounds</span><span class="p">(</span><span class="n">canvas</span><span class="p">,</span> <span class="n">timed</span><span class="o">.</span><span class="n">duration</span><span class="p">)</span>
+</span><span id="line-286">    <span class="n">tracks</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="line-287">    <span class="k">if</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"captions"</span><span class="p">):</span>
+</span><span id="line-288">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.captions</span><span class="w"> </span><span class="kn">import</span> <span class="n">caption_tracks</span>
+</span><span id="line-289">
+</span><span id="line-290">        <span class="c1"># built BEFORE the render: an uncovered line fails now, not after a</span>
+</span><span id="line-291">        <span class="c1"># render the caller then has to redo</span>
+</span><span id="line-292">        <span class="n">tracks</span> <span class="o">=</span> <span class="n">caption_tracks</span><span class="p">(</span><span class="n">timed</span><span class="p">,</span> <span class="n">params</span><span class="p">[</span><span class="s2">"captions"</span><span class="p">])</span>
+</span><span id="line-293">    <span class="n">scene</span> <span class="o">=</span> <span class="n">compile_scene</span><span class="p">(</span><span class="n">treatment</span><span class="p">,</span> <span class="n">timed</span><span class="p">,</span> <span class="n">canvas</span><span class="o">=</span><span class="n">canvas</span><span class="p">)</span>
+</span><span id="line-294">
+</span><span id="line-295">    <span class="n">requested</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"renderer"</span><span class="p">,</span> <span class="n">DEFAULT_RENDERER</span><span class="p">)</span>
+</span><span id="line-296">    <span class="n">backend_name</span> <span class="o">=</span> <span class="n">select_renderer</span><span class="p">(</span><span class="n">requested</span><span class="p">)</span>
+</span><span id="line-297">    <span class="n">background</span> <span class="o">=</span> <span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"background"</span><span class="p">)</span>
+</span><span id="line-298">    <span class="k">if</span> <span class="n">background</span> <span class="ow">and</span> <span class="n">backend_name</span> <span class="o">!=</span> <span class="s2">"ass"</span><span class="p">:</span>
+</span><span id="line-299">        <span class="c1"># refused, not dropped: a video with the flat colour where a picture was</span>
+</span><span id="line-300">        <span class="c1"># asked for is a plausible artifact nobody would re-check</span>
+</span><span id="line-301">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-302">            <span class="sa">f</span><span class="s2">"a background is burned by the 'ass' renderer only, not </span><span class="si">{</span><span class="n">backend_name</span><span class="si">!r}</span><span class="s2">; "</span>
+</span><span id="line-303">            <span class="s2">"pass renderer='ass' (it needs an ffmpeg built with libass)"</span>
+</span><span id="line-304">        <span class="p">)</span>
+</span><span id="line-305">    <span class="n">backend</span> <span class="o">=</span> <span class="n">resolve_renderer</span><span class="p">(</span><span class="n">backend_name</span><span class="p">)</span>
+</span><span id="line-306">    <span class="n">request</span><span class="o">.</span><span class="n">workdir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-307">    <span class="n">request</span><span class="o">.</span><span class="n">output</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-308">
+</span><span id="line-309">    <span class="n">extra_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="line-310">    <span class="k">if</span> <span class="n">background</span><span class="p">:</span>
+</span><span id="line-311">        <span class="n">extra_kwargs</span><span class="p">[</span><span class="s2">"background"</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">background</span><span class="p">)</span>
+</span><span id="line-312">        <span class="k">if</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"scrim"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-313">            <span class="n">extra_kwargs</span><span class="p">[</span><span class="s2">"scrim"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="s2">"scrim"</span><span class="p">])</span>
+</span><span id="line-314">    <span class="n">result</span> <span class="o">=</span> <span class="n">backend</span><span class="p">(</span>
+</span><span id="line-315">        <span class="n">scene</span><span class="p">,</span>
+</span><span id="line-316">        <span class="n">audio</span><span class="o">=</span><span class="n">audio</span><span class="p">,</span>
+</span><span id="line-317">        <span class="n">output</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">output</span><span class="p">,</span>
+</span><span id="line-318">        <span class="n">workdir</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">workdir</span><span class="p">,</span>
+</span><span id="line-319">        <span class="o">**</span><span class="n">extra_kwargs</span><span class="p">,</span>
+</span><span id="line-320">    <span class="p">)</span>
+</span><span id="line-321">
+</span><span id="line-322">    <span class="c1"># Keep the treatment alongside the video: a lyric video you cannot re-derive</span>
+</span><span id="line-323">    <span class="c1"># or hand-edit is an opaque artifact, which is the thing this design avoids.</span>
+</span><span id="line-324">    <span class="n">spec_path</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">workdir</span> <span class="o">/</span> <span class="s2">"treatment.json"</span>
+</span><span id="line-325">    <span class="n">spec_path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">treatment</span><span class="o">.</span><span class="n">to_json</span><span class="p">(),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+</span><span id="line-326">    <span class="n">caption_paths</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="line-327">    <span class="k">if</span> <span class="n">tracks</span><span class="p">:</span>
+</span><span id="line-328">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyricvid.captions</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_caption_tracks</span>
+</span><span id="line-329">
+</span><span id="line-330">        <span class="n">caption_paths</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-331">            <span class="sa">f</span><span class="s2">"captions.</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">path</span>
+</span><span id="line-332">            <span class="k">for</span> <span class="n">lang</span><span class="p">,</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">write_caption_tracks</span><span class="p">(</span><span class="n">tracks</span><span class="p">,</span> <span class="n">request</span><span class="o">.</span><span class="n">workdir</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+</span><span id="line-333">        <span class="p">}</span>
+</span><span id="line-334">
+</span><span id="line-335">    <span class="n">meta</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-336">        <span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">meta</span><span class="p">),</span>
+</span><span id="line-337">        <span class="c1"># AFTER the backend's meta, so the choice `auto` made is recorded in one</span>
+</span><span id="line-338">        <span class="c1"># vocabulary ("ass"/"web") rather than whatever the backend calls itself</span>
+</span><span id="line-339">        <span class="s2">"renderer"</span><span class="p">:</span> <span class="n">backend_name</span><span class="p">,</span>
+</span><span id="line-340">        <span class="s2">"renderer_requested"</span><span class="p">:</span> <span class="n">requested</span><span class="p">,</span>
+</span><span id="line-341">        <span class="s2">"treatment_source"</span><span class="p">:</span> <span class="n">treatment_source</span><span class="p">,</span>
+</span><span id="line-342">        <span class="s2">"timing_source"</span><span class="p">:</span> <span class="n">timed</span><span class="o">.</span><span class="n">source</span><span class="p">,</span>
+</span><span id="line-343">        <span class="s2">"timing_measured"</span><span class="p">:</span> <span class="n">timed</span><span class="o">.</span><span class="n">measured</span><span class="p">,</span>
+</span><span id="line-344">    <span class="p">}</span>
+</span><span id="line-345">    <span class="c1"># A repaired treatment renders something other than what was asked for.</span>
+</span><span id="line-346">    <span class="c1"># That is fine — but only if the caller can SEE it. Omit-when-empty.</span>
+</span><span id="line-347">    <span class="k">if</span> <span class="n">repair_notes</span><span class="p">:</span>
+</span><span id="line-348">        <span class="n">meta</span><span class="p">[</span><span class="s2">"treatment_repairs"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">repair_notes</span><span class="p">)</span>
+</span><span id="line-349">    <span class="k">if</span> <span class="n">scene</span><span class="o">.</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"uncovered_sections"</span><span class="p">):</span>
+</span><span id="line-350">        <span class="n">meta</span><span class="p">[</span><span class="s2">"uncovered_sections"</span><span class="p">]</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">meta</span><span class="p">[</span><span class="s2">"uncovered_sections"</span><span class="p">]</span>
+</span><span id="line-351">    <span class="c1"># Indented lyrics are parsed flat, so a drawn layout does not reach the</span>
+</span><span id="line-352">    <span class="c1"># scene. A Python warning is invisible to an MCP caller; this key is not.</span>
+</span><span id="line-353">    <span class="c1"># Omit-when-absent, and not a treatment repair (strict=True would refuse).</span>
+</span><span id="line-354">    <span class="k">if</span> <span class="n">layout_dropped</span><span class="p">:</span>
+</span><span id="line-355">        <span class="n">meta</span><span class="p">[</span><span class="s2">"lyrics_layout_ignored"</span><span class="p">]</span> <span class="o">=</span> <span class="n">layout_dropped</span>
+</span><span id="line-356">    <span class="k">return</span> <span class="n">RenderResult</span><span class="p">(</span>
+</span><span id="line-357">        <span class="n">output</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">output</span><span class="p">,</span>
+</span><span id="line-358">        <span class="n">duration_s</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">duration_s</span>
+</span><span id="line-359">        <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">duration_s</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span id="line-360">        <span class="k">else</span> <span class="n">timed</span><span class="o">.</span><span class="n">duration</span><span class="p">,</span>
+</span><span id="line-361">        <span class="n">artifacts</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">artifacts</span><span class="p">),</span> <span class="s2">"treatment"</span><span class="p">:</span> <span class="n">spec_path</span><span class="p">,</span> <span class="o">**</span><span class="n">caption_paths</span><span class="p">},</span>
+</span><span id="line-362">        <span class="n">meta</span><span class="o">=</span><span class="n">meta</span><span class="p">,</span>
+</span><span id="line-363">    <span class="p">)</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -572,7 +579,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=20038a28"></script>
+    <script src="../../../_static/documentation_options.js?v=847b0e31"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -49,6 +49,7 @@ can be edited by other tools.
 | [`drop_infeasible_matches`](#muvid.align.drop_infeasible_matches)(words_by_line, \*, ...)    | The matched words the song has time for: a word at `t` whose `words_after` lyric words cannot be sung in `duration_s - t` at `max_words_per_s` is dropped (muvid#101) — the lyric left cannot fit, so the match is wrong, however good the token. |
 | [`list_aligners`](#muvid.align.list_aligners)()                                    | Return all registered aligner names, sorted.                                                                                                                                                                                                      |
 | [`register_aligner`](#muvid.align.register_aligner)(name, fn, \*, description[, ...]) | Register an aligner under `name`.                                                                                                                                                                                                                 |
+| [`transcribe_words`](#muvid.align.transcribe_words)(audio_path, \*[, model_size])     | Word-timestamped transcript of `audio_path`: `[{text, start, end, type, confidence}]`.                                                                                                                                                            |
 | [`write_alignment_store`](#muvid.align.write_alignment_store)(alignment, \*, path[, ...])  | Write alignment to a `lacing.SqliteStore` file (.annot).                                                                                                                                                                                          |
 
 ### Classes
@@ -242,6 +243,16 @@ The function should accept `(lyrics, transcript, *, duration_s,
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### muvid.align.transcribe_words(audio_path, `*`, model_size='small')
+
+Word-timestamped transcript of `audio_path`: `[{text, start, end, type, confidence}]`.
+
+The transcription `whisperx-lite` aligns against, on its own so a caller
+that aligns the same audio many times (`align_anchored`) can transcribe it once.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 ### muvid.align.write_alignment_store(alignment, `*`, path, asset_id='song:audio', rate=1000)
 

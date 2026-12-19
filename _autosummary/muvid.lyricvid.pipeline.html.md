@@ -38,7 +38,7 @@ function”, resolved lazily so listing costs no import.
 * **Type:**
   name -> “module
 
-### muvid.lyricvid.pipeline.build_timed_text(`*`, audio, lyrics=None, subtitles=None, project=None, aligner=None, timed_text=None)
+### muvid.lyricvid.pipeline.build_timed_text(`*`, audio, lyrics=None, subtitles=None, project=None, aligner=None, timed_text=None, on_progress=None)
 
 Get measured word times from whichever input the caller actually has.
 
@@ -47,6 +47,10 @@ file (`TimedText.to_dict` JSON — e.g. one refined to per-glyph times by
 [`muvid.lyricvid.glyph_align`](muvid.lyricvid.glyph_align.html.md#module-muvid.lyricvid.glyph_align)) is used as is; then an existing muvid
 alignment beats a subtitle file, which beats aligning lyrics ourselves,
 which beats transcribing from nothing.
+
+`on_progress` is called after each pass of the `anchored` aligner with
+`{"pass", "lines_done", "lines_total", "t0"}` (see
+[`muvid.lyricvid.anchored.align_anchored()`](muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.align_anchored)); other inputs never call it.
 
 * **Return type:**
   [`TimedText`](muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText)

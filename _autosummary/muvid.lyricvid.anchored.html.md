@@ -88,7 +88,7 @@ Sample rate of the cut segments (speech aligners resample to 16 kHz anyway).
 
 How far `t0` slides when a pass places nothing, before the same line is retried.
 
-### muvid.lyricvid.anchored.align_anchored(audio, \*, lyrics, aligner=None, align_pass=<function default_pass>, min_measured=0.6, pad_s=0.25, slide_s=2.0, max_slide_s=20.0, duration=None, workdir=None)
+### muvid.lyricvid.anchored.align_anchored(audio, \*, lyrics, aligner=None, align_pass=<function default_pass>, min_measured=0.6, pad_s=0.25, slide_s=2.0, max_slide_s=20.0, duration=None, workdir=None, transcribe_once=None, on_progress=None)
 
 Align `lyrics` to `audio` in passes, each starting after the last line placed well.
 
@@ -107,6 +107,16 @@ Align `lyrics` to `audio` in passes, each starting after the last line placed we
     is given up on and filled from its neighbours.
   * **duration** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The song’s length in seconds (default: measured with ffprobe).
   * **workdir** ([`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Where the passes’ files go (default: a temporary directory).
+  * **transcribe_once** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – With the default pass and a faster-whisper aligner, transcribe
+    the whole song once and let each pass re-run only the matcher on the words
+    after its `t0` (`transcript_pass()`); `False` re-transcribes the
+    remainder every pass, as before. `None`: on, unless the environment
+    variable `MUVID_ANCHORED_TRANSCRIBE_ONCE` is `0`. A custom
+    `align_pass` is never replaced.
+  * **on_progress** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]]) – Called after every pass with `{"pass": n, "lines_done": k,
+    "lines_total": N, "t0": seconds}` (`lines_done` counts lines placed or
+    given up on), and once more at the end with `lines_done == lines_total`.
+    An exception it raises stops the alignment.
 * **Return type:**
   [`TimedText`](muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText)
 * **Returns:**

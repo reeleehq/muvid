@@ -25,6 +25,7 @@ muvid.align
       drop_infeasible_matches
       list_aligners
       register_aligner
+      transcribe_words
       write_alignment_store
    
    .. rubric:: Classes
