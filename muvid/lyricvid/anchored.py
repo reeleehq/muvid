@@ -321,7 +321,12 @@ def align_anchored(
     def tick(done: int) -> None:
         if on_progress is not None:
             on_progress(
-                {"pass": n_pass, "lines_done": done, "lines_total": len(wanted), "t0": t0}
+                {
+                    "pass": n_pass,
+                    "lines_done": done,
+                    "lines_total": len(wanted),
+                    "t0": t0,
+                }
             )
 
     t0, i, n_pass, inner = 0.0, 0, 0, "unknown"
