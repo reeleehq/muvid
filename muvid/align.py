@@ -34,6 +34,7 @@ import math
 import os
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Iterable, Optional
 
@@ -572,6 +573,47 @@ def align_user_provided(
 WHISPERX_LITE_MODEL_SIZE = os.environ.get("MUVID_WHISPERX_LITE_MODEL_SIZE") or "small"
 
 
+@lru_cache(maxsize=2)
+def _whisper_model(model_size: str):
+    """The faster-whisper model, loaded once per process and size (muvid#477).
+
+    Building it is seconds of work and hundreds of MB; ``align_anchored`` calls
+    the aligner once per pass, so a model built per call was paid for every pass.
+    """
+    try:
+        from faster_whisper import WhisperModel  # type: ignore
+    except ImportError as e:  # pragma: no cover — exercised only when installed
+        raise RuntimeError(
+            "whisperx-lite requires faster-whisper. pip install faster-whisper"
+        ) from e
+    return WhisperModel(model_size, device="cpu", compute_type="int8")
+
+
+def transcribe_words(
+    audio_path: str | Path, *, model_size: str = WHISPERX_LITE_MODEL_SIZE
+) -> list[dict]:
+    """Word-timestamped transcript of ``audio_path``: ``[{text, start, end, type, confidence}]``.
+
+    The transcription ``whisperx-lite`` aligns against, on its own so a caller
+    that aligns the same audio many times (``align_anchored``) can transcribe it once.
+    """
+    model = _whisper_model(model_size)
+    segments, _info = model.transcribe(str(audio_path), word_timestamps=True)
+    words = []
+    for seg in segments:
+        for w in seg.words or ():
+            words.append(
+                {
+                    "text": w.word.strip(),
+                    "start": float(w.start),
+                    "end": float(w.end),
+                    "type": "word",
+                    "confidence": float(getattr(w, "probability", 1.0) or 1.0),
+                }
+            )
+    return words
+
+
 def align_whisperx_lite(
     lyrics: LyricsDoc,
     transcript: dict,
@@ -602,27 +644,7 @@ def align_whisperx_lite(
     if audio_path is None:
         return align_scribe_greedy(lyrics, transcript, **greedy)
 
-    try:
-        from faster_whisper import WhisperModel  # type: ignore
-    except ImportError as e:  # pragma: no cover — exercised only when installed
-        raise RuntimeError(
-            "whisperx-lite requires faster-whisper. pip install faster-whisper"
-        ) from e
-
-    model = WhisperModel(model_size, device="cpu", compute_type="int8")
-    segments, _info = model.transcribe(str(audio_path), word_timestamps=True)
-    words = []
-    for seg in segments:
-        for w in seg.words or ():
-            words.append(
-                {
-                    "text": w.word.strip(),
-                    "start": float(w.start),
-                    "end": float(w.end),
-                    "type": "word",
-                    "confidence": float(getattr(w, "probability", 1.0) or 1.0),
-                }
-            )
+    words = transcribe_words(audio_path, model_size=model_size)
     transcript = {"words": words}
     return align_scribe_greedy(lyrics, transcript, **greedy)
 

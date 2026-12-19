@@ -106,6 +106,45 @@ def default_pass(
     return from_lyrics_and_audio(seg, lyrics=lyrics, aligner=aligner)
 
 
+def _inner_is_whisper(aligner: str | None) -> bool:
+    """True when the per-pass aligner transcribes with faster-whisper (the default, if installed)."""
+    if aligner == "whisperx-lite":
+        return True
+    if aligner is None:
+        from importlib.util import find_spec
+
+        return find_spec("faster_whisper") is not None
+    return False
+
+
+def transcript_pass(words: list[dict], *, duration: float) -> AlignPass:
+    """A pass that matches against one whole-song transcript instead of re-transcribing.
+
+    ``words`` is ``muvid.align.transcribe_words(audio)``, made once. A pass at ``t0``
+    keeps the words from ``t0`` on (moved onto the segment's clock) and re-runs only
+    the greedy matcher, so a pass costs milliseconds where ``default_pass`` pays an
+    ffmpeg cut and Whisper over the whole remainder (muvid#477).
+    """
+
+    def run(audio: Path, t0: float, lyrics: Path, aligner, workdir: Path) -> TimedText:
+        from muvid.lyricvid.timed_text import from_lyrics_and_audio
+
+        rest = [
+            {**w, "start": w["start"] - t0, "end": w["end"] - t0}
+            for w in words
+            if w["start"] >= t0
+        ]
+        return from_lyrics_and_audio(
+            audio,
+            lyrics=lyrics,
+            aligner=aligner,
+            duration=max(duration - t0, 0.001),
+            words=rest,
+        )
+
+    return run
+
+
 def _placed_well(line: Line, *, min_measured: float) -> bool:
     words = line.words
     return bool(words) and sum(w.measured for w in words) / len(words) >= min_measured
@@ -187,6 +226,8 @@ def align_anchored(
     max_slide_s: float = MAX_SLIDE_S,
     duration: float | None = None,
     workdir: Path | str | None = None,
+    transcribe_once: bool | None = None,
+    on_progress: Callable[[dict], None] | None = None,
 ) -> TimedText:
     """Align ``lyrics`` to ``audio`` in passes, each starting after the last line placed well.
 
@@ -205,6 +246,16 @@ def align_anchored(
             is given up on and filled from its neighbours.
         duration: The song's length in seconds (default: measured with ffprobe).
         workdir: Where the passes' files go (default: a temporary directory).
+        transcribe_once: With the default pass and a faster-whisper aligner, transcribe
+            the whole song once and let each pass re-run only the matcher on the words
+            after its ``t0`` (:func:`transcript_pass`); ``False`` re-transcribes the
+            remainder every pass, as before. ``None``: on, unless the environment
+            variable ``MUVID_ANCHORED_TRANSCRIBE_ONCE`` is ``0``. A custom
+            ``align_pass`` is never replaced.
+        on_progress: Called after every pass with ``{"pass": n, "lines_done": k,
+            "lines_total": N, "t0": seconds}`` (``lines_done`` counts lines placed or
+            given up on), and once more at the end with ``lines_done == lines_total``.
+            An exception it raises stops the alignment.
 
     Returns:
         A :class:`~muvid.lyricvid.timed_text.TimedText` holding EVERY lyric line,
@@ -246,6 +297,12 @@ def align_anchored(
         from muvid.visualize.ffmpeg import media_duration
 
         duration = media_duration(audio)
+    if transcribe_once is None:
+        transcribe_once = os.environ.get("MUVID_ANCHORED_TRANSCRIBE_ONCE", "1") != "0"
+    if align_pass is default_pass and transcribe_once and _inner_is_whisper(aligner):
+        from muvid.align import transcribe_words
+
+        align_pass = transcript_pass(transcribe_words(audio), duration=duration)
     wd = Path(workdir) if workdir else Path(tempfile.mkdtemp(prefix="muvid-anchored-"))
     wd.mkdir(parents=True, exist_ok=True)
 
@@ -259,6 +316,12 @@ def align_anchored(
                 None
                 if line is None
                 else _on_song_clock(line, t0, index=i + k, text=wanted[i + k][1])
+            )
+
+    def tick(done: int) -> None:
+        if on_progress is not None:
+            on_progress(
+                {"pass": n_pass, "lines_done": done, "lines_total": len(wanted), "t0": t0}
             )
 
     t0, i, n_pass, inner = 0.0, 0, 0, "unknown"
@@ -288,13 +351,18 @@ def align_anchored(
             i += kept
             t0 = max(0.0, placed[-1].end - pad_s)
             anchor = None
+            tick(i)
             continue
         anchor = t0 if anchor is None else anchor
         t0 += slide_s  # junk before the next line: slide on, retry the same line
         if t0 - anchor > max_slide_s or t0 >= duration - slide_s:
             placed.append(None)  # line i cannot be placed: go on without it
             i, t0, anchor = i + 1, anchor, None
+            tick(i)
+        else:
+            tick(i)
 
+    tick(len(wanted))
     placed = _fill_unplaced(placed, wanted, duration=duration)
     sections: list[Section] = []
     for line, (label, _) in zip(placed, wanted):

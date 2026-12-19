@@ -173,6 +173,7 @@ def build_timed_text(
     project: Path | str | None = None,
     aligner: str | None = None,
     timed_text: Path | str | None = None,
+    on_progress: Callable[[dict], None] | None = None,
 ) -> TimedText:
     """Get measured word times from whichever input the caller actually has.
 
@@ -181,6 +182,10 @@ def build_timed_text(
     :mod:`muvid.lyricvid.glyph_align`) is used as is; then an existing muvid
     alignment beats a subtitle file, which beats aligning lyrics ourselves,
     which beats transcribing from nothing.
+
+    ``on_progress`` is called after each pass of the ``anchored`` aligner with
+    ``{"pass", "lines_done", "lines_total", "t0"}`` (see
+    :func:`muvid.lyricvid.anchored.align_anchored`); other inputs never call it.
     """
     if timed_text is not None:
         import json
@@ -194,7 +199,9 @@ def build_timed_text(
         from muvid.visualize.ffmpeg import media_duration
 
         return from_subtitles(subtitles, duration=media_duration(Path(audio)))
-    return from_lyrics_and_audio(audio, lyrics=lyrics, aligner=aligner)
+    return from_lyrics_and_audio(
+        audio, lyrics=lyrics, aligner=aligner, on_progress=on_progress
+    )
 
 
 def _lyrics_layout_dropped(inputs: Mapping[str, Any]) -> dict[str, int] | None:

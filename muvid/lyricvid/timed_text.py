@@ -33,7 +33,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Iterable, Iterator, Mapping, Sequence
+from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
 
 __all__ = [
     "Word",
@@ -795,8 +795,15 @@ def from_lyrics_and_audio(
     lyrics: Path | str | None = None,
     aligner: str | None = None,
     duration: float = 0.0,
+    words: list[dict] | None = None,
+    on_progress: Callable[[dict], None] | None = None,
 ) -> TimedText:
     """Align ``lyrics`` to ``audio`` through muvid's aligner registry.
+
+    ``words`` is a transcript already made of ``audio`` (``muvid.align.transcribe_words``
+    rows) for the ``whisperx-lite`` aligner to match against instead of transcribing
+    again; ``on_progress`` is handed to the anchored aligner (see
+    :func:`muvid.lyricvid.anchored.align_anchored`) and ignored by the others.
 
     Goes through :func:`muvid.align.align_lyrics` rather than calling an ASR
     directly, so a singing-grade aligner registered later is picked up here
@@ -830,7 +837,13 @@ def from_lyrics_and_audio(
         from muvid.lyricvid.anchored import align_anchored
 
         inner = aligner.partition(":")[2] or None
-        return align_anchored(audio, lyrics=lyrics, aligner=inner, duration=duration)
+        return align_anchored(
+            audio,
+            lyrics=lyrics,
+            aligner=inner,
+            duration=duration,
+            **({"on_progress": on_progress} if on_progress is not None else {}),
+        )
 
     if lyrics is None:
         if not _has("faster_whisper"):
@@ -876,14 +889,18 @@ def from_lyrics_and_audio(
                 "lines, or choose an aligner by name (see muvid.align.list_aligners)."
             )
     transcript: dict = {}
-    if name == "whisperx-lite":
+    run_name = name
+    if name == "whisperx-lite" and words is not None:
+        # The same greedy matcher, on a transcript made elsewhere: no faster-whisper here.
+        transcript, run_name = {"words": words}, "scribe-greedy"
+    elif name == "whisperx-lite":
         kwargs["audio_path"] = str(audio)
     elif name == "scribe-greedy":
         from muvid.lyrics import transcribe  # ElevenLabs Scribe: paid, keyed
 
         transcript = transcribe(audio)
     result = align_mod.align_lyrics(
-        doc, transcript, duration_s=duration, aligner=name, **kwargs
+        doc, transcript, duration_s=duration, aligner=run_name, **kwargs
     )
     tt = from_alignment_result(result, duration=duration, source=f"aligner:{name}")
     return TimedText(
