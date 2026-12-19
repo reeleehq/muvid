@@ -109,9 +109,11 @@ Align `lyrics` to `audio` in passes, each starting after the last line placed we
   * **workdir** ([`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Where the passes’ files go (default: a temporary directory).
   * **transcribe_once** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – With the default pass and a faster-whisper aligner, transcribe
     the whole song once and let each pass re-run only the matcher on the words
-    after its `t0` (`transcript_pass()`); `False` re-transcribes the
-    remainder every pass, as before. `None`: on, unless the environment
-    variable `MUVID_ANCHORED_TRANSCRIBE_ONCE` is `0`. A custom
+    after its `t0` (`transcript_pass()`). Faster (66 s against about
+    5 min on one 155 s song) but measured WORSE: 213 of 251 words measured
+    against 234 per pass, because a transcription started at `t0` hears
+    the tail afresh. Default off; `None` reads the environment variable
+    `MUVID_ANCHORED_TRANSCRIBE_ONCE` (`1` turns it on). A custom
     `align_pass` is never replaced.
   * **on_progress** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]]) – Called after every pass with `{"pass": n, "lines_done": k,
     "lines_total": N, "t0": seconds}` (`lines_done` counts lines placed or

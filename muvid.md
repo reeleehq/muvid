@@ -1,4 +1,4 @@
-> built 2026-12-19 07:42 UTC from 2e6d453 (main) · muvid 0.0.263. Details: build_info.json
+> built 2026-12-19 08:27 UTC from 3cc00c3 (main) · muvid 0.0.264. Details: build_info.json
 
 # index.html.md
 
@@ -14925,9 +14925,11 @@ Align `lyrics` to `audio` in passes, each starting after the last line placed we
   * **workdir** ([`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Where the passes’ files go (default: a temporary directory).
   * **transcribe_once** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – With the default pass and a faster-whisper aligner, transcribe
     the whole song once and let each pass re-run only the matcher on the words
-    after its `t0` (`transcript_pass()`); `False` re-transcribes the
-    remainder every pass, as before. `None`: on, unless the environment
-    variable `MUVID_ANCHORED_TRANSCRIBE_ONCE` is `0`. A custom
+    after its `t0` (`transcript_pass()`). Faster (66 s against about
+    5 min on one 155 s song) but measured WORSE: 213 of 251 words measured
+    against 234 per pass, because a transcription started at `t0` hears
+    the tail afresh. Default off; `None` reads the environment variable
+    `MUVID_ANCHORED_TRANSCRIBE_ONCE` (`1` turns it on). A custom
     `align_pass` is never replaced.
   * **on_progress** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]]) – Called after every pass with `{"pass": n, "lines_done": k,
     "lines_total": N, "t0": seconds}` (`lines_done` counts lines placed or
@@ -24877,7 +24879,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-19 07:42 UTC** from commit 2e6d453 on branch main, for **muvid 0.0.263** (from pyproject.toml).
+This documentation was built on **2026-12-19 08:27 UTC** from commit 3cc00c3 on branch main, for **muvid 0.0.264** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -24886,9 +24888,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 2e6d45346c002483c2016dbd0382a50955ecd8d0 |
+| Commit              | 3cc00c36f0bac2a97f78fd7fe1f05ccd3d7ba3ff |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.263                                  |
+| Tags at this commit | 0.0.264                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/muvid        |
 
@@ -24897,9 +24899,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/muvid                                                                |
-| Run          | 50459996673                                                                   |
+| Run          | 50463975294                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 29b4c23c45bebd7b3d5b9f7b7901e09cc7220329 (in the history of the built commit) |
+| Event commit | 47eae80092e6bf127fba5f0cc931d5ca5987cdc7 (in the history of the built commit) |
 
 ## Tools
 
@@ -24924,13 +24926,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.263, the same as the documented version.
+Latest release: 0.0.264, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 2e6d45346c002483c2016dbd0382a50955ecd8d0
+git checkout 3cc00c36f0bac2a97f78fd7fe1f05ccd3d7ba3ff
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

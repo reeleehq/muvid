@@ -440,136 +440,138 @@
 </span><span id="line-248"><span class="sd">        workdir: Where the passes' files go (default: a temporary directory).</span>
 </span><span id="line-249"><span class="sd">        transcribe_once: With the default pass and a faster-whisper aligner, transcribe</span>
 </span><span id="line-250"><span class="sd">            the whole song once and let each pass re-run only the matcher on the words</span>
-</span><span id="line-251"><span class="sd">            after its ``t0`` (:func:`transcript_pass`); ``False`` re-transcribes the</span>
-</span><span id="line-252"><span class="sd">            remainder every pass, as before. ``None``: on, unless the environment</span>
-</span><span id="line-253"><span class="sd">            variable ``MUVID_ANCHORED_TRANSCRIBE_ONCE`` is ``0``. A custom</span>
-</span><span id="line-254"><span class="sd">            ``align_pass`` is never replaced.</span>
-</span><span id="line-255"><span class="sd">        on_progress: Called after every pass with ``{"pass": n, "lines_done": k,</span>
-</span><span id="line-256"><span class="sd">            "lines_total": N, "t0": seconds}`` (``lines_done`` counts lines placed or</span>
-</span><span id="line-257"><span class="sd">            given up on), and once more at the end with ``lines_done == lines_total``.</span>
-</span><span id="line-258"><span class="sd">            An exception it raises stops the alignment.</span>
-</span><span id="line-259">
-</span><span id="line-260"><span class="sd">    Returns:</span>
-</span><span id="line-261"><span class="sd">        A :class:`~muvid.lyricvid.timed_text.TimedText` holding EVERY lyric line,</span>
-</span><span id="line-262"><span class="sd">        on the song's clock, ``source`` ``"anchored:&lt;the last pass's source&gt;"``.</span>
-</span><span id="line-263">
-</span><span id="line-264"><span class="sd">    Examples:</span>
-</span><span id="line-265"><span class="sd">        A fake pass that measures only the first remaining line, one second into</span>
-</span><span id="line-266"><span class="sd">        whatever segment it is given, and interpolates the rest:</span>
-</span><span id="line-267">
-</span><span id="line-268"><span class="sd">        &gt;&gt;&gt; from muvid.lyricvid.timed_text import Word</span>
-</span><span id="line-269"><span class="sd">        &gt;&gt;&gt; def first_only(audio, t0, lyrics, aligner, workdir):</span>
-</span><span id="line-270"><span class="sd">        ...     first, *rest = [r for r in lyrics.read_text().split('\\n') if r]</span>
-</span><span id="line-271"><span class="sd">        ...     lines = [Line(words=(Word(text=first, start=1.0, end=1.5),))]</span>
-</span><span id="line-272"><span class="sd">        ...     lines += [Line(words=(Word(text=r, start=9.0, end=9.5, measured=False),))</span>
-</span><span id="line-273"><span class="sd">        ...               for r in rest]</span>
-</span><span id="line-274"><span class="sd">        ...     return TimedText(sections=(Section(label='*', lines=tuple(lines)),),</span>
-</span><span id="line-275"><span class="sd">        ...                      duration=10.0, source='fake')</span>
-</span><span id="line-276"><span class="sd">        &gt;&gt;&gt; d = Path(tempfile.mkdtemp())</span>
-</span><span id="line-277"><span class="sd">        &gt;&gt;&gt; _ = (d / 'l.txt').write_text('One\\ntwo\\nthree\\n')</span>
-</span><span id="line-278"><span class="sd">        &gt;&gt;&gt; tt = align_anchored(d / 'song.wav', lyrics=d / 'l.txt',</span>
-</span><span id="line-279"><span class="sd">        ...                     align_pass=first_only, duration=20.0, workdir=d)</span>
-</span><span id="line-280"><span class="sd">        &gt;&gt;&gt; [(l.text, l.start) for l in tt.lines()]</span>
-</span><span id="line-281"><span class="sd">        [('One', 1.0), ('two', 2.25), ('three', 3.5)]</span>
-</span><span id="line-282"><span class="sd">        &gt;&gt;&gt; tt.source, tt.measured</span>
-</span><span id="line-283"><span class="sd">        ('anchored:fake', True)</span>
-</span><span id="line-284"><span class="sd">    """</span>
-</span><span id="line-285">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_lyrics_md</span><span class="p">,</span> <span class="n">unbracket</span>
-</span><span id="line-286">
-</span><span id="line-287">    <span class="k">if</span> <span class="n">aligner</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">aligner</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"anchored"</span><span class="p">:</span>
-</span><span id="line-288">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-289">            <span class="s2">"anchored alignment cannot wrap itself; name the inner aligner"</span>
-</span><span id="line-290">        <span class="p">)</span>
-</span><span id="line-291">    <span class="n">audio</span><span class="p">,</span> <span class="n">lyrics</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">audio</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="n">lyrics</span><span class="p">)</span>
-</span><span id="line-292">    <span class="n">doc</span> <span class="o">=</span> <span class="n">parse_lyrics_md</span><span class="p">(</span><span class="n">lyrics</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">),</span> <span class="n">bracketed</span><span class="o">=</span><span class="s2">"keep"</span><span class="p">)</span>
-</span><span id="line-293">    <span class="n">wanted</span> <span class="o">=</span> <span class="p">[(</span><span class="n">ln</span><span class="o">.</span><span class="n">section_label</span> <span class="ow">or</span> <span class="s2">"*"</span><span class="p">,</span> <span class="n">ln</span><span class="o">.</span><span class="n">text</span><span class="p">)</span> <span class="k">for</span> <span class="n">ln</span> <span class="ow">in</span> <span class="n">doc</span><span class="o">.</span><span class="n">lines</span><span class="p">]</span>
-</span><span id="line-294">    <span class="k">if</span> <span class="ow">not</span> <span class="n">wanted</span><span class="p">:</span>
-</span><span id="line-295">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no lyric lines found in </span><span class="si">{</span><span class="n">lyrics</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-296">    <span class="k">if</span> <span class="n">duration</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-297">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">media_duration</span>
-</span><span id="line-298">
-</span><span id="line-299">        <span class="n">duration</span> <span class="o">=</span> <span class="n">media_duration</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
-</span><span id="line-300">    <span class="k">if</span> <span class="n">transcribe_once</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-301">        <span class="n">transcribe_once</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"MUVID_ANCHORED_TRANSCRIBE_ONCE"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"0"</span>
-</span><span id="line-302">    <span class="k">if</span> <span class="n">align_pass</span> <span class="ow">is</span> <span class="n">default_pass</span> <span class="ow">and</span> <span class="n">transcribe_once</span> <span class="ow">and</span> <span class="n">_inner_is_whisper</span><span class="p">(</span><span class="n">aligner</span><span class="p">):</span>
-</span><span id="line-303">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.align</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcribe_words</span>
-</span><span id="line-304">
-</span><span id="line-305">        <span class="n">align_pass</span> <span class="o">=</span> <span class="n">transcript_pass</span><span class="p">(</span><span class="n">transcribe_words</span><span class="p">(</span><span class="n">audio</span><span class="p">),</span> <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">)</span>
-</span><span id="line-306">    <span class="n">wd</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">workdir</span><span class="p">)</span> <span class="k">if</span> <span class="n">workdir</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"muvid-anchored-"</span><span class="p">))</span>
-</span><span id="line-307">    <span class="n">wd</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-308">
-</span><span id="line-309">    <span class="n">placed</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Line</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># None: given up on, filled from neighbours</span>
+</span><span id="line-251"><span class="sd">            after its ``t0`` (:func:`transcript_pass`). Faster (66 s against about</span>
+</span><span id="line-252"><span class="sd">            5 min on one 155 s song) but measured WORSE: 213 of 251 words measured</span>
+</span><span id="line-253"><span class="sd">            against 234 per pass, because a transcription started at ``t0`` hears</span>
+</span><span id="line-254"><span class="sd">            the tail afresh. Default off; ``None`` reads the environment variable</span>
+</span><span id="line-255"><span class="sd">            ``MUVID_ANCHORED_TRANSCRIBE_ONCE`` (``1`` turns it on). A custom</span>
+</span><span id="line-256"><span class="sd">            ``align_pass`` is never replaced.</span>
+</span><span id="line-257"><span class="sd">        on_progress: Called after every pass with ``{"pass": n, "lines_done": k,</span>
+</span><span id="line-258"><span class="sd">            "lines_total": N, "t0": seconds}`` (``lines_done`` counts lines placed or</span>
+</span><span id="line-259"><span class="sd">            given up on), and once more at the end with ``lines_done == lines_total``.</span>
+</span><span id="line-260"><span class="sd">            An exception it raises stops the alignment.</span>
+</span><span id="line-261">
+</span><span id="line-262"><span class="sd">    Returns:</span>
+</span><span id="line-263"><span class="sd">        A :class:`~muvid.lyricvid.timed_text.TimedText` holding EVERY lyric line,</span>
+</span><span id="line-264"><span class="sd">        on the song's clock, ``source`` ``"anchored:&lt;the last pass's source&gt;"``.</span>
+</span><span id="line-265">
+</span><span id="line-266"><span class="sd">    Examples:</span>
+</span><span id="line-267"><span class="sd">        A fake pass that measures only the first remaining line, one second into</span>
+</span><span id="line-268"><span class="sd">        whatever segment it is given, and interpolates the rest:</span>
+</span><span id="line-269">
+</span><span id="line-270"><span class="sd">        &gt;&gt;&gt; from muvid.lyricvid.timed_text import Word</span>
+</span><span id="line-271"><span class="sd">        &gt;&gt;&gt; def first_only(audio, t0, lyrics, aligner, workdir):</span>
+</span><span id="line-272"><span class="sd">        ...     first, *rest = [r for r in lyrics.read_text().split('\\n') if r]</span>
+</span><span id="line-273"><span class="sd">        ...     lines = [Line(words=(Word(text=first, start=1.0, end=1.5),))]</span>
+</span><span id="line-274"><span class="sd">        ...     lines += [Line(words=(Word(text=r, start=9.0, end=9.5, measured=False),))</span>
+</span><span id="line-275"><span class="sd">        ...               for r in rest]</span>
+</span><span id="line-276"><span class="sd">        ...     return TimedText(sections=(Section(label='*', lines=tuple(lines)),),</span>
+</span><span id="line-277"><span class="sd">        ...                      duration=10.0, source='fake')</span>
+</span><span id="line-278"><span class="sd">        &gt;&gt;&gt; d = Path(tempfile.mkdtemp())</span>
+</span><span id="line-279"><span class="sd">        &gt;&gt;&gt; _ = (d / 'l.txt').write_text('One\\ntwo\\nthree\\n')</span>
+</span><span id="line-280"><span class="sd">        &gt;&gt;&gt; tt = align_anchored(d / 'song.wav', lyrics=d / 'l.txt',</span>
+</span><span id="line-281"><span class="sd">        ...                     align_pass=first_only, duration=20.0, workdir=d)</span>
+</span><span id="line-282"><span class="sd">        &gt;&gt;&gt; [(l.text, l.start) for l in tt.lines()]</span>
+</span><span id="line-283"><span class="sd">        [('One', 1.0), ('two', 2.25), ('three', 3.5)]</span>
+</span><span id="line-284"><span class="sd">        &gt;&gt;&gt; tt.source, tt.measured</span>
+</span><span id="line-285"><span class="sd">        ('anchored:fake', True)</span>
+</span><span id="line-286"><span class="sd">    """</span>
+</span><span id="line-287">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.lyrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_lyrics_md</span><span class="p">,</span> <span class="n">unbracket</span>
+</span><span id="line-288">
+</span><span id="line-289">    <span class="k">if</span> <span class="n">aligner</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">aligner</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"anchored"</span><span class="p">:</span>
+</span><span id="line-290">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-291">            <span class="s2">"anchored alignment cannot wrap itself; name the inner aligner"</span>
+</span><span id="line-292">        <span class="p">)</span>
+</span><span id="line-293">    <span class="n">audio</span><span class="p">,</span> <span class="n">lyrics</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">audio</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="n">lyrics</span><span class="p">)</span>
+</span><span id="line-294">    <span class="n">doc</span> <span class="o">=</span> <span class="n">parse_lyrics_md</span><span class="p">(</span><span class="n">lyrics</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">),</span> <span class="n">bracketed</span><span class="o">=</span><span class="s2">"keep"</span><span class="p">)</span>
+</span><span id="line-295">    <span class="n">wanted</span> <span class="o">=</span> <span class="p">[(</span><span class="n">ln</span><span class="o">.</span><span class="n">section_label</span> <span class="ow">or</span> <span class="s2">"*"</span><span class="p">,</span> <span class="n">ln</span><span class="o">.</span><span class="n">text</span><span class="p">)</span> <span class="k">for</span> <span class="n">ln</span> <span class="ow">in</span> <span class="n">doc</span><span class="o">.</span><span class="n">lines</span><span class="p">]</span>
+</span><span id="line-296">    <span class="k">if</span> <span class="ow">not</span> <span class="n">wanted</span><span class="p">:</span>
+</span><span id="line-297">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no lyric lines found in </span><span class="si">{</span><span class="n">lyrics</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-298">    <span class="k">if</span> <span class="n">duration</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-299">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">media_duration</span>
+</span><span id="line-300">
+</span><span id="line-301">        <span class="n">duration</span> <span class="o">=</span> <span class="n">media_duration</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+</span><span id="line-302">    <span class="k">if</span> <span class="n">transcribe_once</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-303">        <span class="n">transcribe_once</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"MUVID_ANCHORED_TRANSCRIBE_ONCE"</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"1"</span>
+</span><span id="line-304">    <span class="k">if</span> <span class="n">align_pass</span> <span class="ow">is</span> <span class="n">default_pass</span> <span class="ow">and</span> <span class="n">transcribe_once</span> <span class="ow">and</span> <span class="n">_inner_is_whisper</span><span class="p">(</span><span class="n">aligner</span><span class="p">):</span>
+</span><span id="line-305">        <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.align</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcribe_words</span>
+</span><span id="line-306">
+</span><span id="line-307">        <span class="n">align_pass</span> <span class="o">=</span> <span class="n">transcript_pass</span><span class="p">(</span><span class="n">transcribe_words</span><span class="p">(</span><span class="n">audio</span><span class="p">),</span> <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">)</span>
+</span><span id="line-308">    <span class="n">wd</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">workdir</span><span class="p">)</span> <span class="k">if</span> <span class="n">workdir</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"muvid-anchored-"</span><span class="p">))</span>
+</span><span id="line-309">    <span class="n">wd</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span><span id="line-310">
-</span><span id="line-311">    <span class="k">def</span><span class="w"> </span><span class="nf">keep_as_given</span><span class="p">(</span><span class="n">got</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Line</span><span class="p">],</span> <span class="n">first</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">t0</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-312"><span class="w">        </span><span class="sd">"""Out of passes: the rest as this pass returned it (missing ones: None)."""</span>
-</span><span id="line-313">        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">wanted</span><span class="p">)</span> <span class="o">-</span> <span class="n">i</span><span class="p">):</span>
-</span><span id="line-314">            <span class="n">line</span> <span class="o">=</span> <span class="n">got</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">if</span> <span class="n">k</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">got</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span id="line-315">            <span class="n">placed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-316">                <span class="kc">None</span>
-</span><span id="line-317">                <span class="k">if</span> <span class="n">line</span> <span class="ow">is</span> <span class="kc">None</span>
-</span><span id="line-318">                <span class="k">else</span> <span class="n">_on_song_clock</span><span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">i</span> <span class="o">+</span> <span class="n">k</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">wanted</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="n">k</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>
-</span><span id="line-319">            <span class="p">)</span>
-</span><span id="line-320">
-</span><span id="line-321">    <span class="k">def</span><span class="w"> </span><span class="nf">tick</span><span class="p">(</span><span class="n">done</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-322">        <span class="k">if</span> <span class="n">on_progress</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-323">            <span class="n">on_progress</span><span class="p">(</span>
-</span><span id="line-324">                <span class="p">{</span>
-</span><span id="line-325">                    <span class="s2">"pass"</span><span class="p">:</span> <span class="n">n_pass</span><span class="p">,</span>
-</span><span id="line-326">                    <span class="s2">"lines_done"</span><span class="p">:</span> <span class="n">done</span><span class="p">,</span>
-</span><span id="line-327">                    <span class="s2">"lines_total"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">wanted</span><span class="p">),</span>
-</span><span id="line-328">                    <span class="s2">"t0"</span><span class="p">:</span> <span class="n">t0</span><span class="p">,</span>
-</span><span id="line-329">                <span class="p">}</span>
-</span><span id="line-330">            <span class="p">)</span>
-</span><span id="line-331">
-</span><span id="line-332">    <span class="n">t0</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">n_pass</span><span class="p">,</span> <span class="n">inner</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"unknown"</span>
-</span><span id="line-333">    <span class="n">anchor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># where the search for line i began</span>
-</span><span id="line-334">    <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">wanted</span><span class="p">):</span>
-</span><span id="line-335">        <span class="n">lyr</span> <span class="o">=</span> <span class="n">wd</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"pass</span><span class="si">{</span><span class="n">n_pass</span><span class="si">:</span><span class="s2">03d</span><span class="si">}</span><span class="s2">.txt"</span>
-</span><span id="line-336">        <span class="n">lyr</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span>
-</span><span id="line-337">            <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unbracket</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">wanted</span><span class="p">[</span><span class="n">i</span><span class="p">:])</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span>
-</span><span id="line-338">            <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span>
-</span><span id="line-339">        <span class="p">)</span>
-</span><span id="line-340">        <span class="n">tt</span> <span class="o">=</span> <span class="n">align_pass</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">lyr</span><span class="p">,</span> <span class="n">aligner</span><span class="p">,</span> <span class="n">wd</span><span class="p">)</span>
-</span><span id="line-341">        <span class="n">n_pass</span> <span class="o">+=</span> <span class="mi">1</span>
-</span><span id="line-342">        <span class="n">inner</span> <span class="o">=</span> <span class="n">tt</span><span class="o">.</span><span class="n">source</span>
-</span><span id="line-343">        <span class="n">got</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">tt</span><span class="o">.</span><span class="n">lines</span><span class="p">())[:</span> <span class="nb">len</span><span class="p">(</span><span class="n">wanted</span><span class="p">)</span> <span class="o">-</span> <span class="n">i</span><span class="p">]</span>
-</span><span id="line-344">        <span class="n">kept</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span id="line-345">        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">got</span><span class="p">:</span>
-</span><span id="line-346">            <span class="k">if</span> <span class="ow">not</span> <span class="n">_placed_well</span><span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">min_measured</span><span class="o">=</span><span class="n">min_measured</span><span class="p">):</span>
-</span><span id="line-347">                <span class="k">break</span>
-</span><span id="line-348">            <span class="n">placed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-349">                <span class="n">_on_song_clock</span><span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">i</span> <span class="o">+</span> <span class="n">kept</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">wanted</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="n">kept</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>
-</span><span id="line-350">            <span class="p">)</span>
-</span><span id="line-351">            <span class="n">kept</span> <span class="o">+=</span> <span class="mi">1</span>
-</span><span id="line-352">        <span class="k">if</span> <span class="n">n_pass</span> <span class="o">&gt;=</span> <span class="n">MAX_PASSES</span><span class="p">:</span>
-</span><span id="line-353">            <span class="n">keep_as_given</span><span class="p">(</span><span class="n">got</span><span class="p">,</span> <span class="n">kept</span><span class="p">,</span> <span class="n">t0</span><span class="p">)</span>
-</span><span id="line-354">            <span class="k">break</span>
-</span><span id="line-355">        <span class="k">if</span> <span class="n">kept</span><span class="p">:</span>
-</span><span id="line-356">            <span class="n">i</span> <span class="o">+=</span> <span class="n">kept</span>
-</span><span id="line-357">            <span class="n">t0</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">placed</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">end</span> <span class="o">-</span> <span class="n">pad_s</span><span class="p">)</span>
-</span><span id="line-358">            <span class="n">anchor</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="line-359">            <span class="n">tick</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
-</span><span id="line-360">            <span class="k">continue</span>
-</span><span id="line-361">        <span class="n">anchor</span> <span class="o">=</span> <span class="n">t0</span> <span class="k">if</span> <span class="n">anchor</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">anchor</span>
-</span><span id="line-362">        <span class="n">t0</span> <span class="o">+=</span> <span class="n">slide_s</span>  <span class="c1"># junk before the next line: slide on, retry the same line</span>
-</span><span id="line-363">        <span class="k">if</span> <span class="n">t0</span> <span class="o">-</span> <span class="n">anchor</span> <span class="o">&gt;</span> <span class="n">max_slide_s</span> <span class="ow">or</span> <span class="n">t0</span> <span class="o">&gt;=</span> <span class="n">duration</span> <span class="o">-</span> <span class="n">slide_s</span><span class="p">:</span>
-</span><span id="line-364">            <span class="n">placed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>  <span class="c1"># line i cannot be placed: go on without it</span>
-</span><span id="line-365">            <span class="n">i</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">anchor</span> <span class="o">=</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">anchor</span><span class="p">,</span> <span class="kc">None</span>
-</span><span id="line-366">            <span class="n">tick</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
-</span><span id="line-367">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-311">    <span class="n">placed</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Line</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># None: given up on, filled from neighbours</span>
+</span><span id="line-312">
+</span><span id="line-313">    <span class="k">def</span><span class="w"> </span><span class="nf">keep_as_given</span><span class="p">(</span><span class="n">got</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Line</span><span class="p">],</span> <span class="n">first</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">t0</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-314"><span class="w">        </span><span class="sd">"""Out of passes: the rest as this pass returned it (missing ones: None)."""</span>
+</span><span id="line-315">        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">wanted</span><span class="p">)</span> <span class="o">-</span> <span class="n">i</span><span class="p">):</span>
+</span><span id="line-316">            <span class="n">line</span> <span class="o">=</span> <span class="n">got</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">if</span> <span class="n">k</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">got</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span id="line-317">            <span class="n">placed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-318">                <span class="kc">None</span>
+</span><span id="line-319">                <span class="k">if</span> <span class="n">line</span> <span class="ow">is</span> <span class="kc">None</span>
+</span><span id="line-320">                <span class="k">else</span> <span class="n">_on_song_clock</span><span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">i</span> <span class="o">+</span> <span class="n">k</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">wanted</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="n">k</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>
+</span><span id="line-321">            <span class="p">)</span>
+</span><span id="line-322">
+</span><span id="line-323">    <span class="k">def</span><span class="w"> </span><span class="nf">tick</span><span class="p">(</span><span class="n">done</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-324">        <span class="k">if</span> <span class="n">on_progress</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-325">            <span class="n">on_progress</span><span class="p">(</span>
+</span><span id="line-326">                <span class="p">{</span>
+</span><span id="line-327">                    <span class="s2">"pass"</span><span class="p">:</span> <span class="n">n_pass</span><span class="p">,</span>
+</span><span id="line-328">                    <span class="s2">"lines_done"</span><span class="p">:</span> <span class="n">done</span><span class="p">,</span>
+</span><span id="line-329">                    <span class="s2">"lines_total"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">wanted</span><span class="p">),</span>
+</span><span id="line-330">                    <span class="s2">"t0"</span><span class="p">:</span> <span class="n">t0</span><span class="p">,</span>
+</span><span id="line-331">                <span class="p">}</span>
+</span><span id="line-332">            <span class="p">)</span>
+</span><span id="line-333">
+</span><span id="line-334">    <span class="n">t0</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">n_pass</span><span class="p">,</span> <span class="n">inner</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"unknown"</span>
+</span><span id="line-335">    <span class="n">anchor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># where the search for line i began</span>
+</span><span id="line-336">    <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">wanted</span><span class="p">):</span>
+</span><span id="line-337">        <span class="n">lyr</span> <span class="o">=</span> <span class="n">wd</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"pass</span><span class="si">{</span><span class="n">n_pass</span><span class="si">:</span><span class="s2">03d</span><span class="si">}</span><span class="s2">.txt"</span>
+</span><span id="line-338">        <span class="n">lyr</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span>
+</span><span id="line-339">            <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unbracket</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">wanted</span><span class="p">[</span><span class="n">i</span><span class="p">:])</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span>
+</span><span id="line-340">            <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span>
+</span><span id="line-341">        <span class="p">)</span>
+</span><span id="line-342">        <span class="n">tt</span> <span class="o">=</span> <span class="n">align_pass</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">lyr</span><span class="p">,</span> <span class="n">aligner</span><span class="p">,</span> <span class="n">wd</span><span class="p">)</span>
+</span><span id="line-343">        <span class="n">n_pass</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span id="line-344">        <span class="n">inner</span> <span class="o">=</span> <span class="n">tt</span><span class="o">.</span><span class="n">source</span>
+</span><span id="line-345">        <span class="n">got</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">tt</span><span class="o">.</span><span class="n">lines</span><span class="p">())[:</span> <span class="nb">len</span><span class="p">(</span><span class="n">wanted</span><span class="p">)</span> <span class="o">-</span> <span class="n">i</span><span class="p">]</span>
+</span><span id="line-346">        <span class="n">kept</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span id="line-347">        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">got</span><span class="p">:</span>
+</span><span id="line-348">            <span class="k">if</span> <span class="ow">not</span> <span class="n">_placed_well</span><span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">min_measured</span><span class="o">=</span><span class="n">min_measured</span><span class="p">):</span>
+</span><span id="line-349">                <span class="k">break</span>
+</span><span id="line-350">            <span class="n">placed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-351">                <span class="n">_on_song_clock</span><span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">i</span> <span class="o">+</span> <span class="n">kept</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">wanted</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="n">kept</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>
+</span><span id="line-352">            <span class="p">)</span>
+</span><span id="line-353">            <span class="n">kept</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span id="line-354">        <span class="k">if</span> <span class="n">n_pass</span> <span class="o">&gt;=</span> <span class="n">MAX_PASSES</span><span class="p">:</span>
+</span><span id="line-355">            <span class="n">keep_as_given</span><span class="p">(</span><span class="n">got</span><span class="p">,</span> <span class="n">kept</span><span class="p">,</span> <span class="n">t0</span><span class="p">)</span>
+</span><span id="line-356">            <span class="k">break</span>
+</span><span id="line-357">        <span class="k">if</span> <span class="n">kept</span><span class="p">:</span>
+</span><span id="line-358">            <span class="n">i</span> <span class="o">+=</span> <span class="n">kept</span>
+</span><span id="line-359">            <span class="n">t0</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">placed</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">end</span> <span class="o">-</span> <span class="n">pad_s</span><span class="p">)</span>
+</span><span id="line-360">            <span class="n">anchor</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="line-361">            <span class="n">tick</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</span><span id="line-362">            <span class="k">continue</span>
+</span><span id="line-363">        <span class="n">anchor</span> <span class="o">=</span> <span class="n">t0</span> <span class="k">if</span> <span class="n">anchor</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">anchor</span>
+</span><span id="line-364">        <span class="n">t0</span> <span class="o">+=</span> <span class="n">slide_s</span>  <span class="c1"># junk before the next line: slide on, retry the same line</span>
+</span><span id="line-365">        <span class="k">if</span> <span class="n">t0</span> <span class="o">-</span> <span class="n">anchor</span> <span class="o">&gt;</span> <span class="n">max_slide_s</span> <span class="ow">or</span> <span class="n">t0</span> <span class="o">&gt;=</span> <span class="n">duration</span> <span class="o">-</span> <span class="n">slide_s</span><span class="p">:</span>
+</span><span id="line-366">            <span class="n">placed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>  <span class="c1"># line i cannot be placed: go on without it</span>
+</span><span id="line-367">            <span class="n">i</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">anchor</span> <span class="o">=</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">anchor</span><span class="p">,</span> <span class="kc">None</span>
 </span><span id="line-368">            <span class="n">tick</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
-</span><span id="line-369">
-</span><span id="line-370">    <span class="n">tick</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">wanted</span><span class="p">))</span>
-</span><span id="line-371">    <span class="n">placed</span> <span class="o">=</span> <span class="n">_fill_unplaced</span><span class="p">(</span><span class="n">placed</span><span class="p">,</span> <span class="n">wanted</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">)</span>
-</span><span id="line-372">    <span class="n">sections</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Section</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-373">    <span class="k">for</span> <span class="n">line</span><span class="p">,</span> <span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">placed</span><span class="p">,</span> <span class="n">wanted</span><span class="p">):</span>
-</span><span id="line-374">        <span class="k">if</span> <span class="n">sections</span> <span class="ow">and</span> <span class="n">sections</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">label</span> <span class="o">==</span> <span class="n">label</span><span class="p">:</span>
-</span><span id="line-375">            <span class="n">sections</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">Section</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">,</span> <span class="n">lines</span><span class="o">=</span><span class="p">(</span><span class="o">*</span><span class="n">sections</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">lines</span><span class="p">,</span> <span class="n">line</span><span class="p">))</span>
-</span><span id="line-376">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-377">            <span class="n">sections</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Section</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">,</span> <span class="n">lines</span><span class="o">=</span><span class="p">(</span><span class="n">line</span><span class="p">,)))</span>
-</span><span id="line-378">    <span class="k">return</span> <span class="n">TimedText</span><span class="p">(</span>
-</span><span id="line-379">        <span class="n">sections</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">sections</span><span class="p">),</span> <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="sa">f</span><span class="s2">"anchored:</span><span class="si">{</span><span class="n">inner</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-380">    <span class="p">)</span></div>
+</span><span id="line-369">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-370">            <span class="n">tick</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</span><span id="line-371">
+</span><span id="line-372">    <span class="n">tick</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">wanted</span><span class="p">))</span>
+</span><span id="line-373">    <span class="n">placed</span> <span class="o">=</span> <span class="n">_fill_unplaced</span><span class="p">(</span><span class="n">placed</span><span class="p">,</span> <span class="n">wanted</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">)</span>
+</span><span id="line-374">    <span class="n">sections</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Section</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-375">    <span class="k">for</span> <span class="n">line</span><span class="p">,</span> <span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">placed</span><span class="p">,</span> <span class="n">wanted</span><span class="p">):</span>
+</span><span id="line-376">        <span class="k">if</span> <span class="n">sections</span> <span class="ow">and</span> <span class="n">sections</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">label</span> <span class="o">==</span> <span class="n">label</span><span class="p">:</span>
+</span><span id="line-377">            <span class="n">sections</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">Section</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">,</span> <span class="n">lines</span><span class="o">=</span><span class="p">(</span><span class="o">*</span><span class="n">sections</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">lines</span><span class="p">,</span> <span class="n">line</span><span class="p">))</span>
+</span><span id="line-378">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-379">            <span class="n">sections</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Section</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">,</span> <span class="n">lines</span><span class="o">=</span><span class="p">(</span><span class="n">line</span><span class="p">,)))</span>
+</span><span id="line-380">    <span class="k">return</span> <span class="n">TimedText</span><span class="p">(</span>
+</span><span id="line-381">        <span class="n">sections</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">sections</span><span class="p">),</span> <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="sa">f</span><span class="s2">"anchored:</span><span class="si">{</span><span class="n">inner</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-382">    <span class="p">)</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -584,7 +586,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=847b0e31"></script>
+    <script src="../../../_static/documentation_options.js?v=4ff29efc"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
