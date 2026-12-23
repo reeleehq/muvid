@@ -1470,7 +1470,8 @@ class HeldFrame:
 
     ``after_look`` counts that frame at the END of the cut's look instead of before it:
     the look runs over the replayed shot and stops on its framing at that frame, for a
-    look that moves (muvid#449)."""
+    look that moves (muvid#449). A held cut whose own look is declared time-varying (a
+    gap filler's) runs that look over the freeze instead."""
 
     index: int = 0
     rate: float = 1.0

@@ -510,7 +510,9 @@ def _part_filter(
     speed = held.rate if held else rate
     retime = f"setpts=(PTS-STARTPTS)/{speed:.6f}," if speed != 1.0 else ""
     clone, stop = "tpad=stop=-1:stop_mode=clone", ""
-    if held and held.after_look:  # the look runs over the shot, then stops (muvid#449)
+    # the shot's own look runs over the shot, then stops (muvid#449); one declared
+    # moving on the held cut itself is a filler's, and runs over the freeze (muvid#487)
+    if held and held.after_look and not (cut.look and cut.look_time_varying):
         # `fps` again: `zoompan` leaves the rate unset, and `tpad`/`xfade` need one
         clone, stop = _held_clone(held), f",{_held_pick(held)},fps={fps},{clone}"
     elif held:
@@ -656,7 +658,7 @@ def _freeze_shared_holds(
             held is None
             or shown_by < 2
             or held.source_s <= SHARED_HOLD_MIN_READ_S
-            or (_runs_on_clock(cut) and not held.after_look)
+            or _runs_on_clock(cut)
         ):
             out.append(cut)
             continue
