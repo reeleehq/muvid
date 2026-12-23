@@ -169,6 +169,8 @@ for free. The aligner is chosen honestly by what is installed:
 
 * `whisperx-lite` — offline, free, needs `faster-whisper`. **Default
   when available.** Runs on the audio itself.
+* `token-match` — the same offline transcription, matched by
+  `lacing.align.token_match()`, which places repeated choruses better.
 * `scribe-greedy` — needs a Scribe transcript, which costs money and an
   ElevenLabs key; only reached when asked for by name, never as a silent
   fallback that spends.

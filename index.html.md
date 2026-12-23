@@ -400,6 +400,7 @@ muvid serve "$root"
 
 - `scribe-greedy` (default) — Scribe transcript + greedy token-match.
 - `user` — caller-supplied `line_index → (start, end)` timings.
+- `token-match` — the same transcript, matched as a whole by `lacing.align` (needs `lacing`): better on extra or missing words and on repeated choruses.
 - `whisperx-lite` — local faster-whisper, falls back to scribe-greedy
   if no `audio_path=` is given.
 - `stars` — singing-grade joint inference (stub; `NotImplementedError`).

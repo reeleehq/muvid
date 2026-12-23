@@ -1,4 +1,4 @@
-> built 2026-12-23 21:40 UTC from c29b648 (main) · muvid 0.0.267. Details: build_info.json
+> built 2026-12-23 21:56 UTC from cfe5e39 (main) · muvid 0.0.268. Details: build_info.json
 
 # index.html.md
 
@@ -404,6 +404,7 @@ muvid serve "$root"
 
 - `scribe-greedy` (default) — Scribe transcript + greedy token-match.
 - `user` — caller-supplied `line_index → (start, end)` timings.
+- `token-match` — the same transcript, matched as a whole by `lacing.align` (needs `lacing`): better on extra or missing words and on repeated choruses.
 - `whisperx-lite` — local faster-whisper, falls back to scribe-greedy
   if no `audio_path=` is given.
 - `stars` — singing-grade joint inference (stub; `NotImplementedError`).
@@ -916,6 +917,7 @@ can be edited by other tools.
 |-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`align_scribe_greedy`](_autosummary/muvid.align.html.md#muvid.align.align_scribe_greedy)(lyrics, transcript, \*[, ...]) | Greedy token-match against a word-timestamped transcript.                                                                                                                                                                                         |
 | [`align_stars`](_autosummary/muvid.align.html.md#muvid.align.align_stars)(lyrics, transcript, \*[, duration_s])  | Singing-specific alignment (STARS / similar).                                                                                                                                                                                                     |
+| [`align_token_match`](_autosummary/muvid.align.html.md#muvid.align.align_token_match)(lyrics, transcript, \*[, ...])   | `lacing.align.token_match()` on the same transcript `scribe-greedy` reads.                                                                                                                                                                        |
 | [`align_user_provided`](_autosummary/muvid.align.html.md#muvid.align.align_user_provided)(lyrics, transcript, \*[, ...]) | Use line-level timings the caller has already determined.                                                                                                                                                                                         |
 | [`align_whisperx_lite`](_autosummary/muvid.align.html.md#muvid.align.align_whisperx_lite)(lyrics, transcript, \*[, ...]) | Local-only aligner that re-uses `faster-whisper` (no API).                                                                                                                                                                                        |
 | `aligner_info`(name)                                                                                |                                                                                                                                                                                                                                                   |
@@ -1033,6 +1035,20 @@ Singing-specific alignment (STARS / similar). Not yet implemented.
 See `misc/docs/alignment_references.md` for the literature
 motivating this aligner. The slot exists so callers can already
 write `aligner="stars"` and get a clear NotImplementedError.
+
+* **Return type:**
+  [`AlignmentResult`](_autosummary/muvid.align.html.md#muvid.align.AlignmentResult)
+
+### muvid.align.align_token_match(lyrics, transcript, `*`, duration_s=0.0, max_words_per_s=8.0, \*\*options)
+
+`lacing.align.token_match()` on the same transcript `scribe-greedy` reads.
+
+It matches the whole lyric at once instead of walking it, so an extra or missing
+transcript word does not pull later words onto the wrong one, and with a known
+`duration_s` a repeated chorus goes to the occurrence that fits its time. Only the
+words it measured are kept; the rest are interpolated as for every other aligner.
+`options` are `token_match`’s own (`lookahead`, `max_word_s`). Placing the
+chorus needs lacing 0.0.151; 0.0.146 to 0.0.150 align without it.
 
 * **Return type:**
   [`AlignmentResult`](_autosummary/muvid.align.html.md#muvid.align.AlignmentResult)
@@ -18146,6 +18162,8 @@ for free. The aligner is chosen honestly by what is installed:
 
 * `whisperx-lite` — offline, free, needs `faster-whisper`. **Default
   when available.** Runs on the audio itself.
+* `token-match` — the same offline transcription, matched by
+  `lacing.align.token_match()`, which places repeated choruses better.
 * `scribe-greedy` — needs a Scribe transcript, which costs money and an
   ElevenLabs key; only reached when asked for by name, never as a silent
   fallback that spends.
@@ -24928,20 +24946,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 21:40 UTC** from commit c29b648 on branch main, for **muvid 0.0.267** (from pyproject.toml).
+This documentation was built on **2026-12-23 21:56 UTC** from commit cfe5e39 on branch main, for **muvid 0.0.268** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.267) is ahead of the latest release on PyPI (0.0.266): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | c29b6488aeeed9c1e8153cdead53296140d9b235 |
+| Commit              | cfe5e394718bca5c4ed8612a74a43f934c8428ea |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.267                                  |
+| Tags at this commit | 0.0.268                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/muvid        |
 
@@ -24950,9 +24966,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/muvid                                                                |
-| Run          | 51441539762                                                                   |
+| Run          | 51444925867                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | c76015d0880e764bf118dcd5763837bacfcdf96f (in the history of the built commit) |
+| Event commit | de0476a76a76b39f1e1ef4a0cafec87119e71c35 (in the history of the built commit) |
 
 ## Tools
 
@@ -24977,13 +24993,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.266, older than the documented version (0.0.267).
+Latest release: 0.0.268, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout c29b6488aeeed9c1e8153cdead53296140d9b235
+git checkout cfe5e394718bca5c4ed8612a74a43f934c8428ea
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -195,28 +195,31 @@ can be edited by other tools.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#muvid.align.align_stars" title="muvid.align.align_stars"><code class="xref py py-obj docutils literal notranslate"><span class="pre">align_stars</span></code></a>(lyrics, transcript, *[, duration_s])</p></td>
 <td><p>Singing-specific alignment (STARS / similar).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.align.align_user_provided" title="muvid.align.align_user_provided"><code class="xref py py-obj docutils literal notranslate"><span class="pre">align_user_provided</span></code></a>(lyrics, transcript, *[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.align.align_token_match" title="muvid.align.align_token_match"><code class="xref py py-obj docutils literal notranslate"><span class="pre">align_token_match</span></code></a>(lyrics, transcript, *[, ...])</p></td>
+<td><p><code class="xref py py-func docutils literal notranslate"><span class="pre">lacing.align.token_match()</span></code> on the same transcript <code class="docutils literal notranslate"><span class="pre">scribe-greedy</span></code> reads.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.align.align_user_provided" title="muvid.align.align_user_provided"><code class="xref py py-obj docutils literal notranslate"><span class="pre">align_user_provided</span></code></a>(lyrics, transcript, *[, ...])</p></td>
 <td><p>Use line-level timings the caller has already determined.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.align.align_whisperx_lite" title="muvid.align.align_whisperx_lite"><code class="xref py py-obj docutils literal notranslate"><span class="pre">align_whisperx_lite</span></code></a>(lyrics, transcript, *[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.align.align_whisperx_lite" title="muvid.align.align_whisperx_lite"><code class="xref py py-obj docutils literal notranslate"><span class="pre">align_whisperx_lite</span></code></a>(lyrics, transcript, *[, ...])</p></td>
 <td><p>Local-only aligner that re-uses <code class="docutils literal notranslate"><span class="pre">faster-whisper</span></code> (no API).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">aligner_info</span></code>(name)</p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">aligner_info</span></code>(name)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.align.drop_infeasible_matches" title="muvid.align.drop_infeasible_matches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">drop_infeasible_matches</span></code></a>(words_by_line, *, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.align.drop_infeasible_matches" title="muvid.align.drop_infeasible_matches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">drop_infeasible_matches</span></code></a>(words_by_line, *, ...)</p></td>
 <td><p>The matched words the song has time for: a word at <code class="docutils literal notranslate"><span class="pre">t</span></code> whose <code class="docutils literal notranslate"><span class="pre">words_after</span></code> lyric words cannot be sung in <code class="docutils literal notranslate"><span class="pre">duration_s</span> <span class="pre">-</span> <span class="pre">t</span></code> at <code class="docutils literal notranslate"><span class="pre">max_words_per_s</span></code> is dropped (muvid#101) — the lyric left cannot fit, so the match is wrong, however good the token.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.align.list_aligners" title="muvid.align.list_aligners"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_aligners</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.align.list_aligners" title="muvid.align.list_aligners"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_aligners</span></code></a>()</p></td>
 <td><p>Return all registered aligner names, sorted.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.align.register_aligner" title="muvid.align.register_aligner"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_aligner</span></code></a>(name, fn, *, description[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.align.register_aligner" title="muvid.align.register_aligner"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_aligner</span></code></a>(name, fn, *, description[, ...])</p></td>
 <td><p>Register an aligner under <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#muvid.align.transcribe_words" title="muvid.align.transcribe_words"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transcribe_words</span></code></a>(audio_path, *[, model_size])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.align.transcribe_words" title="muvid.align.transcribe_words"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transcribe_words</span></code></a>(audio_path, *[, model_size])</p></td>
 <td><p>Word-timestamped transcript of <code class="docutils literal notranslate"><span class="pre">audio_path</span></code>: <code class="docutils literal notranslate"><span class="pre">[{text,</span> <span class="pre">start,</span> <span class="pre">end,</span> <span class="pre">type,</span> <span class="pre">confidence}]</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.align.write_alignment_store" title="muvid.align.write_alignment_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_alignment_store</span></code></a>(alignment, *, path[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#muvid.align.write_alignment_store" title="muvid.align.write_alignment_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_alignment_store</span></code></a>(alignment, *, path[, ...])</p></td>
 <td><p>Write alignment to a <code class="docutils literal notranslate"><span class="pre">lacing.SqliteStore</span></code> file (.annot).</p></td>
 </tr>
 </tbody>
@@ -375,6 +378,22 @@ write <code class="docutils literal notranslate"><span class="pre">aligner="star
 </dl>
 </dd></dl>
 <dl class="py function">
+<dt class="sig sig-object py" id="muvid.align.align_token_match">
+<span class="sig-prename descclassname"><span class="pre">muvid.align.</span></span><span class="sig-name descname"><span class="pre">align_token_match</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lyrics</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transcript</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">duration_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_words_per_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8.0</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/align.html#align_token_match"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.align.align_token_match" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.align.align_token_match'">¶</a></dt>
+<dd><p><code class="xref py py-func docutils literal notranslate"><span class="pre">lacing.align.token_match()</span></code> on the same transcript <code class="docutils literal notranslate"><span class="pre">scribe-greedy</span></code> reads.</p>
+<p>It matches the whole lyric at once instead of walking it, so an extra or missing
+transcript word does not pull later words onto the wrong one, and with a known
+<code class="docutils literal notranslate"><span class="pre">duration_s</span></code> a repeated chorus goes to the occurrence that fits its time. Only the
+words it measured are kept; the rest are interpolated as for every other aligner.
+<code class="docutils literal notranslate"><span class="pre">options</span></code> are <code class="docutils literal notranslate"><span class="pre">token_match</span></code>’s own (<code class="docutils literal notranslate"><span class="pre">lookahead</span></code>, <code class="docutils literal notranslate"><span class="pre">max_word_s</span></code>). Placing the
+chorus needs lacing 0.0.151; 0.0.146 to 0.0.150 align without it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#muvid.align.AlignmentResult" title="muvid.align.AlignmentResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">AlignmentResult</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
 <dt class="sig sig-object py" id="muvid.align.align_user_provided">
 <span class="sig-prename descclassname"><span class="pre">muvid.align.</span></span><span class="sig-name descname"><span class="pre">align_user_provided</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lyrics</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transcript</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">duration_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">user_line_timings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/align.html#align_user_provided"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.align.align_user_provided" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.align.align_user_provided'">¶</a></dt>
 <dd><p>Use line-level timings the caller has already determined.</p>
@@ -503,6 +522,7 @@ standard <code class="docutils literal notranslate"><span class="pre">(sections,
 <li><a :data-current="activeSection === '#muvid.align.align_lyrics'" class="reference internal" href="#muvid.align.align_lyrics"><code class="docutils literal notranslate"><span class="pre">align_lyrics()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.align.align_scribe_greedy'" class="reference internal" href="#muvid.align.align_scribe_greedy"><code class="docutils literal notranslate"><span class="pre">align_scribe_greedy()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.align.align_stars'" class="reference internal" href="#muvid.align.align_stars"><code class="docutils literal notranslate"><span class="pre">align_stars()</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.align.align_token_match'" class="reference internal" href="#muvid.align.align_token_match"><code class="docutils literal notranslate"><span class="pre">align_token_match()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.align.align_user_provided'" class="reference internal" href="#muvid.align.align_user_provided"><code class="docutils literal notranslate"><span class="pre">align_user_provided()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.align.align_whisperx_lite'" class="reference internal" href="#muvid.align.align_whisperx_lite"><code class="docutils literal notranslate"><span class="pre">align_whisperx_lite()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.align.drop_infeasible_matches'" class="reference internal" href="#muvid.align.drop_infeasible_matches"><code class="docutils literal notranslate"><span class="pre">drop_infeasible_matches()</span></code></a></li>
@@ -523,7 +543,7 @@ standard <code class="docutils literal notranslate"><span class="pre">(sections,
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=780a1496"></script>
+<script src="../_static/documentation_options.js?v=9010b754"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

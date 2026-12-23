@@ -43,6 +43,7 @@ can be edited by other tools.
 |-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`align_scribe_greedy`](#muvid.align.align_scribe_greedy)(lyrics, transcript, \*[, ...]) | Greedy token-match against a word-timestamped transcript.                                                                                                                                                                                         |
 | [`align_stars`](#muvid.align.align_stars)(lyrics, transcript, \*[, duration_s])  | Singing-specific alignment (STARS / similar).                                                                                                                                                                                                     |
+| [`align_token_match`](#muvid.align.align_token_match)(lyrics, transcript, \*[, ...])   | `lacing.align.token_match()` on the same transcript `scribe-greedy` reads.                                                                                                                                                                        |
 | [`align_user_provided`](#muvid.align.align_user_provided)(lyrics, transcript, \*[, ...]) | Use line-level timings the caller has already determined.                                                                                                                                                                                         |
 | [`align_whisperx_lite`](#muvid.align.align_whisperx_lite)(lyrics, transcript, \*[, ...]) | Local-only aligner that re-uses `faster-whisper` (no API).                                                                                                                                                                                        |
 | `aligner_info`(name)                                                                                |                                                                                                                                                                                                                                                   |
@@ -160,6 +161,20 @@ Singing-specific alignment (STARS / similar). Not yet implemented.
 See `misc/docs/alignment_references.md` for the literature
 motivating this aligner. The slot exists so callers can already
 write `aligner="stars"` and get a clear NotImplementedError.
+
+* **Return type:**
+  [`AlignmentResult`](#muvid.align.AlignmentResult)
+
+### muvid.align.align_token_match(lyrics, transcript, `*`, duration_s=0.0, max_words_per_s=8.0, \*\*options)
+
+`lacing.align.token_match()` on the same transcript `scribe-greedy` reads.
+
+It matches the whole lyric at once instead of walking it, so an extra or missing
+transcript word does not pull later words onto the wrong one, and with a known
+`duration_s` a repeated chorus goes to the occurrence that fits its time. Only the
+words it measured are kept; the rest are interpolated as for every other aligner.
+`options` are `token_match`’s own (`lookahead`, `max_word_s`). Placing the
+chorus needs lacing 0.0.151; 0.0.146 to 0.0.150 align without it.
 
 * **Return type:**
   [`AlignmentResult`](#muvid.align.AlignmentResult)

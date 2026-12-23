@@ -368,6 +368,8 @@ for free. The aligner is chosen honestly by what is installed:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">whisperx-lite</span></code> — offline, free, needs <code class="docutils literal notranslate"><span class="pre">faster-whisper</span></code>. <strong>Default
 when available.</strong> Runs on the audio itself.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">token-match</span></code> — the same offline transcription, matched by
+<code class="xref py py-func docutils literal notranslate"><span class="pre">lacing.align.token_match()</span></code>, which places repeated choruses better.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">scribe-greedy</span></code> — needs a Scribe transcript, which costs money and an
 ElevenLabs key; only reached when asked for by name, never as a silent
 fallback that spends.</p></li>
@@ -447,7 +449,7 @@ use it instead of guessing.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=780a1496"></script>
+<script src="../_static/documentation_options.js?v=9010b754"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

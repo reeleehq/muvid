@@ -19,6 +19,7 @@ muvid.align
       align_lyrics
       align_scribe_greedy
       align_stars
+      align_token_match
       align_user_provided
       align_whisperx_lite
       aligner_info
