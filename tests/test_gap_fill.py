@@ -100,7 +100,9 @@ def test_an_edit_without_gaps_is_unchanged_by_any_filler(monkeypatch, tmp_path):
     for fill in ("hold", "visualizer"):
         calls.clear()
         _assemble(cuts, tmp_path, gap_fill=fill)
-        strip = lambda cs: [[a for a in c if ".parts-" not in a] for c in cs]  # noqa: E731
+        strip = lambda cs: [
+            [a for a in c if ".parts-" not in a] for c in cs
+        ]  # noqa: E731
         assert strip(calls) == strip(black), fill
 
 
@@ -284,9 +286,9 @@ def test_hold_renders_the_full_song_with_frozen_gaps(tmp_path):
     out = _render(tmp_path, "hold")
     assert media_duration(out) == pytest.approx(6.0, abs=0.15)
     s = _streams(out)
-    assert float(s["audio"]["duration"]) == pytest.approx(6.0, abs=0.1), (
-        "the song plays across the gaps"
-    )
+    assert float(s["audio"]["duration"]) == pytest.approx(
+        6.0, abs=0.1
+    ), "the song plays across the gaps"
     assert int(s["video"]["nb_frames"]) == 6 * FPS
     head, tail = _frame(out, 0.3), _frame(out, 5.5)
     assert head.mean() > 40 and tail.mean() > 40, "gaps show the held shot, not black"
@@ -547,13 +549,13 @@ def _spy_on_ffmpeg(monkeypatch):
     return calls
 
 
-def _render_cuts(cuts, tmp_path, name, **kw):
+def _render_cuts(cuts, tmp_path, name, *, gap_fill="hold", **kw):
     from muvid.footage.assemble import assemble_music_video
 
     song = _wav_song(tmp_path, cuts[-1].song_end)
     out = tmp_path / f"{name}.mp4"
     return assemble_music_video(
-        cuts, str(song), str(out), canvas=(320, 240), gap_fill="hold", **kw
+        cuts, str(song), str(out), canvas=(320, 240), gap_fill=gap_fill, **kw
     )
 
 
@@ -591,6 +593,24 @@ def test_a_shot_held_across_blends_is_read_once_and_looks_the_same(
     assert len([s for s in _reads(calls, clip) if s > 2]) == 4  # as before
     assert once.shape == each.shape == (5 * FPS, 240, 320 * 3)
     assert np.abs(once - each).max() <= 2
+
+
+@needs_ffmpeg
+def test_a_move_a_filler_puts_on_the_held_frame_still_moves(tmp_path):
+    """It runs over the freeze, unlike the shot's own look, which stops with it."""
+    from muvid.footage.gap_fill import resolve_gap_fill
+    from muvid.footage.look import punch_in
+
+    push = punch_in(zoom=2.0, duration_s=1.0, canvas=(320, 240), fps=FPS)
+
+    def push_the_freeze(context):
+        held = resolve_gap_fill("hold")(context)
+        return replace(held, look=push, look_time_varying=True)
+
+    cuts = _held_edit(_testsrc(tmp_path, "A", 5.0))
+    out = _render_cuts(cuts, tmp_path, "pushed", gap_fill=push_the_freeze)
+    gap = _all_frames(out)[3 * FPS + 8 : 4 * FPS - 8]  # clear of the blends
+    assert np.abs(np.diff(gap, axis=0)).mean(axis=(1, 2)).min() > 1
 
 
 @needs_ffmpeg

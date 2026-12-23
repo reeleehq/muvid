@@ -641,8 +641,9 @@ def _freeze_shared_holds(
     delivery's pixel format included: what is left of the chain passes it through, and
     an HDR frame is tone-mapped with its source's own metadata. Kept in the source's
     format, or before its look, it would reach yuv420p by another route than the shot
-    beside it, and the freeze would show as a change of colour. A frame that cannot be read leaves the cut as it is, for
-    :func:`_render_first_usable` to report."""
+    beside it, and the freeze would show as a change of colour. A cut that MOVES over
+    its freeze (a filler's own look, declared time-varying) is left as it is, and so
+    is one whose frame cannot be read, for :func:`_render_first_usable` to report."""
     from muvid.visualize.ffmpeg import run_ffmpeg
 
     out = []
@@ -651,7 +652,12 @@ def _freeze_shared_holds(
         shown_by = sum(
             1 for p in plan if p.n_frames and (p.cut is cut or p.prev is cut)
         )
-        if held is None or shown_by < 2 or held.source_s <= SHARED_HOLD_MIN_READ_S:
+        if (
+            held is None
+            or shown_by < 2
+            or held.source_s <= SHARED_HOLD_MIN_READ_S
+            or (_runs_on_clock(cut) and not held.after_look)
+        ):
             out.append(cut)
             continue
         checkpoint(f"before reading the held frame of cut {i}")
