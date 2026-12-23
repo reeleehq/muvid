@@ -311,8 +311,17 @@ def align_scribe_greedy(
             max_words_per_s=max_words_per_s,
         )
 
-    # Now reduce to line / section alignments, falling back to anchors and
-    # interpolation for empty lines.
+    return _result_from_words(lyrics, word_alignments_per_line, duration_s=duration_s)
+
+
+def _result_from_words(
+    lyrics: LyricsDoc,
+    word_alignments_per_line: "dict[int, list[WordAlignment]]",
+    *,
+    duration_s: float,
+) -> AlignmentResult:
+    """Reduce matched words to line and section alignments, falling back to the user's
+    anchors and to interpolation for lines with no matched word."""
     line_alignments: list[LineAlignment] = []
     for L in lyrics.lines:
         wal = tuple(word_alignments_per_line.get(L.line_index, ()))
@@ -649,6 +658,72 @@ def align_whisperx_lite(
     return align_scribe_greedy(lyrics, transcript, **greedy)
 
 
+# --- aligner: token-match (lacing's) ---------------------------------------
+
+
+def align_token_match(
+    lyrics: LyricsDoc,
+    transcript: dict,
+    *,
+    duration_s: float = 0.0,
+    max_words_per_s: Optional[float] = MAX_SUNG_WORDS_PER_S,
+    **options,
+) -> AlignmentResult:
+    """:func:`lacing.align.token_match` on the same transcript ``scribe-greedy`` reads.
+
+    It matches the whole lyric at once instead of walking it, so an extra or missing
+    transcript word does not pull later words onto the wrong one, and with a known
+    ``duration_s`` a repeated chorus goes to the occurrence that fits its time. Only the
+    words it measured are kept; the rest are interpolated as for every other aligner.
+    ``options`` are ``token_match``'s own (``lookahead``, ``max_word_s``).
+    """
+    try:
+        from lacing.align import token_match
+    except ImportError as e:
+        raise RuntimeError(
+            "token-match needs lacing.align: pip install 'lacing>=0.0.151'"
+        ) from e
+
+    lines = lyrics.lines
+    text = "\n".join(" ".join(L.text.splitlines()) for L in lines)
+    track = token_match(
+        text,
+        asset_id="song",
+        words=words_from_transcript(transcript),
+        duration_s=duration_s or None,
+        max_words_per_s=max_words_per_s,
+        **options,
+    )
+    # every muvid token of the lyric, by where it sits in `text`
+    tokens, offset = [], 0
+    for L, shown in zip(lines, text.split("\n")):
+        for ti, m in enumerate(_WORD_TOKEN_RE.finditer(shown)):
+            tokens.append((offset + m.start(), offset + m.end(), L.line_index, ti))
+        offset += len(shown) + 1
+    per_line: dict[int, list[WordAlignment]] = {}
+    at = 0
+    measured = (s for s in track.spans if s.level == "word")
+    for span in sorted(measured, key=lambda s: s.chars):
+        while at < len(tokens) and tokens[at][1] <= span.chars[0]:
+            at += 1
+        if at == len(tokens):
+            break
+        start, _, line_index, token_index = tokens[at]
+        if span.time.kind != "measured" or start >= span.chars[1]:
+            continue
+        per_line.setdefault(line_index, []).append(
+            WordAlignment(
+                line_index=line_index,
+                token_index=token_index,
+                text=text[slice(*span.chars)],
+                start_s=span.start_ms / 1000,
+                end_s=span.end_ms / 1000,
+                confidence=span.time.confidence or 0.0,
+            )
+        )
+    return _result_from_words(lyrics, per_line, duration_s=duration_s)
+
+
 # --- aligner: stars (singing-grade — stub) --------------------------------
 
 
@@ -687,6 +762,12 @@ register_aligner(
     align_whisperx_lite,
     description="Offline: faster-whisper transcribe + greedy match.",
     requires=("faster_whisper",),
+)
+register_aligner(
+    "token-match",
+    align_token_match,
+    description="lacing's whole-lyric token match against the same transcript.",
+    requires=("lacing",),
 )
 register_aligner(
     "stars",

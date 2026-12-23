@@ -89,9 +89,10 @@ the user what came out, and ask just enough questions to keep moving.
 4. **align** — `muvid align <root>`. Builds `lyrics/alignment.annot` (a
    `lacing` SqliteStore) with three tiers: sections / lines / words.
    Also syncs the parsed sections into `project.json`.
-   *Aligner choice:* `--aligner=scribe-greedy` (default), `user`,
-   `whisperx-lite`, or `stars` (stub). The default is right for most
-   cases; switch to `whisperx-lite` for offline runs and `user` when
+   *Aligner choice:* `--aligner=scribe-greedy` (default), `token-match`,
+   `user`, `whisperx-lite`, or `stars` (stub). The default is right for most
+   cases; try `token-match` when a repeated chorus lands on the wrong one,
+   `whisperx-lite` for offline runs and `user` when
    you've authored line timings yourself. The alignment store is the
    SSOT for word timings — animation renders read it directly instead
    of letting `an` re-transcribe.

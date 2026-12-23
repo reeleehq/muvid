@@ -108,7 +108,7 @@ def default_pass(
 
 def _inner_is_whisper(aligner: str | None) -> bool:
     """True when the per-pass aligner transcribes with faster-whisper (the default, if installed)."""
-    if aligner == "whisperx-lite":
+    if aligner in ("whisperx-lite", "token-match"):
         return True
     if aligner is None:
         from importlib.util import find_spec

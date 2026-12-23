@@ -811,6 +811,8 @@ def from_lyrics_and_audio(
 
     * ``whisperx-lite`` — offline, free, needs ``faster-whisper``. **Default
       when available.** Runs on the audio itself.
+    * ``token-match`` — the same offline transcription, matched by
+      :func:`lacing.align.token_match`, which places repeated choruses better.
     * ``scribe-greedy`` — needs a Scribe transcript, which costs money and an
       ElevenLabs key; only reached when asked for by name, never as a silent
       fallback that spends.
@@ -895,6 +897,10 @@ def from_lyrics_and_audio(
         transcript, run_name = {"words": words}, "scribe-greedy"
     elif name == "whisperx-lite":
         kwargs["audio_path"] = str(audio)
+    elif name == "token-match":
+        if words is None:
+            words = align_mod.transcribe_words(audio)
+        transcript = {"words": words}
     elif name == "scribe-greedy":
         from muvid.lyrics import transcribe  # ElevenLabs Scribe: paid, keyed
 
