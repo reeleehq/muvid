@@ -1064,7 +1064,8 @@ speed <code class="docutils literal notranslate"><span class="pre">rate</span></
 freeze is the very frame the moving cut showed (muvid#443).</p>
 <p><code class="docutils literal notranslate"><span class="pre">after_look</span></code> counts that frame at the END of the cut’s look instead of before it:
 the look runs over the replayed shot and stops on its framing at that frame, for a
-look that moves (muvid#449).</p>
+look that moves (muvid#449). A held cut whose own look is declared time-varying (a
+gap filler’s) runs that look over the freeze instead.</p>
 <dl class="field-list simple">
 </dl>
 </dd></dl>
@@ -2604,7 +2605,7 @@ render-time window that is never stored.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=9010b754"></script>
+<script src="../_static/documentation_options.js?v=3468334d"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

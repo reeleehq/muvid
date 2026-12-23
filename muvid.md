@@ -1,4 +1,4 @@
-> built 2026-12-23 21:56 UTC from cfe5e39 (main) · muvid 0.0.268. Details: build_info.json
+> built 2026-12-23 22:15 UTC from 9184ae0 (main) · muvid 0.0.269. Details: build_info.json
 
 # index.html.md
 
@@ -6695,7 +6695,8 @@ freeze is the very frame the moving cut showed (muvid#443).
 
 `after_look` counts that frame at the END of the cut’s look instead of before it:
 the look runs over the replayed shot and stops on its framing at that frame, for a
-look that moves (muvid#449).
+look that moves (muvid#449). A held cut whose own look is declared time-varying (a
+gap filler’s) runs that look over the freeze instead.
 
 ### muvid.footage.edl.LOOKS_EFFECTS_NOT_OFFERED *= {'curves': '\`curves\` has \`plot=\`, which WRITES a script to a path the caller names (the \`metadata=file=\` class this allowlist exists to stop), and \`psfile=\`, which reads one. Never allow it by name', 'gate_weave': 'compiles to \`crop=...:exact=1\`, an option the geometry table does not classify, and to \`setsar\`, which is not offered; its \`scale=w=iw+4\` is a size expression the frame bound refuses besides', 'halation': 'compiles to split/blend with pad labels, which the one-linear-chain rule refuses', 'region': "compiles to split/pixelize/blend with pad labels (looks 0.0.44), which the one-linear-chain rule refuses; the tracked box it needs is not something a cut's look can carry yet", 'ripple': 'compiles to split/blend with pad labels around a \`geq\` (looks 0.0.38), which the one-linear-chain rule refuses; \`geq\` is a per-pixel expression, not yet costed in the memory budget'}*
 
@@ -24946,7 +24947,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 21:56 UTC** from commit cfe5e39 on branch main, for **muvid 0.0.268** (from pyproject.toml).
+This documentation was built on **2026-12-23 22:15 UTC** from commit 9184ae0 on branch main, for **muvid 0.0.269** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -24955,9 +24956,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | cfe5e394718bca5c4ed8612a74a43f934c8428ea |
+| Commit              | 9184ae0875887651c37bc06c15f2fe4a3427c2de |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.268                                  |
+| Tags at this commit | 0.0.269                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/muvid        |
 
@@ -24966,9 +24967,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/muvid                                                                |
-| Run          | 51444925867                                                                   |
+| Run          | 51448057565                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | de0476a76a76b39f1e1ef4a0cafec87119e71c35 (in the history of the built commit) |
+| Event commit | 2ec9f12a1d11d15249712df6eeb9f4852a4002cc (in the history of the built commit) |
 
 ## Tools
 
@@ -24993,13 +24994,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.268, the same as the documented version.
+Latest release: 0.0.269, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout cfe5e394718bca5c4ed8612a74a43f934c8428ea
+git checkout 9184ae0875887651c37bc06c15f2fe4a3427c2de
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
