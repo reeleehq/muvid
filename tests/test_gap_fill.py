@@ -596,7 +596,9 @@ def test_a_shot_held_across_blends_is_read_once_and_looks_the_same(
 
 
 @needs_ffmpeg
-def test_a_move_a_filler_puts_on_the_held_frame_still_moves(tmp_path):
+@pytest.mark.parametrize("fade", [0.0, 0.4])
+@pytest.mark.parametrize("shot_moves", [False, True])
+def test_a_move_a_filler_puts_on_the_held_frame_still_moves(tmp_path, shot_moves, fade):
     """It runs over the freeze, unlike the shot's own look, which stops with it."""
     from muvid.footage.gap_fill import resolve_gap_fill
     from muvid.footage.look import punch_in
@@ -607,7 +609,10 @@ def test_a_move_a_filler_puts_on_the_held_frame_still_moves(tmp_path):
         held = resolve_gap_fill("hold")(context)
         return replace(held, look=push, look_time_varying=True)
 
-    cuts = _held_edit(_testsrc(tmp_path, "A", 5.0))
+    own = dict(duration_s=3.0, canvas=(320, 240), fps=FPS)
+    look = punch_in(zoom=1.5, **own) if shot_moves else None
+    clip = _testsrc(tmp_path, "A", 5.0)
+    cuts = _held_edit(clip, look=look, moving=shot_moves, fade=fade)
     out = _render_cuts(cuts, tmp_path, "pushed", gap_fill=push_the_freeze)
     gap = _all_frames(out)[3 * FPS + 8 : 4 * FPS - 8]  # clear of the blends
     assert np.abs(np.diff(gap, axis=0)).mean(axis=(1, 2)).min() > 1
