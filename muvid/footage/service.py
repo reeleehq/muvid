@@ -5143,6 +5143,9 @@ DRIFT_WORTH_FIXING_S = 1.0 / 30.0
 #: the per-cut retiming ``correct_drift`` used to write (before the drift was stored on
 #: the placement), and so returned to 1: well under any speed a person would set.
 PER_CUT_RATE_TOLERANCE = 1e-4
+#: The decimals ``correct_drift`` wrote those retimings to. A cut whose ``rate`` AND
+#: ``slip_s`` are the stored drift's to these is that retiming, whenever its edit was made.
+PER_CUT_RATE_DECIMALS, PER_CUT_SLIP_DECIMALS = 6, 4
 
 
 def correct_drift(fp, *, edit_id: str) -> dict:
@@ -5161,16 +5164,21 @@ def correct_drift(fp, *, edit_id: str) -> dict:
 
     Cuts that an earlier version of this operation retimed one by one (their
     ``slip_s`` and ``rate`` exactly what the stored drift asks) are returned to an
-    ordinary cut in EVERY edit of the project made before the drift was stored, once
-    per stored drift, since the placement now carries the drift for all of them.
+    ordinary cut in EVERY edit of the project, since the placement now carries the
+    drift for all of them. An edit made before the drift was stored is gone through
+    once per stored drift, and any slip added on top of the retiming is kept; in one
+    made or changed since (an old cut list saved again), only a cut that is the old
+    retiming to the last digit is returned.
 
     Returns the edit plus ``drift``: per video what was found (``status``:
     ``drifting`` (now stored), ``in_sync``, ``stored`` (already), or ``unknown`` when
     the video is too short or its windows do not agree), the ``stored`` videos, how
     many of the edit's cuts now follow a stored drift (``retimed``), the ``skipped``
-    videos with why (moved while being listened to), and per edit the per-cut
-    retimings ``reset`` (and, under ``invalid``, any edit reset that the gate still
-    refuses for another cut, with why: fix that cut)."""
+    videos with why (moved while being listened to), and per edit how many per-cut
+    retimings were ``reset``, which cuts they were (``reset_cuts``: each one's
+    ``index``, ``song_start``, and the ``slip_s`` and ``rate`` it had, to set again if
+    that speed was yours) and, under ``invalid``, any edit reset that the gate still
+    refuses for another cut, with why: fix that cut."""
     from muvid.footage.drift import measure_drift
     from muvid.footage.edl import DECLARED
 
@@ -5215,14 +5223,13 @@ def correct_drift(fp, *, edit_id: str) -> dict:
         status = "drifting" if moved >= DRIFT_WORTH_FIXING_S else "in_sync"
         videos[cid] = {"status": status, "moved_s": round(moved, 3), **d.to_dict()}
     drifting = {c: found[c] for c, v in videos.items() if v["status"] == "drifting"}
-    stored, skipped = _store_drift(
+    stored, skipped, reset = _store_drift_and_reset(
         fp,
         drifting=drifting,
         measured_on=aligns,
         song_hash=song_hash,
         song_duration=song_duration,
     )
-    reset = _reset_per_cut_drift(fp)
     reply = _edit_reply(fp, _read_edit(fp, edit_id))
     placed = {a.clip_id: a for a in _require_song_and_alignment(fp)}
     retimed = sum(
@@ -5277,6 +5284,18 @@ def placement_with_drift(a: FootageAlignment, d, *, song_duration: float):
     )
 
 
+@_edits_locked
+def _store_drift_and_reset(fp, **drift) -> tuple[set, list, dict]:
+    """:func:`_store_drift` then :func:`_reset_per_cut_drift` under ONE hold of the
+    edits lock: a speed a person sets between the two would be read as the old per-cut
+    retiming and taken back (muvid#444). The alignments lock is taken inside it; no
+    writer takes the two the other way round.
+
+    ``(stored clip ids, skipped, what was reset)``."""
+    stored, skipped = _store_drift(fp, **drift)
+    return stored, skipped, _reset_per_cut_drift(fp)
+
+
 def _store_drift(fp, *, drifting, measured_on, song_hash, song_duration):
     """Store each drift on its video's placement, where the song and the placement are
     still the ones listened to — never write back a stale copy (muvid#59).
@@ -5318,23 +5337,30 @@ def _store_drift(fp, *, drifting, measured_on, song_hash, song_duration):
 DRIFT_SWEPT_KEY = "drift_swept"
 
 
-@_edits_locked
 def _reset_per_cut_drift(fp) -> dict:
     """Return to an ordinary cut every cut, in EVERY edit of the project, that still
     carries the per-cut retiming ``correct_drift`` wrote before the drift was stored
     on its placement: left as it is, the stored drift would be applied twice. A drift
     is shared by every edit, so one edit's run must not leave the others doubled.
+    The caller holds the edits lock.
 
-    A cut matches when its own ``rate`` is the stored clock (within
-    :data:`PER_CUT_RATE_TOLERANCE`); its rate goes back to 1 and the slip that retiming
-    added is taken out of its ``slip_s``, so a slip a person added on top is kept.
-    Only edits made BEFORE the drift was stored can hold such a cut, and each is swept
-    once per stored drift (marked under :data:`DRIFT_SWEPT_KEY`), so a speed a person
-    sets afterwards is never taken back.
+    A cut's ``rate`` goes back to 1 and the slip that retiming added is taken out of
+    its ``slip_s``. Which cuts are read as one depends on the edit:
 
-    Returns ``{edit_id: number of cuts reset}`` under ``"reset"``, and under
-    ``"invalid"`` ``{edit_id: why}`` for an edit reset that the gate refuses for
-    another reason (a cut the stored drift put past its video's end): fix that cut."""
+    - made BEFORE the drift was stored, and not swept against it yet (marked under
+      :data:`DRIFT_SWEPT_KEY`): the cut's ``rate`` is the stored clock (within
+      :data:`PER_CUT_RATE_TOLERANCE`); a slip a person added on top is kept;
+    - any other (made since, or already swept): the ``rate`` AND the slip are the old
+      retiming's to the digits it was written with, as in a cut list copied from the
+      history and saved again. The slip has to match too, so that a speed a person
+      set is not taken back; a cut whose old slip was 0, where it says nothing, is
+      left alone, and so is a retiming written for another placement or slope than
+      the one the drift was stored with.
+
+    Returns ``{edit_id: number of cuts reset}`` under ``"reset"``, those cuts as they
+    were under ``"reset_cuts"``, and under ``"invalid"`` ``{edit_id: why}`` for an edit
+    reset that the gate refuses for another reason (a cut the stored drift put past its
+    video's end): fix that cut."""
     drifted = {
         a.clip_id: a
         for a in fp.load_alignments()
@@ -5342,9 +5368,10 @@ def _reset_per_cut_drift(fp) -> dict:
         and isinstance(a.drift, dict)
         and isinstance(a.drift.get("measured_offset_s"), (int, float))
     }
-    out, invalid = {}, {}
+    out, cuts, invalid = {}, {}, {}
+    reply = {"reset": out, "reset_cuts": cuts, "invalid": invalid}
     if not drifted:
-        return {"reset": out, "invalid": invalid}
+        return reply
 
     def stamp(p):
         return p.drift.get("stored_at", "unstamped")
@@ -5364,7 +5391,7 @@ def _reset_per_cut_drift(fp) -> dict:
             )
         }
 
-    def unretimed(e, p):
+    def unretimed(e, p, *, exactly: bool):
         """``e`` without the per-cut retiming of ``p``'s drift, or ``None``."""
         if e.is_gap or e.is_free or abs(e.rate - p.rate) > PER_CUT_RATE_TOLERANCE:
             return None
@@ -5372,27 +5399,41 @@ def _reset_per_cut_drift(fp) -> dict:
             e.song_start - p.drift["measured_offset_s"]
         )
         slip = e.slip_s - old
-        return replace(e, slip_s=0.0 if abs(slip) < 1e-4 else round(slip, 4), rate=1.0)
+        # as written: rounded, so within one unit of the last digit
+        slip_unit, rate_unit = 10**-PER_CUT_SLIP_DECIMALS, 10**-PER_CUT_RATE_DECIMALS
+        if exactly and not (
+            abs(e.rate - p.rate) < rate_unit
+            and abs(slip) < slip_unit
+            and abs(old) >= slip_unit
+        ):
+            return None
+        slip = 0.0 if abs(slip) < slip_unit else round(slip, PER_CUT_SLIP_DECIMALS)
+        return replace(e, slip_s=slip, rate=1.0)
 
     for previous in fp.list_edit_records():
         edit_id = previous["edit_id"]
         clips = due(previous)
-        if not clips:
-            continue
         try:
             _, entries = _edit_entries(fp, edit_id)
         except FootageError:
             continue  # an unreadable edit is the edit tools' to report
-        changed, hits = [], 0
-        for e in entries:
-            fixed = unretimed(e, drifted[e.clip_id]) if e.clip_id in clips else None
-            changed.append(e if fixed is None else fixed)
-            hits += fixed is not None
-        swept = dict(previous.get(DRIFT_SWEPT_KEY) or {})
-        swept.update({cid: stamp(drifted[cid]) for cid in clips})
-        record = dict(previous, **{DRIFT_SWEPT_KEY: swept})
+        changed, hits = list(entries), []
+        for i, e in enumerate(entries):
+            if e.clip_id not in drifted:
+                continue
+            fixed = unretimed(e, drifted[e.clip_id], exactly=e.clip_id not in clips)
+            if fixed is not None:
+                changed[i] = fixed
+                was = {"song_start": e.song_start, "slip_s": e.slip_s, "rate": e.rate}
+                hits.append({"index": i, **was})
+        record = dict(previous)
+        if clips:
+            swept = dict(previous.get(DRIFT_SWEPT_KEY) or {})
+            swept.update({cid: stamp(drifted[cid]) for cid in clips})
+            record[DRIFT_SWEPT_KEY] = swept
         if not hits:
-            fp.write_edit(edit_id, record)  # only the mark: not a step of its history
+            if clips:  # only the mark: not a step of its history
+                fp.write_edit(edit_id, record)
             continue
         try:
             edl = [
@@ -5404,8 +5445,8 @@ def _reset_per_cut_drift(fp) -> dict:
             invalid[edit_id] = str(why)
             edl = [edl_json(e) for e in changed]
         _commit(fp, previous, dict(record, edl=edl, modified=time.time()))
-        out[edit_id] = hits
-    return {"reset": out, "invalid": invalid}
+        out[edit_id], cuts[edit_id] = len(hits), hits
+    return reply
 
 
 def _crop_at(e, at_s: float):

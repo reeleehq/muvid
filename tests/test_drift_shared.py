@@ -95,6 +95,117 @@ def test_a_speed_set_after_the_drift_was_stored_is_never_taken_back(
     assert _cut(service, fp, first).rate == 0.997
 
 
+@needs_ffmpeg
+@pytest.mark.parametrize("how", ["save_edit", "replace_edit"])
+def test_an_old_cut_list_saved_again_is_not_left_doubled(project, monkeypatch, how):
+    """#444: an old per-cut retiming that comes back after the drift was stored."""
+    from muvid.footage.edl import clip_in_of, clip_rate_of
+
+    service, fp, cid = project
+    d = Drift(k=K, offset_s=FIT_OFFSET, residual_s=0.0, n=8)
+    first = _store(service, fp, cid, monkeypatch, d)
+    old = _old_retiming(cid, d)
+    if how == "save_edit":  # copied to an edit made after the drift was stored
+        edit_id = service.save_edit(fp, edl=[old])["edit_id"]
+    else:  # put back in an edit already swept
+        edit_id = first
+        service.replace_edit(fp, edit_id=first, edl=[old])
+    index = _index(service, fp, edit_id)
+    out = service.correct_drift(fp, edit_id=first)["drift"]
+    assert out["reset"] == {edit_id: 1}
+    (was,) = out["reset_cuts"][edit_id]
+    assert was["index"] == index
+    assert {k: was[k] for k in ("song_start", "slip_s", "rate")} == {
+        k: old[k] for k in ("song_start", "slip_s", "rate")
+    }
+    (placed,) = fp.load_alignments()
+    e = _cut(service, fp, edit_id)
+    assert clip_in_of(e, placed) == pytest.approx(d.clip_time(80.0), abs=1e-3)
+    assert clip_rate_of(e, placed) == pytest.approx(d.rate, abs=1e-6)
+    assert service.correct_drift(fp, edit_id=first)["drift"]["reset"] == {}
+
+
+@needs_ffmpeg
+def test_the_clocks_exact_rate_alone_is_a_persons_speed_in_a_newer_edit(
+    project, monkeypatch
+):
+    service, fp, cid = project
+    d = Drift(k=K, offset_s=FIT_OFFSET, residual_s=0.0, n=8)
+    first = _store(service, fp, cid, monkeypatch, d)
+    clock = round(d.rate, 6)
+    old = _old_retiming(cid, d)
+    # where the old retiming's slip was 0, the rate alone says nothing about its origin
+    zero_at = (MEASURED_OFFSET - FIT_OFFSET * d.rate) / (1 - d.rate)
+    cuts = [
+        {"song_start": zero_at, "song_end": zero_at + 5.0, "clip_id": cid},
+        old | {"slip_s": 0.0},
+        old | {"slip_s": round(old["slip_s"] + 0.01, 4)},
+    ]
+    cuts = [c | {"rate": clock} for c in cuts]
+    # the old slip to the digit, with a rate that is only close to the clock
+    cuts.append(old | {"rate": round(clock + 5e-5, 6)})
+    made = [
+        service.save_edit(fp, edl=[c], name=str(i))["edit_id"]
+        for i, c in enumerate(cuts)
+    ]
+    assert service.correct_drift(fp, edit_id=first)["drift"]["reset"] == {}
+    assert [_cut(service, fp, e).rate for e in made] == [c["rate"] for c in cuts]
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("before_the_drift", [False, True])
+def test_an_old_retiming_with_a_slip_on_top_is_still_reset_after_an_undo(
+    project, monkeypatch, before_the_drift
+):
+    """Its slip is no longer the old one to the digit, so only the rate tells: a
+    version brought back with it must not count as swept."""
+    service, fp, cid = project
+    d = Drift(k=K, offset_s=FIT_OFFSET, residual_s=0.0, n=8)
+    old = _old_retiming(cid, d)
+    slipped = old | {"slip_s": round(old["slip_s"] + 0.2, 4)}
+    b = service.save_edit(fp, edl=[slipped])["edit_id"]
+    if before_the_drift:  # only in the history when the drift is stored
+        plain = {"song_start": 53.0, "song_end": 60.0, "clip_id": cid}
+        service.replace_edit(fp, edit_id=b, edl=[plain])
+    first = _store(service, fp, cid, monkeypatch, d)
+    service.undo_edit(fp, edit_id=b)
+    assert _cut(service, fp, b).rate == slipped["rate"]
+    assert service.correct_drift(fp, edit_id=first)["drift"]["reset"] == {b: 1}
+    e = _cut(service, fp, b)
+    assert (e.rate, e.slip_s) == (1.0, pytest.approx(0.2, abs=1e-3))
+
+
+@needs_ffmpeg
+def test_a_speed_set_while_the_drift_is_being_stored_is_kept(project, monkeypatch):
+    """#444: between storing the drift and sweeping the edits, a speed set on an old
+    edit was read as the old per-cut retiming and taken back."""
+    import threading
+
+    service, fp, cid = project
+    d = Drift(k=K, offset_s=FIT_OFFSET, residual_s=0.0, n=8)
+    b = service.save_edit(
+        fp, edl=[{"song_start": 53.0, "song_end": 60.0, "clip_id": cid}]
+    )["edit_id"]
+    index = _index(service, fp, b)
+    person = threading.Thread(
+        target=lambda: service.set_cut(fp, edit_id=b, index=index, rate=0.997)
+    )
+    store = service._store_drift
+
+    def then_a_person_sets_a_speed(*args, **kw):
+        out = store(*args, **kw)
+        if not person.ident:  # started once
+            person.start()
+            person.join(timeout=0.5)  # done by now if nothing holds the edits
+        return out
+
+    monkeypatch.setattr(service, "_store_drift", then_a_person_sets_a_speed)
+    _store(service, fp, cid, monkeypatch, d)
+    person.join(timeout=30)
+    assert not person.is_alive()
+    assert _cut(service, fp, b).rate == 0.997
+
+
 def _cut_at(service, fp, edit_id, n):
     """The ``n``-th cut (gaps not counted) of an edit, as an entry."""
     from muvid.footage.edl import _as_entry
