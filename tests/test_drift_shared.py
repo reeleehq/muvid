@@ -172,6 +172,46 @@ def test_a_speed_set_after_an_undo_is_kept(project, monkeypatch):
 
 
 @needs_ffmpeg
+def test_a_speed_set_after_a_redo_is_kept(project, monkeypatch):
+    """The version redo brings back was never swept: the drift came after the undo."""
+    service, fp, cid = project
+    d = Drift(k=K, offset_s=FIT_OFFSET, residual_s=0.0, n=8)
+    b = service.save_edit(
+        fp, edl=[{"song_start": 53.0, "song_end": 60.0, "clip_id": cid}]
+    )["edit_id"]
+    service.rename_edit(fp, edit_id=b, name="renamed")
+    service.undo_edit(fp, edit_id=b)
+    first = _store(service, fp, cid, monkeypatch, d)
+    service.redo_edit(fp, edit_id=b)
+    service.set_cut(fp, edit_id=b, index=_index(service, fp, b), rate=0.997)
+    assert service.correct_drift(fp, edit_id=first)["drift"]["reset"] == {}
+    assert _cut(service, fp, b).rate == 0.997
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("before_the_drift", [False, True])
+def test_an_old_retiming_with_a_slip_on_top_is_still_reset_after_an_undo(
+    project, monkeypatch, before_the_drift
+):
+    """Its slip is no longer the old one to the digit, so only the rate tells: a
+    version brought back with it must not count as swept."""
+    service, fp, cid = project
+    d = Drift(k=K, offset_s=FIT_OFFSET, residual_s=0.0, n=8)
+    old = _old_retiming(cid, d)
+    slipped = old | {"slip_s": round(old["slip_s"] + 0.2, 4)}
+    b = service.save_edit(fp, edl=[slipped])["edit_id"]
+    if before_the_drift:  # only in the history when the drift is stored
+        plain = {"song_start": 53.0, "song_end": 60.0, "clip_id": cid}
+        service.replace_edit(fp, edit_id=b, edl=[plain])
+    first = _store(service, fp, cid, monkeypatch, d)
+    service.undo_edit(fp, edit_id=b)
+    assert _cut(service, fp, b).rate == slipped["rate"]
+    assert service.correct_drift(fp, edit_id=first)["drift"]["reset"] == {b: 1}
+    e = _cut(service, fp, b)
+    assert (e.rate, e.slip_s) == (1.0, pytest.approx(0.2, abs=1e-3))
+
+
+@needs_ffmpeg
 def test_a_speed_set_while_the_drift_is_being_stored_is_kept(project, monkeypatch):
     """#444: between storing the drift and sweeping the edits, a speed set on an old
     edit was read as the old per-cut retiming and taken back."""
