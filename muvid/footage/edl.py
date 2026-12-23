@@ -1466,11 +1466,16 @@ class HeldFrame:
     """Which frame a held cut (``AssemblyCut.rate == 0``) freezes: output frame
     ``index`` of a shot read from the cut's ``clip_in`` for ``source_s`` seconds at
     speed ``rate``. The assembler replays that shot's own decode and frame grid, so the
-    freeze is the very frame the moving cut showed (muvid#443)."""
+    freeze is the very frame the moving cut showed (muvid#443).
+
+    ``after_look`` counts that frame at the END of the cut's look instead of before it:
+    the look runs over the replayed shot and stops on its framing at that frame, for a
+    look that moves (muvid#449)."""
 
     index: int = 0
     rate: float = 1.0
     source_s: float = 0.5
+    after_look: bool = False
 
 
 @dataclass(frozen=True)

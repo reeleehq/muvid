@@ -506,10 +506,15 @@ def _part_filter(
     crop = _crop_filter(cut)
     rate = getattr(cut, "rate", 1.0)
     colour = getattr(cut, "source_colour", None)
-    if rate == 0.0:
-        retime = _held_filter(cut, fps=fps)
-    else:
-        retime = f"setpts=(PTS-STARTPTS)/{rate:.6f}," if rate != 1.0 else ""
+    held = (getattr(cut, "held", None) or HeldFrame()) if rate == 0.0 else None
+    speed = held.rate if held else rate
+    retime = f"setpts=(PTS-STARTPTS)/{speed:.6f}," if speed != 1.0 else ""
+    clone, stop = "tpad=stop=-1:stop_mode=clone", ""
+    if held and held.after_look:  # the look runs over the shot, then stops (muvid#449)
+        # `fps` again: `zoompan` leaves the rate unset, and `tpad`/`xfade` need one
+        clone, stop = _held_clone(held), f",{_held_pick(held)},fps={fps},{clone}"
+    elif held:
+        retime += f"fps={fps},{_held_clone(held)},{_held_pick(held)},"
     fit = f"scale={w}:{h}:force_original_aspect_ratio=decrease"
     tone_map = getattr(cut, "source_tonemap", None)
     if tone_map:
@@ -534,9 +539,10 @@ def _part_filter(
         f"{crop + ',' if crop else ''}"
         f"{convert}"
         f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},"
-        f"tpad=stop=-1:stop_mode=clone"
+        f"{clone}"
         f"{',' + cut.look if cut.look else ''}"
         f"{',' + _canvas_conform(w, h) if cut.look and look_may_resize(cut.look) else ''}"
+        f"{stop}"
         f"{f',trim=start_frame={look_from},setpts=PTS-STARTPTS' if look_from else ''}"
         f",{DELIVERY_TAG}"
         f"{tail}"
@@ -596,19 +602,82 @@ def _is_still(path: str) -> bool:
     return Path(path).suffix.lower() in _STILL_SUFFIXES
 
 
-def _held_filter(cut: AssemblyCut, *, fps: int) -> str:
-    """The head of a held cut's chain (``rate == 0``, :mod:`muvid.footage.gap_fill`):
-    replay the shot's retiming and frame grid and keep one frame, which the chain's
-    ``tpad`` then holds for the part. The clone pad before the ``trim`` makes a clip
-    that ends early give its last frame, as it does under the moving cut; it is bounded,
-    because ``trim`` does not stop an endless input (muvid#443)."""
-    held = getattr(cut, "held", None) or HeldFrame()
-    retime = f"setpts=(PTS-STARTPTS)/{held.rate:.6f}," if held.rate != 1.0 else ""
+def _held_clone(held: HeldFrame) -> str:
+    """The clone pad before :func:`_held_pick`: it makes a clip that ends early give its
+    last frame, as it does under the moving cut. Bounded, because ``trim`` does not stop
+    an endless input (muvid#443)."""
+    return f"tpad=stop={held.index + 1}:stop_mode=clone"
+
+
+def _held_pick(held: HeldFrame) -> str:
+    """Keep the one frame a held cut freezes (``rate == 0``,
+    :mod:`muvid.footage.gap_fill`) of the shot replayed on its own retiming and frame
+    grid; the chain's endless ``tpad`` then holds it for the part."""
     return (
-        f"{retime}fps={fps},tpad=stop={held.index + 1}:stop_mode=clone,"
-        f"trim=start_frame={held.index}:end_frame={held.index + 1},"
-        "setpts=PTS-STARTPTS,"
+        f"trim=start_frame={held.index}:end_frame={held.index + 1},setpts=PTS-STARTPTS"
     )
+
+
+#: A held cut that several parts show (its solo and the blends beside it) and that reads
+#: more than this many seconds of source is read ONCE into a one-frame file (muvid#449):
+#: a shorter read costs less than the extra encode.
+SHARED_HOLD_MIN_READ_S = 1.0
+
+
+def _freeze_shared_holds(
+    cuts: Sequence[AssemblyCut],
+    plan: Sequence[_Part],
+    workdir: Path,
+    *,
+    w: int,
+    h: int,
+    fps: int,
+    checkpoint=lambda where: None,
+) -> list[AssemblyCut]:
+    """``cuts`` with each held cut that ``plan`` decodes more than once, over a long
+    read, reading its frame from a file instead (:data:`SHARED_HOLD_MIN_READ_S`).
+
+    The file is one lossless frame (FFV1) as the part chain leaves it before a static
+    look, or after a moving one: at canvas size and in the delivery colour, so what is
+    left of the chain passes it through, and an HDR frame is tone-mapped with its
+    source's own metadata. A frame that cannot be read leaves the cut as it is, for
+    :func:`_render_first_usable` to report."""
+    from muvid.visualize.ffmpeg import run_ffmpeg
+
+    out = []
+    for i, cut in enumerate(cuts):
+        held = (cut.held or HeldFrame()) if cut.rate == 0.0 and cut.clip_path else None
+        shown_by = sum(
+            1 for p in plan if p.n_frames and (p.cut is cut or p.prev is cut)
+        )
+        if held is None or shown_by < 2 or held.source_s <= SHARED_HOLD_MIN_READ_S:
+            out.append(cut)
+            continue
+        checkpoint(f"before reading the held frame of cut {i}")
+        frame = workdir / f"held{i:04d}.mkv"
+        shot = cut if held.after_look else replace(cut, look=None)
+        run_ffmpeg(
+            _source_input(str(cut.clip_path), cut.clip_in, held.source_s, fps=fps)
+            + ["-vf", _part_filter(shot, w=w, h=h, fps=fps), "-frames:v", "1"]
+            + ["-an", "-c:v", "ffv1", str(frame)]
+        )
+        if not frame.exists() or not _has_video_frames(frame):
+            out.append(cut)
+            continue
+        out.append(
+            replace(
+                cut,
+                clip_path=str(frame),
+                clip_in=0.0,
+                held=HeldFrame(),
+                crop=None,
+                crop_end=None,
+                source_colour=None,
+                source_tonemap=None,
+                look=None if held.after_look else cut.look,
+            )
+        )
+    return out
 
 
 def _read_window(cut: AssemblyCut, start: float, seconds: float) -> tuple[float, float]:
@@ -1080,6 +1149,10 @@ def assemble_music_video(
         plan = _part_plan(cuts, fps, quiet=True)  # its findings were reported above
         if any(p.kind == "xfade" for p in plan):
             require_filter("xfade", needed_for="EDL transitions")
+            cuts = _freeze_shared_holds(
+                cuts, plan, parts_dir, w=w, h=h, fps=fps, checkpoint=stop_if_asked
+            )
+            plan = _part_plan(cuts, fps, quiet=True)
 
         names = []
         for i, p in enumerate(plan):

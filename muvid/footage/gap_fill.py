@@ -35,7 +35,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Sequence
 
-from muvid.footage.edl import AssemblyCut, HeldFrame
+from muvid.footage.edl import TRANSITION_SPLIT, AssemblyCut, HeldFrame
 
 #: A visualizer gap's song input is seeked this far before the window it draws, and
 #: the rest is cut by ``atrim`` on decoded samples: the song is not decoded from 0 for
@@ -211,12 +211,14 @@ def hold_fill(ctx: GapContext) -> AssemblyCut:
 
     The held cut keeps the shot's source, colour, look and framing (its END window for a
     moving crop, so the freeze is the frame that was on screen) and the GAP's own span
-    and incoming transition. A time-varying look runs its move again over the freeze,
-    from its start (so under a moving look the freeze is not the framing the shot ended
-    on): a look's clock cannot be stopped from outside the fragment. When the
-    held frame cannot be read (a clip whose audio outlives its video), the assembler's
-    usual fallback renders the gap black and says so in its notes.
+    and incoming transition. A look declared time-varying is run over the shot again, on
+    the clock it had there, and stopped at the held frame: the freeze keeps the framing
+    the move had reached (muvid#449). When the held frame cannot be read (a clip whose
+    audio outlives its video), the assembler's usual fallback renders the gap black and
+    says so in its notes.
     """
+    from muvid.footage.assemble import _is_still, _rewound
+
     gap, prev, nxt = ctx.gap, ctx.prev, ctx.next
     if prev is not None and prev.clip_path:
         shot = prev
@@ -230,13 +232,25 @@ def hold_fill(ctx: GapContext) -> AssemblyCut:
         crop = shot.crop
     else:
         return gap
-    held = HeldFrame(
-        index=index,
-        rate=shot.rate,
-        source_s=(shot.duration + 1.0 / ctx.fps) * shot.rate,  # the shot's own read
-    )
+    moves = bool(shot.look and shot.look_time_varying)
+    # A moving look's clock starts with the shot's incoming blend, `lead` frames before
+    # its song start (`assemble._part_plan`), so the replay starts there too.
+    lead = 0
+    if moves and shot.transition is not None:
+        lead = round(round(shot.transition.duration_s * ctx.fps) * TRANSITION_SPLIT)
+    if _is_still(shot.clip_path) and not moves:
+        held = HeldFrame(source_s=1.0 / ctx.fps)  # every frame of a photo is the photo
+    else:
+        held = HeldFrame(
+            index=index + lead,
+            rate=shot.rate,
+            # the shot's own read
+            source_s=(shot.duration + (lead + 1.0) / ctx.fps) * shot.rate,
+            after_look=moves,
+        )
     return replace(
         shot,
+        clip_in=_rewound(shot.clip_in, lead, fps=ctx.fps, rate=shot.rate),
         song_start=gap.song_start,
         song_end=gap.song_end,
         rate=0.0,  # a held frame is a cut at speed zero (see the module docstring)
