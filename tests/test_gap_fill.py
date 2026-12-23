@@ -621,8 +621,8 @@ def test_a_move_a_filler_puts_on_the_held_frame_still_moves(tmp_path, shot_moves
 @needs_ffmpeg
 @pytest.mark.parametrize("fade", [0.0, 0.4])
 def test_a_filler_that_only_pans_does_not_replay_the_shots_move(tmp_path, fade):
-    """A pan shows nothing on a single frame; the shot's punch-in must stay where it
-    had got to, not start again."""
+    """A pan does not play over a freeze, and must not set the shot's punch-in off
+    again: the gap stands still."""
     from muvid.footage.edl import CropWindow
     from muvid.footage.gap_fill import resolve_gap_fill
     from muvid.footage.look import punch_in
