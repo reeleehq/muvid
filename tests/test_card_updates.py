@@ -96,7 +96,7 @@ def test_a_new_voice_drops_the_model_of_the_one_it_replaces(proj):
     assert "model_id" not in voice and voice["style_notes"] == "raspy"
 
 
-@pytest.mark.parametrize("text", ["null", "", "[1]", "{"])
+@pytest.mark.parametrize("text", ["null", "", "[]", '""', '["ab", "cd"]', "{"])
 def test_a_card_that_is_not_an_object_is_named_and_left_alone(proj, text):
     add_character(proj, "maya")
     path = proj.character_dir("maya") / "card.json"

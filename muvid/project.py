@@ -167,9 +167,12 @@ class MusicVideoProject:
         card = {"name": name, "description": description, **blank}
         if path.exists():
             try:
-                card |= json.loads(path.read_text())
-            except (TypeError, ValueError) as e:
-                raise ValueError(f"Not a JSON object, fix or move it: {path}") from e
+                old = json.loads(path.read_text())
+            except ValueError:
+                old = None
+            if not isinstance(old, dict):
+                raise ValueError(f"Not a JSON object, fix or move it: {path}")
+            card |= old
             card["description"] = description or card["description"] or ""
         path.write_text(json.dumps(card, indent=2))
         return card
