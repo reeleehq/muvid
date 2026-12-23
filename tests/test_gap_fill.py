@@ -100,9 +100,7 @@ def test_an_edit_without_gaps_is_unchanged_by_any_filler(monkeypatch, tmp_path):
     for fill in ("hold", "visualizer"):
         calls.clear()
         _assemble(cuts, tmp_path, gap_fill=fill)
-        strip = lambda cs: [
-            [a for a in c if ".parts-" not in a] for c in cs
-        ]  # noqa: E731
+        strip = lambda cs: [[a for a in c if ".parts-" not in a] for c in cs]  # noqa: E731
         assert strip(calls) == strip(black), fill
 
 
@@ -225,13 +223,13 @@ def _wav_song(tmp_path, seconds):
     return p
 
 
-def _testsrc(tmp_path, name, seconds):
+def _testsrc(tmp_path, name, seconds, *, pix_fmt="yuv420p"):
     out = tmp_path / f"{name}.mp4"
     subprocess.run(
         [
             "ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
             f"testsrc=size=320x240:rate=30:duration={seconds}",
-            "-pix_fmt", "yuv420p", str(out),
+            "-pix_fmt", pix_fmt, str(out),
         ],
         check=True,
     )  # fmt: skip
@@ -286,9 +284,9 @@ def test_hold_renders_the_full_song_with_frozen_gaps(tmp_path):
     out = _render(tmp_path, "hold")
     assert media_duration(out) == pytest.approx(6.0, abs=0.15)
     s = _streams(out)
-    assert float(s["audio"]["duration"]) == pytest.approx(
-        6.0, abs=0.1
-    ), "the song plays across the gaps"
+    assert float(s["audio"]["duration"]) == pytest.approx(6.0, abs=0.1), (
+        "the song plays across the gaps"
+    )
     assert int(s["video"]["nb_frames"]) == 6 * FPS
     head, tail = _frame(out, 0.3), _frame(out, 5.5)
     assert head.mean() > 40 and tail.mean() > 40, "gaps show the held shot, not black"
@@ -515,7 +513,14 @@ def _held_edit(clip, *, look=None, moving=False, fade=0.4, song_dur=5.0, rate=1.
     t = Transition(fade) if fade else None
     return [
         AssemblyCut(
-            0.0, 3.0, "A", 0.5, str(clip), look=look, look_time_varying=moving, rate=rate
+            0.0,
+            3.0,
+            "A",
+            0.5,
+            str(clip),
+            look=look,
+            look_time_varying=moving,
+            rate=rate,
         ),
         AssemblyCut(3.0, 4.0, "", 0.0, "", transition=t),
         AssemblyCut(4.0, song_dur, "A", 0.0, str(clip), transition=t),
@@ -555,22 +560,24 @@ def _render_cuts(cuts, tmp_path, name, **kw):
 def _all_frames(video) -> np.ndarray:
     r = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", str(video), "-f", "rawvideo"]
-        + ["-pix_fmt", "gray", "-"],
+        + ["-pix_fmt", "rgb24", "-"],
         capture_output=True,
         check=True,
     )
-    return np.frombuffer(r.stdout, np.uint8).reshape(-1, 240, 320).astype(float)
+    # colour too: a freeze that is only off in chroma still shows as a jump
+    return np.frombuffer(r.stdout, np.uint8).reshape(-1, 240, 320 * 3).astype(float)
 
 
 @needs_ffmpeg
 @pytest.mark.parametrize("rate", [1.0, 1.04])
-@pytest.mark.parametrize("look", [None, "eq=contrast=1.4"])
+@pytest.mark.parametrize("look", [None, "eq=contrast=1.4", "colorchannelmixer=rr=0.7"])
+@pytest.mark.parametrize("pix_fmt", ["yuv420p", "yuv444p"])
 def test_a_shot_held_across_blends_is_read_once_and_looks_the_same(
-    monkeypatch, tmp_path, look, rate
+    monkeypatch, tmp_path, look, rate, pix_fmt
 ):
     from muvid.footage import assemble
 
-    clip = _testsrc(tmp_path, "A", 5.0)
+    clip = _testsrc(tmp_path, "A", 5.0, pix_fmt=pix_fmt)
     cuts = _held_edit(clip, look=look, rate=rate)
     calls = _spy_on_ffmpeg(monkeypatch)
     once = _all_frames(_render_cuts(cuts, tmp_path, "once"))
@@ -582,7 +589,27 @@ def test_a_shot_held_across_blends_is_read_once_and_looks_the_same(
     calls.clear()
     each = _all_frames(_render_cuts(cuts, tmp_path, "each"))
     assert len([s for s in _reads(calls, clip) if s > 2]) == 4  # as before
-    assert once.shape == each.shape == (5 * FPS, 240, 320)
+    assert once.shape == each.shape == (5 * FPS, 240, 320 * 3)
+    assert np.abs(once - each).max() <= 2
+
+
+@needs_ffmpeg
+def test_a_moving_photo_held_across_blends_keeps_its_colours(monkeypatch, tmp_path):
+    """An RGB frame stored as it is came back lighter on ffmpeg 6.1."""
+    from muvid.footage import assemble
+    from muvid.footage.look import punch_in
+
+    photo = tmp_path / "p.png"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i"]
+        + ["testsrc=size=320x240:rate=1:duration=1", "-frames:v", "1", str(photo)],
+        check=True,
+    )
+    push = punch_in(zoom=2.0, duration_s=3.0, canvas=(320, 240), fps=FPS)
+    cuts = _held_edit(photo, look=push, moving=True)
+    once = _all_frames(_render_cuts(cuts, tmp_path, "once"))
+    monkeypatch.setattr(assemble, "SHARED_HOLD_MIN_READ_S", float("inf"))
+    each = _all_frames(_render_cuts(cuts, tmp_path, "each"))
     assert np.abs(once - each).max() <= 2
 
 

@@ -637,10 +637,11 @@ def _freeze_shared_holds(
     """``cuts`` with each held cut that ``plan`` decodes more than once, over a long
     read, reading its frame from a file instead (:data:`SHARED_HOLD_MIN_READ_S`).
 
-    The file is one lossless frame (FFV1) as the part chain leaves it before a static
-    look, or after a moving one: at canvas size and in the delivery colour, so what is
-    left of the chain passes it through, and an HDR frame is tone-mapped with its
-    source's own metadata. A frame that cannot be read leaves the cut as it is, for
+    The file is one lossless frame (FFV1) as the part chain leaves it, its look and the
+    delivery's pixel format included: what is left of the chain passes it through, and
+    an HDR frame is tone-mapped with its source's own metadata. Kept in the source's
+    format, or before its look, it would reach yuv420p by another route than the shot
+    beside it, and the freeze would show as a change of colour. A frame that cannot be read leaves the cut as it is, for
     :func:`_render_first_usable` to report."""
     from muvid.visualize.ffmpeg import run_ffmpeg
 
@@ -655,10 +656,10 @@ def _freeze_shared_holds(
             continue
         checkpoint(f"before reading the held frame of cut {i}")
         frame = workdir / f"held{i:04d}.mkv"
-        shot = cut if held.after_look else replace(cut, look=None)
+        chain = _part_filter(cut, w=w, h=h, fps=fps, tail=",format=yuv420p")
         run_ffmpeg(
             _source_input(str(cut.clip_path), cut.clip_in, held.source_s, fps=fps)
-            + ["-vf", _part_filter(shot, w=w, h=h, fps=fps), "-frames:v", "1"]
+            + ["-vf", chain, "-frames:v", "1"]
             + ["-an", "-c:v", "ffv1", str(frame)]
         )
         if not frame.exists() or not _has_video_frames(frame):
@@ -674,7 +675,7 @@ def _freeze_shared_holds(
                 crop_end=None,
                 source_colour=None,
                 source_tonemap=None,
-                look=None if held.after_look else cut.look,
+                look=None,
             )
         )
     return out
