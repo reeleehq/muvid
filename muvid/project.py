@@ -159,14 +159,25 @@ class MusicVideoProject:
     def character_dir(self, name: str) -> Path:
         return self.root / CHARACTERS_DIR / name
 
+    @staticmethod
+    def _upsert_card(folder: Path, *, name: str, description: str, **blank) -> dict:
+        """Write ``folder``'s card.json and return it. A card that is there keeps every
+        field, and a non-empty ``description`` replaces its own."""
+        path = folder / "card.json"
+        card = {"name": name, "description": description, **blank}
+        if path.exists():
+            card |= json.loads(path.read_text())
+            card["description"] = description or card["description"]
+        path.write_text(json.dumps(card, indent=2))
+        return card
+
     def add_character(self, name: str, *, description: str = "") -> CharacterRef:
+        """Create the character, or update its description and keep the rest of its card."""
         d = self.character_dir(name)
         d.mkdir(parents=True, exist_ok=True)
         (d / "refs").mkdir(exist_ok=True)
         (d / "selected").mkdir(exist_ok=True)
-        card = {"name": name, "description": description, "voice": None}
-        with (d / "card.json").open("w") as f:
-            json.dump(card, f, indent=2)
+        card = self._upsert_card(d, name=name, description=description, voice=None)
         spec = self.read_spec()
         if name not in {c.name for c in spec.characters}:
             self.write_spec(
@@ -175,7 +186,7 @@ class MusicVideoProject:
                     + (CharacterRef(name=name, description=description),)
                 )
             )
-        return CharacterRef(name=name, description=description)
+        return CharacterRef(name=name, description=card["description"])
 
     def read_character_card(self, name: str) -> dict[str, Any]:
         with (self.character_dir(name) / "card.json").open() as f:
@@ -191,11 +202,10 @@ class MusicVideoProject:
         return self.root / ENVIRONMENTS_DIR / name
 
     def add_environment(self, name: str, *, description: str = "") -> EnvironmentRef:
+        """Create the environment, or update its description and keep the rest of its card."""
         d = self.environment_dir(name)
         d.mkdir(parents=True, exist_ok=True)
-        card = {"name": name, "description": description}
-        with (d / "card.json").open("w") as f:
-            json.dump(card, f, indent=2)
+        card = self._upsert_card(d, name=name, description=description)
         spec = self.read_spec()
         if name not in {e.name for e in spec.environments}:
             self.write_spec(
@@ -204,7 +214,7 @@ class MusicVideoProject:
                     + (EnvironmentRef(name=name, description=description),)
                 )
             )
-        return EnvironmentRef(name=name, description=description)
+        return EnvironmentRef(name=name, description=card["description"])
 
     def read_environment_card(self, name: str) -> dict[str, Any]:
         with (self.environment_dir(name) / "card.json").open() as f:
