@@ -512,7 +512,7 @@ def _part_filter(
     clone, stop = "tpad=stop=-1:stop_mode=clone", ""
     # the shot's own look runs over the shot, then stops (muvid#449); one declared
     # moving on the held cut itself is a filler's, and runs over the freeze (muvid#487)
-    if held and held.after_look and not _runs_on_clock(cut):
+    if held and held.after_look and not (cut.look and cut.look_time_varying):
         # `fps` again: `zoompan` leaves the rate unset, and `tpad`/`xfade` need one
         clone, stop = _held_clone(held), f",{_held_pick(held)},fps={fps},{clone}"
     elif held:

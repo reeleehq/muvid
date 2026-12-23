@@ -619,6 +619,29 @@ def test_a_move_a_filler_puts_on_the_held_frame_still_moves(tmp_path, shot_moves
 
 
 @needs_ffmpeg
+@pytest.mark.parametrize("fade", [0.0, 0.4])
+def test_a_filler_that_only_pans_does_not_replay_the_shots_move(tmp_path, fade):
+    """A pan shows nothing on a single frame; the shot's punch-in must stay where it
+    had got to, not start again."""
+    from muvid.footage.edl import CropWindow
+    from muvid.footage.gap_fill import resolve_gap_fill
+    from muvid.footage.look import punch_in
+
+    left, right = (CropWindow(x=x, y=0.0, w=0.5, h=1.0) for x in (0.0, 0.5))
+
+    def pan_the_freeze(context):
+        held = resolve_gap_fill("hold")(context)
+        return replace(held, crop=left, crop_end=right)
+
+    look = punch_in(zoom=1.5, duration_s=3.0, canvas=(320, 240), fps=FPS)
+    clip = _testsrc(tmp_path, "A", 5.0)
+    cuts = _held_edit(clip, look=look, moving=True, fade=fade)
+    out = _render_cuts(cuts, tmp_path, "panned", gap_fill=pan_the_freeze)
+    gap = _all_frames(out)[3 * FPS + 8 : 4 * FPS - 8]  # clear of the blends
+    assert np.abs(gap - gap[0]).mean(axis=(1, 2)).max() < 1.5
+
+
+@needs_ffmpeg
 def test_a_moving_photo_held_across_blends_keeps_its_colours(monkeypatch, tmp_path):
     """An RGB frame stored as it is came back lighter on ffmpeg 6.1."""
     from muvid.footage import assemble
