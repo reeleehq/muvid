@@ -157,6 +157,24 @@ def test_an_edit_whose_clip_was_removed_is_still_explained(proj):
     assert out["cuts"]
 
 
+def test_explain_edit_is_told_of_a_hand_recut(proj, monkeypatch):
+    """Whether a fade contradicts the edit's style depends on who added it (#449)."""
+    import muvid.footage.explain as module
+
+    told, real = [], module.explain
+
+    def spy(*args, selection, **kw):
+        told.append(selection["recut_by_hand"])
+        return real(*args, selection=selection, **kw)
+
+    monkeypatch.setattr(module, "explain", spy)
+    eid = service.propose_edit(proj)["edit_id"]
+    service.explain_edit(proj, edit_id=eid)
+    service.split_cut(proj, edit_id=eid, at_s=5.0)
+    service.explain_edit(proj, edit_id=eid)
+    assert told == [False, True]
+
+
 def test_a_weighted_edit_that_fell_back_says_so():
     """muvid#184 item 5: ``strategy: weighted`` alone would claim a score-driven edit."""
     an = _analysis(bpm=60.0)

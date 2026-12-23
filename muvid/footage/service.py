@@ -3922,7 +3922,7 @@ def explain_edit(
     that part of the song (the summary stays whole). Explains the edit as it stands
     now, hand changes included. Free; reads only.
     """
-    from muvid.footage.explain import explain
+    from muvid.footage.explain import RECUT_BY_HAND, explain
     from muvid.footage.music_cut import extend_grid
 
     record = _read_edit(fp, edit_id)
@@ -3972,7 +3972,10 @@ def explain_edit(
         clips=clips,
         alignments=aligns,
         envelope_of=envelope_of,
-        selection=record.get("selection") or {},
+        selection={
+            **(record.get("selection") or {}),
+            RECUT_BY_HAND: bool(record.get(RECUT_BY_HAND)),
+        },
         grid_note=grid_note,
         window=window,
         scope=_span_of(record),

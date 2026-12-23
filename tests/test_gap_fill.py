@@ -225,13 +225,13 @@ def _wav_song(tmp_path, seconds):
     return p
 
 
-def _testsrc(tmp_path, name, seconds):
+def _testsrc(tmp_path, name, seconds, *, pix_fmt="yuv420p"):
     out = tmp_path / f"{name}.mp4"
     subprocess.run(
         [
             "ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
             f"testsrc=size=320x240:rate=30:duration={seconds}",
-            "-pix_fmt", "yuv420p", str(out),
+            "-pix_fmt", pix_fmt, str(out),
         ],
         check=True,
     )  # fmt: skip
@@ -505,3 +505,198 @@ def test_a_held_frame_is_the_one_the_moving_cut_showed(tmp_path, rate, clip_in):
     shown = lambda k: _frame(out, (k - 0.1) / FPS).mean()  # noqa: E731
     assert abs(shown(15) - shown(FPS)) < 3, "the head holds the first moving frame"
     assert abs(shown(2 * FPS + 15) - shown(2 * FPS - 1)) < 3, "the tail holds the last"
+
+
+# -- what a held gap costs, and a moving look (muvid#449) --------------------
+
+
+def _held_edit(clip, *, look=None, moving=False, fade=0.4, song_dur=5.0, rate=1.0):
+    """Shot A over [0, 3], a gap over [3, 5] that blends in (when ``fade``)."""
+    t = Transition(fade) if fade else None
+    return [
+        AssemblyCut(
+            0.0,
+            3.0,
+            "A",
+            0.5,
+            str(clip),
+            look=look,
+            look_time_varying=moving,
+            rate=rate,
+        ),
+        AssemblyCut(3.0, 4.0, "", 0.0, "", transition=t),
+        AssemblyCut(4.0, song_dur, "A", 0.0, str(clip), transition=t),
+    ]
+
+
+def _reads(calls, path):
+    """The seconds of ``path`` each ffmpeg invocation asked for."""
+    return [
+        float(args[i - 1])
+        for args in calls
+        for i, a in enumerate(args)
+        if a == "-i" and args[i + 1] == str(path)
+    ]
+
+
+def _spy_on_ffmpeg(monkeypatch):
+    import muvid.visualize.ffmpeg as F
+
+    calls, run = [], F.run_ffmpeg
+    monkeypatch.setattr(
+        F, "run_ffmpeg", lambda args, **k: (calls.append(list(args)), run(args, **k))[1]
+    )
+    return calls
+
+
+def _render_cuts(cuts, tmp_path, name, *, gap_fill="hold", **kw):
+    from muvid.footage.assemble import assemble_music_video
+
+    song = _wav_song(tmp_path, cuts[-1].song_end)
+    out = tmp_path / f"{name}.mp4"
+    return assemble_music_video(
+        cuts, str(song), str(out), canvas=(320, 240), gap_fill=gap_fill, **kw
+    )
+
+
+def _all_frames(video) -> np.ndarray:
+    r = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(video), "-f", "rawvideo"]
+        + ["-pix_fmt", "rgb24", "-"],
+        capture_output=True,
+        check=True,
+    )
+    # colour too: a freeze that is only off in chroma still shows as a jump
+    return np.frombuffer(r.stdout, np.uint8).reshape(-1, 240, 320 * 3).astype(float)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("rate", [1.0, 1.04])
+@pytest.mark.parametrize("look", [None, "eq=contrast=1.4", "colorchannelmixer=rr=0.7"])
+@pytest.mark.parametrize("pix_fmt", ["yuv420p", "yuv444p"])
+def test_a_shot_held_across_blends_is_read_once_and_looks_the_same(
+    monkeypatch, tmp_path, look, rate, pix_fmt
+):
+    from muvid.footage import assemble
+
+    clip = _testsrc(tmp_path, "A", 5.0, pix_fmt=pix_fmt)
+    cuts = _held_edit(clip, look=look, rate=rate)
+    calls = _spy_on_ffmpeg(monkeypatch)
+    once = _all_frames(_render_cuts(cuts, tmp_path, "once"))
+    long_reads = [s for s in _reads(calls, clip) if s > 2]
+    # the shot itself (its solo), and ONE replay for the frame its two blends and
+    # solo hold
+    assert len(long_reads) == 2
+    monkeypatch.setattr(assemble, "SHARED_HOLD_MIN_READ_S", float("inf"))
+    calls.clear()
+    each = _all_frames(_render_cuts(cuts, tmp_path, "each"))
+    assert len([s for s in _reads(calls, clip) if s > 2]) == 4  # as before
+    assert once.shape == each.shape == (5 * FPS, 240, 320 * 3)
+    assert np.abs(once - each).max() <= 2
+
+
+@needs_ffmpeg
+def test_a_move_a_filler_puts_on_the_held_frame_still_moves(tmp_path):
+    """It runs over the freeze, unlike the shot's own look, which stops with it."""
+    from muvid.footage.gap_fill import resolve_gap_fill
+    from muvid.footage.look import punch_in
+
+    push = punch_in(zoom=2.0, duration_s=1.0, canvas=(320, 240), fps=FPS)
+
+    def push_the_freeze(context):
+        held = resolve_gap_fill("hold")(context)
+        return replace(held, look=push, look_time_varying=True)
+
+    cuts = _held_edit(_testsrc(tmp_path, "A", 5.0))
+    out = _render_cuts(cuts, tmp_path, "pushed", gap_fill=push_the_freeze)
+    gap = _all_frames(out)[3 * FPS + 8 : 4 * FPS - 8]  # clear of the blends
+    assert np.abs(np.diff(gap, axis=0)).mean(axis=(1, 2)).min() > 1
+
+
+@needs_ffmpeg
+def test_a_moving_photo_held_across_blends_keeps_its_colours(monkeypatch, tmp_path):
+    """An RGB frame stored as it is came back lighter on ffmpeg 6.1."""
+    from muvid.footage import assemble
+    from muvid.footage.look import punch_in
+
+    photo = tmp_path / "p.png"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i"]
+        + ["testsrc=size=320x240:rate=1:duration=1", "-frames:v", "1", str(photo)],
+        check=True,
+    )
+    push = punch_in(zoom=2.0, duration_s=3.0, canvas=(320, 240), fps=FPS)
+    cuts = _held_edit(photo, look=push, moving=True)
+    once = _all_frames(_render_cuts(cuts, tmp_path, "once"))
+    monkeypatch.setattr(assemble, "SHARED_HOLD_MIN_READ_S", float("inf"))
+    each = _all_frames(_render_cuts(cuts, tmp_path, "each"))
+    assert np.abs(once - each).max() <= 2
+
+
+@needs_ffmpeg
+def test_a_held_photo_is_read_for_one_frame(monkeypatch, tmp_path):
+    photo = tmp_path / "p.png"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i"]
+        + ["testsrc=size=320x240:rate=1:duration=1", "-frames:v", "1", str(photo)],
+        check=True,
+    )
+    calls = _spy_on_ffmpeg(monkeypatch)
+    frames = _all_frames(_render_cuts(_held_edit(photo), tmp_path, "photo"))
+    assert sorted(_reads(calls, photo))[:3] == pytest.approx([1 / FPS] * 3, abs=1e-6)
+    assert len(frames) == 5 * FPS
+    assert np.abs(frames - frames[0]).mean(axis=(1, 2)).max() < 2  # never black
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("fade", [0.0, 0.4])
+@pytest.mark.parametrize("still", [False, True])
+def test_a_moving_look_stops_where_it_had_got_to(tmp_path, still, fade):
+    """The freeze used to run the move again from its start."""
+    from muvid.footage.look import punch_in
+
+    clip = _testsrc(tmp_path, "A", 5.0)
+    if still:
+        photo = tmp_path / "p.png"
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-ss", "1", "-i", str(clip)]
+            + ["-frames:v", "1", str(photo)],
+            check=True,
+        )
+        clip = photo
+    push = punch_in(zoom=2.0, duration_s=3.0, canvas=(320, 240), fps=FPS)
+    cuts = _held_edit(clip, look=push, moving=True, fade=fade)
+    frames = _all_frames(_render_cuts(cuts, tmp_path, "push"))
+    assert len(frames) == 5 * FPS
+    gap = frames[3 * FPS + 8 : 4 * FPS - 8]  # clear of the blends
+    assert np.abs(gap - gap[0]).mean(axis=(1, 2)).max() < 1.5, "it is a freeze"
+    # on the framing the shot ended on, not the one it started from
+    before = frames[3 * FPS - 1 - (6 if fade else 0)]
+    assert np.abs(gap[0] - before).mean() < 0.5 * np.abs(gap[0] - frames[0]).mean()
+
+
+@needs_ffmpeg
+def test_a_move_that_began_in_a_blend_is_held_on_its_own_clock(tmp_path):
+    """The shot's clock starts with its incoming blend, before its song start."""
+    from muvid.footage.look import punch_in
+
+    clip = _testsrc(tmp_path, "A", 6.0)
+    photo = tmp_path / "p.png"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-ss", "1", "-i", str(clip)]
+        + ["-frames:v", "1", str(photo)],
+        check=True,
+    )
+    push = punch_in(zoom=2.0, duration_s=2.4, canvas=(320, 240), fps=FPS)
+    cuts = [
+        AssemblyCut(0.0, 1.0, "A", 0.0, str(clip)),
+        AssemblyCut(
+            1.0, 3.0, "P", 0.0, str(photo), look=push, look_time_varying=True,
+            transition=Transition(0.8),
+        ),
+        AssemblyCut(3.0, 4.0, "", 0.0, ""),
+    ]  # fmt: skip
+    frames = _all_frames(_render_cuts(cuts, tmp_path, "clock"))
+    last, gap = frames[3 * FPS - 1], frames[3 * FPS + 15]
+    # the frame before it on the move is already farther from the last than the freeze
+    assert np.abs(gap - last).mean() < 0.5 * np.abs(frames[3 * FPS - 6] - last).mean()

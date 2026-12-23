@@ -322,6 +322,20 @@ def test_an_unrecorded_pace_the_cuts_contradict_is_not_named():
     assert "beats a minute" not in said
 
 
+def test_a_single_songs_unrecorded_pace_the_cuts_contradict_is_not_named():
+    """#449: an edit made before its tempo was recorded, then another beat grid set."""
+    from muvid.footage.music_cut import SLOW_TEMPO_BPM
+
+    single = _flat(20.0, 120.0)
+    assert single.tempo_bpm >= SLOW_TEMPO_BPM  # would say hard cuts
+    music = {"strategy": "music"}
+    assert "beats a minute" not in _explained(single, music, fades=True)
+    assert "so Reelee picked hard cuts" in _explained(single, music)
+    # a fade added by hand since does not contradict the style
+    by_hand = _explained(single, music | {"recut_by_hand": True}, fades=True)
+    assert "so Reelee picked hard cuts" in by_hand
+
+
 def _flat(dur: float, bpm: float, source: str = "energy") -> Analysis:
     g = _grid(bpm, dur)
     return Analysis(

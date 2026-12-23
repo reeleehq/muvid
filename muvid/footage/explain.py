@@ -52,6 +52,8 @@ STYLE_TEMPOS = "style_tempos"
 #: ...and the style(s) it picked, in the same order: a recorded tempo is rounded, so at
 #: the threshold it cannot say which style the unrounded one chose.
 STYLES_PICKED = "styles_picked"
+#: ...and whether its cuts were changed by hand since (kept on the edit's record).
+RECUT_BY_HAND = "recut_by_hand"
 
 #: What each flag says, for a chip.
 FLAG_WORDS = {
@@ -163,8 +165,8 @@ def explain(
     id to ``{name, kind ('video'|'still'), role}``; ``alignments`` the clip
     placements (for synced cuts); ``envelope_of(clip_id)`` a video's picture signal
     (:class:`muvid.footage.music_cut.Envelope`) or ``None``; ``selection`` how the
-    edit was made (``pace``, ``style``, ``strategy``, and ``fallback`` / ``cause`` when
-    the ``weighted`` strategy fell back). ``window`` (song seconds)
+    edit was made (``pace``, ``style``, ``strategy``, ``fallback`` / ``cause`` when
+    the ``weighted`` strategy fell back, and ``recut_by_hand``). ``window`` (song seconds)
     keeps only the cuts that overlap it; the summary is of the whole edit — or of
     ``scope``, the part of the song a trimmed edit covers (its ``span``), so the
     black outside it is not counted as shots.
@@ -208,9 +210,11 @@ def explain(
             if by_song
             else [getattr(analysis, "tempo_bpm", None)]
         )
-        if parts and not by_song and not _style_shows(tempos[0], entries):
-            # saved before its tempo was recorded, on a joined song whose pace may
-            # have been measured another way: do not name a style the cuts contradict
+        by_hand = selection.get(RECUT_BY_HAND)  # fades added by hand prove nothing
+        if not (by_song or by_hand or _style_shows(tempos[0], entries)):
+            # saved before its tempo was recorded, and the song's pace may have been
+            # measured (a joined song) or set (``set_beat_grid``) another way since: do
+            # not name a style the cuts contradict
             tempos = [None]
     in_scope = within(cuts, scope)
     length = (scope[1] - scope[0]) if scope is not None else song_duration
