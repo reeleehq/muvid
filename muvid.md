@@ -1,4 +1,4 @@
-> built 2026-12-19 08:27 UTC from 3cc00c3 (main) · muvid 0.0.264. Details: build_info.json
+> built 2026-12-23 16:31 UTC from 0ac6c9a (main) · muvid 0.0.265. Details: build_info.json
 
 # index.html.md
 
@@ -18,15 +18,15 @@ The AI pipeline orchestrates the local ecosystem (`falaw`, `lookbook`, `lacing`,
 > strategies: `lipsync`, `image_to_video`, `text_to_video`,
 > `animation`, `still`. CLI, Claude skill (`.claude/skills/muvid/`),
 > and a single-page local UI all dispatch to the same Python
-> functions. The v0 audit follow-up ([`improvement_ideas.md`](misc/docs/improvement_ideas.md))
+> functions. The v0 audit follow-up ([`improvement_ideas.md`]())
 > shipped pluggable aligners, cost rollups + `--budget`, structured
 > falaw progress events streamed to `.muvid/fal_events.jsonl`,
 > end-to-end smoke fixture, lacing as the SSOT for word timings (no
 > redundant whisper passes inside `an`), and a `muvid.contracts`
 > adapter layer to sibling-package shapes. See
-> [`misc/docs/design.md`](misc/docs/design.md) for the design
+> [`misc/docs/design.md`]() for the design
 > rationale and
-> [`misc/docs/alignment_references.md`](misc/docs/alignment_references.md)
+> [`misc/docs/alignment_references.md`]()
 > for the lyric-alignment literature muvid builds on.
 
 muvid is **four independent parts** — the fourth is a plugin surface that
@@ -575,6 +575,20 @@ Filesystem-backed music video project.
 
 All write methods touch the disk immediately; readers always re-read
 the SSOT (no in-memory cache) so external edits are picked up.
+
+#### add_character(name, `*`, description='')
+
+Create the character, or update its description and keep the rest of its card.
+
+* **Return type:**
+  [`CharacterRef`](_autosummary/muvid.schema.html.md#muvid.schema.CharacterRef)
+
+#### add_environment(name, `*`, description='')
+
+Create the environment, or update its description and keep the rest of its card.
+
+* **Return type:**
+  [`EnvironmentRef`](_autosummary/muvid.schema.html.md#muvid.schema.EnvironmentRef)
 
 #### *classmethod* init(root, `*`, title='', song_path=None, copy_song=True, exist_ok=False)
 
@@ -1656,6 +1670,10 @@ Reference images go through three states:
 ### muvid.characters.add_character(project, name, `*`, description='', voice_id='', reference_audio_url='', voice_style='')
 
 Create or update a character card. Idempotent.
+
+What is not given keeps its value; to clear a field, edit card.json. `voice_id` and
+`reference_audio_url` are two ways to name one voice, so giving either replaces the
+voice, all but its style notes.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -3140,7 +3158,8 @@ Environment cards + canonical establishing image generation.
 
 ### muvid.environments.add_environment(project, name, `*`, description='', time_of_day='', lighting='')
 
-Create or update an environment card.
+Create or update an environment card. What is not given keeps its value;
+to clear a field, edit card.json.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -21520,6 +21539,20 @@ Filesystem-backed music video project.
 All write methods touch the disk immediately; readers always re-read
 the SSOT (no in-memory cache) so external edits are picked up.
 
+#### add_character(name, `*`, description='')
+
+Create the character, or update its description and keep the rest of its card.
+
+* **Return type:**
+  [`CharacterRef`](_autosummary/muvid.schema.html.md#muvid.schema.CharacterRef)
+
+#### add_environment(name, `*`, description='')
+
+Create the environment, or update its description and keep the rest of its card.
+
+* **Return type:**
+  [`EnvironmentRef`](_autosummary/muvid.schema.html.md#muvid.schema.EnvironmentRef)
+
 #### *classmethod* init(root, `*`, title='', song_path=None, copy_song=True, exist_ok=False)
 
 Create a fresh project directory.
@@ -24879,7 +24912,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-19 08:27 UTC** from commit 3cc00c3 on branch main, for **muvid 0.0.264** (from pyproject.toml).
+This documentation was built on **2026-12-23 16:31 UTC** from commit 0ac6c9a on branch main, for **muvid 0.0.265** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -24888,9 +24921,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 3cc00c36f0bac2a97f78fd7fe1f05ccd3d7ba3ff |
+| Commit              | 0ac6c9a5f797089eef0cabe9bcba823d9d522fc0 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.264                                  |
+| Tags at this commit | 0.0.265                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/muvid        |
 
@@ -24899,15 +24932,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/muvid                                                                |
-| Run          | 50463975294                                                                   |
+| Run          | 51380106018                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 47eae80092e6bf127fba5f0cc931d5ca5987cdc7 (in the history of the built commit) |
+| Event commit | 6d8ad089c8e6538fae1ce34030871afba518d254 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.28  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -24926,14 +24959,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.264, the same as the documented version.
+Latest release: 0.0.265, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 3cc00c36f0bac2a97f78fd7fe1f05ccd3d7ba3ff
-pip install "epythet==0.2.26"
+git checkout 0ac6c9a5f797089eef0cabe9bcba823d9d522fc0
+pip install "epythet==0.2.28"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

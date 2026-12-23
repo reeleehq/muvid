@@ -11,7 +11,8 @@ Environment cards + canonical establishing image generation.
 
 ### muvid.environments.add_environment(project, name, `*`, description='', time_of_day='', lighting='')
 
-Create or update an environment card.
+Create or update an environment card. What is not given keeps its value;
+to clear a field, edit card.json.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

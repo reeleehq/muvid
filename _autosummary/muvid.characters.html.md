@@ -29,6 +29,10 @@ Reference images go through three states:
 
 Create or update a character card. Idempotent.
 
+What is not given keeps its value; to clear a field, edit card.json. `voice_id` and
+`reference_audio_url` are two ways to name one voice, so giving either replaces the
+voice, all but its style notes.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 

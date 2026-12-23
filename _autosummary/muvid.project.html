@@ -170,6 +170,26 @@ the SSOT (no in-memory cache) so external edits are picked up.</p>
 <dl class="field-list simple">
 </dl>
 <dl class="py method">
+<dt class="sig sig-object py" id="muvid.project.MusicVideoProject.add_character">
+<span class="sig-name descname"><span class="pre">add_character</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/project.html#MusicVideoProject.add_character"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.project.MusicVideoProject.add_character" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.project.MusicVideoProject.add_character'">¶</a></dt>
+<dd><p>Create the character, or update its description and keep the rest of its card.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="muvid.schema.html#muvid.schema.CharacterRef" title="muvid.schema.CharacterRef"><code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterRef</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="muvid.project.MusicVideoProject.add_environment">
+<span class="sig-name descname"><span class="pre">add_environment</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/project.html#MusicVideoProject.add_environment"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.project.MusicVideoProject.add_environment" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.project.MusicVideoProject.add_environment'">¶</a></dt>
+<dd><p>Create the environment, or update its description and keep the rest of its card.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="muvid.schema.html#muvid.schema.EnvironmentRef" title="muvid.schema.EnvironmentRef"><code class="xref py py-class docutils literal notranslate"><span class="pre">EnvironmentRef</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py method">
 <dt class="sig sig-object py" id="muvid.project.MusicVideoProject.init">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">init</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">song_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">copy_song</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exist_ok</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/project.html#MusicVideoProject.init"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.project.MusicVideoProject.init" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.project.MusicVideoProject.init'">¶</a></dt>
 <dd><p>Create a fresh project directory.</p>
@@ -220,6 +240,8 @@ with ffprobe, and recorded in <code class="docutils literal notranslate"><span c
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
 <li><a :data-current="activeSection === '#muvid.project.MusicVideoProject'" class="reference internal" href="#muvid.project.MusicVideoProject"><code class="docutils literal notranslate"><span class="pre">MusicVideoProject</span></code></a><ul>
+<li><a :data-current="activeSection === '#muvid.project.MusicVideoProject.add_character'" class="reference internal" href="#muvid.project.MusicVideoProject.add_character"><code class="docutils literal notranslate"><span class="pre">MusicVideoProject.add_character()</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.project.MusicVideoProject.add_environment'" class="reference internal" href="#muvid.project.MusicVideoProject.add_environment"><code class="docutils literal notranslate"><span class="pre">MusicVideoProject.add_environment()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.project.MusicVideoProject.init'" class="reference internal" href="#muvid.project.MusicVideoProject.init"><code class="docutils literal notranslate"><span class="pre">MusicVideoProject.init()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.project.MusicVideoProject.log_decision'" class="reference internal" href="#muvid.project.MusicVideoProject.log_decision"><code class="docutils literal notranslate"><span class="pre">MusicVideoProject.log_decision()</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.project.MusicVideoProject.set_song'" class="reference internal" href="#muvid.project.MusicVideoProject.set_song"><code class="docutils literal notranslate"><span class="pre">MusicVideoProject.set_song()</span></code></a></li>
@@ -239,7 +261,7 @@ with ffprobe, and recorded in <code class="docutils literal notranslate"><span c
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=4ff29efc"></script>
+<script src="../_static/documentation_options.js?v=eb8a1ae5"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

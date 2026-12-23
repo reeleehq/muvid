@@ -49,6 +49,20 @@ Filesystem-backed music video project.
 All write methods touch the disk immediately; readers always re-read
 the SSOT (no in-memory cache) so external edits are picked up.
 
+#### add_character(name, `*`, description='')
+
+Create the character, or update its description and keep the rest of its card.
+
+* **Return type:**
+  [`CharacterRef`](muvid.schema.html.md#muvid.schema.CharacterRef)
+
+#### add_environment(name, `*`, description='')
+
+Create the environment, or update its description and keep the rest of its card.
+
+* **Return type:**
+  [`EnvironmentRef`](muvid.schema.html.md#muvid.schema.EnvironmentRef)
+
 #### *classmethod* init(root, `*`, title='', song_path=None, copy_song=True, exist_ok=False)
 
 Create a fresh project directory.

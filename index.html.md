@@ -14,15 +14,15 @@ The AI pipeline orchestrates the local ecosystem (`falaw`, `lookbook`, `lacing`,
 > strategies: `lipsync`, `image_to_video`, `text_to_video`,
 > `animation`, `still`. CLI, Claude skill (`.claude/skills/muvid/`),
 > and a single-page local UI all dispatch to the same Python
-> functions. The v0 audit follow-up ([`improvement_ideas.md`](misc/docs/improvement_ideas.md))
+> functions. The v0 audit follow-up ([`improvement_ideas.md`]())
 > shipped pluggable aligners, cost rollups + `--budget`, structured
 > falaw progress events streamed to `.muvid/fal_events.jsonl`,
 > end-to-end smoke fixture, lacing as the SSOT for word timings (no
 > redundant whisper passes inside `an`), and a `muvid.contracts`
 > adapter layer to sibling-package shapes. See
-> [`misc/docs/design.md`](misc/docs/design.md) for the design
+> [`misc/docs/design.md`]() for the design
 > rationale and
-> [`misc/docs/alignment_references.md`](misc/docs/alignment_references.md)
+> [`misc/docs/alignment_references.md`]()
 > for the lyric-alignment literature muvid builds on.
 
 muvid is **four independent parts** — the fourth is a plugin surface that
