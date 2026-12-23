@@ -33,15 +33,20 @@ def add_character(
     reference_audio_url: str = "",
     voice_style: str = "",
 ) -> dict[str, Any]:
-    """Create or update a character card. Idempotent."""
+    """Create or update a character card. Idempotent.
+
+    What is not given keeps its value; to clear a field, edit card.json. ``voice_id`` and
+    ``reference_audio_url`` are two ways to name one voice, so giving either replaces the
+    voice, all but its style notes.
+    """
     project.add_character(name, description=description)
     card = project.read_character_card(name)
-    card["description"] = description or card.get("description", "")
     if voice_id or reference_audio_url or voice_style:
+        old = card.get("voice") or {}
+        named = {"voice_id": voice_id, "reference_audio_url": reference_audio_url}
         card["voice"] = {
-            "voice_id": voice_id,
-            "reference_audio_url": reference_audio_url,
-            "style_notes": voice_style,
+            **(named if voice_id or reference_audio_url else named | old),
+            "style_notes": voice_style or old.get("style_notes", ""),
         }
     project.write_character_card(name, card)
     return card
