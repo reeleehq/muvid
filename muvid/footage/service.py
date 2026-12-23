@@ -4887,6 +4887,9 @@ def _step_history(fp, edit_id: str, *, back: bool) -> dict:
             f"nothing to {'undo' if back else 'redo'} on edit {edit_id!r}"
         )
     restored = dict(history[source].pop(), edit_id=edit_id)
+    if current.get(DRIFT_SWEPT_KEY):  # a fact about the edit, not a step of it: without
+        # it a speed set after an undo is taken back as an old retiming (muvid#444)
+        restored[DRIFT_SWEPT_KEY] = current[DRIFT_SWEPT_KEY]
     history[dest] = (history[dest] + [current])[-EDIT_HISTORY_LIMIT:]
     fp.write_edit_history(edit_id, history)
     fp.write_edit(edit_id, restored)
@@ -5352,9 +5355,10 @@ def _reset_per_cut_drift(fp) -> dict:
       :data:`PER_CUT_RATE_TOLERANCE`); a slip a person added on top is kept;
     - any other (made since, or already swept): the ``rate`` AND the slip are the old
       retiming's to the digits it was written with, as in a cut list copied from the
-      history and saved again. A speed a person set is never taken back: the slip
-      would have to match too, so a cut whose old slip was 0, where it says nothing,
-      is left alone.
+      history and saved again. The slip has to match too, so that a speed a person
+      set is not taken back; a cut whose old slip was 0, where it says nothing, is
+      left alone, and so is a retiming written for another placement or slope than
+      the one the drift was stored with.
 
     Returns ``{edit_id: number of cuts reset}`` under ``"reset"``, those cuts as they
     were under ``"reset_cuts"``, and under ``"invalid"`` ``{edit_id: why}`` for an edit

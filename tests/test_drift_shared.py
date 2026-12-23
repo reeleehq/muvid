@@ -141,12 +141,34 @@ def test_the_clocks_exact_rate_alone_is_a_persons_speed_in_a_newer_edit(
         old | {"slip_s": 0.0},
         old | {"slip_s": round(old["slip_s"] + 0.01, 4)},
     ]
+    cuts = [c | {"rate": clock} for c in cuts]
+    # the old slip to the digit, with a rate that is only close to the clock
+    cuts.append(old | {"rate": round(clock + 5e-5, 6)})
     made = [
-        service.save_edit(fp, edl=[c | {"rate": clock}], name=str(i))["edit_id"]
+        service.save_edit(fp, edl=[c], name=str(i))["edit_id"]
         for i, c in enumerate(cuts)
     ]
     assert service.correct_drift(fp, edit_id=first)["drift"]["reset"] == {}
-    assert [_cut(service, fp, e).rate for e in made] == [clock] * 3
+    assert [_cut(service, fp, e).rate for e in made] == [c["rate"] for c in cuts]
+
+
+@needs_ffmpeg
+def test_a_speed_set_after_an_undo_is_kept(project, monkeypatch):
+    """Undo dropped the mark that says the edit was swept, so it was swept again."""
+    service, fp, cid = project
+    d = Drift(k=K, offset_s=FIT_OFFSET, residual_s=0.0, n=8)
+    b = service.save_edit(
+        fp, edl=[{"song_start": 53.0, "song_end": 60.0, "clip_id": cid}]
+    )["edit_id"]
+    service.rename_edit(fp, edit_id=b, name="renamed")
+    first = _store(service, fp, cid, monkeypatch, d)
+    for step in (service.undo_edit, service.redo_edit):
+        step(fp, edit_id=b)
+        index = _index(service, fp, b)
+        service.set_cut(fp, edit_id=b, index=index, rate=0.997)
+        assert service.correct_drift(fp, edit_id=first)["drift"]["reset"] == {}
+        assert _cut(service, fp, b).rate == 0.997
+        service.undo_edit(fp, edit_id=b)  # leaves the speed to redo
 
 
 @needs_ffmpeg
