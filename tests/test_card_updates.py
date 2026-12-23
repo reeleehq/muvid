@@ -74,6 +74,46 @@ def test_the_project_methods_keep_the_card_and_return_its_description(proj):
     assert proj.read_environment_card("park")["lighting"] == "low"
 
 
-def test_a_first_card_has_the_same_fields_as_before(proj):
+def test_a_first_card_has_only_blank_fields(proj):
     assert add_character(proj, "maya") == {"name": "maya", "description": "", "voice": None}
     assert add_environment(proj, "park") == {"name": "park", "description": ""}
+
+
+def test_a_first_voice_has_its_three_fields(proj):
+    assert add_character(proj, "maya", voice_style="warm")["voice"] == {
+        "voice_id": "",
+        "reference_audio_url": "",
+        "style_notes": "warm",
+    }
+
+
+def test_a_new_voice_drops_the_model_of_the_one_it_replaces(proj):
+    card = add_character(proj, "maya", voice_id="v1", voice_style="warm")
+    card["voice"]["model_id"] = "m1"
+    proj.write_character_card("maya", card)
+    assert add_character(proj, "maya", voice_style="raspy")["voice"]["model_id"] == "m1"
+    voice = add_character(proj, "maya", reference_audio_url="https://x/a.wav")["voice"]
+    assert "model_id" not in voice and voice["style_notes"] == "raspy"
+
+
+@pytest.mark.parametrize("text", ["null", "", "[1]", "{"])
+def test_a_card_that_is_not_an_object_is_named_and_left_alone(proj, text):
+    add_character(proj, "maya")
+    path = proj.character_dir("maya") / "card.json"
+    path.write_text(text)
+    with pytest.raises(ValueError, match="card.json"):
+        add_character(proj, "maya", description="lead")
+    assert path.read_text() == text
+
+
+def test_a_card_the_project_does_not_list_gives_its_description(proj):
+    add_character(proj, "maya", description="lead")
+    proj.write_spec(proj.read_spec().with_(characters=()))
+    add_character(proj, "maya")
+    assert proj.read_spec().character("maya").description == "lead"
+
+
+def test_a_null_description_reads_as_blank(proj):
+    proj.add_character("maya")
+    proj.write_character_card("maya", {"name": "maya", "description": None})
+    assert proj.add_character("maya").description == ""

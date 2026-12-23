@@ -17,7 +17,8 @@ def add_environment(
     time_of_day: str = "",
     lighting: str = "",
 ) -> dict[str, Any]:
-    """Create or update an environment card. What is not given keeps its value."""
+    """Create or update an environment card. What is not given keeps its value;
+    to clear a field, edit card.json."""
     project.add_environment(name, description=description)
     card = project.read_environment_card(name)
     if time_of_day:

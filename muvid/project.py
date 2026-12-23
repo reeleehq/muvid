@@ -166,8 +166,11 @@ class MusicVideoProject:
         path = folder / "card.json"
         card = {"name": name, "description": description, **blank}
         if path.exists():
-            card |= json.loads(path.read_text())
-            card["description"] = description or card["description"]
+            try:
+                card |= json.loads(path.read_text())
+            except (TypeError, ValueError) as e:
+                raise ValueError(f"Not a JSON object, fix or move it: {path}") from e
+            card["description"] = description or card["description"] or ""
         path.write_text(json.dumps(card, indent=2))
         return card
 
@@ -183,7 +186,7 @@ class MusicVideoProject:
             self.write_spec(
                 spec.with_(
                     characters=spec.characters
-                    + (CharacterRef(name=name, description=description),)
+                    + (CharacterRef(name=name, description=card["description"]),)
                 )
             )
         return CharacterRef(name=name, description=card["description"])
@@ -211,7 +214,7 @@ class MusicVideoProject:
             self.write_spec(
                 spec.with_(
                     environments=spec.environments
-                    + (EnvironmentRef(name=name, description=description),)
+                    + (EnvironmentRef(name=name, description=card["description"]),)
                 )
             )
         return EnvironmentRef(name=name, description=card["description"])
