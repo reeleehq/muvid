@@ -50,7 +50,7 @@ def transcribe(root: str, *, api_key: str = "") -> None:
 def align(root: str, *, aligner: str = "scribe-greedy") -> None:
     """Build lyrics/alignment.annot from transcript + lyrics.md.
 
-    --aligner: scribe-greedy (default) | user | whisperx-lite | stars.
+    --aligner: scribe-greedy (default) | token-match | user | whisperx-lite | stars.
     """
     print(facade.align_lyrics(root, aligner=aligner))
 

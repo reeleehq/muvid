@@ -9,9 +9,10 @@ muvid's own SSRF check (:func:`muvid.mcp._fetch._validate_target`) and muvid's s
 and hands back the file for :func:`muvid.footage.service.set_song`. yb is called, not
 wrapped or re-exposed.
 
-**What the guard covers, honestly.** yb checks every URL yt-dlp *requests* and where a
-redirect chain *ends*; the hops in between are requested blind (yb's own docstring), so
-unlike muvid's fetcher this path does not re-check each hop. Closing that is yb's.
+**What the guard covers, honestly.** From yb 0.1.57, every URL yt-dlp requests passes
+muvid's check, each redirect hop included, before it is requested (muvid#333). An older
+yb checks a hop's address only, not its URL: a hop refused by name, or any hop behind a
+proxy, is requested.
 
 ``yb`` with its ``download`` extra (yt-dlp) is an optional install, in no muvid extra
 — the same standing as the other sibling packages a caller brings (see the repo

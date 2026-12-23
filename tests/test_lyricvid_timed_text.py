@@ -159,6 +159,49 @@ def test_bridge_honours_an_explicit_aligner_name(monkeypatch, wav, tmp_path):
     assert out.sections == ()
 
 
+@pytest.mark.parametrize("given", [True, False])
+def test_bridge_gives_token_match_an_offline_transcript(monkeypatch, wav, tmp_path, given):
+    pytest.importorskip("lacing.align")
+    from muvid import align as align_mod
+
+    words = [
+        {"text": t, "start": s, "end": s + 0.3, "type": "word"}
+        for t, s in (("hello", 0.5), ("world", 1.0))
+    ]
+    calls = []
+    monkeypatch.setattr(
+        align_mod, "transcribe_words", lambda audio, **k: calls.append(audio) or words
+    )
+    lyrics = tmp_path / "lyrics.md"
+    lyrics.write_text("hello world\n", encoding="utf-8")
+    out = tt.from_lyrics_and_audio(
+        wav, lyrics=lyrics, aligner="token-match", words=words if given else None
+    )
+    assert [(w.text, w.start, w.measured) for w in out.words()] == [
+        ("hello", 0.5, True),
+        ("world", 1.0, True),
+    ]
+    assert len(calls) == (0 if given else 1)  # never twice
+    assert out.source == "aligner:token-match"
+
+
+def test_bridge_does_not_transcribe_for_a_token_match_it_cannot_run(
+    monkeypatch, wav, tmp_path
+):
+    import sys
+
+    from muvid import align as align_mod
+
+    monkeypatch.setitem(sys.modules, "lacing.align", None)
+    monkeypatch.setattr(
+        align_mod, "transcribe_words", lambda *a, **k: pytest.fail("transcribed")
+    )
+    lyrics = tmp_path / "lyrics.md"
+    lyrics.write_text("hello world\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="lacing>=0.0.151"):
+        tt.from_lyrics_and_audio(wav, lyrics=lyrics, aligner="token-match")
+
+
 def test_bridge_with_no_lyrics_transcribes_and_says_so(monkeypatch, wav):
     monkeypatch.setattr(tt, "_has", lambda m: m == "faster_whisper")
     monkeypatch.setattr(

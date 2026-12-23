@@ -3,6 +3,8 @@
 import tempfile
 from pathlib import Path
 
+import pytest
+
 from muvid.lyricvid.anchored import align_anchored
 from muvid.lyricvid.timed_text import Line, Section, TimedText, Word
 from muvid.lyrics import parse_lyrics_md
@@ -82,6 +84,33 @@ def test_anchored_transcribes_once_and_reports_progress(tmp_path, monkeypatch):
     assert [l.text for l in tt.lines()] == ["alpha", "beta", "gamma"]
     assert seen[-1]["lines_done"] == seen[-1]["lines_total"] == 3
     assert [s["lines_done"] for s in seen] == sorted(s["lines_done"] for s in seen)
+
+
+def test_anchored_token_match_can_transcribe_once_too(tmp_path, monkeypatch):
+    pytest.importorskip("lacing.align")
+    import sys
+
+    import muvid.align as al
+    from muvid.lyricvid import anchored
+
+    calls = []
+    words = _words(("alpha", 1, 1.5), ("beta", 3, 3.5), ("gamma", 6, 6.5))
+    monkeypatch.setattr(al, "transcribe_words", lambda audio, **k: calls.append(1) or words)
+    (tmp_path / "s.wav").write_bytes(b"")
+    (tmp_path / "l.txt").write_text("alpha\nbeta\ngamma\n")
+
+    def align():
+        return anchored.align_anchored(
+            tmp_path / "s.wav", lyrics=tmp_path / "l.txt", aligner="token-match",
+            duration=10.0, workdir=tmp_path, transcribe_once=True,
+        )
+
+    assert [(w.text, w.start) for w in align().words()] == [("alpha", 1), ("beta", 3), ("gamma", 6)]
+    assert len(calls) == 1
+    monkeypatch.setitem(sys.modules, "lacing.align", None)
+    with pytest.raises(RuntimeError, match="lacing>=0.0.151"):
+        align()
+    assert len(calls) == 1  # refused before a transcription it could not use
 
 
 def test_transcribe_once_is_off_by_default(tmp_path, monkeypatch):

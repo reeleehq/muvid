@@ -239,3 +239,88 @@ def test_without_a_duration_the_bound_is_off():
     assert align_lyrics(lyrics, late, duration_s=0.0).lines[0].start_s == pytest.approx(
         25.0
     )
+
+
+# --- token-match: lacing's aligner by name (reeleehq/lacing#248) ----------------
+
+
+def _heard(*rows):
+    return {"words": [{"text": t, "start": a, "end": b} for t, a, b in rows]}
+
+
+def test_token_match_is_lacings_result_in_muvids_shape():
+    pytest.importorskip("lacing.align")
+    lyrics = parse_lyrics_md(
+        "[verse]\nhello, big world\nnobody heard this\n[chorus]\nL'été est là\n"
+    )
+    transcript = _heard(
+        ("hello", 1.0, 1.4),
+        ("uh", 1.4, 1.5),
+        ("big", 1.5, 1.8),
+        ("world", 2.0, 2.5),
+        ("l'été", 6.0, 6.5),
+        ("là", 7.0, 7.4),
+    )
+    got = align_lyrics(lyrics, transcript, aligner="token-match", duration_s=9.0)
+    assert [s.label for s in got.sections] == ["verse", "chorus"]
+    assert [(w.line_index, w.token_index, w.text) for w in got.words] == [
+        (0, 0, "hello"),
+        (0, 1, "big"),
+        (0, 2, "world"),
+        (2, 0, "L'été"),
+        (2, 2, "là"),  # "est" was not heard, so it is not reported as measured
+    ]
+    first, unheard, last = got.lines
+    assert (first.start_s, first.end_s) == (1.0, 2.5)
+    assert unheard.word_alignments == () and unheard.start_s == 2.5
+    assert (last.start_s, last.end_s) == (6.0, 7.4)
+
+
+def test_token_match_places_the_chorus_that_was_heard():
+    """The greedy walk gives a lone last chorus to the first one in the lyric."""
+    pytest.importorskip("lacing.align")
+    lyrics = parse_lyrics_md(
+        "[c1]\nsing it loud again\n[v]\nsome other words here\n"
+        "[c2]\nsing it loud again\n"
+    )
+    late = _heard(
+        ("sing", 50.0, 50.5), ("it", 50.5, 51), ("loud", 51, 51.5), ("again", 52, 53)
+    )
+    got = align_lyrics(lyrics, late, aligner="token-match", duration_s=60.0)
+    assert {w.line_index for w in got.words} == {2}
+    greedy = align_lyrics(lyrics, late, duration_s=60.0)
+    assert {w.line_index for w in greedy.words} == {0}
+
+
+def test_token_match_counts_words_as_the_other_aligners_do():
+    """Lowering a dotted capital I gives two characters, so two of muvid's tokens."""
+    pytest.importorskip("lacing.align")
+    lyrics = parse_lyrics_md("[v]\nİstanbul güzel şehir\n")
+    heard = _heard(("istanbul", 1, 1.4), ("güzel", 1.5, 1.9), ("şehir", 2, 2.4))
+    where = {
+        aligner: {
+            w.text.lower(): (w.token_index, w.start_s)
+            for w in align_lyrics(lyrics, heard, aligner=aligner, duration_s=4.0).words
+        }
+        for aligner in ("scribe-greedy", "token-match")
+    }
+    for word in ("güzel", "şehir"):
+        assert where["token-match"][word] == where["scribe-greedy"][word]
+
+
+@pytest.mark.parametrize("transcript", [{}, {"words": []}])
+def test_token_match_with_nothing_heard_measures_nothing(transcript):
+    pytest.importorskip("lacing.align")
+    lyrics = parse_lyrics_md(SAMPLE_MD)
+    got = align_lyrics(lyrics, transcript, aligner="token-match")
+    assert got.words == () and len(got.lines) == 2
+
+
+def test_token_match_says_what_to_install_when_lacing_has_no_aligner(monkeypatch):
+    import sys
+
+    from muvid.align import align_token_match
+
+    monkeypatch.setitem(sys.modules, "lacing.align", None)
+    with pytest.raises(RuntimeError, match="lacing>=0.0.151"):
+        align_token_match(parse_lyrics_md(SAMPLE_MD), {})

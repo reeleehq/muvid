@@ -305,7 +305,7 @@ ui = [
 dev = [
     "falaw[fal]",
     "jsonschema",  # the contract tests (muvid/contract)
-    "lacing>=0.0.28",  # see the `ai` extra
+    "lacing>=0.0.151",  # the token-match aligner's chorus placement (tests)
     "lookbook",
     "pytest>=7.0",
     "pytest-cov>=4.0",
