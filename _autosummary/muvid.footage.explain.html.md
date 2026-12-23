@@ -8,8 +8,8 @@ measurements the cutting used — the song’s beat grid and sections, each vide
 signal — so the answer is about the edit as it stands now (a cut a person changed is
 explained as changed), and the screen, the assistant and a reader all get one record.
 
-Each cut gets a few sentences in a fixed order — *where and on what* → \*how the picture
-changes\* → *what picture and why that stretch* → *what is worth a look* — plus the
+Each cut gets a few sentences in a fixed order — *where and on what* → *how the picture
+changes* → *what picture and why that stretch* → *what is worth a look* — plus the
 facts behind them (song times, the beat it lands on, the fade’s real start) and
 `flags` for the ones worth a look: `straddles_the_beat`, `off_the_beat`,
 `long_hold`, `repeated_stretch`, `only_weak_footage` (a synced video whose sync

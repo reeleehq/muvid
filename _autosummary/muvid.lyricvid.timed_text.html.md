@@ -167,8 +167,8 @@ Goes through [`muvid.align.align_lyrics()`](muvid.align.html.md#muvid.align.alig
 directly, so a singing-grade aligner registered later is picked up here
 for free. The aligner is chosen honestly by what is installed:
 
-* `whisperx-lite` — offline, free, needs `faster-whisper`. \*\*Default
-  when available.\*\* Runs on the audio itself.
+* `whisperx-lite` — offline, free, needs `faster-whisper`. **Default
+  when available.** Runs on the audio itself.
 * `scribe-greedy` — needs a Scribe transcript, which costs money and an
   ElevenLabs key; only reached when asked for by name, never as a silent
   fallback that spends.

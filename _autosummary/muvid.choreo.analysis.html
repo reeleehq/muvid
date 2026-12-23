@@ -145,13 +145,13 @@
 <span id="muvid-choreo-analysis"></span><h1>muvid.choreo.analysis<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#module-muvid.choreo.analysis">¶</a></h1>
 <p>Turn a song into an EVENT LIST — the musical facts every archetype draws from.</p>
 <p>The visualizer (<a class="reference internal" href="muvid.visualize.html#module-muvid.visualize" title="muvid.visualize"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.visualize</span></code></a>) reads the spectrum continuously; this
-subgenre needs something discrete instead: *when did something happen, in which
-register, and how hard*. So the analysis produces</p>
+subgenre needs something discrete instead: <em>when did something happen, in which
+register, and how hard</em>. So the analysis produces</p>
 <ul class="simple">
 <li><p><strong>events</strong> <code class="docutils literal notranslate"><span class="pre">[{t,</span> <span class="pre">band,</span> <span class="pre">strength}]</span></code> — onsets in three bands (low/mid/high),
 from a half-wave-rectified spectral flux with an adaptive threshold,
-<strong>hysteresis</strong> and a **minimum inter-onset interval derived from the beat
-grid**, so a noisy attack triggers once rather than flickering;</p></li>
+<strong>hysteresis</strong> and a <strong>minimum inter-onset interval derived from the beat
+grid</strong>, so a noisy attack triggers once rather than flickering;</p></li>
 <li><p>a <strong>beat grid</strong> (tempo + beat times) — from <code class="docutils literal notranslate"><span class="pre">mixing.audio.beat_grid</span></code> when
 librosa is installed (the <code class="docutils literal notranslate"><span class="pre">scoring</span></code> extra), else a built-in autocorrelation
 of the onset envelope, and the result says which;</p></li>
@@ -394,7 +394,7 @@ to 1, so the loudest hits read as 1 and a click reads as small.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=eb8a1ae5"></script>
+<script src="../_static/documentation_options.js?v=dc72908f"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

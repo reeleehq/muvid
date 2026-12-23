@@ -609,8 +609,8 @@ the LOOSEST bound that is still a bound — never an absent one.</p>
 makes “nobody threaded the canvas through” indistinguishable from “this look
 is fine”, which is the silent no-op this module refuses everywhere else. The
 default only covers a direct caller of <a class="reference internal" href="#muvid.footage.edl.validate_edl" title="muvid.footage.edl.validate_edl"><code class="xref py py-func docutils literal notranslate"><span class="pre">validate_edl()</span></code></a>.</p>
-<p>**Every muvid path that can carry a caller’s look passes the real canvas, and
-that is asserted by an AST scan of the call sites** rather than by behaviour.
+<p><strong>Every muvid path that can carry a caller’s look passes the real canvas, and
+that is asserted by an AST scan of the call sites</strong> rather than by behaviour.
 The distinction is load-bearing and an earlier version of this comment glossed
 it: three of the five sites validate machine-generated entries from
 <code class="docutils literal notranslate"><span class="pre">select_edl</span></code>, which has no <code class="docutils literal notranslate"><span class="pre">look</span></code>, so deleting <code class="docutils literal notranslate"><span class="pre">canvas=</span></code> from any of
@@ -1075,8 +1075,8 @@ omission is recorded rather than a failure. Revisit with a person (muvid#180).</
 <dl class="py data">
 <dt class="sig sig-object py" id="muvid.footage.edl.LOOK_FILTERS">
 <span class="sig-prename descclassname"><span class="pre">muvid.footage.edl.</span></span><span class="sig-name descname"><span class="pre">LOOK_FILTERS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'bilateral',</span> <span class="pre">'boxblur',</span> <span class="pre">'colorbalance',</span> <span class="pre">'colorchannelmixer',</span> <span class="pre">'colorlevels',</span> <span class="pre">'crop',</span> <span class="pre">'eq',</span> <span class="pre">'gblur',</span> <span class="pre">'hue',</span> <span class="pre">'lut3d',</span> <span class="pre">'lutrgb',</span> <span class="pre">'lutyuv',</span> <span class="pre">'noise',</span> <span class="pre">'null',</span> <span class="pre">'pad',</span> <span class="pre">'scale',</span> <span class="pre">'setpts',</span> <span class="pre">'unsharp',</span> <span class="pre">'vignette',</span> <span class="pre">'zoompan'})</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.edl.LOOK_FILTERS" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.edl.LOOK_FILTERS'">¶</a></dt>
-<dd><p>The filters a <code class="docutils literal notranslate"><span class="pre">look</span></code> may name. **An allowlist, because a look is executable
-ffmpeg arriving from a remote caller.**</p>
+<dd><p>The filters a <code class="docutils literal notranslate"><span class="pre">look</span></code> may name. <strong>An allowlist, because a look is executable
+ffmpeg arriving from a remote caller.</strong></p>
 <p><code class="docutils literal notranslate"><span class="pre">assemble_music_video</span></code> is a live MCP tool on the per-caller reelee AV
 connector and its <code class="docutils literal notranslate"><span class="pre">edl</span></code> argument is free-form dicts, so this string is
 attacker-supplied input to a process that can write the host’s filesystem.
@@ -1089,8 +1089,8 @@ primitive; <code class="docutils literal notranslate"><span class="pre">movie=</
 <p>A blocklist cannot close that — there are ~481 filters and the dangerous ones
 have nothing lexical in common. So the rule is the one this module already uses
 for <a class="reference internal" href="#muvid.footage.edl.TRANSITION_CURVES" title="muvid.footage.edl.TRANSITION_CURVES"><code class="xref py py-data docutils literal notranslate"><span class="pre">TRANSITION_CURVES</span></code></a> and that <code class="docutils literal notranslate"><span class="pre">an</span></code>’s camera table uses for moves:
-**a curated vocabulary we own, refused at the gate rather than discovered as an
-ffmpeg side effect three stages later.**</p>
+<strong>a curated vocabulary we own, refused at the gate rather than discovered as an
+ffmpeg side effect three stages later.</strong></p>
 <p>Two groups, and the split is the maintenance rule:</p>
 <ul>
 <li><p><strong>Compiled</strong> — every filter the two compilers on this seam can emit:
@@ -1182,8 +1182,8 @@ price bounds.</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="muvid.footage.edl.MAX_LOOK_LINKS">
 <span class="sig-prename descclassname"><span class="pre">muvid.footage.edl.</span></span><span class="sig-name descname"><span class="pre">MAX_LOOK_LINKS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">16</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.edl.MAX_LOOK_LINKS" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.edl.MAX_LOOK_LINKS'">¶</a></dt>
-<dd><p>How many filter links one look may carry. **Bounding the frame does not bound the
-memory** — that is the half <a class="reference internal" href="#muvid.footage.edl.MAX_LOOK_SCALE" title="muvid.footage.edl.MAX_LOOK_SCALE"><code class="xref py py-data docutils literal notranslate"><span class="pre">MAX_LOOK_SCALE</span></code></a> misses: thirty-two links of
+<dd><p>How many filter links one look may carry. <strong>Bounding the frame does not bound the
+memory</strong> — that is the half <a class="reference internal" href="#muvid.footage.edl.MAX_LOOK_SCALE" title="muvid.footage.edl.MAX_LOOK_SCALE"><code class="xref py py-data docutils literal notranslate"><span class="pre">MAX_LOOK_SCALE</span></code></a> misses: thirty-two links of
 <code class="docutils literal notranslate"><span class="pre">scale=7680:4320</span></code> on a 1920x1080 canvas measured 1648 MB, every one inside the
 size cap. This total bounds the GRAPH; what bounds the memory is
 <a class="reference internal" href="#muvid.footage.edl.MAX_LOOK_COST" title="muvid.footage.edl.MAX_LOOK_COST"><code class="xref py py-data docutils literal notranslate"><span class="pre">MAX_LOOK_COST</span></code></a> below. muvid’s own compilers emit 1 link for <code class="docutils literal notranslate"><span class="pre">punch_in</span></code> and at
@@ -1260,8 +1260,8 @@ the decision this leaves open.</p>
 value rather than a tunable one: <code class="docutils literal notranslate"><span class="pre">mixing</span></code>’s margin is the graded tally at the
 chosen offset minus the tally at the best offset outside the tolerance, so
 <code class="docutils literal notranslate"><span class="pre">&gt;</span> <span class="pre">0</span></code> means “the clip’s own evidence prefers THIS offset over every other one it
-considered”, <code class="docutils literal notranslate"><span class="pre">==</span> <span class="pre">0</span></code> means it is indifferent, and <code class="docutils literal notranslate"><span class="pre">&lt;</span> <span class="pre">0</span></code> means **the evidence
-actually prefers somewhere else**.</p>
+considered”, <code class="docutils literal notranslate"><span class="pre">==</span> <span class="pre">0</span></code> means it is indifferent, and <code class="docutils literal notranslate"><span class="pre">&lt;</span> <span class="pre">0</span></code> means <strong>the evidence
+actually prefers somewhere else</strong>.</p>
 <p>A negative margin is therefore a refusal in its own right, not merely a failure to
 endorse — and it is the cleanest signal measured anywhere in muvid#59: five of six
 pure-noise clips came back negative (-0.167, -0.172, -0.176, -0.218, -0.317) and not
@@ -1274,8 +1274,8 @@ envelope coefficient, and support.</p>
 <p>One boundary worth knowing before tuning it: a rival closer than <code class="docutils literal notranslate"><span class="pre">mixing</span></code>’s
 <code class="docutils literal notranslate"><span class="pre">offset_tolerance_s</span></code> is the same hypothesis by construction and never subtracts
 (measured upstream: a rival 0.20 s away leaves the margin at 1.000, one 0.30 s away
-takes it to 0.505). **Margin separates different offsets; it is not a precision
-claim about the one it chose.**</p>
+takes it to 0.505). <strong>Margin separates different offsets; it is not a precision
+claim about the one it chose.</strong></p>
 </dd></dl>
 <dl class="py data">
 <dt class="sig sig-object py" id="muvid.footage.edl.MIN_SUPPORT">
@@ -1283,11 +1283,11 @@ claim about the one it chose.**</p>
 <dd><p>Support must EXCEED this for an offset to be vouched for (env
 <code class="docutils literal notranslate"><span class="pre">MUVID_FOOTAGE_MIN_SUPPORT</span></code>). Strictly greater, and the value is the meaning:
 <code class="docutils literal notranslate"><span class="pre">mixing</span></code> grades a window 1.0 when its own argmax reached the offset and at most
-<code class="docutils literal notranslate"><span class="pre">BALLOT_VOTE_WEIGHT</span></code> (0.5) when the offset was merely on its ballot, so **0.5 is
-exactly the ceiling of ballot-only evidence** — at 0.5 nothing found the offset
+<code class="docutils literal notranslate"><span class="pre">BALLOT_VOTE_WEIGHT</span></code> (0.5) when the offset was merely on its ballot, so <strong>0.5 is
+exactly the ceiling of ballot-only evidence</strong> — at 0.5 nothing found the offset
 unaided; above it, something did.</p>
-<p>**This nearly went to 0.25, and the measurement that stopped it is the one worth
-keeping.** On the muvid#59 master — 24 correct alignments against six pure-noise
+<p><strong>This nearly went to 0.25, and the measurement that stopped it is the one worth
+keeping.</strong> On the muvid#59 master — 24 correct alignments against six pure-noise
 clips — <code class="docutils literal notranslate"><span class="pre">margin</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> alone scored 24/24 and 0/6 where this threshold scores 18/24,
 so dropping the floor and letting <a class="reference internal" href="#muvid.footage.edl.MIN_MARGIN" title="muvid.footage.edl.MIN_MARGIN"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIN_MARGIN</span></code></a> separate looked strictly better.
 It is not. <strong>Every wrong case in that set was pure NOISE; not one was an ALIAS</strong> — a
@@ -1822,8 +1822,8 @@ the intro), interior holes between consecutive entries, and the tail
 containment stay <a class="reference internal" href="#muvid.footage.edl.validate_edl" title="muvid.footage.edl.validate_edl"><code class="xref py py-func docutils literal notranslate"><span class="pre">validate_edl()</span></code></a>’s business — call this BEFORE it, never after.</p>
 <p>An empty selection stays empty (an all-black video is not a first cut worth
 rendering silently — the caller decides what “no usable footage” means).</p>
-<p>**A transition blends in from whatever precedes it on the timeline, which after
-this function may be an inserted gap** — i.e. a fade from black. That is a
+<p><strong>A transition blends in from whatever precedes it on the timeline, which after
+this function may be an inserted gap</strong> — i.e. a fade from black. That is a
 consequence worth stating rather than a bug to guard: a transition annotates its
 entry’s ENTRANCE, and the entrance is wherever the entry actually starts once the
 edit spans the whole song. So a transition on the caller’s first entry is
@@ -2331,8 +2331,8 @@ ungraded tally and is now actively wrong — see the note above
 <a class="reference internal" href="#muvid.footage.edl.MIN_SUPPORT" title="muvid.footage.edl.MIN_SUPPORT"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIN_SUPPORT</span></code></a>. Measured on six pure-noise clips at a fitted 6.67 s window,
 the window guard vouches for FOUR of them by routing to the coefficient, while
 reading the graded support refuses all six.</p>
-<p>**Where it still falls back to the coefficient, it is guessing, and the
-measurements say so plainly.** On heavily degraded cross-device clips of the
+<p><strong>Where it still falls back to the coefficient, it is guessing, and the
+measurements say so plainly.</strong> On heavily degraded cross-device clips of the
 muvid#59 master, the worst CORRECT alignment scored 0.129 while the worst pure-noise
 clip scored 0.139 — the distributions overlap, so no threshold admits the correct
 ones and refuses the noise. Worse, the wrong offsets scored 0.183-0.252, <em>higher</em>
@@ -2601,7 +2601,7 @@ render-time window that is never stored.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=eb8a1ae5"></script>
+<script src="../_static/documentation_options.js?v=dc72908f"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

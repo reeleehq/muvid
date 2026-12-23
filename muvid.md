@@ -1,4 +1,4 @@
-> built 2026-12-23 16:31 UTC from 0ac6c9a (main) · muvid 0.0.265. Details: build_info.json
+> built 2026-12-23 21:22 UTC from d676b4f (main) · muvid 0.0.266. Details: build_info.json
 
 # index.html.md
 
@@ -703,8 +703,8 @@ Create a new music video project. Returns the absolute root path.
 Render every shot. Returns the produced mp4 paths.
 
 `budget` (USD): when set, refuses to start if
-`estimate_render_cost()` exceeds it — \*\*or if any part of the project
-could not be priced at all\*\*. Pass `None` (CLI: `--budget=-1`) to skip
+`estimate_render_cost()` exceeds it — **or if any part of the project
+could not be priced at all**. Pass `None` (CLI: `--budget=-1`) to skip
 the gate entirely.
 
 `allow_unpriced`: proceed despite unpriceable work, after reading what it
@@ -1886,13 +1886,13 @@ Render a choreo video. The one verb that produces a file.
 Turn a song into an EVENT LIST — the musical facts every archetype draws from.
 
 The visualizer ([`muvid.visualize`](_autosummary/muvid.visualize.html.md#module-muvid.visualize)) reads the spectrum continuously; this
-subgenre needs something discrete instead: \*when did something happen, in which
-register, and how hard\*. So the analysis produces
+subgenre needs something discrete instead: *when did something happen, in which
+register, and how hard*. So the analysis produces
 
 * **events** `[{t, band, strength}]` — onsets in three bands (low/mid/high),
   from a half-wave-rectified spectral flux with an adaptive threshold,
-  **hysteresis** and a \*\*minimum inter-onset interval derived from the beat
-  grid\*\*, so a noisy attack triggers once rather than flickering;
+  **hysteresis** and a **minimum inter-onset interval derived from the beat
+  grid**, so a noisy attack triggers once rather than flickering;
 * a **beat grid** (tempo + beat times) — from `mixing.audio.beat_grid` when
   librosa is installed (the `scoring` extra), else a built-in autocorrelation
   of the onset envelope, and the result says which;
@@ -3336,8 +3336,8 @@ Create a new music video project. Returns the absolute root path.
 Render every shot. Returns the produced mp4 paths.
 
 `budget` (USD): when set, refuses to start if
-[`estimate_render_cost()`](_autosummary/muvid.facade.html.md#muvid.facade.estimate_render_cost) exceeds it — \*\*or if any part of the project
-could not be priced at all\*\*. Pass `None` (CLI: `--budget=-1`) to skip
+[`estimate_render_cost()`](_autosummary/muvid.facade.html.md#muvid.facade.estimate_render_cost) exceeds it — **or if any part of the project
+could not be priced at all**. Pass `None` (CLI: `--budget=-1`) to skip
 the gate entirely.
 
 `allow_unpriced`: proceed despite unpriceable work, after reading what it
@@ -4431,8 +4431,8 @@ than being omitted, and clips the aligner could not vouch for, which carry
 because it matched badly; what a bad match loses is the right to be cut to silently
 ([`validate_edl()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.validate_edl) is where that is enforced).
 
-\*\*A verdict already on disk is never re-judged, and re-aligning is how you re-judge
-it.\*\* A `reliable=True` written by muvid 0.0.52 or earlier was reached against the
+**A verdict already on disk is never re-judged, and re-aligning is how you re-judge
+it.** A `reliable=True` written by muvid 0.0.52 or earlier was reached against the
 UNGRADED support scale, where the muvid#59 shoot’s own correct offsets scored 0.42
 and 0.46 — numbers the current threshold refuses. Those records keep their verdicts
 deliberately (`from_dict()` derives only an
@@ -4523,8 +4523,8 @@ ungraded tally and is now actively wrong — see the note above
 the window guard vouches for FOUR of them by routing to the coefficient, while
 reading the graded support refuses all six.
 
-\*\*Where it still falls back to the coefficient, it is guessing, and the
-measurements say so plainly.\*\* On heavily degraded cross-device clips of the
+**Where it still falls back to the coefficient, it is guessing, and the
+measurements say so plainly.** On heavily degraded cross-device clips of the
 muvid#59 master, the worst CORRECT alignment scored 0.129 while the worst pure-noise
 clip scored 0.139 — the distributions overlap, so no threshold admits the correct
 ones and refuses the noise. Worse, the wrong offsets scored 0.183-0.252, *higher*
@@ -4833,8 +4833,8 @@ free-form, the filters that write the host’s disk (`metadata=…:file=`,
 vocabulary and bounds no PARAMETER, so the frame size a look asks for is bounded
 separately against the delivery canvas (muvid#75) — `scale=8000:8000` peaks at
 328 MB from a 64x48 source against 19 MB for a look that stays at canvas size,
-and `pad`/`zoompan` reach the same magnitude. \*\*Nor is a size bound a bound on
-the OPTIONS that set one\*\*: `pad`’s `aspect` and `scale`’s
+and `pad`/`zoompan` reach the same magnitude. **Nor is a size bound a bound on
+the OPTIONS that set one**: `pad`’s `aspect` and `scale`’s
 `force_original_aspect_ratio` both move the frame while declaring no dimension
 a bound can read, and on the production canvas both are larger than the case the
 size bound refuses (590 MB and 941 MB against 403 MB). So the four filters that
@@ -6259,8 +6259,8 @@ makes “nobody threaded the canvas through” indistinguishable from “this lo
 is fine”, which is the silent no-op this module refuses everywhere else. The
 default only covers a direct caller of [`validate_edl()`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.validate_edl).
 
-\*\*Every muvid path that can carry a caller’s look passes the real canvas, and
-that is asserted by an AST scan of the call sites\*\* rather than by behaviour.
+**Every muvid path that can carry a caller’s look passes the real canvas, and
+that is asserted by an AST scan of the call sites** rather than by behaviour.
 The distinction is load-bearing and an earlier version of this comment glossed
 it: three of the five sites validate machine-generated entries from
 `select_edl`, which has no `look`, so deleting `canvas=` from any of
@@ -6678,8 +6678,8 @@ omission is recorded rather than a failure. Revisit with a person (muvid#180).
 
 ### muvid.footage.edl.LOOK_FILTERS *= frozenset({'bilateral', 'boxblur', 'colorbalance', 'colorchannelmixer', 'colorlevels', 'crop', 'eq', 'gblur', 'hue', 'lut3d', 'lutrgb', 'lutyuv', 'noise', 'null', 'pad', 'scale', 'setpts', 'unsharp', 'vignette', 'zoompan'})*
 
-The filters a `look` may name. \*\*An allowlist, because a look is executable
-ffmpeg arriving from a remote caller.\*\*
+The filters a `look` may name. **An allowlist, because a look is executable
+ffmpeg arriving from a remote caller.**
 
 `assemble_music_video` is a live MCP tool on the per-caller reelee AV
 connector and its `edl` argument is free-form dicts, so this string is
@@ -6694,8 +6694,8 @@ primitive; `movie=`/`amovie=` open an unaccounted container; `sendcmd`,
 A blocklist cannot close that — there are ~481 filters and the dangerous ones
 have nothing lexical in common. So the rule is the one this module already uses
 for [`TRANSITION_CURVES`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.TRANSITION_CURVES) and that `an`’s camera table uses for moves:
-\*\*a curated vocabulary we own, refused at the gate rather than discovered as an
-ffmpeg side effect three stages later.\*\*
+**a curated vocabulary we own, refused at the gate rather than discovered as an
+ffmpeg side effect three stages later.**
 
 Two groups, and the split is the maintenance rule:
 
@@ -6770,8 +6770,8 @@ price bounds.
 
 ### muvid.footage.edl.MAX_LOOK_LINKS *= 16*
 
-How many filter links one look may carry. \*\*Bounding the frame does not bound the
-memory\*\* — that is the half [`MAX_LOOK_SCALE`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.MAX_LOOK_SCALE) misses: thirty-two links of
+How many filter links one look may carry. **Bounding the frame does not bound the
+memory** — that is the half [`MAX_LOOK_SCALE`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.MAX_LOOK_SCALE) misses: thirty-two links of
 `scale=7680:4320` on a 1920x1080 canvas measured 1648 MB, every one inside the
 size cap. This total bounds the GRAPH; what bounds the memory is
 [`MAX_LOOK_COST`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.MAX_LOOK_COST) below. muvid’s own compilers emit 1 link for `punch_in` and at
@@ -6845,8 +6845,8 @@ Margin must EXCEED this for an offset to be vouched for (env
 value rather than a tunable one: `mixing`’s margin is the graded tally at the
 chosen offset minus the tally at the best offset outside the tolerance, so
 `> 0` means “the clip’s own evidence prefers THIS offset over every other one it
-considered”, `== 0` means it is indifferent, and `< 0` means \*\*the evidence
-actually prefers somewhere else\*\*.
+considered”, `== 0` means it is indifferent, and `< 0` means **the evidence
+actually prefers somewhere else**.
 
 A negative margin is therefore a refusal in its own right, not merely a failure to
 endorse — and it is the cleanest signal measured anywhere in muvid#59: five of six
@@ -6862,20 +6862,20 @@ envelope coefficient, and support.
 One boundary worth knowing before tuning it: a rival closer than `mixing`’s
 `offset_tolerance_s` is the same hypothesis by construction and never subtracts
 (measured upstream: a rival 0.20 s away leaves the margin at 1.000, one 0.30 s away
-takes it to 0.505). \*\*Margin separates different offsets; it is not a precision
-claim about the one it chose.\*\*
+takes it to 0.505). **Margin separates different offsets; it is not a precision
+claim about the one it chose.**
 
 ### muvid.footage.edl.MIN_SUPPORT *= 0.5*
 
 Support must EXCEED this for an offset to be vouched for (env
 `MUVID_FOOTAGE_MIN_SUPPORT`). Strictly greater, and the value is the meaning:
 `mixing` grades a window 1.0 when its own argmax reached the offset and at most
-`BALLOT_VOTE_WEIGHT` (0.5) when the offset was merely on its ballot, so \*\*0.5 is
-exactly the ceiling of ballot-only evidence\*\* — at 0.5 nothing found the offset
+`BALLOT_VOTE_WEIGHT` (0.5) when the offset was merely on its ballot, so **0.5 is
+exactly the ceiling of ballot-only evidence** — at 0.5 nothing found the offset
 unaided; above it, something did.
 
-\*\*This nearly went to 0.25, and the measurement that stopped it is the one worth
-keeping.\*\* On the muvid#59 master — 24 correct alignments against six pure-noise
+**This nearly went to 0.25, and the measurement that stopped it is the one worth
+keeping.** On the muvid#59 master — 24 correct alignments against six pure-noise
 clips — `margin > 0` alone scored 24/24 and 0/6 where this threshold scores 18/24,
 so dropping the floor and letting [`MIN_MARGIN`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.MIN_MARGIN) separate looked strictly better.
 It is not. **Every wrong case in that set was pure NOISE; not one was an ALIAS** — a
@@ -7326,8 +7326,8 @@ containment stay [`validate_edl()`](_autosummary/muvid.footage.edl.html.md#muvid
 An empty selection stays empty (an all-black video is not a first cut worth
 rendering silently — the caller decides what “no usable footage” means).
 
-\*\*A transition blends in from whatever precedes it on the timeline, which after
-this function may be an inserted gap\*\* — i.e. a fade from black. That is a
+**A transition blends in from whatever precedes it on the timeline, which after
+this function may be an inserted gap** — i.e. a fade from black. That is a
 consequence worth stating rather than a bug to guard: a transition annotates its
 entry’s ENTRANCE, and the entrance is wherever the entry actually starts once the
 edit spans the whole song. So a transition on the caller’s first entry is
@@ -7790,8 +7790,8 @@ ungraded tally and is now actively wrong — see the note above
 the window guard vouches for FOUR of them by routing to the coefficient, while
 reading the graded support refuses all six.
 
-\*\*Where it still falls back to the coefficient, it is guessing, and the
-measurements say so plainly.\*\* On heavily degraded cross-device clips of the
+**Where it still falls back to the coefficient, it is guessing, and the
+measurements say so plainly.** On heavily degraded cross-device clips of the
 muvid#59 master, the worst CORRECT alignment scored 0.129 while the worst pure-noise
 clip scored 0.139 — the distributions overlap, so no threshold admits the correct
 ones and refuses the noise. Worse, the wrong offsets scored 0.183-0.252, *higher*
@@ -7956,8 +7956,8 @@ measurements the cutting used — the song’s beat grid and sections, each vide
 signal — so the answer is about the edit as it stands now (a cut a person changed is
 explained as changed), and the screen, the assistant and a reader all get one record.
 
-Each cut gets a few sentences in a fixed order — *where and on what* → \*how the picture
-changes\* → *what picture and why that stretch* → *what is worth a look* — plus the
+Each cut gets a few sentences in a fixed order — *where and on what* → *how the picture
+changes* → *what picture and why that stretch* → *what is worth a look* — plus the
 facts behind them (song times, the beat it lands on, the fade’s real start) and
 `flags` for the ones worth a look: `straddles_the_beat`, `off_the_beat`,
 `long_hold`, `repeated_stretch`, `only_weak_footage` (a synced video whose sync
@@ -8624,8 +8624,8 @@ to answer, because muvid owns the invocation. muvid runs the bare name `ffmpeg`
 from `PATH` ([`muvid.visualize.ffmpeg.run_ffmpeg()`](_autosummary/muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.run_ffmpeg)), so that is what
 [`stylize()`](_autosummary/muvid.footage.look.html.md#muvid.footage.look.stylize) probes. Pass `env=` to compile against a different one.
 
-\*\*One limitation, measured rather than guessed at, not fixable here, and fixed in
-the assembler instead (muvid#376).\*\* A *time-varying* look on a cut that borders a
+**One limitation, measured rather than guessed at, not fixable here, and fixed in
+the assembler instead (muvid#376).** A *time-varying* look on a cut that borders a
 [`Transition`](_autosummary/muvid.footage.edl.html.md#muvid.footage.edl.Transition) **restarted its ramp on the blended part**.
 The assembler renders a transitioned boundary as a separate two-input invocation
 whose inputs are input-side-seeked to the blend window, so the filter clock there
@@ -10422,8 +10422,8 @@ If either is unset, or `demucs`/`syncnet-python` is not installed, the extractor
 **skipped** (returns `[]` + a reason) — never a crash, never a silent 0.
 
 Pipeline (design §3c): separate the master vocal stem ONCE (orchestrator), then per clip run
-SyncNet’s face-detect → track → mouth-crop → per-window LSE-C \*\*against the master vocal stem
-at the known offset\*\* (a validation, not a search). Emit `lip_sync_lse_c` + `lse_d_offset`,
+SyncNet’s face-detect → track → mouth-crop → per-window LSE-C **against the master vocal stem
+at the known offset** (a validation, not a search). Emit `lip_sync_lse_c` + `lse_d_offset`,
 gated to NA where no singing face is present (never 0).
 
 ⚠ This module’s heavy glue (Demucs + SyncNetPipeline) cannot run in CI or on the dev box
@@ -10593,8 +10593,8 @@ review’s fix for the double-decode / camera-motion-sharing problem):
 4. Assemble + **persist** the tensor (per-metric-global normalization, atomic writes).
 
 Resource safety (LOCKED decisions): a **process-wide concurrency=1 semaphore**
-(`MUVID_SCORING_MAX_CONCURRENT`) serializes scoring runs; the lip-sync tier is \*\*off by
-default\*\* (`MUVID_SCORING_ENABLE_LIPSYNC`); `should_cancel` is polled between every clip
+(`MUVID_SCORING_MAX_CONCURRENT`) serializes scoring runs; the lip-sync tier is **off by
+default** (`MUVID_SCORING_ENABLE_LIPSYNC`); `should_cancel` is polled between every clip
 and stage (cancel latency ≈ one clip); progress is emitted as `{'kind':'progress',
 'stage_index','stage_count','current_transform'}` dicts (the nw.jobs mirror contract).
 
@@ -11959,16 +11959,21 @@ photos, and videos whose drift is already stored are not listened to.
 
 Cuts that an earlier version of this operation retimed one by one (their
 `slip_s` and `rate` exactly what the stored drift asks) are returned to an
-ordinary cut in EVERY edit of the project made before the drift was stored, once
-per stored drift, since the placement now carries the drift for all of them.
+ordinary cut in EVERY edit of the project, since the placement now carries the
+drift for all of them. An edit made before the drift was stored is gone through
+once per stored drift, and any slip added on top of the retiming is kept; in one
+made or changed since (an old cut list saved again), only a cut that is the old
+retiming to the last digit is returned.
 
 Returns the edit plus `drift`: per video what was found (`status`:
 `drifting` (now stored), `in_sync`, `stored` (already), or `unknown` when
 the video is too short or its windows do not agree), the `stored` videos, how
 many of the edit’s cuts now follow a stored drift (`retimed`), the `skipped`
-videos with why (moved while being listened to), and per edit the per-cut
-retimings `reset` (and, under `invalid`, any edit reset that the gate still
-refuses for another cut, with why: fix that cut).
+videos with why (moved while being listened to), and per edit how many per-cut
+retimings were `reset`, which cuts they were (`reset_cuts`: each one’s
+`index`, `song_start`, and the `slip_s` and `rate` it had, to set again if
+that speed was yours) and, under `invalid`, any edit reset that the gate still
+refuses for another cut, with why: fix that cut.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -18128,8 +18133,8 @@ Goes through [`muvid.align.align_lyrics()`](_autosummary/muvid.align.html.md#muv
 directly, so a singing-grade aligner registered later is picked up here
 for free. The aligner is chosen honestly by what is installed:
 
-* `whisperx-lite` — offline, free, needs `faster-whisper`. \*\*Default
-  when available.\*\* Runs on the audio itself.
+* `whisperx-lite` — offline, free, needs `faster-whisper`. **Default
+  when available.** Runs on the audio itself.
 * `scribe-greedy` — needs a Scribe transcript, which costs money and an
   ElevenLabs key; only reached when asked for by name, never as a silent
   fallback that spends.
@@ -20799,8 +20804,8 @@ The window path for one still: piecewise linear, slot-relative seconds.
 
 Render a [`Plan`](_autosummary/muvid.montage.plan.html.md#muvid.montage.plan.Plan) to a YouTube-spec mp4 with ffmpeg.
 
-Bounded stages, the same shape as `muvid.footage.assemble`: \*\*one ffmpeg per
-part\*\* (a slot’s solo span, or the blend window between two slots), a
+Bounded stages, the same shape as `muvid.footage.assemble`: **one ffmpeg per
+part** (a slot’s solo span, or the blend window between two slots), a
 **stream-copy concat** of the parts, and **one mux** of the song. Memory is
 O(1) in the number of cuts, and a 300-slot montage never builds a 300-input
 filtergraph — a chained `xfade` of that depth is the classic way to make
@@ -24912,7 +24917,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 16:31 UTC** from commit 0ac6c9a on branch main, for **muvid 0.0.265** (from pyproject.toml).
+This documentation was built on **2026-12-23 21:22 UTC** from commit d676b4f on branch main, for **muvid 0.0.266** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -24921,9 +24926,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 0ac6c9a5f797089eef0cabe9bcba823d9d522fc0 |
+| Commit              | d676b4fa221de24b86cb343bbf84ff5897f7f368 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.265                                  |
+| Tags at this commit | 0.0.266                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/muvid        |
 
@@ -24932,15 +24937,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/muvid                                                                |
-| Run          | 51380106018                                                                   |
+| Run          | 51438984133                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 6d8ad089c8e6538fae1ce34030871afba518d254 (in the history of the built commit) |
+| Event commit | 7b3208c02863b25e9899a94070af1f9d95985615 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.28  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -24959,14 +24964,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.265, the same as the documented version.
+Latest release: 0.0.266, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 0ac6c9a5f797089eef0cabe9bcba823d9d522fc0
-pip install "epythet==0.2.28"
+git checkout d676b4fa221de24b86cb343bbf84ff5897f7f368
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

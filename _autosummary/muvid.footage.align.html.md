@@ -71,8 +71,8 @@ than being omitted, and clips the aligner could not vouch for, which carry
 because it matched badly; what a bad match loses is the right to be cut to silently
 ([`validate_edl()`](muvid.footage.edl.html.md#muvid.footage.edl.validate_edl) is where that is enforced).
 
-\*\*A verdict already on disk is never re-judged, and re-aligning is how you re-judge
-it.\*\* A `reliable=True` written by muvid 0.0.52 or earlier was reached against the
+**A verdict already on disk is never re-judged, and re-aligning is how you re-judge
+it.** A `reliable=True` written by muvid 0.0.52 or earlier was reached against the
 UNGRADED support scale, where the muvid#59 shoot’s own correct offsets scored 0.42
 and 0.46 — numbers the current threshold refuses. Those records keep their verdicts
 deliberately (`from_dict()` derives only an
@@ -163,8 +163,8 @@ ungraded tally and is now actively wrong — see the note above
 the window guard vouches for FOUR of them by routing to the coefficient, while
 reading the graded support refuses all six.
 
-\*\*Where it still falls back to the coefficient, it is guessing, and the
-measurements say so plainly.\*\* On heavily degraded cross-device clips of the
+**Where it still falls back to the coefficient, it is guessing, and the
+measurements say so plainly.** On heavily degraded cross-device clips of the
 muvid#59 master, the worst CORRECT alignment scored 0.129 while the worst pure-noise
 clip scored 0.139 — the distributions overlap, so no threshold admits the correct
 ones and refuses the noise. Worse, the wrong offsets scored 0.183-0.252, *higher*

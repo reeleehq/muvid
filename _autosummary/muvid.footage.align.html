@@ -222,8 +222,8 @@ than being omitted, and clips the aligner could not vouch for, which carry
 <code class="docutils literal notranslate"><span class="pre">reliable=False</span></code> rather than being omitted. Nothing may vanish from the record just
 because it matched badly; what a bad match loses is the right to be cut to silently
 (<a class="reference internal" href="muvid.footage.edl.html#muvid.footage.edl.validate_edl" title="muvid.footage.edl.validate_edl"><code class="xref py py-func docutils literal notranslate"><span class="pre">validate_edl()</span></code></a> is where that is enforced).</p>
-<p>**A verdict already on disk is never re-judged, and re-aligning is how you re-judge
-it.** A <code class="docutils literal notranslate"><span class="pre">reliable=True</span></code> written by muvid 0.0.52 or earlier was reached against the
+<p><strong>A verdict already on disk is never re-judged, and re-aligning is how you re-judge
+it.</strong> A <code class="docutils literal notranslate"><span class="pre">reliable=True</span></code> written by muvid 0.0.52 or earlier was reached against the
 UNGRADED support scale, where the muvid#59 shoot’s own correct offsets scored 0.42
 and 0.46 — numbers the current threshold refuses. Those records keep their verdicts
 deliberately (<code class="xref py py-meth docutils literal notranslate"><span class="pre">from_dict()</span></code> derives only an
@@ -314,8 +314,8 @@ ungraded tally and is now actively wrong — see the note above
 <code class="xref py py-data docutils literal notranslate"><span class="pre">MIN_SUPPORT</span></code>. Measured on six pure-noise clips at a fitted 6.67 s window,
 the window guard vouches for FOUR of them by routing to the coefficient, while
 reading the graded support refuses all six.</p>
-<p>**Where it still falls back to the coefficient, it is guessing, and the
-measurements say so plainly.** On heavily degraded cross-device clips of the
+<p><strong>Where it still falls back to the coefficient, it is guessing, and the
+measurements say so plainly.</strong> On heavily degraded cross-device clips of the
 muvid#59 master, the worst CORRECT alignment scored 0.129 while the worst pure-noise
 clip scored 0.139 — the distributions overlap, so no threshold admits the correct
 ones and refuses the noise. Worse, the wrong offsets scored 0.183-0.252, <em>higher</em>
@@ -402,7 +402,7 @@ rescue an offset the vote refuses is the user’s decision (muvid#330).</p></li>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=eb8a1ae5"></script>
+<script src="../_static/documentation_options.js?v=dc72908f"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

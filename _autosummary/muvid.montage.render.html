@@ -144,8 +144,8 @@
 <section id="module-muvid.montage.render">
 <span id="muvid-montage-render"></span><h1>muvid.montage.render<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#module-muvid.montage.render">¶</a></h1>
 <p>Render a <a class="reference internal" href="muvid.montage.plan.html#muvid.montage.plan.Plan" title="muvid.montage.plan.Plan"><code class="xref py py-class docutils literal notranslate"><span class="pre">Plan</span></code></a> to a YouTube-spec mp4 with ffmpeg.</p>
-<p>Bounded stages, the same shape as <code class="docutils literal notranslate"><span class="pre">muvid.footage.assemble</span></code>: **one ffmpeg per
-part** (a slot’s solo span, or the blend window between two slots), a
+<p>Bounded stages, the same shape as <code class="docutils literal notranslate"><span class="pre">muvid.footage.assemble</span></code>: <strong>one ffmpeg per
+part</strong> (a slot’s solo span, or the blend window between two slots), a
 <strong>stream-copy concat</strong> of the parts, and <strong>one mux</strong> of the song. Memory is
 O(1) in the number of cuts, and a 300-slot montage never builds a 300-input
 filtergraph — a chained <code class="docutils literal notranslate"><span class="pre">xfade</span></code> of that depth is the classic way to make
@@ -332,7 +332,7 @@ incoming side of a blend) samples the slot’s own path.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=eb8a1ae5"></script>
+<script src="../_static/documentation_options.js?v=dc72908f"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

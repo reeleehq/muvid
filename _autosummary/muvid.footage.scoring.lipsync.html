@@ -158,8 +158,8 @@ this package downloading questionable weights at runtime):</p>
 <p>If either is unset, or <code class="docutils literal notranslate"><span class="pre">demucs</span></code>/<code class="docutils literal notranslate"><span class="pre">syncnet-python</span></code> is not installed, the extractor is
 <strong>skipped</strong> (returns <code class="docutils literal notranslate"><span class="pre">[]</span></code> + a reason) — never a crash, never a silent 0.</p>
 <p>Pipeline (design §3c): separate the master vocal stem ONCE (orchestrator), then per clip run
-SyncNet’s face-detect → track → mouth-crop → per-window LSE-C **against the master vocal stem
-at the known offset** (a validation, not a search). Emit <code class="docutils literal notranslate"><span class="pre">lip_sync_lse_c</span></code> + <code class="docutils literal notranslate"><span class="pre">lse_d_offset</span></code>,
+SyncNet’s face-detect → track → mouth-crop → per-window LSE-C <strong>against the master vocal stem
+at the known offset</strong> (a validation, not a search). Emit <code class="docutils literal notranslate"><span class="pre">lip_sync_lse_c</span></code> + <code class="docutils literal notranslate"><span class="pre">lse_d_offset</span></code>,
 gated to NA where no singing face is present (never 0).</p>
 <p>⚠ This module’s heavy glue (Demucs + SyncNetPipeline) cannot run in CI or on the dev box
 (deps absent) — it needs a live validation pass on a machine with the extra + weights before
@@ -238,7 +238,7 @@ absent — the caller then skips lip-sync.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=eb8a1ae5"></script>
+<script src="../_static/documentation_options.js?v=dc72908f"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

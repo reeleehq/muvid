@@ -417,16 +417,21 @@ photos, and videos whose drift is already stored are not listened to.
 
 Cuts that an earlier version of this operation retimed one by one (their
 `slip_s` and `rate` exactly what the stored drift asks) are returned to an
-ordinary cut in EVERY edit of the project made before the drift was stored, once
-per stored drift, since the placement now carries the drift for all of them.
+ordinary cut in EVERY edit of the project, since the placement now carries the
+drift for all of them. An edit made before the drift was stored is gone through
+once per stored drift, and any slip added on top of the retiming is kept; in one
+made or changed since (an old cut list saved again), only a cut that is the old
+retiming to the last digit is returned.
 
 Returns the edit plus `drift`: per video what was found (`status`:
 `drifting` (now stored), `in_sync`, `stored` (already), or `unknown` when
 the video is too short or its windows do not agree), the `stored` videos, how
 many of the edit’s cuts now follow a stored drift (`retimed`), the `skipped`
-videos with why (moved while being listened to), and per edit the per-cut
-retimings `reset` (and, under `invalid`, any edit reset that the gate still
-refuses for another cut, with why: fix that cut).
+videos with why (moved while being listened to), and per edit how many per-cut
+retimings were `reset`, which cuts they were (`reset_cuts`: each one’s
+`index`, `song_start`, and the `slip_s` and `rate` it had, to set again if
+that speed was yours) and, under `invalid`, any edit reset that the gate still
+refuses for another cut, with why: fix that cut.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

@@ -57,8 +57,8 @@ to answer, because muvid owns the invocation. muvid runs the bare name `ffmpeg`
 from `PATH` ([`muvid.visualize.ffmpeg.run_ffmpeg()`](muvid.visualize.ffmpeg.html.md#muvid.visualize.ffmpeg.run_ffmpeg)), so that is what
 [`stylize()`](#muvid.footage.look.stylize) probes. Pass `env=` to compile against a different one.
 
-\*\*One limitation, measured rather than guessed at, not fixable here, and fixed in
-the assembler instead (muvid#376).\*\* A *time-varying* look on a cut that borders a
+**One limitation, measured rather than guessed at, not fixable here, and fixed in
+the assembler instead (muvid#376).** A *time-varying* look on a cut that borders a
 [`Transition`](muvid.footage.edl.html.md#muvid.footage.edl.Transition) **restarted its ramp on the blended part**.
 The assembler renders a transitioned boundary as a separate two-input invocation
 whose inputs are input-side-seeked to the blend window, so the filter clock there

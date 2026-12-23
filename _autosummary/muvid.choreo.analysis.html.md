@@ -3,13 +3,13 @@
 Turn a song into an EVENT LIST — the musical facts every archetype draws from.
 
 The visualizer ([`muvid.visualize`](muvid.visualize.html.md#module-muvid.visualize)) reads the spectrum continuously; this
-subgenre needs something discrete instead: \*when did something happen, in which
-register, and how hard\*. So the analysis produces
+subgenre needs something discrete instead: *when did something happen, in which
+register, and how hard*. So the analysis produces
 
 * **events** `[{t, band, strength}]` — onsets in three bands (low/mid/high),
   from a half-wave-rectified spectral flux with an adaptive threshold,
-  **hysteresis** and a \*\*minimum inter-onset interval derived from the beat
-  grid\*\*, so a noisy attack triggers once rather than flickering;
+  **hysteresis** and a **minimum inter-onset interval derived from the beat
+  grid**, so a noisy attack triggers once rather than flickering;
 * a **beat grid** (tempo + beat times) — from `mixing.audio.beat_grid` when
   librosa is installed (the `scoring` extra), else a built-in autocorrelation
   of the onset envelope, and the result says which;

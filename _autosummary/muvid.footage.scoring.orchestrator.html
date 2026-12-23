@@ -160,8 +160,8 @@ the lip-sync tracks.</p></li>
 <li><p>Assemble + <strong>persist</strong> the tensor (per-metric-global normalization, atomic writes).</p></li>
 </ol>
 <p>Resource safety (LOCKED decisions): a <strong>process-wide concurrency=1 semaphore</strong>
-(<code class="docutils literal notranslate"><span class="pre">MUVID_SCORING_MAX_CONCURRENT</span></code>) serializes scoring runs; the lip-sync tier is **off by
-default** (<code class="docutils literal notranslate"><span class="pre">MUVID_SCORING_ENABLE_LIPSYNC</span></code>); <code class="docutils literal notranslate"><span class="pre">should_cancel</span></code> is polled between every clip
+(<code class="docutils literal notranslate"><span class="pre">MUVID_SCORING_MAX_CONCURRENT</span></code>) serializes scoring runs; the lip-sync tier is <strong>off by
+default</strong> (<code class="docutils literal notranslate"><span class="pre">MUVID_SCORING_ENABLE_LIPSYNC</span></code>); <code class="docutils literal notranslate"><span class="pre">should_cancel</span></code> is polled between every clip
 and stage (cancel latency ≈ one clip); progress is emitted as <code class="docutils literal notranslate"><span class="pre">{'kind':'progress',</span>
 <span class="pre">'stage_index','stage_count','current_transform'}</span></code> dicts (the nw.jobs mirror contract).</p>
 <p>Import-safe: every heavy import (cv2/mediapipe/librosa/torch) is inside a function body.</p>
@@ -322,7 +322,7 @@ operator’s choice, not a caller’s.</p></li>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=eb8a1ae5"></script>
+<script src="../_static/documentation_options.js?v=dc72908f"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

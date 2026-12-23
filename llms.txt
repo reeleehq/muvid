@@ -126,7 +126,7 @@
 - [muvid.visualize.video](_autosummary/muvid.visualize.video.html.md): Render an audio file into a video: pick a visual, mux, normalize, encode.
 - [muvid.visualize.visuals](_autosummary/muvid.visualize.visuals.html.md): Visual strategies: how the picture of an audio-driven video is produced.
 - [For AI agents](ai-agents.html.md): muvid ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 16:31 UTC from commit 0ac6c9a on branch main, for muvid 0...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 21:22 UTC from commit d676b4f on branch main, for muvid 0...
 
 ## Optional
 

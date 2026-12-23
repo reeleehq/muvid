@@ -16,8 +16,8 @@ If either is unset, or `demucs`/`syncnet-python` is not installed, the extractor
 **skipped** (returns `[]` + a reason) — never a crash, never a silent 0.
 
 Pipeline (design §3c): separate the master vocal stem ONCE (orchestrator), then per clip run
-SyncNet’s face-detect → track → mouth-crop → per-window LSE-C \*\*against the master vocal stem
-at the known offset\*\* (a validation, not a search). Emit `lip_sync_lse_c` + `lse_d_offset`,
+SyncNet’s face-detect → track → mouth-crop → per-window LSE-C **against the master vocal stem
+at the known offset** (a validation, not a search). Emit `lip_sync_lse_c` + `lse_d_offset`,
 gated to NA where no singing face is present (never 0).
 
 ⚠ This module’s heavy glue (Demucs + SyncNetPipeline) cannot run in CI or on the dev box

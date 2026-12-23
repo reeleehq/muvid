@@ -176,8 +176,8 @@ Create a new music video project. Returns the absolute root path.
 Render every shot. Returns the produced mp4 paths.
 
 `budget` (USD): when set, refuses to start if
-`estimate_render_cost()` exceeds it — \*\*or if any part of the project
-could not be priced at all\*\*. Pass `None` (CLI: `--budget=-1`) to skip
+`estimate_render_cost()` exceeds it — **or if any part of the project
+could not be priced at all**. Pass `None` (CLI: `--budget=-1`) to skip
 the gate entirely.
 
 `allow_unpriced`: proceed despite unpriceable work, after reading what it

@@ -59,8 +59,8 @@ free-form, the filters that write the host’s disk (`metadata=…:file=`,
 vocabulary and bounds no PARAMETER, so the frame size a look asks for is bounded
 separately against the delivery canvas (muvid#75) — `scale=8000:8000` peaks at
 328 MB from a 64x48 source against 19 MB for a look that stays at canvas size,
-and `pad`/`zoompan` reach the same magnitude. \*\*Nor is a size bound a bound on
-the OPTIONS that set one\*\*: `pad`’s `aspect` and `scale`’s
+and `pad`/`zoompan` reach the same magnitude. **Nor is a size bound a bound on
+the OPTIONS that set one**: `pad`’s `aspect` and `scale`’s
 `force_original_aspect_ratio` both move the frame while declaring no dimension
 a bound can read, and on the production canvas both are larger than the case the
 size bound refuses (590 MB and 941 MB against 403 MB). So the four filters that

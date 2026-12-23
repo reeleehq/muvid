@@ -2,8 +2,8 @@
 
 Render a [`Plan`](muvid.montage.plan.html.md#muvid.montage.plan.Plan) to a YouTube-spec mp4 with ffmpeg.
 
-Bounded stages, the same shape as `muvid.footage.assemble`: \*\*one ffmpeg per
-part\*\* (a slot’s solo span, or the blend window between two slots), a
+Bounded stages, the same shape as `muvid.footage.assemble`: **one ffmpeg per
+part** (a slot’s solo span, or the blend window between two slots), a
 **stream-copy concat** of the parts, and **one mux** of the song. Memory is
 O(1) in the number of cuts, and a 300-slot montage never builds a 300-input
 filtergraph — a chained `xfade` of that depth is the classic way to make

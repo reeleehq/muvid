@@ -17,8 +17,8 @@ review’s fix for the double-decode / camera-motion-sharing problem):
 4. Assemble + **persist** the tensor (per-metric-global normalization, atomic writes).
 
 Resource safety (LOCKED decisions): a **process-wide concurrency=1 semaphore**
-(`MUVID_SCORING_MAX_CONCURRENT`) serializes scoring runs; the lip-sync tier is \*\*off by
-default\*\* (`MUVID_SCORING_ENABLE_LIPSYNC`); `should_cancel` is polled between every clip
+(`MUVID_SCORING_MAX_CONCURRENT`) serializes scoring runs; the lip-sync tier is **off by
+default** (`MUVID_SCORING_ENABLE_LIPSYNC`); `should_cancel` is polled between every clip
 and stage (cancel latency ≈ one clip); progress is emitted as `{'kind':'progress',
 'stage_index','stage_count','current_transform'}` dicts (the nw.jobs mirror contract).
 

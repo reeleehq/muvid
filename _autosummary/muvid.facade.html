@@ -297,8 +297,8 @@ library).</p>
 <span class="sig-prename descclassname"><span class="pre">muvid.facade.</span></span><span class="sig-name descname"><span class="pre">render</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">quality</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'balanced'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">force</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">budget</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">allow_unpriced</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/muvid/facade.html#render"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.facade.render" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.facade.render'">¶</a></dt>
 <dd><p>Render every shot. Returns the produced mp4 paths.</p>
 <p><code class="docutils literal notranslate"><span class="pre">budget</span></code> (USD): when set, refuses to start if
-<a class="reference internal" href="#muvid.facade.estimate_render_cost" title="muvid.facade.estimate_render_cost"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_render_cost()</span></code></a> exceeds it — **or if any part of the project
-could not be priced at all**. Pass <code class="docutils literal notranslate"><span class="pre">None</span></code> (CLI: <code class="docutils literal notranslate"><span class="pre">--budget=-1</span></code>) to skip
+<a class="reference internal" href="#muvid.facade.estimate_render_cost" title="muvid.facade.estimate_render_cost"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_render_cost()</span></code></a> exceeds it — <strong>or if any part of the project
+could not be priced at all</strong>. Pass <code class="docutils literal notranslate"><span class="pre">None</span></code> (CLI: <code class="docutils literal notranslate"><span class="pre">--budget=-1</span></code>) to skip
 the gate entirely.</p>
 <p><code class="docutils literal notranslate"><span class="pre">allow_unpriced</span></code>: proceed despite unpriceable work, after reading what it
 is. The gate is otherwise TWO conditions, and the second is the one muvid#47
@@ -372,7 +372,7 @@ tags. Returns the path to the lyrics markdown.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=eb8a1ae5"></script>
+<script src="../_static/documentation_options.js?v=dc72908f"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

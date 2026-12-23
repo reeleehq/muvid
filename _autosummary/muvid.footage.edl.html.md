@@ -276,8 +276,8 @@ makes “nobody threaded the canvas through” indistinguishable from “this lo
 is fine”, which is the silent no-op this module refuses everywhere else. The
 default only covers a direct caller of [`validate_edl()`](#muvid.footage.edl.validate_edl).
 
-\*\*Every muvid path that can carry a caller’s look passes the real canvas, and
-that is asserted by an AST scan of the call sites\*\* rather than by behaviour.
+**Every muvid path that can carry a caller’s look passes the real canvas, and
+that is asserted by an AST scan of the call sites** rather than by behaviour.
 The distinction is load-bearing and an earlier version of this comment glossed
 it: three of the five sites validate machine-generated entries from
 `select_edl`, which has no `look`, so deleting `canvas=` from any of
@@ -695,8 +695,8 @@ omission is recorded rather than a failure. Revisit with a person (muvid#180).
 
 ### muvid.footage.edl.LOOK_FILTERS *= frozenset({'bilateral', 'boxblur', 'colorbalance', 'colorchannelmixer', 'colorlevels', 'crop', 'eq', 'gblur', 'hue', 'lut3d', 'lutrgb', 'lutyuv', 'noise', 'null', 'pad', 'scale', 'setpts', 'unsharp', 'vignette', 'zoompan'})*
 
-The filters a `look` may name. \*\*An allowlist, because a look is executable
-ffmpeg arriving from a remote caller.\*\*
+The filters a `look` may name. **An allowlist, because a look is executable
+ffmpeg arriving from a remote caller.**
 
 `assemble_music_video` is a live MCP tool on the per-caller reelee AV
 connector and its `edl` argument is free-form dicts, so this string is
@@ -711,8 +711,8 @@ primitive; `movie=`/`amovie=` open an unaccounted container; `sendcmd`,
 A blocklist cannot close that — there are ~481 filters and the dangerous ones
 have nothing lexical in common. So the rule is the one this module already uses
 for [`TRANSITION_CURVES`](#muvid.footage.edl.TRANSITION_CURVES) and that `an`’s camera table uses for moves:
-\*\*a curated vocabulary we own, refused at the gate rather than discovered as an
-ffmpeg side effect three stages later.\*\*
+**a curated vocabulary we own, refused at the gate rather than discovered as an
+ffmpeg side effect three stages later.**
 
 Two groups, and the split is the maintenance rule:
 
@@ -787,8 +787,8 @@ price bounds.
 
 ### muvid.footage.edl.MAX_LOOK_LINKS *= 16*
 
-How many filter links one look may carry. \*\*Bounding the frame does not bound the
-memory\*\* — that is the half [`MAX_LOOK_SCALE`](#muvid.footage.edl.MAX_LOOK_SCALE) misses: thirty-two links of
+How many filter links one look may carry. **Bounding the frame does not bound the
+memory** — that is the half [`MAX_LOOK_SCALE`](#muvid.footage.edl.MAX_LOOK_SCALE) misses: thirty-two links of
 `scale=7680:4320` on a 1920x1080 canvas measured 1648 MB, every one inside the
 size cap. This total bounds the GRAPH; what bounds the memory is
 [`MAX_LOOK_COST`](#muvid.footage.edl.MAX_LOOK_COST) below. muvid’s own compilers emit 1 link for `punch_in` and at
@@ -862,8 +862,8 @@ Margin must EXCEED this for an offset to be vouched for (env
 value rather than a tunable one: `mixing`’s margin is the graded tally at the
 chosen offset minus the tally at the best offset outside the tolerance, so
 `> 0` means “the clip’s own evidence prefers THIS offset over every other one it
-considered”, `== 0` means it is indifferent, and `< 0` means \*\*the evidence
-actually prefers somewhere else\*\*.
+considered”, `== 0` means it is indifferent, and `< 0` means **the evidence
+actually prefers somewhere else**.
 
 A negative margin is therefore a refusal in its own right, not merely a failure to
 endorse — and it is the cleanest signal measured anywhere in muvid#59: five of six
@@ -879,20 +879,20 @@ envelope coefficient, and support.
 One boundary worth knowing before tuning it: a rival closer than `mixing`’s
 `offset_tolerance_s` is the same hypothesis by construction and never subtracts
 (measured upstream: a rival 0.20 s away leaves the margin at 1.000, one 0.30 s away
-takes it to 0.505). \*\*Margin separates different offsets; it is not a precision
-claim about the one it chose.\*\*
+takes it to 0.505). **Margin separates different offsets; it is not a precision
+claim about the one it chose.**
 
 ### muvid.footage.edl.MIN_SUPPORT *= 0.5*
 
 Support must EXCEED this for an offset to be vouched for (env
 `MUVID_FOOTAGE_MIN_SUPPORT`). Strictly greater, and the value is the meaning:
 `mixing` grades a window 1.0 when its own argmax reached the offset and at most
-`BALLOT_VOTE_WEIGHT` (0.5) when the offset was merely on its ballot, so \*\*0.5 is
-exactly the ceiling of ballot-only evidence\*\* — at 0.5 nothing found the offset
+`BALLOT_VOTE_WEIGHT` (0.5) when the offset was merely on its ballot, so **0.5 is
+exactly the ceiling of ballot-only evidence** — at 0.5 nothing found the offset
 unaided; above it, something did.
 
-\*\*This nearly went to 0.25, and the measurement that stopped it is the one worth
-keeping.\*\* On the muvid#59 master — 24 correct alignments against six pure-noise
+**This nearly went to 0.25, and the measurement that stopped it is the one worth
+keeping.** On the muvid#59 master — 24 correct alignments against six pure-noise
 clips — `margin > 0` alone scored 24/24 and 0/6 where this threshold scores 18/24,
 so dropping the floor and letting [`MIN_MARGIN`](#muvid.footage.edl.MIN_MARGIN) separate looked strictly better.
 It is not. **Every wrong case in that set was pure NOISE; not one was an ALIAS** — a
@@ -1343,8 +1343,8 @@ containment stay [`validate_edl()`](#muvid.footage.edl.validate_edl)’s busines
 An empty selection stays empty (an all-black video is not a first cut worth
 rendering silently — the caller decides what “no usable footage” means).
 
-\*\*A transition blends in from whatever precedes it on the timeline, which after
-this function may be an inserted gap\*\* — i.e. a fade from black. That is a
+**A transition blends in from whatever precedes it on the timeline, which after
+this function may be an inserted gap** — i.e. a fade from black. That is a
 consequence worth stating rather than a bug to guard: a transition annotates its
 entry’s ENTRANCE, and the entrance is wherever the entry actually starts once the
 edit spans the whole song. So a transition on the caller’s first entry is
@@ -1807,8 +1807,8 @@ ungraded tally and is now actively wrong — see the note above
 the window guard vouches for FOUR of them by routing to the coefficient, while
 reading the graded support refuses all six.
 
-\*\*Where it still falls back to the coefficient, it is guessing, and the
-measurements say so plainly.\*\* On heavily degraded cross-device clips of the
+**Where it still falls back to the coefficient, it is guessing, and the
+measurements say so plainly.** On heavily degraded cross-device clips of the
 muvid#59 master, the worst CORRECT alignment scored 0.129 while the worst pure-noise
 clip scored 0.139 — the distributions overlap, so no threshold admits the correct
 ones and refuses the noise. Worse, the wrong offsets scored 0.183-0.252, *higher*

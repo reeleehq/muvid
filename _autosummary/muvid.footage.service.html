@@ -723,15 +723,20 @@ video replaces the record, so run this again afterwards. Offsets set by hand,
 photos, and videos whose drift is already stored are not listened to.</p>
 <p>Cuts that an earlier version of this operation retimed one by one (their
 <code class="docutils literal notranslate"><span class="pre">slip_s</span></code> and <code class="docutils literal notranslate"><span class="pre">rate</span></code> exactly what the stored drift asks) are returned to an
-ordinary cut in EVERY edit of the project made before the drift was stored, once
-per stored drift, since the placement now carries the drift for all of them.</p>
+ordinary cut in EVERY edit of the project, since the placement now carries the
+drift for all of them. An edit made before the drift was stored is gone through
+once per stored drift, and any slip added on top of the retiming is kept; in one
+made or changed since (an old cut list saved again), only a cut that is the old
+retiming to the last digit is returned.</p>
 <p>Returns the edit plus <code class="docutils literal notranslate"><span class="pre">drift</span></code>: per video what was found (<code class="docutils literal notranslate"><span class="pre">status</span></code>:
 <code class="docutils literal notranslate"><span class="pre">drifting</span></code> (now stored), <code class="docutils literal notranslate"><span class="pre">in_sync</span></code>, <code class="docutils literal notranslate"><span class="pre">stored</span></code> (already), or <code class="docutils literal notranslate"><span class="pre">unknown</span></code> when
 the video is too short or its windows do not agree), the <code class="docutils literal notranslate"><span class="pre">stored</span></code> videos, how
 many of the edit’s cuts now follow a stored drift (<code class="docutils literal notranslate"><span class="pre">retimed</span></code>), the <code class="docutils literal notranslate"><span class="pre">skipped</span></code>
-videos with why (moved while being listened to), and per edit the per-cut
-retimings <code class="docutils literal notranslate"><span class="pre">reset</span></code> (and, under <code class="docutils literal notranslate"><span class="pre">invalid</span></code>, any edit reset that the gate still
-refuses for another cut, with why: fix that cut).</p>
+videos with why (moved while being listened to), and per edit how many per-cut
+retimings were <code class="docutils literal notranslate"><span class="pre">reset</span></code>, which cuts they were (<code class="docutils literal notranslate"><span class="pre">reset_cuts</span></code>: each one’s
+<code class="docutils literal notranslate"><span class="pre">index</span></code>, <code class="docutils literal notranslate"><span class="pre">song_start</span></code>, and the <code class="docutils literal notranslate"><span class="pre">slip_s</span></code> and <code class="docutils literal notranslate"><span class="pre">rate</span></code> it had, to set again if
+that speed was yours) and, under <code class="docutils literal notranslate"><span class="pre">invalid</span></code>, any edit reset that the gate still
+refuses for another cut, with why: fix that cut.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
@@ -1859,7 +1864,7 @@ capped like any song’s. Returns what <code class="docutils literal notranslate
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=eb8a1ae5"></script>
+<script src="../_static/documentation_options.js?v=dc72908f"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
