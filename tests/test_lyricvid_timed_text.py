@@ -185,6 +185,23 @@ def test_bridge_gives_token_match_an_offline_transcript(monkeypatch, wav, tmp_pa
     assert out.source == "aligner:token-match"
 
 
+def test_bridge_does_not_transcribe_for_a_token_match_it_cannot_run(
+    monkeypatch, wav, tmp_path
+):
+    import sys
+
+    from muvid import align as align_mod
+
+    monkeypatch.setitem(sys.modules, "lacing.align", None)
+    monkeypatch.setattr(
+        align_mod, "transcribe_words", lambda *a, **k: pytest.fail("transcribed")
+    )
+    lyrics = tmp_path / "lyrics.md"
+    lyrics.write_text("hello world\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="lacing>=0.0.151"):
+        tt.from_lyrics_and_audio(wav, lyrics=lyrics, aligner="token-match")
+
+
 def test_bridge_with_no_lyrics_transcribes_and_says_so(monkeypatch, wav):
     monkeypatch.setattr(tt, "_has", lambda m: m == "faster_whisper")
     monkeypatch.setattr(

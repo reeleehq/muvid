@@ -302,8 +302,10 @@ def align_anchored(
     if transcribe_once is None:
         transcribe_once = os.environ.get("MUVID_ANCHORED_TRANSCRIBE_ONCE", "0") == "1"
     if align_pass is default_pass and transcribe_once and _inner_is_whisper(aligner):
-        from muvid.align import transcribe_words
+        from muvid.align import _lacing_token_match, transcribe_words
 
+        if aligner == "token-match":
+            _lacing_token_match()  # before a transcription it would waste
         align_pass = transcript_pass(transcribe_words(audio), duration=duration)
     wd = Path(workdir) if workdir else Path(tempfile.mkdtemp(prefix="muvid-anchored-"))
     wd.mkdir(parents=True, exist_ok=True)

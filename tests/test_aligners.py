@@ -292,6 +292,22 @@ def test_token_match_places_the_chorus_that_was_heard():
     assert {w.line_index for w in greedy.words} == {0}
 
 
+def test_token_match_counts_words_as_the_other_aligners_do():
+    """Lowering a dotted capital I gives two characters, so two of muvid's tokens."""
+    pytest.importorskip("lacing.align")
+    lyrics = parse_lyrics_md("[v]\nİstanbul güzel şehir\n")
+    heard = _heard(("istanbul", 1, 1.4), ("güzel", 1.5, 1.9), ("şehir", 2, 2.4))
+    where = {
+        aligner: {
+            w.text.lower(): (w.token_index, w.start_s)
+            for w in align_lyrics(lyrics, heard, aligner=aligner, duration_s=4.0).words
+        }
+        for aligner in ("scribe-greedy", "token-match")
+    }
+    for word in ("güzel", "şehir"):
+        assert where["token-match"][word] == where["scribe-greedy"][word]
+
+
 @pytest.mark.parametrize("transcript", [{}, {"words": []}])
 def test_token_match_with_nothing_heard_measures_nothing(transcript):
     pytest.importorskip("lacing.align")

@@ -661,6 +661,28 @@ def align_whisperx_lite(
 # --- aligner: token-match (lacing's) ---------------------------------------
 
 
+def _lacing_token_match():
+    """:func:`lacing.align.token_match`, or a ``RuntimeError`` naming the install.
+
+    Asked for before a transcription too, which would be wasted without it."""
+    try:
+        from lacing.align import token_match
+    except ImportError as e:
+        raise RuntimeError(
+            "token-match needs lacing.align: pip install 'lacing>=0.0.151'"
+        ) from e
+    return token_match
+
+
+def _in_one_line(text: str) -> str:
+    """A lyric line without line breaks, tokenised as ``scribe-greedy`` does its lowered
+    form: the case is kept unless lowering changes the length (``İ``), which would give
+    the two different tokens (see ``muvid.lyricvid.timed_text._lyric_tokens``)."""
+    text = " ".join(text.splitlines())
+    lowered = text.lower()
+    return text if len(lowered) == len(text) else lowered
+
+
 def align_token_match(
     lyrics: LyricsDoc,
     transcript: dict,
@@ -675,17 +697,12 @@ def align_token_match(
     transcript word does not pull later words onto the wrong one, and with a known
     ``duration_s`` a repeated chorus goes to the occurrence that fits its time. Only the
     words it measured are kept; the rest are interpolated as for every other aligner.
-    ``options`` are ``token_match``'s own (``lookahead``, ``max_word_s``).
+    ``options`` are ``token_match``'s own (``lookahead``, ``max_word_s``). Placing the
+    chorus needs lacing 0.0.151; 0.0.146 to 0.0.150 align without it.
     """
-    try:
-        from lacing.align import token_match
-    except ImportError as e:
-        raise RuntimeError(
-            "token-match needs lacing.align: pip install 'lacing>=0.0.151'"
-        ) from e
-
+    token_match = _lacing_token_match()
     lines = lyrics.lines
-    text = "\n".join(" ".join(L.text.splitlines()) for L in lines)
+    text = "\n".join(_in_one_line(L.text) for L in lines)
     track = token_match(
         text,
         asset_id="song",

@@ -898,6 +898,7 @@ def from_lyrics_and_audio(
     elif name == "whisperx-lite":
         kwargs["audio_path"] = str(audio)
     elif name == "token-match":
+        align_mod._lacing_token_match()  # before a transcription it would waste
         if words is None:
             words = align_mod.transcribe_words(audio)
         transcript = {"words": words}
