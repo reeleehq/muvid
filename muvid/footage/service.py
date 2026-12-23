@@ -4887,7 +4887,6 @@ def _step_history(fp, edit_id: str, *, back: bool) -> dict:
             f"nothing to {'undo' if back else 'redo'} on edit {edit_id!r}"
         )
     restored = dict(history[source].pop(), edit_id=edit_id)
-    _set_or_pop(restored, DRIFT_SWEPT_KEY, _swept_after_step(fp, current, restored))
     history[dest] = (history[dest] + [current])[-EDIT_HISTORY_LIMIT:]
     fp.write_edit_history(edit_id, history)
     fp.write_edit(edit_id, restored)
@@ -5336,28 +5335,6 @@ def _store_drift(fp, *, drifting, measured_on, song_hash, song_duration):
 #: The key, on an edit record, naming the stored drifts its cuts were already checked
 #: against (``{clip_id: stored_at}``): each edit is swept once per stored drift.
 DRIFT_SWEPT_KEY = "drift_swept"
-
-
-def _swept_after_step(fp, current: dict, restored: dict) -> Optional[dict]:
-    """The :data:`DRIFT_SWEPT_KEY` mark of a version ``undo_edit`` or ``redo_edit``
-    brings back: its own, and for each video ``current`` was swept for and on which
-    this version has nothing to sweep, ``current``'s. Without it a speed set after the
-    undo would be taken back as an old retiming (muvid#444). A version with a cut at
-    the video's stored clock may still carry the old retiming, so it stays due."""
-    clock = {a.clip_id: a.rate for a in fp.load_alignments()}
-    due = {
-        e.get("clip_id")
-        for e in restored.get("edl") or []
-        if abs((e.get("rate") or 1.0) - clock.get(e.get("clip_id"), 1.0))
-        <= PER_CUT_RATE_TOLERANCE
-        and clock.get(e.get("clip_id"), 1.0) != 1.0
-    }
-    carried = {
-        cid: at
-        for cid, at in (current.get(DRIFT_SWEPT_KEY) or {}).items()
-        if cid not in due
-    }
-    return {**(restored.get(DRIFT_SWEPT_KEY) or {}), **carried} or None
 
 
 def _reset_per_cut_drift(fp) -> dict:

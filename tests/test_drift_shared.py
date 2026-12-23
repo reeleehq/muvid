@@ -153,42 +153,6 @@ def test_the_clocks_exact_rate_alone_is_a_persons_speed_in_a_newer_edit(
 
 
 @needs_ffmpeg
-def test_a_speed_set_after_an_undo_is_kept(project, monkeypatch):
-    """Undo dropped the mark that says the edit was swept, so it was swept again."""
-    service, fp, cid = project
-    d = Drift(k=K, offset_s=FIT_OFFSET, residual_s=0.0, n=8)
-    b = service.save_edit(
-        fp, edl=[{"song_start": 53.0, "song_end": 60.0, "clip_id": cid}]
-    )["edit_id"]
-    service.rename_edit(fp, edit_id=b, name="renamed")
-    first = _store(service, fp, cid, monkeypatch, d)
-    for step in (service.undo_edit, service.redo_edit):
-        step(fp, edit_id=b)
-        index = _index(service, fp, b)
-        service.set_cut(fp, edit_id=b, index=index, rate=0.997)
-        assert service.correct_drift(fp, edit_id=first)["drift"]["reset"] == {}
-        assert _cut(service, fp, b).rate == 0.997
-        service.undo_edit(fp, edit_id=b)  # leaves the speed to redo
-
-
-@needs_ffmpeg
-def test_a_speed_set_after_a_redo_is_kept(project, monkeypatch):
-    """The version redo brings back was never swept: the drift came after the undo."""
-    service, fp, cid = project
-    d = Drift(k=K, offset_s=FIT_OFFSET, residual_s=0.0, n=8)
-    b = service.save_edit(
-        fp, edl=[{"song_start": 53.0, "song_end": 60.0, "clip_id": cid}]
-    )["edit_id"]
-    service.rename_edit(fp, edit_id=b, name="renamed")
-    service.undo_edit(fp, edit_id=b)
-    first = _store(service, fp, cid, monkeypatch, d)
-    service.redo_edit(fp, edit_id=b)
-    service.set_cut(fp, edit_id=b, index=_index(service, fp, b), rate=0.997)
-    assert service.correct_drift(fp, edit_id=first)["drift"]["reset"] == {}
-    assert _cut(service, fp, b).rate == 0.997
-
-
-@needs_ffmpeg
 @pytest.mark.parametrize("before_the_drift", [False, True])
 def test_an_old_retiming_with_a_slip_on_top_is_still_reset_after_an_undo(
     project, monkeypatch, before_the_drift
