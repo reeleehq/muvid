@@ -225,7 +225,7 @@
 </span><span id="line-35"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 </span><span id="line-36"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Sequence</span>
 </span><span id="line-37">
-</span><span id="line-38"><span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.edl</span><span class="w"> </span><span class="kn">import</span> <span class="n">AssemblyCut</span><span class="p">,</span> <span class="n">HeldFrame</span>
+</span><span id="line-38"><span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.edl</span><span class="w"> </span><span class="kn">import</span> <span class="n">TRANSITION_SPLIT</span><span class="p">,</span> <span class="n">AssemblyCut</span><span class="p">,</span> <span class="n">HeldFrame</span>
 </span><span id="line-39">
 </span><span id="line-40"><span class="c1">#: A visualizer gap's song input is seeked this far before the window it draws, and</span>
 </span><span id="line-41"><span class="c1">#: the rest is cut by ``atrim`` on decoded samples: the song is not decoded from 0 for</span>
@@ -421,119 +421,133 @@
 </span><span id="line-211">
 </span><span id="line-212"><span class="sd">    The held cut keeps the shot's source, colour, look and framing (its END window for a</span>
 </span><span id="line-213"><span class="sd">    moving crop, so the freeze is the frame that was on screen) and the GAP's own span</span>
-</span><span id="line-214"><span class="sd">    and incoming transition. A time-varying look runs its move again over the freeze,</span>
-</span><span id="line-215"><span class="sd">    from its start (so under a moving look the freeze is not the framing the shot ended</span>
-</span><span id="line-216"><span class="sd">    on): a look's clock cannot be stopped from outside the fragment. When the</span>
-</span><span id="line-217"><span class="sd">    held frame cannot be read (a clip whose audio outlives its video), the assembler's</span>
-</span><span id="line-218"><span class="sd">    usual fallback renders the gap black and says so in its notes.</span>
+</span><span id="line-214"><span class="sd">    and incoming transition. A look declared time-varying is run over the shot again, on</span>
+</span><span id="line-215"><span class="sd">    the clock it had there, and stopped at the held frame: the freeze keeps the framing</span>
+</span><span id="line-216"><span class="sd">    the move had reached (muvid#449). When the held frame cannot be read (a clip whose</span>
+</span><span id="line-217"><span class="sd">    audio outlives its video), the assembler's usual fallback renders the gap black and</span>
+</span><span id="line-218"><span class="sd">    says so in its notes.</span>
 </span><span id="line-219"><span class="sd">    """</span>
-</span><span id="line-220">    <span class="n">gap</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">nxt</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">gap</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">prev</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">next</span>
-</span><span id="line-221">    <span class="k">if</span> <span class="n">prev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">clip_path</span><span class="p">:</span>
-</span><span id="line-222">        <span class="n">shot</span> <span class="o">=</span> <span class="n">prev</span>
-</span><span id="line-223">        <span class="c1"># its last output frame, on the render grid</span>
-</span><span id="line-224">        <span class="n">n</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">song_end</span> <span class="o">*</span> <span class="n">ctx</span><span class="o">.</span><span class="n">fps</span><span class="p">)</span> <span class="o">-</span> <span class="nb">round</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">song_start</span> <span class="o">*</span> <span class="n">ctx</span><span class="o">.</span><span class="n">fps</span><span class="p">)</span>
-</span><span id="line-225">        <span class="n">index</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
-</span><span id="line-226">        <span class="n">crop</span> <span class="o">=</span> <span class="n">shot</span><span class="o">.</span><span class="n">crop_end</span> <span class="ow">or</span> <span class="n">shot</span><span class="o">.</span><span class="n">crop</span>
-</span><span id="line-227">    <span class="k">elif</span> <span class="n">nxt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">nxt</span><span class="o">.</span><span class="n">clip_path</span><span class="p">:</span>
-</span><span id="line-228">        <span class="n">shot</span> <span class="o">=</span> <span class="n">nxt</span>
-</span><span id="line-229">        <span class="n">index</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span id="line-230">        <span class="n">crop</span> <span class="o">=</span> <span class="n">shot</span><span class="o">.</span><span class="n">crop</span>
-</span><span id="line-231">    <span class="k">else</span><span class="p">:</span>
-</span><span id="line-232">        <span class="k">return</span> <span class="n">gap</span>
-</span><span id="line-233">    <span class="n">held</span> <span class="o">=</span> <span class="n">HeldFrame</span><span class="p">(</span>
-</span><span id="line-234">        <span class="n">index</span><span class="o">=</span><span class="n">index</span><span class="p">,</span>
-</span><span id="line-235">        <span class="n">rate</span><span class="o">=</span><span class="n">shot</span><span class="o">.</span><span class="n">rate</span><span class="p">,</span>
-</span><span id="line-236">        <span class="n">source_s</span><span class="o">=</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">duration</span> <span class="o">+</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">ctx</span><span class="o">.</span><span class="n">fps</span><span class="p">)</span> <span class="o">*</span> <span class="n">shot</span><span class="o">.</span><span class="n">rate</span><span class="p">,</span>  <span class="c1"># the shot's own read</span>
-</span><span id="line-237">    <span class="p">)</span>
-</span><span id="line-238">    <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
-</span><span id="line-239">        <span class="n">shot</span><span class="p">,</span>
-</span><span id="line-240">        <span class="n">song_start</span><span class="o">=</span><span class="n">gap</span><span class="o">.</span><span class="n">song_start</span><span class="p">,</span>
-</span><span id="line-241">        <span class="n">song_end</span><span class="o">=</span><span class="n">gap</span><span class="o">.</span><span class="n">song_end</span><span class="p">,</span>
-</span><span id="line-242">        <span class="n">rate</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>  <span class="c1"># a held frame is a cut at speed zero (see the module docstring)</span>
-</span><span id="line-243">        <span class="n">held</span><span class="o">=</span><span class="n">held</span><span class="p">,</span>
-</span><span id="line-244">        <span class="n">crop</span><span class="o">=</span><span class="n">crop</span><span class="p">,</span>
-</span><span id="line-245">        <span class="n">crop_end</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="line-246">        <span class="n">look_time_varying</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="line-247">        <span class="n">transition</span><span class="o">=</span><span class="n">gap</span><span class="o">.</span><span class="n">transition</span><span class="p">,</span>
-</span><span id="line-248">    <span class="p">)</span></div>
+</span><span id="line-220">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.assemble</span><span class="w"> </span><span class="kn">import</span> <span class="n">_is_still</span><span class="p">,</span> <span class="n">_rewound</span>
+</span><span id="line-221">
+</span><span id="line-222">    <span class="n">gap</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">nxt</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">gap</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">prev</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">next</span>
+</span><span id="line-223">    <span class="k">if</span> <span class="n">prev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">clip_path</span><span class="p">:</span>
+</span><span id="line-224">        <span class="n">shot</span> <span class="o">=</span> <span class="n">prev</span>
+</span><span id="line-225">        <span class="c1"># its last output frame, on the render grid</span>
+</span><span id="line-226">        <span class="n">n</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">song_end</span> <span class="o">*</span> <span class="n">ctx</span><span class="o">.</span><span class="n">fps</span><span class="p">)</span> <span class="o">-</span> <span class="nb">round</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">song_start</span> <span class="o">*</span> <span class="n">ctx</span><span class="o">.</span><span class="n">fps</span><span class="p">)</span>
+</span><span id="line-227">        <span class="n">index</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+</span><span id="line-228">        <span class="n">crop</span> <span class="o">=</span> <span class="n">shot</span><span class="o">.</span><span class="n">crop_end</span> <span class="ow">or</span> <span class="n">shot</span><span class="o">.</span><span class="n">crop</span>
+</span><span id="line-229">    <span class="k">elif</span> <span class="n">nxt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">nxt</span><span class="o">.</span><span class="n">clip_path</span><span class="p">:</span>
+</span><span id="line-230">        <span class="n">shot</span> <span class="o">=</span> <span class="n">nxt</span>
+</span><span id="line-231">        <span class="n">index</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span id="line-232">        <span class="n">crop</span> <span class="o">=</span> <span class="n">shot</span><span class="o">.</span><span class="n">crop</span>
+</span><span id="line-233">    <span class="k">else</span><span class="p">:</span>
+</span><span id="line-234">        <span class="k">return</span> <span class="n">gap</span>
+</span><span id="line-235">    <span class="n">moves</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">look</span> <span class="ow">and</span> <span class="n">shot</span><span class="o">.</span><span class="n">look_time_varying</span><span class="p">)</span>
+</span><span id="line-236">    <span class="c1"># A moving look's clock starts with the shot's incoming blend, `lead` frames before</span>
+</span><span id="line-237">    <span class="c1"># its song start (`assemble._part_plan`), so the replay starts there too.</span>
+</span><span id="line-238">    <span class="n">lead</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span id="line-239">    <span class="k">if</span> <span class="n">moves</span> <span class="ow">and</span> <span class="n">shot</span><span class="o">.</span><span class="n">transition</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-240">        <span class="n">lead</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">transition</span><span class="o">.</span><span class="n">duration_s</span> <span class="o">*</span> <span class="n">ctx</span><span class="o">.</span><span class="n">fps</span><span class="p">)</span> <span class="o">*</span> <span class="n">TRANSITION_SPLIT</span><span class="p">)</span>
+</span><span id="line-241">    <span class="k">if</span> <span class="n">_is_still</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">clip_path</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">moves</span><span class="p">:</span>
+</span><span id="line-242">        <span class="n">held</span> <span class="o">=</span> <span class="n">HeldFrame</span><span class="p">(</span><span class="n">source_s</span><span class="o">=</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">ctx</span><span class="o">.</span><span class="n">fps</span><span class="p">)</span>  <span class="c1"># every frame of a photo is the photo</span>
+</span><span id="line-243">    <span class="k">else</span><span class="p">:</span>
+</span><span id="line-244">        <span class="n">held</span> <span class="o">=</span> <span class="n">HeldFrame</span><span class="p">(</span>
+</span><span id="line-245">            <span class="n">index</span><span class="o">=</span><span class="n">index</span> <span class="o">+</span> <span class="n">lead</span><span class="p">,</span>
+</span><span id="line-246">            <span class="n">rate</span><span class="o">=</span><span class="n">shot</span><span class="o">.</span><span class="n">rate</span><span class="p">,</span>
+</span><span id="line-247">            <span class="c1"># the shot's own read</span>
+</span><span id="line-248">            <span class="n">source_s</span><span class="o">=</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">duration</span> <span class="o">+</span> <span class="p">(</span><span class="n">lead</span> <span class="o">+</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">/</span> <span class="n">ctx</span><span class="o">.</span><span class="n">fps</span><span class="p">)</span> <span class="o">*</span> <span class="n">shot</span><span class="o">.</span><span class="n">rate</span><span class="p">,</span>
+</span><span id="line-249">            <span class="n">after_look</span><span class="o">=</span><span class="n">moves</span><span class="p">,</span>
+</span><span id="line-250">        <span class="p">)</span>
+</span><span id="line-251">    <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
+</span><span id="line-252">        <span class="n">shot</span><span class="p">,</span>
+</span><span id="line-253">        <span class="n">clip_in</span><span class="o">=</span><span class="n">_rewound</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">clip_in</span><span class="p">,</span> <span class="n">lead</span><span class="p">,</span> <span class="n">fps</span><span class="o">=</span><span class="n">ctx</span><span class="o">.</span><span class="n">fps</span><span class="p">,</span> <span class="n">rate</span><span class="o">=</span><span class="n">shot</span><span class="o">.</span><span class="n">rate</span><span class="p">),</span>
+</span><span id="line-254">        <span class="n">song_start</span><span class="o">=</span><span class="n">gap</span><span class="o">.</span><span class="n">song_start</span><span class="p">,</span>
+</span><span id="line-255">        <span class="n">song_end</span><span class="o">=</span><span class="n">gap</span><span class="o">.</span><span class="n">song_end</span><span class="p">,</span>
+</span><span id="line-256">        <span class="n">rate</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>  <span class="c1"># a held frame is a cut at speed zero (see the module docstring)</span>
+</span><span id="line-257">        <span class="n">held</span><span class="o">=</span><span class="n">held</span><span class="p">,</span>
+</span><span id="line-258">        <span class="n">crop</span><span class="o">=</span><span class="n">crop</span><span class="p">,</span>
+</span><span id="line-259">        <span class="n">crop_end</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="line-260">        <span class="n">look_time_varying</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="line-261">        <span class="n">transition</span><span class="o">=</span><span class="n">gap</span><span class="o">.</span><span class="n">transition</span><span class="p">,</span>
+</span><span id="line-262">    <span class="p">)</span></div>
 
-</span><span id="line-249">
-</span><span id="line-250">
+</span><span id="line-263">
+</span><span id="line-264">
 <div class="viewcode-block" id="visualizer_fill">
 <a class="viewcode-back" href="../../../_autosummary/muvid.footage.gap_fill.html#muvid.footage.gap_fill.visualizer_fill">[docs]</a>
-</span><span id="line-251"><span class="k">def</span><span class="w"> </span><span class="nf">visualizer_fill</span><span class="p">(</span>
-</span><span id="line-252">    <span class="n">ctx</span><span class="p">:</span> <span class="n">GapContext</span><span class="p">,</span>
-</span><span id="line-253">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-254">    <span class="n">visual</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_GAP_VISUAL</span><span class="p">,</span>
-</span><span id="line-255">    <span class="n">image</span><span class="p">:</span> <span class="s2">"str | Path | None"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-256">    <span class="n">options</span><span class="p">:</span> <span class="s2">"dict | None"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-257"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AssemblyCut</span><span class="p">:</span>
-</span><span id="line-258"><span class="w">    </span><span class="sd">"""The song's own visualizer over the gap — ``visual`` is any</span>
-</span><span id="line-259"><span class="sd">    :func:`~muvid.visualize.visuals.list_visuals` name or a visual callable.</span>
-</span><span id="line-260">
-</span><span id="line-261"><span class="sd">    Rendered once per gap, from the song alone, as a silent intermediate in</span>
-</span><span id="line-262"><span class="sd">    ``ctx.workdir`` that also covers the blends at the gap's two boundaries; the gap then</span>
-</span><span id="line-263"><span class="sd">    becomes an ordinary cut over that file. The audio driving the picture is cut from</span>
-</span><span id="line-264"><span class="sd">    the song by ``atrim`` on decoded samples, the way the assembler cuts the song it</span>
-</span><span id="line-265"><span class="sd">    muxes, so the picture reacts to the music the viewer hears at that moment.</span>
-</span><span id="line-266"><span class="sd">    ``image``/``options`` go to the visual (a cover for ``"still"``/``"ken_burns"``, knobs</span>
-</span><span id="line-267"><span class="sd">    such as ``tint``).</span>
-</span><span id="line-268"><span class="sd">    """</span>
-</span><span id="line-269">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.assemble</span><span class="w"> </span><span class="kn">import</span> <span class="n">_video_codec_args</span>
-</span><span id="line-270">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_ffmpeg</span>
-</span><span id="line-271">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.visuals</span><span class="w"> </span><span class="kn">import</span> <span class="n">VisualContext</span><span class="p">,</span> <span class="n">resolve_visual</span>
-</span><span id="line-272">
-</span><span id="line-273">    <span class="n">gap</span><span class="p">,</span> <span class="n">fps</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">gap</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">fps</span>
-</span><span id="line-274">    <span class="n">start</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">gap</span><span class="o">.</span><span class="n">song_start</span> <span class="o">-</span> <span class="n">ctx</span><span class="o">.</span><span class="n">lead_s</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">edit_span</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-</span><span id="line-275">    <span class="n">end</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">gap</span><span class="o">.</span><span class="n">song_end</span> <span class="o">+</span> <span class="n">ctx</span><span class="o">.</span><span class="n">trail_s</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">edit_span</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
-</span><span id="line-276">    <span class="n">n_frames</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">end</span> <span class="o">*</span> <span class="n">fps</span><span class="p">)</span> <span class="o">-</span> <span class="nb">round</span><span class="p">(</span><span class="n">start</span> <span class="o">*</span> <span class="n">fps</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
-</span><span id="line-277">    <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">workdir</span><span class="p">)</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"gap</span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">index</span><span class="si">:</span><span class="s2">04d</span><span class="si">}</span><span class="s2">-visual.mp4"</span>
-</span><span id="line-278">    <span class="n">vctx</span> <span class="o">=</span> <span class="n">VisualContext</span><span class="p">(</span>
-</span><span id="line-279">        <span class="n">audio</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">song_path</span><span class="p">),</span>
-</span><span id="line-280">        <span class="n">image</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="n">image</span><span class="p">)</span> <span class="k">if</span> <span class="n">image</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-281">        <span class="n">duration</span><span class="o">=</span><span class="n">end</span> <span class="o">-</span> <span class="n">start</span><span class="p">,</span>
-</span><span id="line-282">        <span class="n">size</span><span class="o">=</span><span class="n">ctx</span><span class="o">.</span><span class="n">canvas</span><span class="p">,</span>
-</span><span id="line-283">        <span class="n">fps</span><span class="o">=</span><span class="n">fps</span><span class="p">,</span>
-</span><span id="line-284">        <span class="n">workdir</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">workdir</span><span class="p">),</span>
-</span><span id="line-285">        <span class="n">options</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">options</span> <span class="ow">or</span> <span class="p">{}),</span>
-</span><span id="line-286">    <span class="p">)</span>
-</span><span id="line-287">    <span class="n">plan</span> <span class="o">=</span> <span class="n">resolve_visual</span><span class="p">(</span><span class="n">visual</span><span class="p">,</span> <span class="n">vctx</span><span class="p">)</span>
-</span><span id="line-288">    <span class="k">if</span> <span class="n">plan</span><span class="o">.</span><span class="n">still</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># a static picture: the still path needs no render</span>
-</span><span id="line-289">        <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">gap</span><span class="p">,</span> <span class="n">clip_path</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">still</span><span class="p">),</span> <span class="n">clip_in</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
-</span><span id="line-290">    <span class="n">seek</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">start</span> <span class="o">-</span> <span class="n">VISUAL_PREROLL_S</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
-</span><span id="line-291">    <span class="n">inputs</span> <span class="o">=</span> <span class="p">([</span><span class="s2">"-ss"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">seek</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span> <span class="k">if</span> <span class="n">seek</span> <span class="k">else</span> <span class="p">[])</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"-i"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">song_path</span><span class="p">)]</span>
-</span><span id="line-292">    <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">plan</span><span class="o">.</span><span class="n">inputs</span><span class="p">:</span>
-</span><span id="line-293">        <span class="n">inputs</span> <span class="o">+=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">group</span><span class="p">]</span>
-</span><span id="line-294">    <span class="n">chains</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-295">    <span class="k">if</span> <span class="n">plan</span><span class="o">.</span><span class="n">uses_audio</span><span class="p">:</span>
-</span><span id="line-296">        <span class="n">chains</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-297">            <span class="sa">f</span><span class="s2">"[0:a]atrim=start=</span><span class="si">{</span><span class="n">start</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">seek</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">:end=</span><span class="si">{</span><span class="n">end</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">seek</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">,"</span>
-</span><span id="line-298">            <span class="s2">"asetpts=PTS-STARTPTS[aviz]"</span>
-</span><span id="line-299">        <span class="p">)</span>
-</span><span id="line-300">    <span class="n">chains</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">filters</span><span class="p">)</span>
-</span><span id="line-301">    <span class="n">chains</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-302">        <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">plan</span><span class="o">.</span><span class="n">video</span><span class="si">}</span><span class="s2">]fps=</span><span class="si">{</span><span class="n">fps</span><span class="si">}</span><span class="s2">,tpad=stop=-1:stop_mode=clone,"</span>
-</span><span id="line-303">        <span class="sa">f</span><span class="s2">"trim=end_frame=</span><span class="si">{</span><span class="n">n_frames</span><span class="si">}</span><span class="s2">,format=yuv420p[vout]"</span>
-</span><span id="line-304">    <span class="p">)</span>
-</span><span id="line-305">    <span class="n">run_ffmpeg</span><span class="p">(</span>
-</span><span id="line-306">        <span class="p">[</span>
-</span><span id="line-307">            <span class="o">*</span><span class="n">inputs</span><span class="p">,</span>
-</span><span id="line-308">            <span class="s2">"-filter_complex"</span><span class="p">,</span>
-</span><span id="line-309">            <span class="s2">";"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">chains</span><span class="p">),</span>
-</span><span id="line-310">            <span class="s2">"-map"</span><span class="p">,</span>
-</span><span id="line-311">            <span class="s2">"[vout]"</span><span class="p">,</span>
-</span><span id="line-312">            <span class="s2">"-frames:v"</span><span class="p">,</span>
-</span><span id="line-313">            <span class="nb">str</span><span class="p">(</span><span class="n">n_frames</span><span class="p">),</span>
-</span><span id="line-314">            <span class="s2">"-an"</span><span class="p">,</span>
-</span><span id="line-315">            <span class="o">*</span><span class="n">_video_codec_args</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">crf</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">preset</span><span class="p">),</span>
-</span><span id="line-316">            <span class="nb">str</span><span class="p">(</span><span class="n">out</span><span class="p">),</span>
-</span><span id="line-317">        <span class="p">]</span>
+</span><span id="line-265"><span class="k">def</span><span class="w"> </span><span class="nf">visualizer_fill</span><span class="p">(</span>
+</span><span id="line-266">    <span class="n">ctx</span><span class="p">:</span> <span class="n">GapContext</span><span class="p">,</span>
+</span><span id="line-267">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-268">    <span class="n">visual</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_GAP_VISUAL</span><span class="p">,</span>
+</span><span id="line-269">    <span class="n">image</span><span class="p">:</span> <span class="s2">"str | Path | None"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-270">    <span class="n">options</span><span class="p">:</span> <span class="s2">"dict | None"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-271"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AssemblyCut</span><span class="p">:</span>
+</span><span id="line-272"><span class="w">    </span><span class="sd">"""The song's own visualizer over the gap — ``visual`` is any</span>
+</span><span id="line-273"><span class="sd">    :func:`~muvid.visualize.visuals.list_visuals` name or a visual callable.</span>
+</span><span id="line-274">
+</span><span id="line-275"><span class="sd">    Rendered once per gap, from the song alone, as a silent intermediate in</span>
+</span><span id="line-276"><span class="sd">    ``ctx.workdir`` that also covers the blends at the gap's two boundaries; the gap then</span>
+</span><span id="line-277"><span class="sd">    becomes an ordinary cut over that file. The audio driving the picture is cut from</span>
+</span><span id="line-278"><span class="sd">    the song by ``atrim`` on decoded samples, the way the assembler cuts the song it</span>
+</span><span id="line-279"><span class="sd">    muxes, so the picture reacts to the music the viewer hears at that moment.</span>
+</span><span id="line-280"><span class="sd">    ``image``/``options`` go to the visual (a cover for ``"still"``/``"ken_burns"``, knobs</span>
+</span><span id="line-281"><span class="sd">    such as ``tint``).</span>
+</span><span id="line-282"><span class="sd">    """</span>
+</span><span id="line-283">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.footage.assemble</span><span class="w"> </span><span class="kn">import</span> <span class="n">_video_codec_args</span>
+</span><span id="line-284">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.ffmpeg</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_ffmpeg</span>
+</span><span id="line-285">    <span class="kn">from</span><span class="w"> </span><span class="nn">muvid.visualize.visuals</span><span class="w"> </span><span class="kn">import</span> <span class="n">VisualContext</span><span class="p">,</span> <span class="n">resolve_visual</span>
+</span><span id="line-286">
+</span><span id="line-287">    <span class="n">gap</span><span class="p">,</span> <span class="n">fps</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">gap</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">fps</span>
+</span><span id="line-288">    <span class="n">start</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">gap</span><span class="o">.</span><span class="n">song_start</span> <span class="o">-</span> <span class="n">ctx</span><span class="o">.</span><span class="n">lead_s</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">edit_span</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span id="line-289">    <span class="n">end</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">gap</span><span class="o">.</span><span class="n">song_end</span> <span class="o">+</span> <span class="n">ctx</span><span class="o">.</span><span class="n">trail_s</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">edit_span</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+</span><span id="line-290">    <span class="n">n_frames</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">end</span> <span class="o">*</span> <span class="n">fps</span><span class="p">)</span> <span class="o">-</span> <span class="nb">round</span><span class="p">(</span><span class="n">start</span> <span class="o">*</span> <span class="n">fps</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
+</span><span id="line-291">    <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">workdir</span><span class="p">)</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"gap</span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">index</span><span class="si">:</span><span class="s2">04d</span><span class="si">}</span><span class="s2">-visual.mp4"</span>
+</span><span id="line-292">    <span class="n">vctx</span> <span class="o">=</span> <span class="n">VisualContext</span><span class="p">(</span>
+</span><span id="line-293">        <span class="n">audio</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">song_path</span><span class="p">),</span>
+</span><span id="line-294">        <span class="n">image</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="n">image</span><span class="p">)</span> <span class="k">if</span> <span class="n">image</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-295">        <span class="n">duration</span><span class="o">=</span><span class="n">end</span> <span class="o">-</span> <span class="n">start</span><span class="p">,</span>
+</span><span id="line-296">        <span class="n">size</span><span class="o">=</span><span class="n">ctx</span><span class="o">.</span><span class="n">canvas</span><span class="p">,</span>
+</span><span id="line-297">        <span class="n">fps</span><span class="o">=</span><span class="n">fps</span><span class="p">,</span>
+</span><span id="line-298">        <span class="n">workdir</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">workdir</span><span class="p">),</span>
+</span><span id="line-299">        <span class="n">options</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">options</span> <span class="ow">or</span> <span class="p">{}),</span>
+</span><span id="line-300">    <span class="p">)</span>
+</span><span id="line-301">    <span class="n">plan</span> <span class="o">=</span> <span class="n">resolve_visual</span><span class="p">(</span><span class="n">visual</span><span class="p">,</span> <span class="n">vctx</span><span class="p">)</span>
+</span><span id="line-302">    <span class="k">if</span> <span class="n">plan</span><span class="o">.</span><span class="n">still</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># a static picture: the still path needs no render</span>
+</span><span id="line-303">        <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">gap</span><span class="p">,</span> <span class="n">clip_path</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">still</span><span class="p">),</span> <span class="n">clip_in</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+</span><span id="line-304">    <span class="n">seek</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">start</span> <span class="o">-</span> <span class="n">VISUAL_PREROLL_S</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+</span><span id="line-305">    <span class="n">inputs</span> <span class="o">=</span> <span class="p">([</span><span class="s2">"-ss"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">seek</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span> <span class="k">if</span> <span class="n">seek</span> <span class="k">else</span> <span class="p">[])</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"-i"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">song_path</span><span class="p">)]</span>
+</span><span id="line-306">    <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">plan</span><span class="o">.</span><span class="n">inputs</span><span class="p">:</span>
+</span><span id="line-307">        <span class="n">inputs</span> <span class="o">+=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">group</span><span class="p">]</span>
+</span><span id="line-308">    <span class="n">chains</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-309">    <span class="k">if</span> <span class="n">plan</span><span class="o">.</span><span class="n">uses_audio</span><span class="p">:</span>
+</span><span id="line-310">        <span class="n">chains</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-311">            <span class="sa">f</span><span class="s2">"[0:a]atrim=start=</span><span class="si">{</span><span class="n">start</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">seek</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">:end=</span><span class="si">{</span><span class="n">end</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">seek</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">,"</span>
+</span><span id="line-312">            <span class="s2">"asetpts=PTS-STARTPTS[aviz]"</span>
+</span><span id="line-313">        <span class="p">)</span>
+</span><span id="line-314">    <span class="n">chains</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">filters</span><span class="p">)</span>
+</span><span id="line-315">    <span class="n">chains</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-316">        <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">plan</span><span class="o">.</span><span class="n">video</span><span class="si">}</span><span class="s2">]fps=</span><span class="si">{</span><span class="n">fps</span><span class="si">}</span><span class="s2">,tpad=stop=-1:stop_mode=clone,"</span>
+</span><span id="line-317">        <span class="sa">f</span><span class="s2">"trim=end_frame=</span><span class="si">{</span><span class="n">n_frames</span><span class="si">}</span><span class="s2">,format=yuv420p[vout]"</span>
 </span><span id="line-318">    <span class="p">)</span>
-</span><span id="line-319">    <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">gap</span><span class="p">,</span> <span class="n">clip_path</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">out</span><span class="p">),</span> <span class="n">clip_in</span><span class="o">=</span><span class="n">gap</span><span class="o">.</span><span class="n">song_start</span> <span class="o">-</span> <span class="n">start</span><span class="p">)</span></div>
+</span><span id="line-319">    <span class="n">run_ffmpeg</span><span class="p">(</span>
+</span><span id="line-320">        <span class="p">[</span>
+</span><span id="line-321">            <span class="o">*</span><span class="n">inputs</span><span class="p">,</span>
+</span><span id="line-322">            <span class="s2">"-filter_complex"</span><span class="p">,</span>
+</span><span id="line-323">            <span class="s2">";"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">chains</span><span class="p">),</span>
+</span><span id="line-324">            <span class="s2">"-map"</span><span class="p">,</span>
+</span><span id="line-325">            <span class="s2">"[vout]"</span><span class="p">,</span>
+</span><span id="line-326">            <span class="s2">"-frames:v"</span><span class="p">,</span>
+</span><span id="line-327">            <span class="nb">str</span><span class="p">(</span><span class="n">n_frames</span><span class="p">),</span>
+</span><span id="line-328">            <span class="s2">"-an"</span><span class="p">,</span>
+</span><span id="line-329">            <span class="o">*</span><span class="n">_video_codec_args</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">crf</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">preset</span><span class="p">),</span>
+</span><span id="line-330">            <span class="nb">str</span><span class="p">(</span><span class="n">out</span><span class="p">),</span>
+</span><span id="line-331">        <span class="p">]</span>
+</span><span id="line-332">    <span class="p">)</span>
+</span><span id="line-333">    <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">gap</span><span class="p">,</span> <span class="n">clip_path</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">out</span><span class="p">),</span> <span class="n">clip_in</span><span class="o">=</span><span class="n">gap</span><span class="o">.</span><span class="n">song_start</span> <span class="o">-</span> <span class="n">start</span><span class="p">)</span></div>
 
-</span><span id="line-320">
-</span><span id="line-321">
-</span><span id="line-322"><span class="n">register_gap_fill</span><span class="p">(</span><span class="s2">"visualizer"</span><span class="p">)(</span><span class="n">visualizer_fill</span><span class="p">)</span>
+</span><span id="line-334">
+</span><span id="line-335">
+</span><span id="line-336"><span class="n">register_gap_fill</span><span class="p">(</span><span class="s2">"visualizer"</span><span class="p">)(</span><span class="n">visualizer_fill</span><span class="p">)</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -547,7 +561,7 @@
 </footer>
     </div>
     
-    <script src="../../../_static/documentation_options.js?v=dc72908f"></script>
+    <script src="../../../_static/documentation_options.js?v=780a1496"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>

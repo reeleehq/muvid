@@ -10,6 +10,7 @@ muvid.footage.assemble
    
       DEFAULT_FPS
       DEFAULT_CANVAS
+      SHARED_HOLD_MIN_READ_S
    
    .. rubric:: Functions
 

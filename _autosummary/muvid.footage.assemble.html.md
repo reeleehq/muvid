@@ -93,9 +93,10 @@ a hang, not the total render. Parts equal cuts for an untransitioned edit and ap
 
 ### Module Attributes
 
-| [`DEFAULT_FPS`](#muvid.footage.assemble.DEFAULT_FPS)    | Default output frame rate for the assembled video.   |
-|-----------------------------------------------------------------|------------------------------------------------------|
-| [`DEFAULT_CANVAS`](#muvid.footage.assemble.DEFAULT_CANVAS) | 9 1080p) when the caller/genre gives none.           |
+| [`DEFAULT_FPS`](#muvid.footage.assemble.DEFAULT_FPS)            | Default output frame rate for the assembled video.                                                                                                                                                                           |
+|-------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DEFAULT_CANVAS`](#muvid.footage.assemble.DEFAULT_CANVAS)         | 9 1080p) when the caller/genre gives none.                                                                                                                                                                                   |
+| [`SHARED_HOLD_MIN_READ_S`](#muvid.footage.assemble.SHARED_HOLD_MIN_READ_S) | A held cut that several parts show (its solo and the blends beside it) and that reads more than this many seconds of source is read ONCE into a one-frame file (muvid#449): a shorter read costs less than the extra encode. |
 
 ### Functions
 
@@ -135,6 +136,12 @@ concurrent callers, so one render could swallow or steal another’s warnings.
 ### muvid.footage.assemble.DEFAULT_FPS *= 30*
 
 Default output frame rate for the assembled video.
+
+### muvid.footage.assemble.SHARED_HOLD_MIN_READ_S *= 1.0*
+
+A held cut that several parts show (its solo and the blends beside it) and that reads
+more than this many seconds of source is read ONCE into a one-frame file (muvid#449):
+a shorter read costs less than the extra encode.
 
 ### muvid.footage.assemble.assemble_music_video(cuts, song_path, out_path, `*`, canvas=(1920, 1080), fps=30, crf=20, preset='veryfast', on_note=None, fade_out_s=0.0, should_cancel=None, tone_map=ToneMap(curve='mobius', param=None, reference_white_nits=203.0), gap_fill='black')
 

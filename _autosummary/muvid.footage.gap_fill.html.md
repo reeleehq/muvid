@@ -196,11 +196,11 @@ one’s first frame; black when neither neighbour is footage.
 
 The held cut keeps the shot’s source, colour, look and framing (its END window for a
 moving crop, so the freeze is the frame that was on screen) and the GAP’s own span
-and incoming transition. A time-varying look runs its move again over the freeze,
-from its start (so under a moving look the freeze is not the framing the shot ended
-on): a look’s clock cannot be stopped from outside the fragment. When the
-held frame cannot be read (a clip whose audio outlives its video), the assembler’s
-usual fallback renders the gap black and says so in its notes.
+and incoming transition. A look declared time-varying is run over the shot again, on
+the clock it had there, and stopped at the held frame: the freeze keeps the framing
+the move had reached (muvid#449). When the held frame cannot be read (a clip whose
+audio outlives its video), the assembler’s usual fallback renders the gap black and
+says so in its notes.
 
 * **Return type:**
   [`AssemblyCut`](muvid.footage.edl.html.md#muvid.footage.edl.AssemblyCut)

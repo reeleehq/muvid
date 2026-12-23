@@ -236,6 +236,9 @@ a hang, not the total render. Parts equal cuts for an untransitioned edit and ap
 <tr class="row-even"><td><p><a class="reference internal" href="#muvid.footage.assemble.DEFAULT_CANVAS" title="muvid.footage.assemble.DEFAULT_CANVAS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_CANVAS</span></code></a></p></td>
 <td><p>9 1080p) when the caller/genre gives none.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#muvid.footage.assemble.SHARED_HOLD_MIN_READ_S" title="muvid.footage.assemble.SHARED_HOLD_MIN_READ_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SHARED_HOLD_MIN_READ_S</span></code></a></p></td>
+<td><p>A held cut that several parts show (its solo and the blends beside it) and that reads more than this many seconds of source is read ONCE into a one-frame file (muvid#449): a shorter read costs less than the extra encode.</p></td>
+</tr>
 </tbody>
 </table>
 <p class="rubric">Functions</p>
@@ -284,6 +287,13 @@ concurrent callers, so one render could swallow or steal another’s warnings.</
 <dt class="sig sig-object py" id="muvid.footage.assemble.DEFAULT_FPS">
 <span class="sig-prename descclassname"><span class="pre">muvid.footage.assemble.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_FPS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">30</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.assemble.DEFAULT_FPS" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.assemble.DEFAULT_FPS'">¶</a></dt>
 <dd><p>Default output frame rate for the assembled video.</p>
+</dd></dl>
+<dl class="py data">
+<dt class="sig sig-object py" id="muvid.footage.assemble.SHARED_HOLD_MIN_READ_S">
+<span class="sig-prename descclassname"><span class="pre">muvid.footage.assemble.</span></span><span class="sig-name descname"><span class="pre">SHARED_HOLD_MIN_READ_S</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.0</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#muvid.footage.assemble.SHARED_HOLD_MIN_READ_S" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#muvid.footage.assemble.SHARED_HOLD_MIN_READ_S'">¶</a></dt>
+<dd><p>A held cut that several parts show (its solo and the blends beside it) and that reads
+more than this many seconds of source is read ONCE into a one-frame file (muvid#449):
+a shorter read costs less than the extra encode.</p>
 </dd></dl>
 <dl class="py function">
 <dt class="sig sig-object py" id="muvid.footage.assemble.assemble_music_video">
@@ -339,6 +349,7 @@ song plays across a gap whatever fills it. See <a class="reference internal" hre
 <li><a :data-current="activeSection === '#muvid.footage.assemble.AssemblyWarning'" class="reference internal" href="#muvid.footage.assemble.AssemblyWarning"><code class="docutils literal notranslate"><span class="pre">AssemblyWarning</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.assemble.DEFAULT_CANVAS'" class="reference internal" href="#muvid.footage.assemble.DEFAULT_CANVAS"><code class="docutils literal notranslate"><span class="pre">DEFAULT_CANVAS</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.assemble.DEFAULT_FPS'" class="reference internal" href="#muvid.footage.assemble.DEFAULT_FPS"><code class="docutils literal notranslate"><span class="pre">DEFAULT_FPS</span></code></a></li>
+<li><a :data-current="activeSection === '#muvid.footage.assemble.SHARED_HOLD_MIN_READ_S'" class="reference internal" href="#muvid.footage.assemble.SHARED_HOLD_MIN_READ_S"><code class="docutils literal notranslate"><span class="pre">SHARED_HOLD_MIN_READ_S</span></code></a></li>
 <li><a :data-current="activeSection === '#muvid.footage.assemble.assemble_music_video'" class="reference internal" href="#muvid.footage.assemble.assemble_music_video"><code class="docutils literal notranslate"><span class="pre">assemble_music_video()</span></code></a></li>
 </ul>
 </div>
@@ -353,7 +364,7 @@ song plays across a gap whatever fills it. See <a class="reference internal" hre
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=dc72908f"></script>
+<script src="../_static/documentation_options.js?v=780a1496"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
