@@ -1113,9 +1113,14 @@ def _read_stem(vocals: Path | str):
 
 def _frame_levels_db(vocals: Path | str, *, frame_s: float):
     """Per-frame RMS of the stem, in dB relative to its own loud level."""
+    return levels_db(*_read_stem(vocals), frame_s=frame_s)
+
+
+def levels_db(y, sr: int, *, frame_s: float):
+    """Per-frame RMS of mono samples ``y``, in dB relative to their own loud level
+    (:data:`UNSUNG_REF_PERCENTILE`); all zeros when nothing in them is loud."""
     import numpy as np
 
-    y, sr = _read_stem(vocals)
     hop = max(1, int(round(frame_s * sr)))
     n = len(y) // hop
     rms = np.sqrt(np.mean(y[: n * hop].reshape(n, hop) ** 2, axis=1))

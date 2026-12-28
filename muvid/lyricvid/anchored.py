@@ -30,6 +30,11 @@ its placed neighbours, its written words spread evenly over it with
 for correction. When passes run out (:data:`MAX_PASSES`), the remaining lines are
 kept as the last pass returned them (interpolated words say so too). The result
 has every lyric line, and ``TimedText.measured`` stays the honest flag.
+
+Last, a line's first word is taken off the pause before it. A transcription often
+starts the first word after a pause where the word before it ended, so the line lights
+up while nobody sings. :func:`start_on_the_voice` moves such a start to where the voice
+comes back; nothing else moves.
 """
 
 from __future__ import annotations
@@ -37,8 +42,9 @@ from __future__ import annotations
 import os
 import tempfile
 from dataclasses import replace
+from itertools import groupby
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Sequence
 
 from muvid.lyricvid.timed_text import Line, Section, TimedText, Word
 
@@ -51,6 +57,10 @@ __all__ = [
     "MAX_SLIDE_S",
     "SEGMENT_RATE",
     "MAX_PASSES",
+    "start_on_the_voice",
+    "MIN_PAUSE_S",
+    "QUIET_DB",
+    "MIN_VOICE_S",
 ]
 
 #: A line counts as placed when at least this fraction of its words was measured.
@@ -75,6 +85,20 @@ SEGMENT_RATE = 16000
 #: up to ``MAX_SLIDE_S / SLIDE_S + 1`` passes. Past it, the remaining lines are
 #: kept as the last pass gave them.
 MAX_PASSES = int(os.environ.get("MUVID_ANCHORED_MAX_PASSES", "128"))
+
+#: A line's first word is taken off the pause before it when it spans at least this
+#: much unbroken quiet: longer than the closed consonants inside a word.
+MIN_PAUSE_S = 0.3
+#: A frame is quiet this far under the voice's own loud level. Lower, and what leaks into
+#: a separated voice counts as singing; higher, and a softly sung word counts as quiet
+#: (so does one sung this far under the loudest passages of its song).
+QUIET_DB = -35.0
+#: Sound shorter than this inside a pause (a click, a lip noise) is not the voice, and a
+#: dip shorter than this inside the voice (a creaky or wavering one) is not quiet.
+MIN_VOICE_S = 0.05
+#: Frame length of those levels, and how near the previous word's end a start is at it.
+_LEVEL_FRAME_S = 0.01
+_AT_S = 0.03
 
 #: ``(audio, t0, lyrics_file, aligner, workdir) -> TimedText`` for the audio from
 #: ``t0`` on, with times on that SEGMENT's clock (``0`` = ``t0``);
@@ -214,6 +238,106 @@ def _fill_unplaced(
     return out
 
 
+def start_on_the_voice(
+    lines: Sequence[Line],
+    levels: Sequence[float],
+    *,
+    frame_s: float = _LEVEL_FRAME_S,
+    min_pause_s: float = MIN_PAUSE_S,
+    quiet_db: float = QUIET_DB,
+) -> list[Line]:
+    """``lines``, each first word that was stretched back over a pause cut to its voice.
+
+    A line's first word that starts where the word before it ends and spans
+    ``min_pause_s`` or more of quiet starts where the voice comes back after the last
+    such quiet. A word after which the voice does not come back is left alone (it was
+    sung before the quiet, or its place is a guess). A return in the word's last
+    :data:`MIN_FILL_WORD_S` is taken for the next word's attack, and does not count; an
+    earlier one does, even if it was a breath: levels cannot tell. A word that
+    carries glyph times is left alone too. Ends never move.
+
+    Args:
+        lines: The timed lines, in order.
+        levels: The voice's level per frame of ``frame_s``, in dB relative to its loud
+            level (:func:`muvid.lyricvid.glyph_align.levels_db`).
+        frame_s: Seconds per level.
+        min_pause_s: The shortest quiet that counts as a pause.
+        quiet_db: A frame under this level is quiet.
+
+    >>> w = lambda t, a, b: Word(text=t, start=a, end=b)
+    >>> lines = [Line(words=(w('one', 0.0, 1.0),)), Line(words=(w('two', 1.0, 3.0),))]
+    >>> sung = [0.0] * 10 + [-60.0] * 15 + [0.0] * 5  # quiet from 1.0 s to 2.5 s
+    >>> [x.start for x in start_on_the_voice(lines, sung, frame_s=0.1)]
+    [0.0, 2.5]
+    """
+    #: ``(first frame, frame after the last)`` of each stretch of voice
+    voice: list[tuple[int, int]] = []
+    shortest = MIN_VOICE_S - frame_s / 2
+    for loud, run in groupby(range(len(levels)), key=lambda k: levels[k] >= quiet_db):
+        if loud:
+            frames = list(run)
+            came, went = frames[0], frames[-1] + 1
+            if voice and (came - voice[-1][1]) * frame_s < shortest:
+                came = voice.pop()[0]
+            voice.append((came, went))
+    voice = [(came, went) for came, went in voice if (went - came) * frame_s >= shortest]
+
+    def voice_back(start: float, end: float) -> float | None:
+        a = max(round(start / frame_s), 0)
+        latest = round((end - MIN_FILL_WORD_S) / frame_s)
+        back, silent_from = None, a
+        for came, went in voice:
+            if went <= a:
+                continue
+            if came > latest:
+                break
+            if (came - silent_from) * frame_s >= min_pause_s - frame_s / 2:
+                back = came * frame_s
+            silent_from = went
+        return back
+
+    out: list[Line] = []
+    for line in lines:
+        first = line.words[0] if line.words else None
+        if out and out[-1].words and first is not None and not first.glyphs:
+            at_previous = abs(first.start - out[-1].words[-1].end) <= _AT_S
+            back = voice_back(first.start, first.end) if at_previous else None
+            if back is not None:
+                first = replace(first, start=back)
+                line = replace(line, words=(first, *line.words[1:]))
+        out.append(line)
+    return out
+
+
+def _voice_levels(audio: Path) -> Sequence[float]:
+    """:func:`levels_db` of ``audio``; empty when there is no file (a custom ``align_pass``
+    need not have one) or it cannot be decoded: an alignment is worth more than this."""
+    import warnings
+
+    import numpy as np
+
+    from muvid.lyricvid.glyph_align import levels_db
+    from muvid.visualize.ffmpeg import FfmpegError, decode_pcm
+
+    if not audio.exists():
+        return ()
+    try:
+        pcm = decode_pcm(audio, sample_rate=SEGMENT_RATE)
+    except FfmpegError as error:
+        warnings.warn(
+            f"the pauses before lines were not looked for: {error}", stacklevel=3
+        )
+        return ()
+    if not pcm:
+        warnings.warn(
+            f"the pauses before lines were not looked for: no sound read from {audio.name}",
+            stacklevel=3,
+        )
+        return ()
+    y = np.frombuffer(pcm[: len(pcm) // 4 * 4], dtype="<f4")
+    return levels_db(y, SEGMENT_RATE, frame_s=_LEVEL_FRAME_S).tolist()
+
+
 def align_anchored(
     audio: Path | str,
     *,
@@ -227,6 +351,7 @@ def align_anchored(
     duration: float | None = None,
     workdir: Path | str | None = None,
     transcribe_once: bool | None = None,
+    min_pause_s: float | None = MIN_PAUSE_S,
     on_progress: Callable[[dict], None] | None = None,
 ) -> TimedText:
     """Align ``lyrics`` to ``audio`` in passes, each starting after the last line placed well.
@@ -254,6 +379,8 @@ def align_anchored(
             the tail afresh. Default off; ``None`` reads the environment variable
             ``MUVID_ANCHORED_TRANSCRIBE_ONCE`` (``1`` turns it on). A custom
             ``align_pass`` is never replaced.
+        min_pause_s: The shortest quiet a line's first word is taken off
+            (:func:`start_on_the_voice`); ``None`` leaves the passes' starts as they are.
         on_progress: Called after every pass with ``{"pass": n, "lines_done": k,
             "lines_total": N, "t0": seconds}`` (``lines_done`` counts lines placed or
             given up on), and once more at the end with ``lines_done == lines_total``.
@@ -261,7 +388,9 @@ def align_anchored(
 
     Returns:
         A :class:`~muvid.lyricvid.timed_text.TimedText` holding EVERY lyric line,
-        on the song's clock, ``source`` ``"anchored:<the last pass's source>"``.
+        on the song's clock, ``source`` ``"anchored:<the last pass's source>"``. A
+        line's first word that was stretched back over the pause before it starts where
+        the voice comes back (:func:`start_on_the_voice`).
 
     Examples:
         A fake pass that measures only the first remaining line, one second into
@@ -372,9 +501,13 @@ def align_anchored(
             tick(i)
 
     tick(len(wanted))
-    placed = _fill_unplaced(placed, wanted, duration=duration)
+    lines = _fill_unplaced(placed, wanted, duration=duration)
+    if min_pause_s is not None:
+        lines = start_on_the_voice(
+            lines, _voice_levels(audio), min_pause_s=min_pause_s
+        )
     sections: list[Section] = []
-    for line, (label, _) in zip(placed, wanted):
+    for line, (label, _) in zip(lines, wanted):
         if sections and sections[-1].label == label:
             sections[-1] = Section(label=label, lines=(*sections[-1].lines, line))
         else:
