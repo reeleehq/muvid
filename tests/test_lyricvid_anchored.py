@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from muvid.lyricvid.anchored import align_anchored
+from muvid.lyricvid.anchored import align_anchored, start_on_the_voice
 from muvid.lyricvid.timed_text import Line, Section, TimedText, Word
 
 #: Invented lines and the song time each is sung at.
@@ -188,3 +188,84 @@ def test_an_unplaceable_first_or_last_line_is_filled_against_the_song_edge(
     else:
         assert filled.start == pytest.approx(lines[2].end) and filled.end == pytest.approx(30.0)
     assert sum(not line.measured for line in lines) == 1
+
+
+# ------------------------------------------------------------ the pause before a line
+
+
+def _timed(*lines):
+    """Lines from ``(text, start, end)`` words."""
+    return [Line(words=tuple(Word(text=t, start=a, end=b) for t, a, b in words))
+            for words in lines]
+
+
+def _levels(*spans, until: float):
+    """Loud (0 dB) in ``spans``, quiet elsewhere, one level per 10 ms."""
+    return [0.0 if any(a <= k / 100 < b for a, b in spans) else -60.0
+            for k in range(round(until * 100))]
+
+
+def _starts(lines, levels):
+    return [round(x.start, 2) for x in start_on_the_voice(lines, levels)]
+
+
+def test_a_first_word_stretched_over_a_pause_starts_where_the_voice_comes_back():
+    lines = _timed([("paper", 0.0, 0.5), ("boats", 0.5, 1.0)], [("we", 1.0, 3.0), ("fold", 3.0, 3.4)])
+    # the last note rings on into the "we", then a pause
+    out = start_on_the_voice(lines, _levels((0.0, 1.4), (2.7, 3.4), until=4))
+    assert out[1].words[0].start == pytest.approx(2.7) and out[1].words[0].end == 3.0
+    assert out[0] == lines[0] and out[1].words[1:] == lines[1].words[1:]
+
+
+def test_the_last_pause_counts_when_a_breath_splits_it():
+    lines = _timed([("boats", 0.0, 1.0)], [("we", 1.0, 3.0)])
+    assert _starts(lines, _levels((0.0, 1.0), (1.5, 1.6), (2.6, 3.0), until=3)) == [0.0, 2.6]
+
+
+@pytest.mark.parametrize("levels, why", [
+    (_levels((0.0, 1.0), (1.2, 3.0), until=3), "a gap too short to be a pause"),
+    (_levels((0.0, 1.5), until=3), "sung at once, then held in silence"),
+    (_levels(until=3), "nobody sings at all"),
+    ([], "no audio to listen to"),
+])
+def test_a_first_word_is_left_alone(levels, why):
+    lines = _timed([("boats", 0.0, 1.0)], [("we", 1.0, 3.0)])
+    assert start_on_the_voice(lines, levels) == lines, why
+
+
+def test_only_a_first_word_at_the_previous_word_s_end_moves():
+    levels = _levels((0.0, 0.5), (2.7, 3.0), until=3)
+    apart = _timed([("boats", 0.0, 0.5)], [("we", 1.0, 3.0)])
+    assert start_on_the_voice(apart, levels) == apart
+    inside = _timed([("boats", 0.0, 0.5), ("we", 0.5, 3.0)])
+    assert start_on_the_voice(inside, levels) == inside
+
+
+def test_a_moved_word_keeps_some_length():
+    lines = _timed([("boats", 0.0, 1.0)], [("we", 1.0, 3.0)])
+    out = start_on_the_voice(lines, _levels((0.0, 1.0), (2.98, 3.5), until=4))
+    assert out[1].start == pytest.approx(2.9) and out[1].words[0].end == 3.0
+
+
+def test_the_alignment_listens_to_the_pauses_of_its_audio(tmp_path):
+    np = pytest.importorskip("numpy")
+    import wave
+
+    rate = 16000
+    t = np.arange(4 * rate) / rate
+    sung = ((t < 1.0) | (t >= 2.5)) * 0.5 * np.sin(2 * np.pi * 220 * t)
+    song = tmp_path / "voice.wav"
+    with wave.open(str(song), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(rate)
+        f.writeframes((sung * 32767).astype("<i2").tobytes())
+    (tmp_path / "l.txt").write_text("boats\nwe\n")
+
+    def stretched(audio, t0, lyrics, aligner, workdir):
+        lines = _timed([("boats", 0.0, 1.0)], [("we", 1.0, 3.0)])
+        return TimedText(sections=(Section(label="*", lines=tuple(lines)),), duration=4.0, source="fake")
+
+    tt = align_anchored(song, lyrics=tmp_path / "l.txt", align_pass=stretched, duration=4.0,
+                        workdir=tmp_path)
+    assert [round(x.start, 1) for x in tt.lines()] == [0.0, 2.5]
