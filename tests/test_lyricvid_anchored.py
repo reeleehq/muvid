@@ -9,12 +9,13 @@ bad tail the wrapper exists to rescue.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from muvid.lyricvid.anchored import align_anchored, start_on_the_voice
-from muvid.lyricvid.timed_text import Line, Section, TimedText, Word
+from muvid.lyricvid.timed_text import Glyph, Line, Section, TimedText, Word
 
 #: Invented lines and the song time each is sung at.
 SUNG = {
@@ -241,10 +242,47 @@ def test_only_a_first_word_at_the_previous_word_s_end_moves():
     assert start_on_the_voice(inside, levels) == inside
 
 
-def test_a_moved_word_keeps_some_length():
+def test_the_next_word_s_attack_is_not_the_voice_coming_back():
+    lines = _timed([("boats", 0.0, 1.0)], [("we", 1.0, 3.0), ("fold", 3.0, 3.5)])
+    # sung at once, then a rest, and "fold" is heard a little before its time
+    assert _starts(lines, _levels((0.0, 1.5), (2.94, 3.5), until=4)) == [0.0, 1.0]
+    # the same, after a pause: the word is where the voice came back, not at its end
+    assert _starts(lines, _levels((0.0, 1.0), (1.6, 2.4), (2.94, 3.5), until=4)) == [0.0, 1.6]
+
+
+def test_a_line_sung_over_the_one_before_is_left_alone():
+    over = _timed([("boats", 0.0, 10.0)], [("we", 5.0, 7.0)])
+    assert start_on_the_voice(over, _levels((0.0, 5.5), (6.5, 7.0), until=10)) == over
+
+
+def test_a_click_in_the_pause_is_not_the_voice():
     lines = _timed([("boats", 0.0, 1.0)], [("we", 1.0, 3.0)])
-    out = start_on_the_voice(lines, _levels((0.0, 1.0), (2.98, 3.5), until=4))
-    assert out[1].start == pytest.approx(2.9) and out[1].words[0].end == 3.0
+    assert _starts(lines, _levels((0.0, 1.0), (2.0, 2.03), (2.6, 3.0), until=3)) == [0.0, 2.6]
+    assert start_on_the_voice(lines, _levels((0.0, 1.0), (2.0, 2.03), until=3)) == lines
+
+
+@pytest.mark.parametrize("pause, moves", [(0.27, False), (0.31, True)])
+def test_how_long_a_pause_is(pause, moves):
+    lines = _timed([("boats", 0.0, 1.0)], [("we", 1.0, 3.0)])
+    got = _starts(lines, _levels((0.0, 1.0), (1.0 + pause, 3.0), until=3))
+    assert got[1] == pytest.approx(1.0 + pause if moves else 1.0)
+
+
+@pytest.mark.parametrize("level, moves", [(-30.0, False), (-40.0, True)])
+def test_how_quiet_a_pause_is(level, moves):
+    lines = _timed([("boats", 0.0, 1.0)], [("we", 1.0, 3.0)])
+    levels = [0.0] * 100 + [level] * 100 + [0.0] * 100
+    assert _starts(lines, levels)[1] == (2.0 if moves else 1.0)
+
+
+def test_a_start_a_little_off_the_previous_end_is_at_it_and_glyph_times_are_kept():
+    levels = _levels((0.0, 1.0), (2.0, 3.0), until=3)
+    for start in (0.98, 1.02):
+        assert _starts(_timed([("boats", 0.0, 1.0)], [("we", start, 3.0)]), levels)[1] == 2.0
+    (boats, we) = _timed([("boats", 0.0, 1.0)], [("we", 1.0, 3.0)])
+    sung = replace(we.words[0], glyphs=(Glyph(text="w", start=1.0, end=1.4), Glyph(text="e", start=1.4, end=3.0)))
+    lines = [boats, Line(words=(sung,))]
+    assert start_on_the_voice(lines, levels) == lines
 
 
 def test_the_alignment_listens_to_the_pauses_of_its_audio(tmp_path):
@@ -269,3 +307,26 @@ def test_the_alignment_listens_to_the_pauses_of_its_audio(tmp_path):
     tt = align_anchored(song, lyrics=tmp_path / "l.txt", align_pass=stretched, duration=4.0,
                         workdir=tmp_path)
     assert [round(x.start, 1) for x in tt.lines()] == [0.0, 2.5]
+    as_given = align_anchored(song, lyrics=tmp_path / "l.txt", align_pass=stretched, duration=4.0,
+                              workdir=tmp_path, min_pause_s=None)
+    assert [round(x.start, 1) for x in as_given.lines()] == [0.0, 1.0]
+
+
+def test_an_alignment_survives_audio_that_cannot_be_decoded(tmp_path, monkeypatch):
+    from muvid.visualize import ffmpeg
+
+    def broken(*a, **k):
+        raise ffmpeg.FfmpegError("no ffmpeg")
+
+    monkeypatch.setattr(ffmpeg, "decode_pcm", broken)
+    song = tmp_path / "voice.wav"
+    song.write_bytes(b"")
+    (tmp_path / "l.txt").write_text("boats\nwe\n")
+
+    def whole(audio, t0, lyrics, aligner, workdir):
+        lines = _timed([("boats", 0.0, 1.0)], [("we", 1.0, 3.0)])
+        return TimedText(sections=(Section(label="*", lines=tuple(lines)),), duration=4.0, source="fake")
+
+    with pytest.warns(UserWarning, match="no ffmpeg"):
+        tt = align_anchored(song, lyrics=tmp_path / "l.txt", align_pass=whole, duration=4.0, workdir=tmp_path)
+    assert len(list(tt.lines())) == 2
