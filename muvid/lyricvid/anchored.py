@@ -280,7 +280,9 @@ def start_on_the_voice(
             if voice and (came - voice[-1][1]) * frame_s < shortest:
                 came = voice.pop()[0]
             voice.append((came, went))
-    voice = [(came, went) for came, went in voice if (went - came) * frame_s >= shortest]
+    voice = [
+        (came, went) for came, went in voice if (went - came) * frame_s >= shortest
+    ]
 
     def voice_back(start: float, end: float) -> float | None:
         a = max(round(start / frame_s), 0)
@@ -503,9 +505,7 @@ def align_anchored(
     tick(len(wanted))
     lines = _fill_unplaced(placed, wanted, duration=duration)
     if min_pause_s is not None:
-        lines = start_on_the_voice(
-            lines, _voice_levels(audio), min_pause_s=min_pause_s
-        )
+        lines = start_on_the_voice(lines, _voice_levels(audio), min_pause_s=min_pause_s)
     sections: list[Section] = []
     for line, (label, _) in zip(lines, wanted):
         if sections and sections[-1].label == label:
