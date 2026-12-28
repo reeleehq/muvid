@@ -14,6 +14,9 @@ muvid.lyricvid.anchored
       MAX_SLIDE_S
       SEGMENT_RATE
       MAX_PASSES
+      MIN_PAUSE_S
+      QUIET_DB
+      MIN_VOICE_S
       AlignPass
    
    .. rubric:: Functions
@@ -21,4 +24,5 @@ muvid.lyricvid.anchored
    .. autosummary::
    
       align_anchored
+      start_on_the_voice
    

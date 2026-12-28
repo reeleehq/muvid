@@ -33,6 +33,11 @@ for correction. When passes run out ([`MAX_PASSES`](#muvid.lyricvid.anchored.MAX
 kept as the last pass returned them (interpolated words say so too). The result
 has every lyric line, and `TimedText.measured` stays the honest flag.
 
+Last, a line’s first word is taken off the pause before it. A transcription often
+starts the first word after a pause where the word before it ended, so the line lights
+up while nobody sings. [`start_on_the_voice()`](#muvid.lyricvid.anchored.start_on_the_voice) moves such a start to where the voice
+comes back; nothing else moves.
+
 ### Module Attributes
 
 | [`MIN_MEASURED`](#muvid.lyricvid.anchored.MIN_MEASURED)   | A line counts as placed when at least this fraction of its words was measured.                                                                                                                                                        |
@@ -42,12 +47,16 @@ has every lyric line, and `TimedText.measured` stays the honest flag.
 | [`MAX_SLIDE_S`](#muvid.lyricvid.anchored.MAX_SLIDE_S)    | How far past where its search began `t0` may slide for ONE line before that line is given up on (and filled from its neighbours).                                                                                                     |
 | [`SEGMENT_RATE`](#muvid.lyricvid.anchored.SEGMENT_RATE)   | Sample rate of the cut segments (speech aligners resample to 16 kHz anyway).                                                                                                                                                          |
 | [`MAX_PASSES`](#muvid.lyricvid.anchored.MAX_PASSES)     | The most passes one alignment may run.                                                                                                                                                                                                |
+| [`MIN_PAUSE_S`](#muvid.lyricvid.anchored.MIN_PAUSE_S)    | A line's first word is taken off the pause before it when it spans at least this much unbroken quiet: longer than the closed consonants inside a word.                                                                                |
+| [`QUIET_DB`](#muvid.lyricvid.anchored.QUIET_DB)       | A frame is quiet this far under the voice's own loud level.                                                                                                                                                                           |
+| [`MIN_VOICE_S`](#muvid.lyricvid.anchored.MIN_VOICE_S)    | Sound shorter than this inside a pause (a click, a lip noise) is not the voice, and a dip shorter than this inside the voice (a creaky or wavering one) is not quiet.                                                                 |
 | [`AlignPass`](#muvid.lyricvid.anchored.AlignPass)      | `(audio, t0, lyrics_file, aligner, workdir) -> TimedText` for the audio from `t0` on, with times on that SEGMENT's clock (`0` = `t0`); [`align_anchored()`](#muvid.lyricvid.anchored.align_anchored) shifts them onto the song's. |
 
 ### Functions
 
 | [`align_anchored`](#muvid.lyricvid.anchored.align_anchored)(audio, \*, lyrics[, aligner, ...])   | Align `lyrics` to `audio` in passes, each starting after the last line placed well.   |
 |------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`start_on_the_voice`](#muvid.lyricvid.anchored.start_on_the_voice)(lines, levels, \*[, ...])        | `lines`, each first word that was stretched back over a pause cut to its voice.       |
 
 ### muvid.lyricvid.anchored.AlignPass
 
@@ -75,10 +84,26 @@ break; on a real song it is what let every line after an ad-lib be placed.
 
 A line counts as placed when at least this fraction of its words was measured.
 
+### muvid.lyricvid.anchored.MIN_PAUSE_S *= 0.3*
+
+A line’s first word is taken off the pause before it when it spans at least this
+much unbroken quiet: longer than the closed consonants inside a word.
+
+### muvid.lyricvid.anchored.MIN_VOICE_S *= 0.05*
+
+Sound shorter than this inside a pause (a click, a lip noise) is not the voice, and a
+dip shorter than this inside the voice (a creaky or wavering one) is not quiet.
+
 ### muvid.lyricvid.anchored.PAD_S *= 0.25*
 
 The next pass starts this long before the last kept word ends, so a word sung
 straight after it is not cut at its attack.
+
+### muvid.lyricvid.anchored.QUIET_DB *= -35.0*
+
+A frame is quiet this far under the voice’s own loud level. Lower, and what leaks into
+a separated voice counts as singing; higher, and a softly sung word counts as quiet
+(so does one sung this far under the loudest passages of its song).
 
 ### muvid.lyricvid.anchored.SEGMENT_RATE *= 16000*
 
@@ -88,7 +113,7 @@ Sample rate of the cut segments (speech aligners resample to 16 kHz anyway).
 
 How far `t0` slides when a pass places nothing, before the same line is retried.
 
-### muvid.lyricvid.anchored.align_anchored(audio, \*, lyrics, aligner=None, align_pass=<function default_pass>, min_measured=0.6, pad_s=0.25, slide_s=2.0, max_slide_s=20.0, duration=None, workdir=None, transcribe_once=None, on_progress=None)
+### muvid.lyricvid.anchored.align_anchored(audio, \*, lyrics, aligner=None, align_pass=<function default_pass>, min_measured=0.6, pad_s=0.25, slide_s=2.0, max_slide_s=20.0, duration=None, workdir=None, transcribe_once=None, min_pause_s=0.3, on_progress=None)
 
 Align `lyrics` to `audio` in passes, each starting after the last line placed well.
 
@@ -115,6 +140,8 @@ Align `lyrics` to `audio` in passes, each starting after the last line placed we
     the tail afresh. Default off; `None` reads the environment variable
     `MUVID_ANCHORED_TRANSCRIBE_ONCE` (`1` turns it on). A custom
     `align_pass` is never replaced.
+  * **min_pause_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The shortest quiet a line’s first word is taken off
+    ([`start_on_the_voice()`](#muvid.lyricvid.anchored.start_on_the_voice)); `None` leaves the passes’ starts as they are.
   * **on_progress** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]]) – Called after every pass with `{"pass": n, "lines_done": k,
     "lines_total": N, "t0": seconds}` (`lines_done` counts lines placed or
     given up on), and once more at the end with `lines_done == lines_total`.
@@ -123,7 +150,9 @@ Align `lyrics` to `audio` in passes, each starting after the last line placed we
   [`TimedText`](muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText)
 * **Returns:**
   A [`TimedText`](muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText) holding EVERY lyric line,
-  on the song’s clock, `source` `"anchored:<the last pass's source>"`.
+  on the song’s clock, `source` `"anchored:<the last pass's source>"`. A
+  line’s first word that was stretched back over the pause before it starts where
+  the voice comes back ([`start_on_the_voice()`](#muvid.lyricvid.anchored.start_on_the_voice)).
 
 ### Examples
 
@@ -147,4 +176,34 @@ whatever segment it is given, and interpolates the rest:
 [('One', 1.0), ('two', 2.25), ('three', 3.5)]
 >>> tt.source, tt.measured
 ('anchored:fake', True)
+```
+
+### muvid.lyricvid.anchored.start_on_the_voice(lines, levels, `*`, frame_s=0.01, min_pause_s=0.3, quiet_db=-35.0)
+
+`lines`, each first word that was stretched back over a pause cut to its voice.
+
+A line’s first word that starts where the word before it ends and spans
+`min_pause_s` or more of quiet starts where the voice comes back after the last
+such quiet. A word after which the voice does not come back is left alone (it was
+sung before the quiet, or its place is a guess). A return in the word’s last
+`MIN_FILL_WORD_S` is taken for the next word’s attack, and does not count; an
+earlier one does, even if it was a breath: levels cannot tell. A word that
+carries glyph times is left alone too. Ends never move.
+
+* **Parameters:**
+  * **lines** ([`Sequence`](https://docs.python.org/3/library/typing.html#typing.Sequence)[[`Line`](muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.Line)]) – The timed lines, in order.
+  * **levels** ([`Sequence`](https://docs.python.org/3/library/typing.html#typing.Sequence)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]) – The voice’s level per frame of `frame_s`, in dB relative to its loud
+    level ([`muvid.lyricvid.glyph_align.levels_db()`](muvid.lyricvid.glyph_align.html.md#muvid.lyricvid.glyph_align.levels_db)).
+  * **frame_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – Seconds per level.
+  * **min_pause_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – The shortest quiet that counts as a pause.
+  * **quiet_db** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – A frame under this level is quiet.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Line`](muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.Line)]
+
+```pycon
+>>> w = lambda t, a, b: Word(text=t, start=a, end=b)
+>>> lines = [Line(words=(w('one', 0.0, 1.0),)), Line(words=(w('two', 1.0, 3.0),))]
+>>> sung = [0.0] * 10 + [-60.0] * 15 + [0.0] * 5  # quiet from 1.0 s to 2.5 s
+>>> [x.start for x in start_on_the_voice(lines, sung, frame_s=0.1)]
+[0.0, 2.5]
 ```

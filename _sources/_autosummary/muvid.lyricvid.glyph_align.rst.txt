@@ -44,6 +44,7 @@ muvid.lyricvid.glyph\_align
       disagrees
       disordered
       glyph_rows
+      levels_db
       lost
       misplaced
       onset_report

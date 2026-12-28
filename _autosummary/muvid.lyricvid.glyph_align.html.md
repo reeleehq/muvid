@@ -77,6 +77,7 @@ connector, and it never downloads weights unless the caller says
 | [`disagrees`](#muvid.lyricvid.glyph_align.disagrees)(\*[, disagree_s])                        | Words whose fine start is more than `disagree_s` from the coarse one.                                                                                                                                |
 | [`disordered`](#muvid.lyricvid.glyph_align.disordered)(among, \*[, gap_s])                     | Lines that overlap, or whose glyphs run backwards, once `among` is applied.                                                                                                                          |
 | [`glyph_rows`](#muvid.lyricvid.glyph_align.glyph_rows)(tt)                                     | One flat record per glyph, for a table or a quick look.                                                                                                                                              |
+| [`levels_db`](#muvid.lyricvid.glyph_align.levels_db)(y, sr, \*, frame_s)                      | Per-frame RMS of mono samples `y`, in dB relative to their own loud level ([`UNSUNG_REF_PERCENTILE`](#muvid.lyricvid.glyph_align.UNSUNG_REF_PERCENTILE)); all zeros when nothing in them is loud.          |
 | [`lost`](#muvid.lyricvid.glyph_align.lost)(vocals, \*[, disagree_s, min_glyph_s, tol_s]) | Words the aligner could not place, as [`unsung()`](#muvid.lyricvid.glyph_align.unsung)'s `among`.                                                                                           |
 | [`misplaced`](#muvid.lyricvid.glyph_align.misplaced)(vocals, \*[, disagree_s, tol_s])         | Disagreeing words where the onsets side with the vendor.                                                                                                                                             |
 | [`onset_report`](#muvid.lyricvid.glyph_align.onset_report)(timed_text, vocals, \*[, tol_s, ...]) | How well glyph starts sit on acoustic onsets of the vocal stem.                                                                                                                                      |
@@ -362,6 +363,11 @@ One flat record per glyph, for a table or a quick look.
 
 * **Return type:**
   [`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### muvid.lyricvid.glyph_align.levels_db(y, sr, `*`, frame_s)
+
+Per-frame RMS of mono samples `y`, in dB relative to their own loud level
+([`UNSUNG_REF_PERCENTILE`](#muvid.lyricvid.glyph_align.UNSUNG_REF_PERCENTILE)); all zeros when nothing in them is loud.
 
 ### muvid.lyricvid.glyph_align.lost(vocals, `*`, disagree_s=0.3, min_glyph_s=0.04, tol_s=0.08)
 
