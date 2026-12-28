@@ -93,7 +93,8 @@ MIN_PAUSE_S = 0.3
 #: a separated voice counts as singing; higher, and a softly sung word counts as quiet
 #: (so does one sung this far under the loudest passages of its song).
 QUIET_DB = -35.0
-#: Sound shorter than this inside a pause (a click, a lip noise) is not the voice.
+#: Sound shorter than this inside a pause (a click, a lip noise) is not the voice, and a
+#: dip shorter than this inside the voice (a creaky or wavering one) is not quiet.
 MIN_VOICE_S = 0.05
 #: Frame length of those levels, and how near the previous word's end a start is at it.
 _LEVEL_FRAME_S = 0.01
@@ -250,8 +251,9 @@ def start_on_the_voice(
     A line's first word that starts where the word before it ends and spans
     ``min_pause_s`` or more of quiet starts where the voice comes back after the last
     such quiet. A word after which the voice does not come back is left alone (it was
-    sung before the quiet, or its place is a guess); a return in the word's last
-    :data:`MIN_FILL_WORD_S` is the next word's attack, and does not count. A word that
+    sung before the quiet, or its place is a guess). A return in the word's last
+    :data:`MIN_FILL_WORD_S` is taken for the next word's attack, and does not count; an
+    earlier one does, even if it was a breath: levels cannot tell. A word that
     carries glyph times is left alone too. Ends never move.
 
     Args:
@@ -270,10 +272,15 @@ def start_on_the_voice(
     """
     #: ``(first frame, frame after the last)`` of each stretch of voice
     voice: list[tuple[int, int]] = []
+    shortest = MIN_VOICE_S - frame_s / 2
     for loud, run in groupby(range(len(levels)), key=lambda k: levels[k] >= quiet_db):
-        frames = list(run)
-        if loud and len(frames) * frame_s >= MIN_VOICE_S - frame_s / 2:
-            voice.append((frames[0], frames[-1] + 1))
+        if loud:
+            frames = list(run)
+            came, went = frames[0], frames[-1] + 1
+            if voice and (came - voice[-1][1]) * frame_s < shortest:
+                came = voice.pop()[0]
+            voice.append((came, went))
+    voice = [(came, went) for came, went in voice if (went - came) * frame_s >= shortest]
 
     def voice_back(start: float, end: float) -> float | None:
         a = max(round(start / frame_s), 0)
@@ -321,7 +328,13 @@ def _voice_levels(audio: Path) -> Sequence[float]:
             f"the pauses before lines were not looked for: {error}", stacklevel=3
         )
         return ()
-    y = np.frombuffer(pcm, dtype="<f4")
+    if not pcm:
+        warnings.warn(
+            f"the pauses before lines were not looked for: no sound read from {audio.name}",
+            stacklevel=3,
+        )
+        return ()
+    y = np.frombuffer(pcm[: len(pcm) // 4 * 4], dtype="<f4")
     return levels_db(y, SEGMENT_RATE, frame_s=_LEVEL_FRAME_S).tolist()
 
 

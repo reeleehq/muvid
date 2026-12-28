@@ -9,6 +9,7 @@ bad tail the wrapper exists to rescue.
 
 from __future__ import annotations
 
+import shutil
 from dataclasses import replace
 from pathlib import Path
 
@@ -285,6 +286,29 @@ def test_a_start_a_little_off_the_previous_end_is_at_it_and_glyph_times_are_kept
     assert start_on_the_voice(lines, levels) == lines
 
 
+def test_a_voice_that_wavers_around_the_quiet_level_is_not_a_pause():
+    lines = _timed([("boats", 0.0, 1.0)], [("we", 1.0, 3.0)])
+    wavering = [0.0] * 100 + [0.0, 0.0, 0.0, 0.0, -36.0] * 20 + [0.0] * 100
+    assert start_on_the_voice(lines, wavering) == lines
+    creaky = [0.0] * 100 + [0.0, -60.0, -60.0, -60.0] * 25 + [0.0] * 100
+    assert start_on_the_voice(lines, creaky) == lines
+    # a short burst, then the vowel: the word starts at the burst
+    assert _starts(lines, _levels((0.0, 1.0), (1.6, 1.64), (1.66, 3.0), until=3))[1] == 1.6
+
+
+def test_only_the_quiet_inside_the_word_counts_and_a_short_sound_can_be_the_voice():
+    # 0.25 s of the quiet lies before the word, 0.15 s in it
+    lines = _timed([("boats", 0.0, 1.02)], [("we", 1.0, 3.0)])
+    assert start_on_the_voice(lines, _levels((0.0, 0.75), (1.15, 3.0), until=3)) == lines
+    assert _starts(lines, _levels((0.0, 1.0), (2.0, 2.08), until=3))[1] == 2.0
+    # the voice may come back late in the word, up to its last 0.1 s
+    assert _starts(lines, _levels((0.0, 1.0), (2.85, 3.0), until=3))[1] == 2.85
+    # a time before the audio is no index from its end
+    early = _timed([("boats", -1.0, -0.5)], [("we", -0.5, 1.0)])
+    assert start_on_the_voice(early, _levels((0.0, 1.0), until=3)) == early
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
 def test_the_alignment_listens_to_the_pauses_of_its_audio(tmp_path):
     np = pytest.importorskip("numpy")
     import wave
@@ -307,16 +331,20 @@ def test_the_alignment_listens_to_the_pauses_of_its_audio(tmp_path):
     tt = align_anchored(song, lyrics=tmp_path / "l.txt", align_pass=stretched, duration=4.0,
                         workdir=tmp_path)
     assert [round(x.start, 1) for x in tt.lines()] == [0.0, 2.5]
-    as_given = align_anchored(song, lyrics=tmp_path / "l.txt", align_pass=stretched, duration=4.0,
-                              workdir=tmp_path, min_pause_s=None)
-    assert [round(x.start, 1) for x in as_given.lines()] == [0.0, 1.0]
+    for off in (None, 1.8):  # not at all, or only for a longer pause than this one
+        as_given = align_anchored(song, lyrics=tmp_path / "l.txt", align_pass=stretched, duration=4.0,
+                                  workdir=tmp_path, min_pause_s=off)
+        assert [round(x.start, 1) for x in as_given.lines()] == [0.0, 1.0]
 
 
-def test_an_alignment_survives_audio_that_cannot_be_decoded(tmp_path, monkeypatch):
+@pytest.mark.parametrize("found", ["no ffmpeg", "no sound"])
+def test_an_alignment_survives_audio_that_cannot_be_decoded(tmp_path, monkeypatch, found):
     from muvid.visualize import ffmpeg
 
     def broken(*a, **k):
-        raise ffmpeg.FfmpegError("no ffmpeg")
+        if found == "no sound":  # what decoding a file that is not audio gives
+            return b""
+        raise ffmpeg.FfmpegError(found)
 
     monkeypatch.setattr(ffmpeg, "decode_pcm", broken)
     song = tmp_path / "voice.wav"
@@ -327,6 +355,6 @@ def test_an_alignment_survives_audio_that_cannot_be_decoded(tmp_path, monkeypatc
         lines = _timed([("boats", 0.0, 1.0)], [("we", 1.0, 3.0)])
         return TimedText(sections=(Section(label="*", lines=tuple(lines)),), duration=4.0, source="fake")
 
-    with pytest.warns(UserWarning, match="no ffmpeg"):
+    with pytest.warns(UserWarning, match=found):
         tt = align_anchored(song, lyrics=tmp_path / "l.txt", align_pass=whole, duration=4.0, workdir=tmp_path)
     assert len(list(tt.lines())) == 2
