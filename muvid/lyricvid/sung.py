@@ -240,6 +240,23 @@ def hear(
     return Hearing(words, language)
 
 
+def _whole(heard: Sequence[Heard]) -> tuple[Heard, ...]:
+    """The words with the parts of a hyphenated one, which come apart, put together.
+
+    >>> [h.text for h in _whole([Heard('merry', 0, 1), Heard('-go', 1, 2), Heard('on', 2, 3)])]
+    ['merry-go', 'on']
+    """
+    out: list[Heard] = []
+    for h in heard:
+        if out and h.text[:1] == "-" and _plain(h.text):
+            a = out[-1]
+            sure = min(a.confidence, h.confidence)
+            out[-1] = Heard(a.text + h.text, a.start, h.end, sure)
+        else:
+            out.append(h)
+    return tuple(out)
+
+
 def _padded(pieces, *, duration: float) -> list[dict[str, float]]:
     """The pieces with a little more on either side, never into one another (the
     transcriber refuses pieces that add up to more than the song).
@@ -1004,7 +1021,7 @@ def align_sung(
 
     tell("listening to the words", 0.05)
     hearing = hear(pcm, voice_pieces(levels), language=language)
-    heard = hearing.words
+    heard = _whole(hearing.words)
 
     tell("placing the words on the voice", 0.75)
     model = letters(hearing.language)
