@@ -13,6 +13,7 @@ import re
 import shutil
 import sys
 import wave
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -448,6 +449,45 @@ def test_a_change_over_a_line_break_stays_on_its_lines():
         gain=lambda *_: 99.0,
     )
     assert [x.text for x in got] == ["walk with me tomorrow", "beneath stars"]
+
+
+def _fits(said):
+    """A sound that fits the words heard, and no others."""
+    known = {h.text for h in said}
+    return lambda words, *_: 20.0 * sum(w.lower() in known for w in words)
+
+
+def test_a_phrase_sung_before_a_line_is_not_glued_to_it():
+    said = _said("row slowly home since river ice was thin")
+    said = [
+        *said[:3],
+        *(replace(h, start=h.start + 4, end=h.end + 4) for h in said[3:]),
+    ]
+    got = reconcile([("*", "Thus river ice was thin")], said, gain=_fits(said))
+    assert [x.text for x in got] == ["Row slowly home", "since river ice was thin"]
+
+
+def test_a_phrase_sung_after_a_line_is_not_glued_to_it():
+    said = _said("river ice was thick row slowly home")
+    said = [
+        *said[:4],
+        *(replace(h, start=h.start + 4, end=h.end + 4) for h in said[4:]),
+    ]
+    got = reconcile([("*", "River ice was thin")], said, gain=_fits(said))
+    assert [x.text for x in got] == ["River ice was thick", "Row slowly home"]
+
+
+@needs_ffmpeg
+def test_a_line_holds_together_when_its_first_word_was_not_heard(voice, tmp_path):
+    """The word goes by its line, not to a sound like it seconds before."""
+    lyrics = tmp_path / "l.md"
+    lyrics.write_text("Paper boats drift along\nrow them slowly\n")
+    heard = [*SUNG[:4], *SUNG[7:]]  # "row" is not heard
+    tt = align_sung(
+        voice, lyrics=lyrics, hear=_hears(*heard), letters=lambda _: _letter_model()
+    )
+    row, them = _checks(tt)[4:6]
+    assert them.start - row.start < sung.REACH_S + sung.LEAD_S
 
 
 def test_a_changed_word_keeps_what_is_around_it():
