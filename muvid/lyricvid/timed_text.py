@@ -787,6 +787,11 @@ def _transcribe_words_offline(audio: Path) -> list[tuple[str, float, float]]:
 #: The aligner name (optionally ``anchored:<inner>``) that selects anchor-and-continue
 #: alignment, a wrapper over a registered aligner rather than an entry in the registry.
 ANCHORED = "anchored"
+#: The aligner name that hears the song, reconciles it with the written lyrics (if any) and
+#: places the words on the voice (:mod:`muvid.lyricvid.sung`). Its words are the sung ones,
+#: which may differ from the written ones, so it is not an entry in the registry either.
+#: ``sung:exact`` keeps the written words as they are (lyrics a person has corrected).
+SUNG = "sung"
 
 
 def from_lyrics_and_audio(
@@ -802,7 +807,8 @@ def from_lyrics_and_audio(
 
     ``words`` is a transcript already made of ``audio`` (``muvid.align.transcribe_words``
     rows) for the ``whisperx-lite`` aligner to match against instead of transcribing
-    again; ``on_progress`` is handed to the anchored aligner (see
+    again; ``on_progress`` is handed to the ``sung`` and ``anchored`` aligners (see
+    :func:`muvid.lyricvid.sung.align_sung` and
     :func:`muvid.lyricvid.anchored.align_anchored`) and ignored by the others.
 
     Goes through :func:`muvid.align.align_lyrics` rather than calling an ASR
@@ -824,7 +830,9 @@ def from_lyrics_and_audio(
     ``muvid.align`` with the registered list. ``"anchored"`` (or
     ``"anchored:<name>"``) runs that aligner in passes, each re-aligning the
     lines after the last one it placed well, which rescues the tail of a sung
-    song a single pass loses (:mod:`muvid.lyricvid.anchored`).
+    song a single pass loses (:mod:`muvid.lyricvid.anchored`). ``"sung"`` is the one
+    for a sung song: it works with exact, inexact or no lyrics, and follows what is sung
+    (:mod:`muvid.lyricvid.sung`); ``"sung:exact"`` never changes the written words.
     """
     from muvid.visualize.ffmpeg import media_duration
 
@@ -832,6 +840,20 @@ def from_lyrics_and_audio(
     if not audio.exists():
         raise FileNotFoundError(f"audio not found: {audio}")
     duration = duration or media_duration(audio)
+
+    if aligner is not None and aligner.partition(":")[0] == SUNG:
+        from muvid.lyricvid.sung import align_sung
+
+        how = aligner.partition(":")[2]
+        if how not in ("", "exact"):
+            raise ValueError(f"aligner {aligner!r}: only 'sung' and 'sung:exact' exist")
+        return align_sung(
+            audio,
+            lyrics=lyrics,
+            exact=how == "exact",
+            duration=duration,
+            on_progress=on_progress,
+        )
 
     if aligner is not None and aligner.partition(":")[0] == ANCHORED:
         if lyrics is None:

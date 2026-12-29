@@ -183,8 +183,9 @@ def build_timed_text(
     alignment beats a subtitle file, which beats aligning lyrics ourselves,
     which beats transcribing from nothing.
 
-    ``on_progress`` is called after each pass of the ``anchored`` aligner with
-    ``{"pass", "lines_done", "lines_total", "t0"}`` (see
+    ``on_progress`` is called by the ``sung`` aligner with ``{"stage", "fraction"}`` (see
+    :func:`muvid.lyricvid.sung.align_sung`) and after each pass of the ``anchored`` one
+    with ``{"pass", "lines_done", "lines_total", "t0"}`` (see
     :func:`muvid.lyricvid.anchored.align_anchored`); other inputs never call it.
     """
     if timed_text is not None:

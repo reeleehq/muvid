@@ -1,0 +1,325 @@
+"""Timing what is sung (``muvid.lyricvid.sung``).
+
+The two models are faked: a "voice" is a WAV that is loud where somebody sings, and a letter
+model that reads a script of ``(word, start, end)``. What is under test is what the module
+decides (which word wins, what is put in, what is marked for review) and where the words land.
+"""
+
+from __future__ import annotations
+
+import shutil
+import wave
+
+import numpy as np
+import pytest
+
+from muvid.lyricvid import sung
+from muvid.lyricvid.sung import Heard, Hearing, LetterModel, align_sung, reconcile
+
+needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+
+LETTERS = {c: k + 1 for k, c in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZ'")}
+FRAME_S = 0.02
+
+#: Invented song: what is really sung, and when. "slowly" is written "quietly", the second
+#: "drift along" is not written, and there is a pause of 3 s before "row".
+SUNG = [
+    ("paper", 1.0, 1.5),
+    ("boats", 1.5, 2.0),
+    ("drift", 2.1, 2.5),
+    ("along", 2.5, 3.2),
+    ("drift", 3.6, 4.0),
+    ("along", 4.0, 4.8),
+    ("row", 8.0, 8.5),
+    ("them", 8.5, 8.9),
+    ("slowly", 8.9, 9.8),
+]
+WRITTEN = "[verse]\nPaper boats drift along\n\n[chorus]\nRow them quietly\n"
+DURATION = 12.0
+
+
+def _letter_model(script=SUNG, *, sure: float = 0.9) -> LetterModel:
+    """Each word's letters, evenly over its time, one frame each; blank everywhere else."""
+
+    def log_probs(pcm):
+        n = round(len(pcm) / sung.SAMPLE_RATE / FRAME_S)
+        p = np.full((n, len(LETTERS) + 1), (1 - sure) / len(LETTERS))
+        p[:, 0] = sure
+        for word, start, end in script:
+            for k, c in enumerate(word.upper()):
+                t = round((start + (end - start) * k / len(word)) / FRAME_S)
+                p[t] = (1 - sure) / len(LETTERS)
+                p[t, LETTERS[c]] = sure
+        return np.log(p)
+
+    return LetterModel(log_probs=log_probs, tokens=LETTERS, frame_s=FRAME_S)
+
+
+def _hears(*words, language="en"):
+    said = tuple(Heard(w, a, b, *rest) for w, a, b, *rest in words)
+    return lambda pcm, pieces, language=None: Hearing(said, language or "en")
+
+
+@pytest.fixture
+def voice(tmp_path):
+    t = np.arange(int(DURATION * sung.SAMPLE_RATE)) / sung.SAMPLE_RATE
+    loud = np.zeros_like(t)
+    for _, a, b in SUNG:
+        loud[(t >= a) & (t < b)] = 0.5
+    path = tmp_path / "voice.wav"
+    with wave.open(str(path), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(sung.SAMPLE_RATE)
+        f.writeframes(
+            (loud * np.sin(2 * np.pi * 220 * t) * 32767).astype("<i2").tobytes()
+        )
+    return path
+
+
+@pytest.fixture
+def lyrics(tmp_path):
+    path = tmp_path / "lyrics.md"
+    path.write_text(WRITTEN)
+    return path
+
+
+def _texts(tt):
+    return [line.text for line in tt.lines()]
+
+
+@needs_ffmpeg
+def test_what_is_sung_wins_where_the_sound_is_clear(voice, lyrics):
+    tt = align_sung(
+        voice, lyrics=lyrics, hear=_hears(*SUNG), letters=lambda _: _letter_model()
+    )
+    assert _texts(tt) == ["Paper boats drift along", "Drift along", "Row them slowly"]
+    assert [s.label for s in tt.sections] == ["verse", "chorus"]
+    for word, (text, start, _) in zip(tt.words(), SUNG):
+        assert word.text.lower() == text
+        assert abs(word.start - start) <= 0.15, word
+        assert word.measured
+    assert tt.source == "sung" and tt.duration == pytest.approx(DURATION, abs=0.05)
+
+
+@needs_ffmpeg
+def test_a_misheard_word_does_not_replace_the_written_one(voice, tmp_path):
+    lyrics = tmp_path / "l.md"
+    lyrics.write_text("Paper boats drift along\ndrift along\nRow them slowly\n")
+    heard = [("vapour", *SUNG[0][1:]), *SUNG[1:8], ("slow", *SUNG[8][1:])]
+    tt = align_sung(
+        voice, lyrics=lyrics, hear=_hears(*heard), letters=lambda _: _letter_model()
+    )
+    assert _texts(tt) == ["Paper boats drift along", "drift along", "Row them slowly"]
+    assert tt.measured
+
+
+@needs_ffmpeg
+def test_a_line_after_a_pause_starts_with_the_voice(voice, lyrics):
+    # the transcription stretches "row" back over the pause, as Whisper does
+    heard = [*SUNG[:6], ("row", 4.8, 8.5), *SUNG[7:]]
+    tt = align_sung(
+        voice, lyrics=lyrics, hear=_hears(*heard), letters=lambda _: _letter_model()
+    )
+    row = next(w for w in tt.words() if w.text == "Row")
+    assert row.start == pytest.approx(8.0, abs=0.05)
+    before = [w for w in tt.words() if w.end <= row.start][-1]
+    assert before.end == pytest.approx(4.8, abs=0.2)  # not held over the pause
+
+
+@needs_ffmpeg
+def test_without_lyrics_the_heard_words_are_the_lyrics(voice):
+    tt = align_sung(voice, hear=_hears(*SUNG), letters=lambda _: _letter_model())
+    assert [w.text for w in tt.words()] == [w for w, *_ in SUNG]
+    assert _texts(tt)[-1] == "row them slowly"  # its own line, after the pause
+
+
+@needs_ffmpeg
+def test_a_written_word_nobody_sings_stays_and_is_marked(voice, tmp_path):
+    lyrics = tmp_path / "l.md"
+    lyrics.write_text("Paper boats drift along\ndrift along\nzigzag\nRow them slowly\n")
+    tt = align_sung(
+        voice, lyrics=lyrics, hear=_hears(*SUNG), letters=lambda _: _letter_model()
+    )
+    assert {w.text: w.measured for w in tt.words()}["zigzag"] is False
+    assert [w.text for w in tt.words() if not w.measured] == ["zigzag"]
+
+
+@needs_ffmpeg
+def test_a_language_without_a_letter_model_takes_the_heard_times(voice, lyrics):
+    with pytest.warns(UserWarning, match="no letter model"):
+        tt = align_sung(
+            voice, lyrics=lyrics, hear=_hears(*SUNG), letters=lambda _: None
+        )
+    assert _texts(tt) == ["Paper boats drift along", "Row them quietly"]
+    words = list(tt.words())
+    assert (words[0].start, words[0].end) == (1.0, 1.5)
+    assert all(a.start <= b.start for a, b in zip(words, words[1:]))
+
+
+@needs_ffmpeg
+def test_silence_is_an_error_not_an_empty_timing(tmp_path):
+    path = tmp_path / "s.wav"
+    with wave.open(str(path), "wb") as f:
+        f.setnchannels(1), f.setsampwidth(2), f.setframerate(sung.SAMPLE_RATE)
+        f.writeframes(b"\0\0" * sung.SAMPLE_RATE)
+    with pytest.raises(ValueError, match="no words were heard"):
+        align_sung(path, hear=_hears(), letters=lambda _: _letter_model([]))
+
+
+@needs_ffmpeg
+def test_it_is_reached_by_name_and_reports_its_stages(voice, lyrics, monkeypatch):
+    from muvid.lyricvid.pipeline import build_timed_text
+
+    monkeypatch.setitem(align_sung.__kwdefaults__, "hear", _hears(*SUNG))
+    monkeypatch.setitem(align_sung.__kwdefaults__, "letters", lambda _: _letter_model())
+    told = []
+    tt = build_timed_text(
+        audio=voice, lyrics=lyrics, aligner="sung", on_progress=told.append
+    )
+    assert tt.source == "sung"
+    fractions = [t["fraction"] for t in told]
+    assert fractions == sorted(fractions) and fractions[-1] == 1.0
+    assert all(t["stage"] for t in told)
+
+
+@needs_ffmpeg
+def test_corrected_lyrics_are_timed_as_they_are(voice, lyrics, monkeypatch):
+    from muvid.lyricvid.timed_text import from_lyrics_and_audio
+
+    monkeypatch.setitem(align_sung.__kwdefaults__, "hear", _hears(*SUNG))
+    monkeypatch.setitem(align_sung.__kwdefaults__, "letters", lambda _: _letter_model())
+    tt = from_lyrics_and_audio(voice, lyrics=lyrics, aligner="sung:exact")
+    assert _texts(tt) == ["Paper boats drift along", "Row them quietly"]
+    assert next(tt.words()).start == pytest.approx(1.0, abs=0.05)
+    with pytest.raises(ValueError, match="sung:exact"):
+        from_lyrics_and_audio(voice, lyrics=lyrics, aligner="sung:loud")
+
+
+# --- reconcile, on its own -----------------------------------------------------------
+
+
+def _said(text: str, confidence: float = 1.0):
+    return [Heard(w, k, k + 0.9, confidence) for k, w in enumerate(text.split())]
+
+
+@pytest.mark.parametrize(
+    "confidence, gain, lines",
+    [
+        (0.95, 0.0, 2),  # sung once more
+        (0.95, -30.0, 2),  # the letter model is no judge of a held or shouted line
+        (0.5, 50.0, 1),  # the transcription is not sure of it
+    ],
+)
+def test_a_line_is_added_when_the_transcription_is_sure_of_it(confidence, gain, lines):
+    said = _said("mind the lamp mind the lamp", confidence)
+    got = reconcile([("*", "Mind the lamp!")], said, gain=lambda *_: gain)
+    assert [x.text for x in got] == ["Mind the lamp!"] * lines
+
+
+@pytest.mark.parametrize(
+    "gain, text", [(-1.0, "mind the lamp"), (5.0, "mind the lamp now")]
+)
+def test_a_stray_word_must_also_fit_the_sound(gain, text):
+    got = reconcile(
+        [("*", "mind the lamp")], _said("mind the lamp now"), gain=lambda *_: gain
+    )
+    assert " ".join(x.text for x in got) == text
+
+
+def test_a_line_sung_again_before_a_misheard_word_does_not_take_that_word_along():
+    written = [("*", "fold the paper moon"), ("*", "thick as treacle")]
+    said = _said("fold the paper moon fold the paper moon sick as treacle")
+    fits = {"fold the paper moon thick": 25.0, "fold the paper moon sick": 30.0}
+    got = reconcile(written, said, gain=lambda h, *_: fits.get(" ".join(h), -9.0))
+    assert [x.text for x in got] == [
+        "fold the paper moon",
+        "fold the paper moon",
+        "thick as treacle",
+    ]
+
+
+def test_the_repeat_is_a_line_of_its_own_not_the_middle_of_one():
+    written = [("*", "lo, the lantern never sleeps now"), ("*", "goodnight")]
+    said = _said(
+        "lo the lantern never sleeps now lo the lantern never sleeps now goodnight"
+    )
+    got = reconcile(written, said, gain=lambda *_: 0.0)
+    assert [x.text for x in got] == [written[0][1]] * 2 + ["goodnight"]
+
+
+def test_a_guess_never_replaces_a_written_word():
+    written = [("*", "pour slowly over it")]
+    for confidence, text in (
+        (0.3, "pour slowly over it"),
+        (0.9, "four lonely over it"),
+    ):
+        got = reconcile(
+            written, _said("four lonely over it", confidence), gain=lambda *_: 99.0
+        )
+        assert got[0].text == text
+
+
+def test_a_misheard_repeat_of_a_written_line_takes_its_words():
+    written = [("*", "Lo, lo, it never sleeps now")]
+    said = _said("lo lo it never sleeps now row row it never sleeps")
+    for gain, last in (
+        (0.0, "Lo lo it never sleeps"),
+        (99.0, "Row row it never sleeps"),
+    ):
+        fits = lambda h, w, *_, gain=gain: gain if "row" in h else 0.0
+        assert reconcile(written, said, gain=fits)[-1].text == last
+
+
+def test_a_word_stays_near_where_it_was_heard():
+    p = np.full((40, 3), 0.05)
+    p[:, 0] = 0.9
+    p[5] = 0.3, 0.65, 0.05  # sung here, and louder in something else at 30
+    p[30] = 0.05, 0.9, 0.05
+    (free,), _ = sung.ctc_align(np.log(p), [[1]], [0])
+    (held,), _ = sung.ctc_align(np.log(p), [[1]], [0], near=[(2, 10)])
+    assert (free.start, held.start) == (30, 5)
+
+
+def test_another_spelling_of_the_same_sound_is_not_a_change():
+    got = reconcile(
+        [("*", "the last knight")], _said("the last night"), gain=lambda *_: 99.0
+    )
+    assert got[0].text == "the last knight" and not got[0].changed
+
+
+def test_backing_words_are_never_given_up():
+    written = [("*", "never again (ooh ooh) my friend")]
+    got = reconcile(written, _said("never again now my friend"), gain=lambda *_: 99.0)
+    assert [x.text for x in got] == ["never again (ooh ooh) my friend"]
+
+
+def test_a_stretch_the_transcription_skipped_keeps_its_words():
+    written = [("*", "one two three four"), ("*", "five six seven eight")]
+    got = reconcile(written, _said("one banana eight"), gain=lambda *_: 99.0)
+    assert [x.text for x in got] == [t for _, t in written]
+
+
+def test_a_changed_word_inside_a_line_keeps_the_rest_as_written():
+    got = reconcile(
+        [("*", "I’m going to sleep, (hush) now")],
+        _said("I'm gonna sleep hush now"),
+        gain=lambda *_: 99.0,
+    )
+    assert got[0].text == "I’m gonna sleep, (hush) now"
+    assert got[0].changed
+    assert [w.text for w in got[0].words] == ["I’m", "gonna", "sleep", "hush", "now"]
+
+
+def test_with_nobody_to_ask_the_written_words_stand():
+    got = reconcile([("*", "a b c")], _said("a x c d d"))
+    assert [x.text for x in got] == ["a b c"]
+
+
+def test_a_repeated_letter_needs_a_gap_and_impossible_words_say_so():
+    p = np.full((3, 3), 0.05)
+    p[:, 1] = 0.9
+    _, too_short = sung.ctc_align(np.log(p[:2]), [[1, 1]], [0])
+    assert too_short == float("-inf")
+    placed, score = sung.ctc_align(np.log(p), [[1, 1]], [0])
+    assert placed[0] is not None and score > float("-inf")

@@ -266,6 +266,15 @@ lyricvid-glyphs = [
     "librosa",
     "pypinyin",  # romanize_hanzi: Mandarin lyrics
 ]
+# Timing the words of a sung song locally (muvid.lyricvid.sung): faster-whisper hears them
+# (MIT; large-v3-turbo weights MIT), a wav2vec2 letter model (Apache-2.0) in onnxruntime
+# places them. Imports are lazy; the weights download on first use.
+lyricvid-sung = [
+    "faster-whisper>=1.1",  # 1.1: BatchedInferencePipeline takes `clip_timestamps`
+    "av<17",  # PyAV 17 removed an argument faster-whisper passes
+    "onnxruntime",
+    "huggingface_hub",
+]
 # The LYRIC VIDEO subgenre's default renderer (muvid.lyricvid.render_ass): the computed
 # scene is emitted as an ASS subtitle document and burnt in with ffmpeg's `subtitles`
 # filter, which IS libass — so this extra buys a pure-Python document builder and no new

@@ -3,8 +3,8 @@
 A thin caller of the lyric-video pipeline, plus the record of what it made:
 
 * timing: :func:`muvid.lyricvid.pipeline.build_timed_text` on the vocal stem when
-  one is given, with the ``anchored`` aligner by default
-  (:mod:`muvid.lyricvid.anchored`), or a saved timing file;
+  one is given, with the ``sung`` aligner by default
+  (:mod:`muvid.lyricvid.sung`), or a saved timing file;
 * the look: a :mod:`muvid.contract` Look (the lyric production settings plus the
   karaoke dials), validated against its JSON Schema when one is given, and mapped
   onto lyric-video's own ``params`` (treatment, canvas, scrim) and its local
@@ -130,7 +130,7 @@ def make(
     output: str | Path | None = None,
     look: Mapping[str, Any] | str | Path | None = None,
     background: str | Path | None = None,
-    aligner: str = "anchored",
+    aligner: str = "sung",
     title: str = "",
     workdir: str | Path | None = None,
 ) -> dict[str, Any]:
@@ -149,8 +149,9 @@ def make(
             relative background ``ref`` resolves against the Look file's folder.
         background: An image or a video to burn the words over; overrides the
             Look's background.
-        aligner: Registered aligner, or ``anchored[:<name>]`` (the default) to
-            re-align after the last line a pass placed well.
+        aligner: ``sung`` (the default) follows what is sung, with the lyrics as a
+            strong second opinion (``sung:exact`` never changes them); ``anchored[:<name>]`` re-aligns after the last line a
+            pass placed well; or a registered aligner.
         title: The item's title, for the bundle.
         workdir: Intermediates (default: a temporary directory).
 
@@ -169,15 +170,17 @@ def make(
     from muvid.contract import bundle as make_bundle
     from muvid.contract import look_defaults, part_for_file, validate
     from muvid.lyricvid.pipeline import build_timed_text
+    from muvid.lyricvid.timed_text import SUNG
     from muvid.lyricvid.pipeline import render as render_lyric_video
     from muvid.subgenres import RenderRequest
 
     audio = Path(audio)
     if not audio.is_file():
         raise FileNotFoundError(f"audio not found: {audio}")
-    if lyrics is None and timed_text is None:
+    if lyrics is None and timed_text is None and aligner != SUNG:
         raise ValueError(
-            "karaoke needs lyrics= (to align) or timed_text= (already timed)"
+            "karaoke needs lyrics= (to align) or timed_text= (already timed), "
+            "or aligner='sung', which writes down what it hears"
         )
     if vocals is not None and not Path(vocals).is_file():
         raise FileNotFoundError(f"vocals not found: {vocals}")
