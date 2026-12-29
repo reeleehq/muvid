@@ -490,11 +490,56 @@ def test_a_line_holds_together_when_its_first_word_was_not_heard(voice, tmp_path
     assert them.start - row.start < sung.REACH_S + sung.LEAD_S
 
 
-def test_a_rest_with_unheard_words_in_it_is_no_misplaced_word():
-    heard = [Heard("row", 1, 2), None, Heard("them", 9, 9.5), Heard("slowly", 9.5, 10)]
-    assert sung._windows([0] * 4, heard)[0] == (0.5, 2.5)
-    heard[1] = Heard("to", 2, 2.2)  # with none, the shorter side goes by the longer
-    assert sung._windows([0] * 4, heard)[1] == (8.0, 9.5)
+def test_a_long_gap_in_a_line_moves_only_a_word_or_two_heard_far_from_the_rest():
+    def at(*spans):
+        return [x and Heard("la", *x) for x in spans]
+
+    rest = [(9, 9.5), (9.5, 10), (10, 10.5)]
+    assert sung._windows([0] * 4, at((1, 2), *rest))[0] == (8.0, 9.5)
+    # with unheard words in it, it may well be a rest; and of two equal sides, or two
+    # phrases, neither is the odd one out
+    assert sung._windows([0] * 5, at((1, 2), None, *rest))[0] == (0.5, 2.5)
+    assert sung._windows([0] * 2, at((1, 2), (9, 9.5)))[0] == (0.5, 2.5)
+    phrase = [(1, 2), (2, 2.5), (2.5, 3)]
+    assert sung._windows([0] * 7, at(*phrase, *rest, (10.5, 11)))[0] == (0.5, 2.5)
+
+
+def test_words_heard_out_of_order_leave_no_impossible_window():
+    heard = [Heard("row", 5, 5.5), None, Heard("them", 1, 1.5)]
+    assert all(x is None or x[0] < x[1] for x in sung._windows([0] * 3, heard))
+
+
+@needs_ffmpeg
+def test_a_word_heard_on_over_a_silence_stays_before_it(voice):
+    """ "along" is sung before the silence and heard until "row", after it."""
+    heard = [*SUNG[:5], ("along", 4.0, 8.2), ("row", 8.2, 8.5), *SUNG[7:]]
+    tt = align_sung(voice, hear=_hears(*heard), letters=lambda _: None)
+    along = [w for w in _checks(tt) if w.text == "along"][-1]
+    assert along.start == pytest.approx(4.0, abs=0.1)
+    assert not any(line.startswith("along") for line in _texts(tt))
+
+
+def test_the_lines_own_changed_words_are_not_split_off():
+    said = _said("quiver rice cause tin")
+    said = [*said[:3], replace(said[3], start=said[3].start + 4, end=said[3].end + 4)]
+    got = reconcile([("*", "River ice was thin")], said, gain=_fits(said))
+    assert len(got) == 1
+
+
+def test_each_phrase_sung_before_a_line_is_a_line():
+    said = _said("row slowly home drift along now since river ice was thin")
+    said = [
+        replace(h, start=h.start + 4 * (n // 3), end=h.end + 4 * (n // 3))
+        if n < 6
+        else replace(h, start=h.start + 8, end=h.end + 8)
+        for n, h in enumerate(said)
+    ]
+    got = reconcile([("*", "Thus river ice was thin")], said, gain=_fits(said))
+    assert [x.text for x in got] == [
+        "Row slowly home",
+        "Drift along now",
+        "since river ice was thin",
+    ]
 
 
 def test_a_changed_word_keeps_what_is_around_it():
