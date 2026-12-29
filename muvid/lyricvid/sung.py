@@ -208,15 +208,16 @@ def hear(
     The written lyrics are not shown to it: prompted with them, it can write lines that
     are not sung and skip lines that are.
     """
-    from muvid.align import _whisper_model
-
     try:
-        model = _whisper_model(model_size)
-    except (ImportError, RuntimeError) as e:
+        import faster_whisper  # noqa: F401
+    except ImportError as e:
         raise ImportError(
             "the `sung` aligner hears the words with faster-whisper: "
             "pip install 'muvid[lyricvid-sung]'"
         ) from e
+    from muvid.align import _whisper_model
+
+    model = _whisper_model(model_size)
     from faster_whisper import BatchedInferencePipeline
 
     if not pieces:
@@ -800,7 +801,23 @@ def _by_line(block, *, line_of) -> list[tuple[int, int]]:
 
 #: What is between brackets, over more than one line when they close there; a bracket that is
 #: never closed reaches to the end of its line.
-_BRACKETS_RE = re.compile(r"[(\[][^()\[\]]*[)\]]|[(\[][^\n]*")
+_CLOSES = {"(": ")", "[": "]"}
+#: A bracket that does not close within this many lines was never meant to.
+_BRACKET_LINES = 2
+
+
+def _closed(text: str, opened: int) -> int:
+    """Where the bracket at ``opened`` ends: after its other half, or with its line."""
+    opens, depth, lines = text[opened], 0, 1
+    for k in range(opened, len(text)):
+        lines += text[k] == "\n"
+        if lines > _BRACKET_LINES:
+            break
+        depth += (text[k] == opens) - (text[k] == _CLOSES[opens])
+        if depth == 0:
+            return k + 1
+    end = text.find("\n", opened)
+    return len(text) if end < 0 else end
 
 
 def _bracketed(texts: Sequence[str]) -> list[list[tuple[int, int]]]:
@@ -808,8 +825,16 @@ def _bracketed(texts: Sequence[str]) -> list[list[tuple[int, int]]]:
 
     >>> _bracketed(['stay (ooh', 'ooh) now [hey]', 'on'])
     [[(5, 9)], [(0, 4), (9, 14)], []]
+    >>> _bracketed(['hum (ooh (yeah) ah) low', 'pack (the kite', 'fly', ':) home'])
+    [[(4, 19)], [(5, 14)], [], []]
     """
-    spans = [m.span() for m in _BRACKETS_RE.finditer("\n".join(texts))]
+    whole, spans, k = "\n".join(texts), [], 0
+    while k < len(whole):
+        if whole[k] in _CLOSES:
+            spans.append((k, _closed(whole, k)))
+            k = spans[-1][1]
+        else:
+            k += 1
     out, at = [], 0
     for text in texts:
         cut = [(max(a - at, 0), min(b - at, len(text))) for a, b in spans]
@@ -834,10 +859,31 @@ def _as_written(
         return None
     at = sorted(k for k in starts if k + size <= len(shown))
     same = [sum(a == _plain(b) for a, b in zip(plain, shown[k : k + size])) for k in at]
-    if not same or max(same) < 0.6 * size:
+    if not same or max(same) < max(0.6 * size, ADDED_WORDS):
         return None
     k = at[same.index(max(same))]
     return list(shown[k : k + size])
+
+
+def _tidy(text: str, written: str) -> str:
+    """A changed line without the marks its change left alone: an empty pair, one half of a
+    pair that was whole when ``written``, a comma with nothing before it.
+
+    >>> _tidy('stay, today" friend', 'stay, tonight, my "dear" friend')
+    'stay, today friend'
+    >>> _tidy('"", then "low" stars', '"slowly", then "low" stars')
+    'then "low" stars'
+    """
+    for a, b in ('""', "“”", "«»", "()", "[]"):
+        text = text.replace(a + b, "")
+
+        def whole(x: str) -> bool:
+            return x.count(a) % 2 == 0 if a == b else x.count(a) == x.count(b)
+
+        if whole(written) and not whole(text):
+            text = text.replace(a, "").replace(b, "")
+    text = " ".join(text.split())
+    return text if written[:1] in ",;:.!?" else text.lstrip(" ,;:.!?")
 
 
 def _lines_with(
@@ -897,6 +943,8 @@ def _lines_with(
             line.changed = True
             pieces.append(" " + " ".join(w.text for w in words))
         line.text = " ".join("".join([*pieces, text[cursor:]]).split())
+        if line.changed:
+            line.text = _tidy(line.text, text)
         out += [x for x in (line, after) if x is not None and x.words]
     return out
 
@@ -985,11 +1033,16 @@ def _sound_gain(model: LetterModel, log_probs, heard: Sequence[Heard]) -> Gain:
 
 
 def _on_the_clock(
-    placed: Sequence[Placed | None], voiced, *, frame_s: float, duration: float
+    placed: Sequence[Placed | None],
+    voiced,
+    *,
+    heard: Sequence[tuple[float, float] | None],
+    frame_s: float,
+    duration: float,
 ) -> list[tuple[float, float] | None]:
     """Letter frames as word times: a word starts where the voice came back when it follows
     a pause, else :data:`LEAD_S` before its first letter; it ends where the next word starts
-    or the voice stops."""
+    or the voice stops. One that has no letters (``None``) keeps the time it was ``heard``."""
     import numpy as np
 
     voiced = np.asarray(voiced, dtype=bool)
@@ -998,14 +1051,16 @@ def _on_the_clock(
     back = (np.flatnonzero(voiced[1:] & silent[:-1]) + 1) * _LEVEL_FRAME_S
 
     starts: list[float | None] = []
-    earliest, letter_before = 0.0, -1.0
-    for p in placed:
+    earliest, letter_before, taken = 0.0, -1.0, 0.0
+    for p, h in zip(placed, heard):
         if p is None:
             starts.append(None)
+            taken = max(taken, h[1] if h else 0.0)
             continue
         letter = p.start * frame_s
+        earliest = max(earliest, min(taken, letter))
         # only the first word after a pause starts with the voice
-        nearest = max(letter - ONSET_REACH_S, letter_before + frame_s)
+        nearest = max(letter - ONSET_REACH_S, letter_before + frame_s, earliest)
         came = back[(back >= nearest) & (back <= letter + LEAD_S)]
         letter_before = letter
         start = float(came[-1]) if len(came) else letter - LEAD_S
@@ -1039,7 +1094,7 @@ def _fill(
     >>> _fill([(1.0, 2.0), None, None, (6.0, 7.0)], [None] * 4, duration=9.0)
     [(1.0, 2.0), (2.0, 4.0), (4.0, 6.0), (6.0, 7.0)]
     >>> _fill([(1.0, 6.0), None, None, (6.0, 7.0)], [None, (3.0, 3.5), None, None], duration=9.0)
-    [(1.0, 3.0), (3.0, 3.5), (4.5, 6.0), (6.0, 7.0)]
+    [(1.0, 3.0), (3.0, 3.5), (3.5, 6.0), (6.0, 7.0)]
     """
     out, k = list(times), 0
     while k < len(out):
@@ -1055,20 +1110,26 @@ def _fill(
         since = out[k - 1][0] if k else 0.0
         floor = since + min(MIN_WORD_S, (hi - since) / (size + 1)) if k else 0.0
         least = min(MIN_WORD_S, (hi - floor) / size)
-        free = out[k - 1][1] if k else 0.0
-        if hi - free < size * 5 * MIN_WORD_S:  # no room is left after it: share
-            free = floor + (hi - floor) / (size + 1)
         starts: list[float] = []
+        begin = step = 0.0  # of the words nobody heard, side by side
         for n in range(size):
             if heard[k + n] is not None:
                 want = heard[k + n][0]
+            elif n and heard[k + n - 1] is None:
+                want = begin + step * (n - first)
             else:
-                known = next(
-                    (m for m in range(n, size) if heard[k + m] is not None), size
-                )
-                to = hi if known == size else heard[k + known][0]
-                last = starts[-1] if starts else free
-                want = last + (to - last) / (known - n + 1) if starts else last
+                first = n
+                until = next((m for m in range(n, size) if heard[k + m]), size)
+                to = hi if until == size else heard[k + until][0]
+                before = heard[k + n - 1] if n else out[k - 1] if k else (0.0, 0.0)
+                begin, many = before[1], until - n
+                if (
+                    to - begin < many * 5 * MIN_WORD_S
+                ):  # no room after it: share its own
+                    since = starts[-1] if starts else floor
+                    begin = since + (to - since) / (many + 1)
+                step = (to - begin) / many
+                want = begin
             lowest = starts[-1] + least if starts else floor
             starts.append(max(lowest, min(want, hi - (size - n) * least)))
         if k and out[k - 1][1] > starts[0]:
@@ -1141,13 +1202,14 @@ def align_sung(
     pcm = np.frombuffer(raw[: len(raw) // 4 * 4], dtype="<f4")
     if not len(pcm):
         raise ValueError(f"no sound could be read from {audio.name}")
-    duration = duration or len(pcm) / SAMPLE_RATE
+    # a container can say less than it holds
+    duration = max(duration or 0.0, len(pcm) / SAMPLE_RATE)
     levels = levels_db(pcm, SAMPLE_RATE, frame_s=_LEVEL_FRAME_S)
     voiced = levels >= QUIET_DB
 
     tell("listening to the words", 0.05)
     hearing = hear(pcm, voice_pieces(levels), language=language)
-    if not hearing.words:
+    if not any(_plain(h.text) for h in hearing.words):
         raise ValueError(f"no words were heard in {audio.name}")
     spelt = written and {
         _plain(t) for _, text in written for t in _LYRIC_TOKEN_RE.findall(text)
@@ -1178,7 +1240,12 @@ def align_sung(
     # heard as this word, and not only in its place
     same = [
         h is not None
-        and (_plain(w.text) == _plain(h.text) or _sound([w.text]) == _sound([h.text]))
+        and (
+            _plain(w.text) == _plain(h.text)
+            # `_sound` is for English, as the letter model is, and knows no vowels
+            or model is not None
+            and _sound([w.text]) == _sound([h.text]) != ""
+        )
         for (_, w), h in zip(words, said)
     ]
     heard_at = [None if h is None else (h.start, h.end) for h in said]
@@ -1202,7 +1269,9 @@ def align_sung(
                 for h in said
             ],
         )
-        times = _on_the_clock(placed, voiced, frame_s=model.frame_s, duration=duration)
+        times = _on_the_clock(
+            placed, voiced, heard=heard_at, frame_s=model.frame_s, duration=duration
+        )
         sure = [
             agrees
             if p is None

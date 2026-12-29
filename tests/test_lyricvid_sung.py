@@ -275,6 +275,54 @@ def test_a_missing_transcriber_names_the_extra(monkeypatch):
         sung.hear(np.zeros(16000, "float32"), [(0.0, 1.0)])
 
 
+def test_a_word_nobody_heard_takes_free_room_before_it_takes_a_words_own():
+    held, free, after = sung._fill(
+        [None] * 3, [(1.0, 9.0), None, (10.0, 11.0)], duration=12.0
+    )
+    assert (held, free, after) == ((1.0, 9.0), (9.0, 10.0), (10.0, 11.0))
+
+
+def test_a_word_does_not_reach_back_over_the_unspelt_one_before_it():
+    voiced = np.ones(400, bool)
+    voiced[120:246] = False  # the voice comes back at 2.46 s, with a number
+    placed = [sung.Placed(50, 55, 1.0), None, sung.Placed(137, 145, 1.0)]
+    heard = [(1.0, 1.2), (2.5, 2.75), (2.75, 3.5)]
+    times = sung._on_the_clock(placed, voiced, heard=heard, frame_s=0.02, duration=4.0)
+    first, number, last = sung._fill(times, heard, duration=4.0)
+    assert number[1] - number[0] > 0.15 and last[0] >= 2.7
+
+
+def test_a_changed_line_keeps_no_half_of_a_pair():
+    line = 'stay, tonight, my "dear" friend'
+    got = reconcile([("*", line)], _said("stay today friend"), gain=lambda *_: 99.0)
+    assert got[0].text == "stay, today friend"
+
+
+@needs_ffmpeg
+def test_only_signs_heard_is_nothing_heard(voice, lyrics):
+    signs = _hears(("♪", 1.0, 2.0), ("...", 2.0, 3.0))
+    with pytest.raises(ValueError, match="no words were heard"):
+        align_sung(voice, lyrics=lyrics, hear=signs, letters=lambda _: None)
+
+
+def test_a_model_that_does_not_load_is_not_a_missing_package(monkeypatch):
+    pytest.importorskip("faster_whisper")
+    import muvid.align
+
+    def broken(size):
+        raise RuntimeError("Unable to open file")
+
+    monkeypatch.setattr(muvid.align, "_whisper_model", broken)
+    with pytest.raises(RuntimeError, match="Unable to open"):
+        sung.hear(np.zeros(16000, "float32"), [(0.0, 1.0)])
+
+
+@needs_ffmpeg
+def test_a_duration_shorter_than_the_sound_does_not_turn_words_around(voice, lyrics):
+    fakes = dict(hear=_hears(*SUNG), letters=lambda _: _letter_model())
+    _checks(align_sung(voice, lyrics=lyrics, duration=2.0, **fakes))
+
+
 # --- reconcile, on its own -----------------------------------------------------------
 
 
