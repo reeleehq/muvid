@@ -108,9 +108,9 @@ OUTSIDE_COST = 3.0
 #: A word the transcription is sure of (:data:`SWAP_CONFIDENCE`) is placed near where it was
 #: heard: a frame of a letter further than this (seconds) from it costs this much (nats).
 NEAR_S, FAR_COST = 0.5, 5.0
-#: One it is less sure of is this near where it was heard; one it did not hear is this near,
-#: for each word on the way, the words of its line that it did. Left free, such a word goes
-#: to any sound like it, and the first word of a line lights up seconds before the rest.
+#: One it is less sure of is this near where it was heard. One or two it did not hear at the
+#: end of a line are this near, for each word on the way, the rest of it: left free, such a
+#: word goes to any sound like it, and lights up seconds before or after its line.
 UNSURE_NEAR_S, REACH_S = 0.7, 1.0
 #: A gap this long between two words of a line is more often a word heard in the wrong place
 #: than a rest, and the shorter side then counts as not heard. A word heard this long has
@@ -1084,11 +1084,13 @@ def _windows(
     line_of: Sequence[int], heard: Sequence[Heard | None]
 ) -> list[tuple[float, float] | None]:
     """Where each word may be, in seconds: near where it was heard, or else near the words
-    of its line that were (None: nothing of its line was heard).
+    of its line that were (None: anywhere).
 
     >>> said = [None, Heard('row', 9, 9.5), Heard('on', 9.5, 10), None]
     >>> _windows([0, 0, 0, 1], said)
     [(8.0, 9.5), (8.5, 10.0), (9.0, 10.5), None]
+    >>> _windows([0, 0, 0, 0], [said[1], None, None, None])[1:]  # it skipped a stretch
+    [None, None, None]
     >>> _windows([0, 0, 0], [Heard('oh', 1, 2), Heard('row', 9, 9.5), Heard('on', 9.5, 10)])
     [(8.0, 9.5), (8.5, 10.0), (9.0, 10.5)]
     """
@@ -1113,14 +1115,18 @@ def _windows(
                 after = min((j for j in sure if j > i), default=None)
                 lo = None if before is None else heard[before].end
                 hi = None if after is None else heard[after].start
+                if None in (lo, hi):
+                    edge = after - own[0] if lo is None else own[-1] - before
+                    if edge > MAX_SKIPPED_WORDS:
+                        continue  # a stretch the transcription skipped: anywhere
                 out[i] = (
                     hi - REACH_S * (after - i) if lo is None else lo - NEAR_S,
                     lo + REACH_S * (i - before) if hi is None else hi + NEAR_S,
                 )
         for n in range(1, len(sure)):
             end, start = heard[sure[n - 1]].end, heard[sure[n]].start
-            if start - end < LINE_GAP_S:
-                continue
+            if start - end < LINE_GAP_S or sure[n] - sure[n - 1] > 1:
+                continue  # no gap, or one with words in it that were not heard
             if n <= len(sure) - n:
                 for i in own[: own.index(sure[n])]:
                     away = own.index(sure[n]) - own.index(i)
@@ -1349,6 +1355,11 @@ def align_sung(
         for (_, w), h in zip(words, said)
     ]
     heard_at = [None if h is None else (h.start, h.end) for h in said]
+    # another word, heard unsurely, does not say where this one is
+    hints = [
+        h if agrees or h is None or h.confidence >= SWAP_CONFIDENCE else None
+        for h, agrees in zip(said, same)
+    ]
     if model is None:
         times, sure = [None] * len(words), same
     else:
@@ -1361,7 +1372,7 @@ def align_sung(
             letters=list(model.tokens.values()),
             near=[
                 span and (span[0] / model.frame_s, span[1] / model.frame_s)
-                for span in _windows([k for k, _ in words], said)
+                for span in _windows([k for k, _ in words], hints)
             ],
         )
         times = _on_the_clock(

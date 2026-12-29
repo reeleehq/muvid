@@ -490,6 +490,13 @@ def test_a_line_holds_together_when_its_first_word_was_not_heard(voice, tmp_path
     assert them.start - row.start < sung.REACH_S + sung.LEAD_S
 
 
+def test_a_rest_with_unheard_words_in_it_is_no_misplaced_word():
+    heard = [Heard("row", 1, 2), None, Heard("them", 9, 9.5), Heard("slowly", 9.5, 10)]
+    assert sung._windows([0] * 4, heard)[0] == (0.5, 2.5)
+    heard[1] = Heard("to", 2, 2.2)  # with none, the shorter side goes by the longer
+    assert sung._windows([0] * 4, heard)[1] == (8.0, 9.5)
+
+
 def test_a_changed_word_keeps_what_is_around_it():
     got = reconcile(
         [("*", 'she said "tonight" to me')],
