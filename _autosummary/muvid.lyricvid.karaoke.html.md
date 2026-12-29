@@ -5,8 +5,8 @@ Karaoke: a song and its lyrics in, a sing-along video and its bundle out.
 A thin caller of the lyric-video pipeline, plus the record of what it made:
 
 * timing: [`muvid.lyricvid.pipeline.build_timed_text()`](muvid.lyricvid.pipeline.html.md#muvid.lyricvid.pipeline.build_timed_text) on the vocal stem when
-  one is given, with the `anchored` aligner by default
-  ([`muvid.lyricvid.anchored`](muvid.lyricvid.anchored.html.md#module-muvid.lyricvid.anchored)), or a saved timing file;
+  one is given, with the `sung` aligner by default
+  ([`muvid.lyricvid.sung`](muvid.lyricvid.sung.html.md#module-muvid.lyricvid.sung)), or a saved timing file;
 * the look: a [`muvid.contract`](muvid.contract.html.md#module-muvid.contract) Look (the lyric production settings plus the
   karaoke dials), validated against its JSON Schema when one is given, and mapped
   onto lyric-video’s own `params` (treatment, canvas, scrim) and its local
@@ -71,7 +71,7 @@ live one wiped word by word.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### muvid.lyricvid.karaoke.make(audio, `*`, lyrics=None, vocals=None, timed_text=None, output=None, look=None, background=None, aligner='anchored', title='', workdir=None)
+### muvid.lyricvid.karaoke.make(audio, `*`, lyrics=None, vocals=None, timed_text=None, output=None, look=None, background=None, aligner='sung', title='', workdir=None)
 
 Make a karaoke video of `audio` with `lyrics`, and its bundle manifest.
 
@@ -88,8 +88,9 @@ Make a karaoke video of `audio` with `lyrics`, and its bundle manifest.
     relative background `ref` resolves against the Look file’s folder.
   * **background** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – An image or a video to burn the words over; overrides the
     Look’s background.
-  * **aligner** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Registered aligner, or `anchored[:<name>]` (the default) to
-    re-align after the last line a pass placed well.
+  * **aligner** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `sung` (the default) follows what is sung, with the lyrics as a
+    strong second opinion (`sung:exact` never changes them); `anchored[:<name>]` re-aligns after the last line a
+    pass placed well; or a registered aligner.
   * **title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The item’s title, for the bundle.
   * **workdir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Intermediates (default: a temporary directory).
 * **Returns:**

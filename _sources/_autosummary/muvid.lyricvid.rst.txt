@@ -24,5 +24,6 @@ muvid.lyricvid
    shape
    spec
    stages
+   sung
    timed_text
    tools

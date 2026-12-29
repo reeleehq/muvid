@@ -1,0 +1,41 @@
+muvid.lyricvid.sung
+===================
+
+.. automodule:: muvid.lyricvid.sung
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      WRITTEN_MARGIN
+      SWAP_CONFIDENCE
+      ADDED_CONFIDENCE
+      ADDED_WORDS
+      MIN_CONFIDENCE
+      AGREE_S
+      LETTER_MODELS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      align_sung
+      hear
+      reconcile
+      ctc_align
+      letter_model
+      voice_pieces
+      lines_from_heard
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Heard
+      Hearing
+      SungLine
+      SungWord
+      Placed
+      LetterModel
+   

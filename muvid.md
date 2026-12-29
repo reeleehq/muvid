@@ -1,4 +1,4 @@
-> built 2026-12-28 10:01 UTC from 8b67115 (main) · muvid 0.0.270. Details: build_info.json
+> built 2026-12-29 01:51 UTC from 9d3a1d9 (main) · muvid 0.0.271. Details: build_info.json
 
 # index.html.md
 
@@ -181,7 +181,7 @@ The **lip-sync tier** (`muvid[scoring-lipsync]`: Demucs + SyncNet) is **opt-in a
 default**: the htdemucs weights are CC-BY-NC (research-only, not commercial-clean), and
 it peaks at 2–3 GB on CPU. Turning it on takes the extra, `MUVID_SCORING_ENABLE_LIPSYNC=1`,
 *and* weights you point at yourself via `MUVID_SYNCNET_S3FD_WEIGHTS` /
-`MUVID_SYNCNET_WEIGHTS` — muvid never downloads model weights at runtime. Without all
+`MUVID_SYNCNET_WEIGHTS` — muvid never downloads these weights. Without all
 three it skips cleanly rather than scoring zero.
 
 **As a hosted genre.** `muvid.genre_music_video` registers `music_video` as an `nw.Genre` (canvas presets as its Templates) with a project factory. Every operation on a footage project — set the song, add or remove a video, find where each fits (`align`) or place one by hand (`set_offset`), score, cut (`propose_edit`), keep and change named edits cut by cut (`save_edit`, `set_cut`, `split_cut`, `merge_cut`, `replace_edit`), trim an edit to part of the song (`set_span`), render — is a plain function in `muvid.footage.service`, listed once in its `FOOTAGE_OP_SPECS` and registered with nw as `nw.GenreOp`s, so a host serves them without importing muvid’s internals. `muvid.mcp.footage_tools` and `muvid.mcp.scoring_tools` expose the same operations as MCP tools (`set_song`, `add_footage`, `align_footage`, `propose_edit`, `assemble_music_video`, `footage_set_cut`, `footage_render`, …) over a stateful per-user workspace under `~/.local/share/muvid` (`MUVID_DATA_HOME` to relocate). A host that serves the project itself (the reelee studio) creates it where it wants with `projects_dir` — a `muvid.Project`, an `nw.Project` whose media is registered in the host’s artifact catalog — and `python -m muvid.importing MANIFEST PROJECTS_DIR` brings a finished production into one.
@@ -14860,6 +14860,7 @@ render before paying for it.
 | [`shape`](_autosummary/muvid.lyricvid.shape.html.md#module-muvid.lyricvid.shape)             | Packing words INSIDE a shape — the shape-word-cloud construction.                                                                                                                        |
 | [`spec`](_autosummary/muvid.lyricvid.spec.html.md#module-muvid.lyricvid.spec)               | The treatment spec — what a director (human or model) decides, as data.                                                                                                                  |
 | [`stages`](_autosummary/muvid.lyricvid.stages.html.md#module-muvid.lyricvid.stages)           | The lyric-video production as named stages, and the settings section muvid owns.                                                                                                         |
+| [`sung`](_autosummary/muvid.lyricvid.sung.html.md#module-muvid.lyricvid.sung)               | Time the words of any recorded song: hear it, reconcile with the written lyrics, place on the voice.                                                                                     |
 | [`timed_text`](_autosummary/muvid.lyricvid.timed_text.html.md#module-muvid.lyricvid.timed_text)   | The timed text tree — song → sections → lines → words, with measured times.                                                                                                              |
 | [`tools`](_autosummary/muvid.lyricvid.tools.html.md#module-muvid.lyricvid.tools)             | The SSOT verbs for the lyric-video subgenre.                                                                                                                                             |
 
@@ -16396,8 +16397,8 @@ Karaoke: a song and its lyrics in, a sing-along video and its bundle out.
 A thin caller of the lyric-video pipeline, plus the record of what it made:
 
 * timing: [`muvid.lyricvid.pipeline.build_timed_text()`](_autosummary/muvid.lyricvid.pipeline.html.md#muvid.lyricvid.pipeline.build_timed_text) on the vocal stem when
-  one is given, with the `anchored` aligner by default
-  ([`muvid.lyricvid.anchored`](_autosummary/muvid.lyricvid.anchored.html.md#module-muvid.lyricvid.anchored)), or a saved timing file;
+  one is given, with the `sung` aligner by default
+  ([`muvid.lyricvid.sung`](_autosummary/muvid.lyricvid.sung.html.md#module-muvid.lyricvid.sung)), or a saved timing file;
 * the look: a [`muvid.contract`](_autosummary/muvid.contract.html.md#module-muvid.contract) Look (the lyric production settings plus the
   karaoke dials), validated against its JSON Schema when one is given, and mapped
   onto lyric-video’s own `params` (treatment, canvas, scrim) and its local
@@ -16462,7 +16463,7 @@ live one wiped word by word.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### muvid.lyricvid.karaoke.make(audio, `*`, lyrics=None, vocals=None, timed_text=None, output=None, look=None, background=None, aligner='anchored', title='', workdir=None)
+### muvid.lyricvid.karaoke.make(audio, `*`, lyrics=None, vocals=None, timed_text=None, output=None, look=None, background=None, aligner='sung', title='', workdir=None)
 
 Make a karaoke video of `audio` with `lyrics`, and its bundle manifest.
 
@@ -16479,8 +16480,9 @@ Make a karaoke video of `audio` with `lyrics`, and its bundle manifest.
     relative background `ref` resolves against the Look file’s folder.
   * **background** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – An image or a video to burn the words over; overrides the
     Look’s background.
-  * **aligner** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Registered aligner, or `anchored[:<name>]` (the default) to
-    re-align after the last line a pass placed well.
+  * **aligner** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `sung` (the default) follows what is sung, with the lyrics as a
+    strong second opinion (`sung:exact` never changes them); `anchored[:<name>]` re-aligns after the last line a
+    pass placed well; or a registered aligner.
   * **title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The item’s title, for the bundle.
   * **workdir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Intermediates (default: a temporary directory).
 * **Returns:**
@@ -16739,8 +16741,9 @@ file (`TimedText.to_dict` JSON — e.g. one refined to per-glyph times by
 alignment beats a subtitle file, which beats aligning lyrics ourselves,
 which beats transcribing from nothing.
 
-`on_progress` is called after each pass of the `anchored` aligner with
-`{"pass", "lines_done", "lines_total", "t0"}` (see
+`on_progress` is called by the `sung` aligner with `{"stage", "fraction"}` (see
+[`muvid.lyricvid.sung.align_sung()`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.align_sung)) and after each pass of the `anchored` one
+with `{"pass", "lines_done", "lines_total", "t0"}` (see
 [`muvid.lyricvid.anchored.align_anchored()`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.align_anchored)); other inputs never call it.
 
 * **Return type:**
@@ -18055,6 +18058,302 @@ The JSON Schema of [`LyricProductionSettings`](_autosummary/muvid.lyricvid.stage
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 
+# _autosummary/muvid.lyricvid.sung.html.md
+
+# muvid.lyricvid.sung
+
+Time the words of any recorded song: hear it, reconcile with the written lyrics, place on the voice.
+
+Written lyrics are often not exactly what is sung: a line comes back once more, a word is
+changed, an ad-lib is not written down. And a transcription of singing mishears words. So
+neither is the truth here ([`align_sung()`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.align_sung)):
+
+1. **Hear.** The voice (best a separated vocal stem) is cut where it pauses and each
+   piece is transcribed on its own ([`hear()`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.hear)), so a piece the recogniser loses or
+   loops on does not take the rest of the song with it.
+2. **Reconcile** ([`reconcile()`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.reconcile)). The written and the heard words are aligned as two
+   sequences. Where they differ, **the written word wins** unless the sound itself clearly
+   fits the heard one better, measured by the letter model of step 3 and
+   [`WRITTEN_MARGIN`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.WRITTEN_MARGIN). A repeated or added line is kept by the same rule, and a written
+   > word nobody heard stays, marked for review. With no written lyrics, the heard words are
+   > the lyrics.
+3. **Place.** The reconciled words are forced onto the voice, all at once, by a letter-level
+   speech model (CTC forced alignment, [`ctc_align()`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.ctc_align)), which may pass over sounds
+   between lines that no word covers. A word that follows a pause starts where the voice
+   does.
+
+A time is never invented silently: a word is `measured` only when the letter model is
+sure enough of it ([`MIN_CONFIDENCE`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.MIN_CONFIDENCE)) or the transcription puts the same word at the
+same place ([`AGREE_S`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.AGREE_S)). The others carry their best estimate with `measured=False`,
+for a person to check.
+
+Every model runs locally. The two are seams: `hear` (faster-whisper) and `letters`
+([`LETTER_MODELS`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.LETTER_MODELS), by language). In a language with no letter model the words take the
+transcription’s times and the written word always wins.
+
+### Module Attributes
+
+| [`WRITTEN_MARGIN`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.WRITTEN_MARGIN)   | How much better (log-likelihood, nats) the sound must fit the heard words than the written ones before the written ones give way.                                                   |
+|-------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`SWAP_CONFIDENCE`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.SWAP_CONFIDENCE)  | How much better (log-likelihood, nats) the sound must fit the heard words than the written ones before the written ones give way.                                                   |
+| [`ADDED_CONFIDENCE`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.ADDED_CONFIDENCE) | Words heard where none are written (a line sung once more, an ad-lib) are put in when the transcription is this sure of them (0 to 1, their mean) and there are at least this many. |
+| [`ADDED_WORDS`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.ADDED_WORDS)      | Words heard where none are written (a line sung once more, an ad-lib) are put in when the transcription is this sure of them (0 to 1, their mean) and there are at least this many. |
+| [`MIN_CONFIDENCE`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.MIN_CONFIDENCE)   | The letter model's own confidence (0 to 1) from which a word counts as measured.                                                                                                    |
+| [`AGREE_S`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.AGREE_S)          |                                                                                                                                                                                     |
+| [`LETTER_MODELS`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.LETTER_MODELS)    | `(Hugging Face repo, revision, file)` of an ONNX export of a wav2vec2 CTC model with its `vocab.json`.                                                                              |
+
+### Functions
+
+| [`align_sung`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.align_sung)(audio, \*[, lyrics, language, ...])   | Time the words sung in `audio`, with or without written `lyrics`.                                                   |
+|---------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| [`hear`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.hear)(pcm, pieces, \*[, language, model_size])    | Transcribe `pieces` (seconds, in order) of 16 kHz mono samples, each on its own, with faster-whisper (local, free). |
+| [`reconcile`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.reconcile)(lines, heard, \*[, gain, margin])      | The words that were sung, from the written `lines` and the `heard` words.                                           |
+| [`ctc_align`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.ctc_align)(log_probs, words, line_of, \*[, ...])  | Force `words` (each a list of token columns) onto the frames, in order.                                             |
+| [`letter_model`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.letter_model)(language)                           | The letter model for `language` (downloaded once, about 95 MB), or None.                                            |
+| [`voice_pieces`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.voice_pieces)(levels, \*[, frame_s, ...])         | Cut a song at its pauses: `(start, end)` seconds, the silence between left out.                                     |
+| [`lines_from_heard`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.lines_from_heard)(heard, \*[, pause_s])           | Lines to sing from, when nobody wrote any: broken at pauses, capitals, punctuation.                                 |
+
+### Classes
+
+| [`Heard`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.Heard)(text, start, end[, confidence])            | One word of the transcription.                                                     |
+|---------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| [`Hearing`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.Hearing)(words[, language])                       | What was heard, and in which language (an ISO code, e.g. `"en"`).                  |
+| [`SungLine`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.SungLine)([words, text, label, changed])          | A line of the reconciled lyric; `changed` when it is not the written line.         |
+| [`SungWord`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.SungWord)(text[, written, heard])                 | A word of the reconciled lyric: where it is in the written and in the heard words. |
+| [`Placed`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.Placed)(start, end, confidence)                   | Where a word's letters were found: frames `[start, end)` and how sure (0 to 1).    |
+| [`LetterModel`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.LetterModel)(\*, log_probs, tokens[, blank, ...]) | A CTC model that says, per frame, which letter is being sung.                      |
+
+### muvid.lyricvid.sung.ADDED_CONFIDENCE *= 0.8*
+
+Words heard where none are written (a line sung once more, an ad-lib) are put in when the
+transcription is this sure of them (0 to 1, their mean) and there are at least this many.
+Leaving a sung line out leaves the singer with no words, and the letter model scores real
+ones (held, shouted, hummed) too low to be asked. Fewer words, where a stray one only
+distracts, must also fit the sound better than nothing.
+
+### muvid.lyricvid.sung.ADDED_WORDS *= 3*
+
+Words heard where none are written (a line sung once more, an ad-lib) are put in when the
+transcription is this sure of them (0 to 1, their mean) and there are at least this many.
+Leaving a sung line out leaves the singer with no words, and the letter model scores real
+ones (held, shouted, hummed) too low to be asked. Fewer words, where a stray one only
+distracts, must also fit the sound better than nothing.
+
+### muvid.lyricvid.sung.AGREE_S *= 0.4*
+
+… or the transcription has the word starting or ending within this of its place.
+
+### *class* muvid.lyricvid.sung.Heard(text, start, end, confidence=1.0)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One word of the transcription.
+
+### *class* muvid.lyricvid.sung.Hearing(words, language='en')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What was heard, and in which language (an ISO code, e.g. `"en"`).
+
+### muvid.lyricvid.sung.LETTER_MODELS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]]* *= {'en': ('Xenova/wav2vec2-base-960h', 'a19f851', 'onnx/model_quantized.onnx')}*
+
+`(Hugging Face repo, revision, file)` of an ONNX export of a
+wav2vec2 CTC model with its `vocab.json`. Permissive licences only (the English one is
+a conversion of facebook/wav2vec2-base-960h, Apache-2.0); a language without a row takes the transcription’s times.
+
+* **Type:**
+  Letter models by language
+
+### *class* muvid.lyricvid.sung.LetterModel(`*`, log_probs, tokens, blank=0, space=None, frame_s=0.02)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A CTC model that says, per frame, which letter is being sung.
+
+`log_probs(pcm)` gives `frames x tokens` log-probabilities for 16 kHz mono samples;
+`tokens` maps each letter to its column; `blank` is CTC’s “nothing new” column and
+`space` the word separator’s (or None).
+
+#### spell(word)
+
+The columns of `word`’s letters; empty when it has none the model knows.
+
+```pycon
+>>> m = LetterModel(log_probs=None, tokens={'A': 1, 'E': 2, 'M': 3, "'": 4})
+>>> m.spell('même'), m.spell("’am"), m.spell('42')
+([3, 2, 3, 2], [1, 3], [])
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+### muvid.lyricvid.sung.MIN_CONFIDENCE *= 0.2*
+
+The letter model’s own confidence (0 to 1) from which a word counts as measured.
+
+### *class* muvid.lyricvid.sung.Placed(start, end, confidence)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Where a word’s letters were found: frames `[start, end)` and how sure (0 to 1).
+
+### muvid.lyricvid.sung.SWAP_CONFIDENCE *= 0.5*
+
+How much better (log-likelihood, nats) the sound must fit the heard words than the
+written ones before the written ones give way. A wrong swap puts a misheard word on the
+screen in place of the right one, which is worse than leaving a small change unsung, so
+this is set above the scores mishearings reach on sung vocals. A transcription that is
+itself unsure can still score higher, so it must also be this sure (0 to 1, the mean of
+its words).
+
+### *class* muvid.lyricvid.sung.SungLine(words=list(), text='', label='\*', changed=False)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A line of the reconciled lyric; `changed` when it is not the written line.
+
+### *class* muvid.lyricvid.sung.SungWord(text, written=None, heard=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A word of the reconciled lyric: where it is in the written and in the heard words.
+
+### muvid.lyricvid.sung.WRITTEN_MARGIN *= 13.0*
+
+How much better (log-likelihood, nats) the sound must fit the heard words than the
+written ones before the written ones give way. A wrong swap puts a misheard word on the
+screen in place of the right one, which is worse than leaving a small change unsung, so
+this is set above the scores mishearings reach on sung vocals. A transcription that is
+itself unsure can still score higher, so it must also be this sure (0 to 1, the mean of
+its words).
+
+### muvid.lyricvid.sung.align_sung(audio, \*, lyrics=None, language=None, hear=<function hear>, letters=<functools._lru_cache_wrapper object>, margin=13.0, exact=False, duration=None, on_progress=None)
+
+Time the words sung in `audio`, with or without written `lyrics`.
+
+* **Parameters:**
+  * **audio** ([`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The recording; a separated vocal stem is much better than a full mix.
+  * **lyrics** ([`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – muvid’s lyrics markdown or plain text, one sung line per line: a strong
+    second opinion on *which* words these are, not on whether or when they are sung.
+  * **language** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – ISO code (default: detected).
+  * **hear** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Hearing`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.Hearing)]) – `(pcm, pieces, language=) -> Hearing`: the transcription.
+  * **letters** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`LetterModel`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.LetterModel) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – `language -> LetterModel | None`: the model that places the words.
+  * **margin** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – See [`WRITTEN_MARGIN`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.WRITTEN_MARGIN).
+  * **exact** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – The lyrics are exactly what is sung (a person corrected them): time them as
+    they are, changing and adding nothing.
+  * **duration** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The song’s length in seconds (default: the audio’s).
+  * **on_progress** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)], [`None`](https://docs.python.org/3/builtins/constants.html#None)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Called with `{"stage", "fraction"}` before each stage and at the end.
+* **Return type:**
+  [`TimedText`](_autosummary/muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText)
+* **Returns:**
+  A [`TimedText`](_autosummary/muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText) of what is sung. A word with
+  `measured=False` has an estimated time: check it by ear.
+
+### muvid.lyricvid.sung.ctc_align(log_probs, words, line_of, `*`, blank=0, space=None, letters=None, outside_cost=3.0, near=None)
+
+Force `words` (each a list of token columns) onto the frames, in order.
+
+The best CTC path through every letter of every word. Between two lines, before the
+first and after the last, the path may also pass over sounds that are no word of ours,
+at `outside_cost` a frame. `near` gives, for the words it is known for, the frames
+a word’s letters belong in; outside them each costs `FAR_COST` more.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Placed`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.Placed) | [`None`](https://docs.python.org/3/builtins/constants.html#None)], [`float`](https://docs.python.org/3/builtins/functions.html#float)]
+* **Returns:**
+  A [`Placed`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.Placed) per word (None for a word with no letters), and the path’s
+  log-likelihood (`-inf` when the words do not fit in the frames).
+
+```pycon
+>>> import numpy as np
+>>> p = np.full((8, 3), .05); p[:, 0] = .9          # blank, 'a', 'b'
+>>> p[2] = .05, .9, .05
+>>> p[5] = .05, .05, .9
+>>> got, score = ctc_align(np.log(p), [[1], [], [2]], [0, 0, 1])
+>>> [g and (g.start, g.end, round(g.confidence, 2)) for g in got]
+[(2, 3, 0.9), None, (5, 6, 0.9)]
+```
+
+### muvid.lyricvid.sung.hear(pcm, pieces, `*`, language=None, model_size='large-v3-turbo')
+
+Transcribe `pieces` (seconds, in order) of 16 kHz mono samples, each on its own,
+with faster-whisper (local, free).
+
+The written lyrics are not shown to it: prompted with them, it can write lines that
+are not sung and skip lines that are.
+
+* **Return type:**
+  [`Hearing`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.Hearing)
+
+### muvid.lyricvid.sung.letter_model(language)
+
+The letter model for `language` (downloaded once, about 95 MB), or None.
+
+* **Return type:**
+  [`LetterModel`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.LetterModel) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### muvid.lyricvid.sung.lines_from_heard(heard, `*`, pause_s=0.6)
+
+Lines to sing from, when nobody wrote any: broken at pauses, capitals, punctuation.
+
+```pycon
+>>> said = "We go down, to the river and I sing Row the boat. Oh".split()
+>>> [x.text for x in lines_from_heard([Heard(w, k, k + 1) for k, w in enumerate(said)])]
+['We go down', 'to the river and I sing', 'Row the boat', 'Oh']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`SungLine`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.SungLine)]
+
+### muvid.lyricvid.sung.reconcile(lines, heard, `*`, gain=None, margin=13.0)
+
+The words that were sung, from the written `lines` and the `heard` words.
+
+Both are aligned as sequences. Between two words they agree on, the written words stay
+unless `gain` of the heard ones is over `margin`, the transcription is not guessing
+([`SWAP_CONFIDENCE`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.SWAP_CONFIDENCE)) and they sound different (`_sound()`); with no `gain` (no way to ask the sound) they always stay. Heard
+words where none are written, also before or after written ones that stay, are put in
+as [`ADDED_CONFIDENCE`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.ADDED_CONFIDENCE) says, in the words of the written line they nearly are
+(the same margin decides). Words in brackets (backing vocals) are never given up:
+the transcription follows the lead. Written words with nothing heard in their place
+stay too.
+
+* **Parameters:**
+  * **lines** ([`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – `(section label, text)` of each written line.
+  * **heard** ([`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`Heard`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.Heard)]) – The transcription.
+  * **gain** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`int`](https://docs.python.org/3/builtins/functions.html#int) | [`None`](https://docs.python.org/3/builtins/constants.html#None), [`int`](https://docs.python.org/3/builtins/functions.html#int) | [`None`](https://docs.python.org/3/builtins/constants.html#None)], [`float`](https://docs.python.org/3/builtins/functions.html#float)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – See `Gain`.
+  * **margin** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – How much better the heard words must fit to replace written ones.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`SungLine`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.SungLine)]
+
+```pycon
+>>> said = [Heard(w, k, k + 1) for k, w in enumerate('so lift it now lift it now'.split())]
+>>> written = [('v', 'So, lift that now')]
+>>> [x.text for x in reconcile(written, said, gain=lambda h, w, a, b: 0)]
+['So, lift that now', 'Lift it now']
+>>> [x.text for x in reconcile(written, said, gain=lambda h, w, a, b: 99)]
+['So, lift it now', 'Lift it now']
+```
+
+### muvid.lyricvid.sung.voice_pieces(levels, `*`, frame_s=0.01, shortest_s=12.0, longest_s=28.0)
+
+Cut a song at its pauses: `(start, end)` seconds, the silence between left out.
+
+A piece longer than `longest_s` is cut at the quietest moment (`PAUSE_S` long)
+between `shortest_s` and `longest_s` after its start.
+
+* **Parameters:**
+  **levels** ([`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]) – The voice’s level per frame of `frame_s`, in dB under its loud level.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
+
+```pycon
+>>> levels = [0] * 20 + [-60] * 5 + [0] * 10 + [-60] * 30 + [0] * 8
+>>> voice_pieces(levels, frame_s=1.0, shortest_s=15, longest_s=28)
+[(0.0, 20.0), (25.0, 35.0), (65.0, 73.0)]
+```
+
+
 # _autosummary/muvid.lyricvid.timed_text.html.md
 
 # muvid.lyricvid.timed_text
@@ -18219,7 +18518,8 @@ Align `lyrics` to `audio` through muvid’s aligner registry.
 
 `words` is a transcript already made of `audio` (`muvid.align.transcribe_words`
 rows) for the `whisperx-lite` aligner to match against instead of transcribing
-again; `on_progress` is handed to the anchored aligner (see
+again; `on_progress` is handed to the `sung` and `anchored` aligners (see
+[`muvid.lyricvid.sung.align_sung()`](_autosummary/muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.align_sung) and
 [`muvid.lyricvid.anchored.align_anchored()`](_autosummary/muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.align_anchored)) and ignored by the others.
 
 Goes through [`muvid.align.align_lyrics()`](_autosummary/muvid.align.html.md#muvid.align.align_lyrics) rather than calling an ASR
@@ -18241,7 +18541,9 @@ own words become the text (`source='transcript'`).
 `muvid.align` with the registered list. `"anchored"` (or
 `"anchored:<name>"`) runs that aligner in passes, each re-aligning the
 lines after the last one it placed well, which rescues the tail of a sung
-song a single pass loses ([`muvid.lyricvid.anchored`](_autosummary/muvid.lyricvid.anchored.html.md#module-muvid.lyricvid.anchored)).
+song a single pass loses ([`muvid.lyricvid.anchored`](_autosummary/muvid.lyricvid.anchored.html.md#module-muvid.lyricvid.anchored)). `"sung"` is the one
+for a sung song: it works with exact, inexact or no lyrics, and follows what is sung
+([`muvid.lyricvid.sung`](_autosummary/muvid.lyricvid.sung.html.md#module-muvid.lyricvid.sung)); `"sung:exact"` never changes the written words.
 
 * **Return type:**
   [`TimedText`](_autosummary/muvid.lyricvid.timed_text.html.md#muvid.lyricvid.timed_text.TimedText)
@@ -25012,7 +25314,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-28 10:01 UTC** from commit 8b67115 on branch main, for **muvid 0.0.270** (from pyproject.toml).
+This documentation was built on **2026-12-29 01:51 UTC** from commit 9d3a1d9 on branch main, for **muvid 0.0.271** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -25021,9 +25323,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 8b6711501bd97c0e22680b38395e71cf3ea7e3d9 |
+| Commit              | 9d3a1d9cb7e7e78db07fbb0c25887291b9bc201e |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.270                                  |
+| Tags at this commit | 0.0.271                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/muvid        |
 
@@ -25032,9 +25334,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/muvid                                                                |
-| Run          | 52269039609                                                                   |
+| Run          | 52426141021                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 052492841c447e086fe79b1a83341eff6832f03a (in the history of the built commit) |
+| Event commit | 1998393f37087ebca59495c69b436187cb6e4109 (in the history of the built commit) |
 
 ## Tools
 
@@ -25059,13 +25361,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.270, the same as the documented version.
+Latest release: 0.0.271, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/muvid && cd muvid
-git checkout 8b6711501bd97c0e22680b38395e71cf3ea7e3d9
+git checkout 9d3a1d9cb7e7e78db07fbb0c25887291b9bc201e
 pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

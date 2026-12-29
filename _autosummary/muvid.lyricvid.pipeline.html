@@ -207,8 +207,9 @@ file (<code class="docutils literal notranslate"><span class="pre">TimedText.to_
 <a class="reference internal" href="muvid.lyricvid.glyph_align.html#module-muvid.lyricvid.glyph_align" title="muvid.lyricvid.glyph_align"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.lyricvid.glyph_align</span></code></a>) is used as is; then an existing muvid
 alignment beats a subtitle file, which beats aligning lyrics ourselves,
 which beats transcribing from nothing.</p>
-<p><code class="docutils literal notranslate"><span class="pre">on_progress</span></code> is called after each pass of the <code class="docutils literal notranslate"><span class="pre">anchored</span></code> aligner with
-<code class="docutils literal notranslate"><span class="pre">{"pass",</span> <span class="pre">"lines_done",</span> <span class="pre">"lines_total",</span> <span class="pre">"t0"}</span></code> (see
+<p><code class="docutils literal notranslate"><span class="pre">on_progress</span></code> is called by the <code class="docutils literal notranslate"><span class="pre">sung</span></code> aligner with <code class="docutils literal notranslate"><span class="pre">{"stage",</span> <span class="pre">"fraction"}</span></code> (see
+<a class="reference internal" href="muvid.lyricvid.sung.html#muvid.lyricvid.sung.align_sung" title="muvid.lyricvid.sung.align_sung"><code class="xref py py-func docutils literal notranslate"><span class="pre">muvid.lyricvid.sung.align_sung()</span></code></a>) and after each pass of the <code class="docutils literal notranslate"><span class="pre">anchored</span></code> one
+with <code class="docutils literal notranslate"><span class="pre">{"pass",</span> <span class="pre">"lines_done",</span> <span class="pre">"lines_total",</span> <span class="pre">"t0"}</span></code> (see
 <a class="reference internal" href="muvid.lyricvid.anchored.html#muvid.lyricvid.anchored.align_anchored" title="muvid.lyricvid.anchored.align_anchored"><code class="xref py py-func docutils literal notranslate"><span class="pre">muvid.lyricvid.anchored.align_anchored()</span></code></a>); other inputs never call it.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -313,7 +314,7 @@ works”, and the choice it made is recorded in the result’s <code class="docu
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=d74c541f"></script>
+<script src="../_static/documentation_options.js?v=7334d006"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

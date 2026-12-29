@@ -36,7 +36,7 @@
 <link href="../search.html" rel="search" title="Search"/>
 <link href="../genindex.html" rel="index" title="Index"/>
 <link href="muvid.lyricvid.tools.html" rel="next" title="muvid.lyricvid.tools"/>
-<link href="muvid.lyricvid.stages.html" rel="prev" title="muvid.lyricvid.stages"/>
+<link href="muvid.lyricvid.sung.html" rel="prev" title="muvid.lyricvid.sung"/>
 </head>
 <body :class="{ 'overflow-hidden': showSidebar }" class="min-h-screen font-sans antialiased bg-background text-foreground" x-data="{ showSidebar: false, showScrollTop: false }">
 <div @click.self="showSidebar = false" class="fixed inset-0 z-50 overflow-hidden bg-background/80 backdrop-blur-sm md:hidden" x-cloak="" x-show="showSidebar"></div><div class="relative flex flex-col min-h-screen" id="page"><a class="absolute top-0 left-0 z-[100] block bg-background p-4 text-xl transition -translate-x-full opacity-0 focus:translate-x-0 focus:opacity-100" href="#content">
@@ -360,7 +360,8 @@ that store rather than growing a second transcription path.</p>
 <dd><p>Align <code class="docutils literal notranslate"><span class="pre">lyrics</span></code> to <code class="docutils literal notranslate"><span class="pre">audio</span></code> through muvid’s aligner registry.</p>
 <p><code class="docutils literal notranslate"><span class="pre">words</span></code> is a transcript already made of <code class="docutils literal notranslate"><span class="pre">audio</span></code> (<code class="docutils literal notranslate"><span class="pre">muvid.align.transcribe_words</span></code>
 rows) for the <code class="docutils literal notranslate"><span class="pre">whisperx-lite</span></code> aligner to match against instead of transcribing
-again; <code class="docutils literal notranslate"><span class="pre">on_progress</span></code> is handed to the anchored aligner (see
+again; <code class="docutils literal notranslate"><span class="pre">on_progress</span></code> is handed to the <code class="docutils literal notranslate"><span class="pre">sung</span></code> and <code class="docutils literal notranslate"><span class="pre">anchored</span></code> aligners (see
+<a class="reference internal" href="muvid.lyricvid.sung.html#muvid.lyricvid.sung.align_sung" title="muvid.lyricvid.sung.align_sung"><code class="xref py py-func docutils literal notranslate"><span class="pre">muvid.lyricvid.sung.align_sung()</span></code></a> and
 <a class="reference internal" href="muvid.lyricvid.anchored.html#muvid.lyricvid.anchored.align_anchored" title="muvid.lyricvid.anchored.align_anchored"><code class="xref py py-func docutils literal notranslate"><span class="pre">muvid.lyricvid.anchored.align_anchored()</span></code></a>) and ignored by the others.</p>
 <p>Goes through <a class="reference internal" href="muvid.align.html#muvid.align.align_lyrics" title="muvid.align.align_lyrics"><code class="xref py py-func docutils literal notranslate"><span class="pre">muvid.align.align_lyrics()</span></code></a> rather than calling an ASR
 directly, so a singing-grade aligner registered later is picked up here
@@ -380,7 +381,9 @@ own words become the text (<code class="docutils literal notranslate"><span clas
 <code class="docutils literal notranslate"><span class="pre">muvid.align</span></code> with the registered list. <code class="docutils literal notranslate"><span class="pre">"anchored"</span></code> (or
 <code class="docutils literal notranslate"><span class="pre">"anchored:&lt;name&gt;"</span></code>) runs that aligner in passes, each re-aligning the
 lines after the last one it placed well, which rescues the tail of a sung
-song a single pass loses (<a class="reference internal" href="muvid.lyricvid.anchored.html#module-muvid.lyricvid.anchored" title="muvid.lyricvid.anchored"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.lyricvid.anchored</span></code></a>).</p>
+song a single pass loses (<a class="reference internal" href="muvid.lyricvid.anchored.html#module-muvid.lyricvid.anchored" title="muvid.lyricvid.anchored"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.lyricvid.anchored</span></code></a>). <code class="docutils literal notranslate"><span class="pre">"sung"</span></code> is the one
+for a sung song: it works with exact, inexact or no lyrics, and follows what is sung
+(<a class="reference internal" href="muvid.lyricvid.sung.html#module-muvid.lyricvid.sung" title="muvid.lyricvid.sung"><code class="xref py py-mod docutils literal notranslate"><span class="pre">muvid.lyricvid.sung</span></code></a>); <code class="docutils literal notranslate"><span class="pre">"sung:exact"</span></code> never changes the written words.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#muvid.lyricvid.timed_text.TimedText" title="muvid.lyricvid.timed_text.TimedText"><code class="xref py py-class docutils literal notranslate"><span class="pre">TimedText</span></code></a></span></p>
@@ -449,7 +452,7 @@ use it instead of guessing.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=d74c541f"></script>
+<script src="../_static/documentation_options.js?v=7334d006"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

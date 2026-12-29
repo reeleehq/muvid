@@ -160,7 +160,8 @@ Align `lyrics` to `audio` through muvid’s aligner registry.
 
 `words` is a transcript already made of `audio` (`muvid.align.transcribe_words`
 rows) for the `whisperx-lite` aligner to match against instead of transcribing
-again; `on_progress` is handed to the anchored aligner (see
+again; `on_progress` is handed to the `sung` and `anchored` aligners (see
+[`muvid.lyricvid.sung.align_sung()`](muvid.lyricvid.sung.html.md#muvid.lyricvid.sung.align_sung) and
 [`muvid.lyricvid.anchored.align_anchored()`](muvid.lyricvid.anchored.html.md#muvid.lyricvid.anchored.align_anchored)) and ignored by the others.
 
 Goes through [`muvid.align.align_lyrics()`](muvid.align.html.md#muvid.align.align_lyrics) rather than calling an ASR
@@ -182,7 +183,9 @@ own words become the text (`source='transcript'`).
 `muvid.align` with the registered list. `"anchored"` (or
 `"anchored:<name>"`) runs that aligner in passes, each re-aligning the
 lines after the last one it placed well, which rescues the tail of a sung
-song a single pass loses ([`muvid.lyricvid.anchored`](muvid.lyricvid.anchored.html.md#module-muvid.lyricvid.anchored)).
+song a single pass loses ([`muvid.lyricvid.anchored`](muvid.lyricvid.anchored.html.md#module-muvid.lyricvid.anchored)). `"sung"` is the one
+for a sung song: it works with exact, inexact or no lyrics, and follows what is sung
+([`muvid.lyricvid.sung`](muvid.lyricvid.sung.html.md#module-muvid.lyricvid.sung)); `"sung:exact"` never changes the written words.
 
 * **Return type:**
   [`TimedText`](#muvid.lyricvid.timed_text.TimedText)
