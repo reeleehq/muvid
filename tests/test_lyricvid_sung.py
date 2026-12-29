@@ -7,7 +7,11 @@ decides (which word wins, what is put in, what is marked for review) and where t
 
 from __future__ import annotations
 
+import contextlib
+import random
+import re
 import shutil
+import sys
 import wave
 
 import numpy as np
@@ -15,6 +19,7 @@ import pytest
 
 from muvid.lyricvid import sung
 from muvid.lyricvid.sung import Heard, Hearing, LetterModel, align_sung, reconcile
+from muvid.lyricvid.timed_text import _LYRIC_TOKEN_RE
 
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 
@@ -196,6 +201,68 @@ def test_corrected_lyrics_are_timed_as_they_are(voice, lyrics, monkeypatch):
         from_lyrics_and_audio(voice, lyrics=lyrics, aligner="sung:loud")
 
 
+def _checks(tt):
+    words = list(tt.words())
+    assert all(a.start <= b.start for a, b in zip(words, words[1:])), words
+    assert all(a.end <= b.start + 1e-6 for a, b in zip(words, words[1:])), words
+    assert all(w.start < w.end <= tt.duration + 0.05 for w in words), words
+    return words
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("model", [True, False])
+def test_words_the_letter_model_cannot_spell_keep_the_time_they_were_heard_at(
+    voice, tmp_path, model
+):
+    lyrics = tmp_path / "l.md"
+    lyrics.write_text("Paper boats 7 8\nrow them slowly\n")
+    heard = [*SUNG[:2], ("7", 2.1, 2.5), ("8", 2.5, 3.2), *SUNG[6:]]
+    letters = (lambda _: _letter_model()) if model else (lambda _: None)
+    with pytest.warns(UserWarning) if not model else contextlib.nullcontext():
+        tt = align_sung(voice, lyrics=lyrics, hear=_hears(*heard), letters=letters)
+    seven, eight = _checks(tt)[2:4]
+    assert (seven.start, eight.start) == pytest.approx((2.1, 2.5), abs=0.05)
+    assert seven.measured and eight.measured
+
+
+@needs_ffmpeg
+def test_more_words_than_there_is_room_for_still_come_in_order(voice, tmp_path):
+    lyrics = tmp_path / "l.md"
+    lyrics.write_text("Paper boats 1 2 3 4 5 6 7 8 9 drift along\nrow them slowly\n")
+    heard = [*SUNG[:4], *SUNG[6:]]
+    tt = align_sung(
+        voice, lyrics=lyrics, hear=_hears(*heard), letters=lambda _: _letter_model()
+    )
+    _checks(tt)
+
+
+@needs_ffmpeg
+def test_another_word_heard_in_its_place_does_not_make_a_word_measured(voice, tmp_path):
+    lyrics = tmp_path / "l.md"
+    lyrics.write_text("Paper zigzag drift along\nrow them slowly\n")
+    heard = [*SUNG[:4], *SUNG[6:]]
+    with pytest.warns(UserWarning):
+        tt = align_sung(
+            voice, lyrics=lyrics, hear=_hears(*heard), letters=lambda _: None
+        )
+    assert {w.text: w.measured for w in tt.words()}["zigzag"] is False
+    assert sum(w.measured for w in tt.words()) == 6
+
+
+@needs_ffmpeg
+def test_nothing_heard_is_an_error_even_with_lyrics(voice, lyrics):
+    with pytest.raises(ValueError, match="no words were heard"):
+        align_sung(
+            voice, lyrics=lyrics, hear=_hears(), letters=lambda _: _letter_model()
+        )
+
+
+def test_a_missing_transcriber_names_the_extra(monkeypatch):
+    monkeypatch.setitem(sys.modules, "faster_whisper", None)
+    with pytest.raises(ImportError, match="lyricvid-sung"):
+        sung.hear(np.zeros(16000, "float32"), [(0.0, 1.0)])
+
+
 # --- reconcile, on its own -----------------------------------------------------------
 
 
@@ -228,22 +295,25 @@ def test_a_stray_word_must_also_fit_the_sound(gain, text):
 
 
 def test_a_line_sung_again_before_a_misheard_word_does_not_take_that_word_along():
-    written = [("*", "fold the paper moon"), ("*", "thick as treacle")]
-    said = _said("fold the paper moon fold the paper moon sick as treacle")
-    fits = {"fold the paper moon thick": 25.0, "fold the paper moon sick": 30.0}
+    written = [("*", "my kite is over the barn roof"), ("*", "green sails and rope")]
+    said = _said(
+        "my kite is over the barn roof my kite is over the barn roof grain sails and rope"
+    )
+    fits = {
+        "my kite is over the barn roof green": 25.0,
+        "my kite is over the barn roof grain": 30.0,
+    }
     got = reconcile(written, said, gain=lambda h, *_: fits.get(" ".join(h), -9.0))
     assert [x.text for x in got] == [
-        "fold the paper moon",
-        "fold the paper moon",
-        "thick as treacle",
+        "my kite is over the barn roof",
+        "my kite is over the barn roof",
+        "green sails and rope",
     ]
 
 
 def test_the_repeat_is_a_line_of_its_own_not_the_middle_of_one():
-    written = [("*", "lo, the lantern never sleeps now"), ("*", "goodnight")]
-    said = _said(
-        "lo the lantern never sleeps now lo the lantern never sleeps now goodnight"
-    )
+    written = [("*", "snow lies on the post box"), ("*", "goodnight")]
+    said = _said("snow lies on the post box snow lies on the post box goodnight")
     got = reconcile(written, said, gain=lambda *_: 0.0)
     assert [x.text for x in got] == [written[0][1]] * 2 + ["goodnight"]
 
@@ -261,13 +331,13 @@ def test_a_guess_never_replaces_a_written_word():
 
 
 def test_a_misheard_repeat_of_a_written_line_takes_its_words():
-    written = [("*", "Lo, lo, it never sleeps now")]
-    said = _said("lo lo it never sleeps now row row it never sleeps")
+    written = [("*", "Three green kettles hum in the hall")]
+    said = _said("three green kettles hum in the hall free grain kettles hum in")
     for gain, last in (
-        (0.0, "Lo lo it never sleeps"),
-        (99.0, "Row row it never sleeps"),
+        (0.0, "Three green kettles hum in"),
+        (99.0, "Free grain kettles hum in"),
     ):
-        fits = lambda h, w, *_, gain=gain: gain if "row" in h else 0.0
+        fits = lambda h, w, *_, gain=gain: gain if "grain" in h else 0.0
         assert reconcile(written, said, gain=fits)[-1].text == last
 
 
@@ -292,6 +362,65 @@ def test_backing_words_are_never_given_up():
     written = [("*", "never again (ooh ooh) my friend")]
     got = reconcile(written, _said("never again now my friend"), gain=lambda *_: 99.0)
     assert [x.text for x in got] == ["never again (ooh ooh) my friend"]
+
+
+@pytest.mark.parametrize(
+    "lines, bracketed",
+    [
+        (["stay [ooh ooh] my friend"], "ooh ooh"),
+        (["stay (ooh", "ooh dear) my friend"], "ooh ooh dear"),
+    ],
+)
+def test_backing_words_are_kept_in_any_bracket_and_over_a_line_break(lines, bracketed):
+    got = reconcile(
+        [("*", x) for x in lines],
+        _said("stay banana lady oh my friend"),
+        gain=lambda *_: 99.0,
+    )
+    text = " ".join(x.text for x in got)
+    assert bracketed in " ".join(re.sub(r"[()\[\]]", "", text).split())
+
+
+def test_a_change_over_a_line_break_stays_on_its_lines():
+    got = reconcile(
+        [("*", "walk with me tonight"), ("*", "under stars")],
+        _said("walk with me tomorrow beneath stars"),
+        gain=lambda *_: 99.0,
+    )
+    assert [x.text for x in got] == ["walk with me tomorrow", "beneath stars"]
+
+
+def test_a_changed_word_keeps_what_is_around_it():
+    got = reconcile(
+        [("*", 'she said "tonight" to me')],
+        _said("she said tomorrow to me"),
+        gain=lambda *_: 99.0,
+    )
+    assert got[0].text == 'she said "tomorrow" to me'
+
+
+def test_no_written_word_is_lost_or_moved_whatever_was_heard():
+    rng = random.Random(0)
+    pool = "ah oh ah la (la la) one two one! three-four 5 è".split()
+    for _ in range(300):
+        lines = [
+            ("*", " ".join(rng.choices(pool, k=rng.randint(1, 6)))) for _ in range(4)
+        ]
+        said = _said(" ".join(rng.choices(pool, k=rng.randint(1, 25))), rng.random())
+        for gain in (None, lambda *_: -1e9, lambda *_: 99.0):
+            got = reconcile(lines, said, gain=gain)
+            used = [w.heard for x in got for w in x.words if w.heard is not None]
+            assert used == sorted(set(used))
+            written = [w.written for x in got for w in x.words if w.written is not None]
+            assert written == sorted(set(written))
+            if gain is None or gain() < 0:
+                assert len(written) == sum(
+                    len(_LYRIC_TOKEN_RE.findall(t)) for _, t in lines
+                )
+            for x in got:  # the line reads as its words
+                assert _LYRIC_TOKEN_RE.findall(x.text) == [
+                    t for w in x.words for t in _LYRIC_TOKEN_RE.findall(w.text)
+                ]
 
 
 def test_a_stretch_the_transcription_skipped_keeps_its_words():

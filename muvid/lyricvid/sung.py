@@ -81,9 +81,9 @@ _LEVEL_FRAME_S = 0.01
 #: How much better (log-likelihood, nats) the sound must fit the heard words than the
 #: written ones before the written ones give way. A wrong swap puts a misheard word on the
 #: screen in place of the right one, which is worse than leaving a small change unsung, so
-#: this is well above zero. On twelve sung songs the real changes scored 14 and up, the
-#: mishearings under 13, except where the transcription itself was unsure: it must also be
-#: this sure (0 to 1, the mean of its words).
+#: this is set above the scores mishearings reach on sung vocals. A transcription that is
+#: itself unsure can still score higher, so it must also be this sure (0 to 1, the mean of
+#: its words).
 WRITTEN_MARGIN, SWAP_CONFIDENCE = 13.0, 0.5
 #: Words heard where none are written (a line sung once more, an ad-lib) are put in when the
 #: transcription is this sure of them (0 to 1, their mean) and there are at least this many.
@@ -205,13 +205,18 @@ def hear(
     """Transcribe ``pieces`` (seconds, in order) of 16 kHz mono samples, each on its own,
     with faster-whisper (local, free).
 
-    The written lyrics are not shown to it: prompted with them, it wrote lines over
-    stretches where they were not sung and skipped a sung minute of one song.
+    The written lyrics are not shown to it: prompted with them, it can write lines that
+    are not sung and skip lines that are.
     """
     from muvid.align import _whisper_model
 
-    # raises, naming the install, without the package
-    model = _whisper_model(model_size)
+    try:
+        model = _whisper_model(model_size)
+    except (ImportError, RuntimeError) as e:
+        raise ImportError(
+            "the `sung` aligner hears the words with faster-whisper: "
+            "pip install 'muvid[lyricvid-sung]'"
+        ) from e
     from faster_whisper import BatchedInferencePipeline
 
     if not pieces:
@@ -240,20 +245,47 @@ def hear(
     return Hearing(words, language)
 
 
-def _whole(heard: Sequence[Heard]) -> tuple[Heard, ...]:
-    """The words with the parts of a hyphenated one, which come apart, put together.
+def _whole(
+    heard: Sequence[Heard], written: set[str] | None = None
+) -> tuple[Heard, ...]:
+    """The words, with the parts of a hyphenated one, which are heard apart, put together
+    where that makes a word of the ``written`` ones (as :func:`_plain` has them); with none
+    written, wherever they are said in one go.
 
-    >>> [h.text for h in _whole([Heard('merry', 0, 1), Heard('-go', 1, 2), Heard('on', 2, 3)])]
-    ['merry-go', 'on']
+    >>> said = [Heard('Know', 0, 1), Heard('-how', 1, 2), Heard('merry', 2, 3), Heard('-go', 3, 4)]
+    >>> [h.text for h in _whole(said, {'knowhow', 'merry', 'go'})]
+    ['Know-how', 'merry', '-go']
+    >>> [h.text for h in _whole(said)]
+    ['Know-how', 'merry-go']
     """
     out: list[Heard] = []
-    for h in heard:
-        if out and h.text[:1] == "-" and _plain(h.text):
-            a = out[-1]
-            sure = min(a.confidence, h.confidence)
-            out[-1] = Heard(a.text + h.text, a.start, h.end, sure)
-        else:
-            out.append(h)
+    k = 0
+    while k < len(heard):
+        end = k + 1
+        while (
+            end < len(heard)
+            and heard[end].text[:1] == "-"
+            and _plain(heard[end].text)
+            and heard[end].start - heard[end - 1].end < DIP_S
+        ):
+            end += 1
+        while end > k + 1:
+            text = "".join(h.text for h in heard[k:end])
+            if written is None or _plain(text) in written:
+                break
+            end -= 1
+        parts = heard[k:end]
+        out.append(
+            parts[0]
+            if len(parts) == 1
+            else Heard(
+                "".join(h.text for h in parts),
+                parts[0].start,
+                parts[-1].end,
+                min(h.confidence for h in parts),
+            )
+        )
+        k = end
     return tuple(out)
 
 
@@ -304,7 +336,7 @@ class LetterModel:
 
 #: Letter models by language: ``(Hugging Face repo, revision, file)`` of an ONNX export of a
 #: wav2vec2 CTC model with its ``vocab.json``. Permissive licences only (the English one is
-#: Apache-2.0); a language without a row takes the transcription's times.
+#: a conversion of facebook/wav2vec2-base-960h, Apache-2.0); a language without a row takes the transcription's times.
 LETTER_MODELS: dict[str, tuple[str, str, str]] = {
     "en": ("Xenova/wav2vec2-base-960h", "a19f851", "onnx/model_quantized.onnx"),
 }
@@ -640,17 +672,13 @@ def reconcile(
     >>> said = [Heard(w, k, k + 1) for k, w in enumerate('so lift it now lift it now'.split())]
     >>> written = [('v', 'So, lift that now')]
     >>> [x.text for x in reconcile(written, said, gain=lambda h, w, a, b: 0)]
-    ['So, lift that now', 'Lift that now']
+    ['So, lift that now', 'Lift it now']
     >>> [x.text for x in reconcile(written, said, gain=lambda h, w, a, b: 99)]
-    ['So, lift it now', 'Lift that now']
+    ['So, lift it now', 'Lift it now']
     """
+    backing = _bracketed([text for _, text in lines])
     tokens = [
-        (
-            k,
-            m.start(),
-            m.end(),
-            text.count("(", 0, m.start()) > text.count(")", 0, m.start()),
-        )
+        (k, m.start(), m.end(), any(a <= m.start() < b for a, b in backing[k]))
         for k, (_, text) in enumerate(lines)
         for m in _LYRIC_TOKEN_RE.finditer(text)
     ]
@@ -663,12 +691,14 @@ def reconcile(
         for i, t in enumerate(tokens)
         if i + 1 == len(tokens) or tokens[i + 1][0] != t[0]
     }
+    starts = {0, *(i + 1 for i in ends)}
     pairs = _slid(_pair(ours_plain, theirs_plain), ours_plain, theirs_plain, ends)
 
     heard_for: dict[int, int] = {}  # written token -> heard word
     gone: set[int] = set()  # written tokens given up
     # after this written token (-1: before the first), these heard words
     added: dict[int, list[int]] = {}
+    swapped: dict[int, list[int]] = {}  # in the place of this one, these
     retold: dict[int, str] = {}  # heard word -> how the written lyrics have it
     agreed = [
         n
@@ -719,11 +749,12 @@ def reconcile(
             and fits(told(theirs)) - kept > margin
         ):
             gone.update(ours)
-            added[ours[-1]] = theirs
+            for i, j in _by_line(block, line_of=lambda i: tokens[i][0]):
+                swapped.setdefault(i, []).append(said[j])
         else:
             added.update(extra)
             for run in extra.values():
-                again = _as_written(told(run), shown)
+                again = _as_written(told(run), shown, starts)
                 if again and fits(told(run)) - fits(again) <= margin:
                     retold.update(zip(run, again))
             used = {j for run in extra.values() for j in run}
@@ -736,30 +767,81 @@ def reconcile(
             heard_for[pairs[n][0]] = said[pairs[n][1]]
         before = n
     return _lines_with(
-        lines, tokens, heard, heard_for=heard_for, gone=gone, added=added, retold=retold
+        lines,
+        tokens,
+        heard,
+        heard_for=heard_for,
+        gone=gone,
+        swapped=swapped,
+        added=added,
+        retold=retold,
     )
 
 
-def _as_written(run: Sequence[str], shown: Sequence[str]) -> list[str] | None:
-    """The written words that ``run``, a phrase heard once more, nearly is.
+def _by_line(block, *, line_of) -> list[tuple[int, int]]:
+    """For each heard word of a changed stretch, the first written word given up on the line
+    it belongs to: the line of the written word it stands for, or of the one before.
 
-    >>> _as_written("row row it never sleeps".split(), "Lo lo it never sleeps now".split())
-    ['Lo', 'lo', 'it', 'never', 'sleeps']
-    >>> _as_written('something else was sung'.split(), 'Lo lo it never sleeps'.split())
+    >>> _by_line([(4, 0), (5, 1), (None, 2), (6, 3)], line_of={4: 0, 5: 1, 6: 1}.get)
+    [(4, 0), (5, 1), (5, 2), (5, 3)]
+    """
+    first: dict[int, int] = {}
+    for i, _ in block:
+        if i is not None:
+            first.setdefault(line_of(i), i)
+    out, at = [], next(iter(first.values()))
+    for i, j in block:
+        if i is not None:
+            at = first[line_of(i)]
+        if j is not None:
+            out.append((at, j))
+    return out
+
+
+#: What is between brackets, over more than one line when they close there; a bracket that is
+#: never closed reaches to the end of its line.
+_BRACKETS_RE = re.compile(r"[(\[][^()\[\]]*[)\]]|[(\[][^\n]*")
+
+
+def _bracketed(texts: Sequence[str]) -> list[list[tuple[int, int]]]:
+    """Per line, the stretches of it that are in brackets.
+
+    >>> _bracketed(['stay (ooh', 'ooh) now [hey]', 'on'])
+    [[(5, 9)], [(0, 4), (9, 14)], []]
+    """
+    spans = [m.span() for m in _BRACKETS_RE.finditer("\n".join(texts))]
+    out, at = [], 0
+    for text in texts:
+        cut = [(max(a - at, 0), min(b - at, len(text))) for a, b in spans]
+        out.append([(a, b) for a, b in cut if a < b])
+        at += len(text) + 1
+    return out
+
+
+def _as_written(
+    run: Sequence[str], shown: Sequence[str], starts: set[int]
+) -> list[str] | None:
+    """The written words that ``run``, a phrase heard once more, nearly is: those a written
+    line begins with (``starts``: where each line begins in ``shown``).
+
+    >>> written = "Three green kettles hum in the hall".split()
+    >>> _as_written("free grain kettles hum in".split(), written, {0})
+    ['Three', 'green', 'kettles', 'hum', 'in']
+    >>> _as_written('something else was sung'.split(), written, {0})
     """
     size, plain = len(run), [_plain(w) for w in run]
     if size < ADDED_WORDS:
         return None
-    at = range(len(shown) - size + 1)
+    at = sorted(k for k in starts if k + size <= len(shown))
     same = [sum(a == _plain(b) for a, b in zip(plain, shown[k : k + size])) for k in at]
     if not same or max(same) < 0.6 * size:
         return None
-    k = same.index(max(same))
+    k = at[same.index(max(same))]
     return list(shown[k : k + size])
 
 
 def _lines_with(
-    lines, tokens, heard, *, heard_for, gone, added, retold
+    lines, tokens, heard, *, heard_for, gone, swapped, added, retold
 ) -> list[SungLine]:
     """The written lines with some words given up and heard runs put in: inside a line where
     its own words went or go on, else as a line of their own after it."""
@@ -792,15 +874,22 @@ def _lines_with(
         line, pieces, cursor, after = SungLine(label=label), [], 0, None
         for i in own:
             _, a, b, _ = tokens[i]
-            pieces.append(text[cursor : a if i in gone else b])
+            if i not in gone or i in swapped or i == own[0] or i - 1 not in gone:
+                pieces.append(
+                    text[cursor:a]
+                )  # else: what was between two words given up
             cursor = b
             if i in gone:
                 line.changed = True
+                words = from_heard(swapped.get(i, []))
+                pieces.append(" ".join(w.text for w in words))
             else:
-                line.words.append(SungWord(text[a:b], i, heard_for.get(i)))
+                words = [SungWord(text[a:b], i, heard_for.get(i))]
+                pieces.append(text[a:b])
+            line.words += words
             if i not in added:
                 continue
-            if i == own[-1] and i not in gone:
+            if i == own[-1]:
                 after = new_line(added[i], label)
                 continue
             words = from_heard(added[i])
@@ -939,12 +1028,18 @@ def _on_the_clock(
 
 
 def _fill(
-    times: Sequence[tuple[float, float] | None], *, duration: float
+    times: Sequence[tuple[float, float] | None],
+    heard: Sequence[tuple[float, float] | None],
+    *,
+    duration: float,
 ) -> list[tuple[float, float]]:
-    """Give each run of words without a time the room between its neighbours, evenly.
+    """Give each word without a time the one it was ``heard`` at, or its share of the room;
+    the word before, held until now over the whole run, gives way.
 
-    >>> _fill([(1.0, 2.0), None, None, (6.0, 7.0)], duration=9.0)
+    >>> _fill([(1.0, 2.0), None, None, (6.0, 7.0)], [None] * 4, duration=9.0)
     [(1.0, 2.0), (2.0, 4.0), (4.0, 6.0), (6.0, 7.0)]
+    >>> _fill([(1.0, 6.0), None, None, (6.0, 7.0)], [None, (3.0, 3.5), None, None], duration=9.0)
+    [(1.0, 3.0), (3.0, 3.5), (4.5, 6.0), (6.0, 7.0)]
     """
     out, k = list(times), 0
     while k < len(out):
@@ -954,11 +1049,35 @@ def _fill(
         end = k
         while end < len(out) and out[end] is None:
             end += 1
-        lo = out[k - 1][1] if k else 0.0
-        hi = out[end][0] if end < len(out) else duration
-        step = max((hi - lo) / (end - k), MIN_WORD_S)
-        for n in range(k, end):
-            out[n] = (lo + (n - k) * step, lo + (n - k + 1) * step)
+        size = end - k
+        hi = max(out[end][0] if end < len(out) else duration, 0.0)
+        # the earliest these may start: just after the word before does
+        since = out[k - 1][0] if k else 0.0
+        floor = since + min(MIN_WORD_S, (hi - since) / (size + 1)) if k else 0.0
+        least = min(MIN_WORD_S, (hi - floor) / size)
+        free = out[k - 1][1] if k else 0.0
+        if hi - free < size * 5 * MIN_WORD_S:  # no room is left after it: share
+            free = floor + (hi - floor) / (size + 1)
+        starts: list[float] = []
+        for n in range(size):
+            if heard[k + n] is not None:
+                want = heard[k + n][0]
+            else:
+                known = next(
+                    (m for m in range(n, size) if heard[k + m] is not None), size
+                )
+                to = hi if known == size else heard[k + known][0]
+                last = starts[-1] if starts else free
+                want = last + (to - last) / (known - n + 1) if starts else last
+            lowest = starts[-1] + least if starts else floor
+            starts.append(max(lowest, min(want, hi - (size - n) * least)))
+        if k and out[k - 1][1] > starts[0]:
+            out[k - 1] = (out[k - 1][0], starts[0])
+        for n, start in enumerate(starts):
+            until = starts[n + 1] if n + 1 < size else hi
+            if heard[k + n] is not None and heard[k + n][1] > start:
+                until = min(until, heard[k + n][1])
+            out[k + n] = (start, until)
         k = end
     return out
 
@@ -1004,6 +1123,8 @@ def align_sung(
         if on_progress is not None:
             on_progress({"stage": stage, "fraction": fraction})
 
+    if exact and lyrics is None:
+        raise ValueError("exact times the lyrics as written: it needs lyrics=")
     written = None
     if lyrics is not None:
         doc = parse_lyrics_md(Path(lyrics).read_text("utf-8"), bracketed="keep")
@@ -1021,7 +1142,12 @@ def align_sung(
 
     tell("listening to the words", 0.05)
     hearing = hear(pcm, voice_pieces(levels), language=language)
-    heard = _whole(hearing.words)
+    if not hearing.words:
+        raise ValueError(f"no words were heard in {audio.name}")
+    spelt = written and {
+        _plain(t) for _, text in written for t in _LYRIC_TOKEN_RE.findall(text)
+    }
+    heard = _whole(hearing.words, spelt)
 
     tell("placing the words on the voice", 0.75)
     model = letters(hearing.language)
@@ -1044,9 +1170,15 @@ def align_sung(
 
     tell("checking each word", 0.95)
     said = [None if w.heard is None else heard[w.heard] for _, w in words]
+    # heard as this word, and not only in its place
+    same = [
+        h is not None
+        and (_plain(w.text) == _plain(h.text) or _sound([w.text]) == _sound([h.text]))
+        for (_, w), h in zip(words, said)
+    ]
+    heard_at = [None if h is None else (h.start, h.end) for h in said]
     if model is None:
-        times = [None if h is None else (h.start, h.end) for h in said]
-        sure = [t is not None for t in times]
+        times, sure = [None] * len(words), same
     else:
         placed, _ = ctc_align(
             log_probs,
@@ -1067,17 +1199,18 @@ def align_sung(
         )
         times = _on_the_clock(placed, voiced, frame_s=model.frame_s, duration=duration)
         sure = [
-            p is not None
-            and (
-                p.confidence >= MIN_CONFIDENCE
-                or h is not None
-                and min(abs(t[0] - h.start), abs(t[1] - h.end)) <= AGREE_S
-            )
-            for p, t, h in zip(placed, times, said)
+            agrees
+            if p is None
+            else p.confidence >= MIN_CONFIDENCE
+            or agrees
+            and min(abs(t[0] - h.start), abs(t[1] - h.end)) <= AGREE_S
+            for p, t, h, agrees in zip(placed, times, said, same)
         ]
 
     timed: list[list[Word]] = [[] for _ in lines]
-    for (k, w), (a, b), ok in zip(words, _fill(times, duration=duration), sure):
+    for (k, w), (a, b), ok in zip(
+        words, _fill(times, heard_at, duration=duration), sure
+    ):
         timed[k].append(
             Word(text=w.text, start=round(a, 3), end=round(b, 3), measured=ok)
         )

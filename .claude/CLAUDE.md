@@ -366,7 +366,7 @@ Rules:
   `pip install 'muvid[scoring-lipsync]'`, `MUVID_SCORING_ENABLE_LIPSYNC=1`
   (`footage/scoring/orchestrator.py:52`), **and** operator-supplied weights at
   `MUVID_SYNCNET_S3FD_WEIGHTS` + `MUVID_SYNCNET_WEIGHTS`
-  (`footage/scoring/lipsync.py:51-54`). muvid **never downloads weights at runtime**.
+  (`footage/scoring/lipsync.py:51-54`). muvid **never downloads these weights**.
 - Missing any of the three → `lipsync_available()` returns `(False, reason)` and the
   extractor **skips** (returns `[]`) — never a crash, never a silent 0.
 - **Do not add** to the core tier: `madmom` (academic-licensed beat models — dropped;

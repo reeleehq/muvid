@@ -267,10 +267,12 @@ lyricvid-glyphs = [
     "pypinyin",  # romanize_hanzi: Mandarin lyrics
 ]
 # Timing the words of a sung song locally (muvid.lyricvid.sung): faster-whisper hears them
-# (MIT; large-v3-turbo weights MIT), a wav2vec2 letter model (Apache-2.0) in onnxruntime
-# places them. Imports are lazy; the weights download on first use.
+# (MIT; large-v3-turbo weights MIT), an ONNX conversion of facebook/wav2vec2-base-960h
+# (Apache-2.0; the conversion's repository states no licence of its own) in onnxruntime
+# places them. Imports are lazy; the weights (about 1.7 GB) download on first use. PyAV is
+# BSD-3-Clause, but its wheels bundle GPL x264 and x265: check before redistributing them.
 lyricvid-sung = [
-    "faster-whisper>=1.1",  # 1.1: BatchedInferencePipeline takes `clip_timestamps`
+    "faster-whisper>=1.2.1",  # earlier: `clip_timestamps` in samples, or merged pieces
     "av<17",  # PyAV 17 removed an argument faster-whisper passes
     "onnxruntime",
     "huggingface_hub",
