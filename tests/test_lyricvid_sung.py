@@ -140,6 +140,18 @@ def test_without_lyrics_the_heard_words_are_the_lyrics(voice):
 
 
 @needs_ffmpeg
+def test_lyrics_with_no_line_to_sing_are_no_lyrics(voice, tmp_path):
+    lyrics = tmp_path / "l.md"
+    lyrics.write_text("[Instrumental]\n")
+    fakes = dict(hear=_hears(*SUNG), letters=lambda _: _letter_model())
+    with pytest.warns(UserWarning, match="no lyric lines"):
+        tt = align_sung(voice, lyrics=lyrics, **fakes)
+    assert len(list(tt.words())) == len(SUNG)
+    with pytest.raises(ValueError, match="no lyric lines"):
+        align_sung(voice, lyrics=lyrics, exact=True, **fakes)
+
+
+@needs_ffmpeg
 def test_a_written_word_nobody_sings_stays_and_is_marked(voice, tmp_path):
     lyrics = tmp_path / "l.md"
     lyrics.write_text("Paper boats drift along\ndrift along\nzigzag\nRow them slowly\n")

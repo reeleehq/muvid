@@ -1130,7 +1130,12 @@ def align_sung(
         doc = parse_lyrics_md(Path(lyrics).read_text("utf-8"), bracketed="keep")
         written = [(ln.section_label or "*", ln.text) for ln in doc.lines]
         if not written:
-            raise ValueError(f"no lyric lines found in {lyrics}")
+            if exact:
+                raise ValueError(f"no lyric lines found in {lyrics}")
+            warnings.warn(
+                f"no lyric lines in {lyrics}: taking the heard words", stacklevel=2
+            )
+            written = None
     audio = Path(audio)
     raw = decode_pcm(audio, sample_rate=SAMPLE_RATE)
     pcm = np.frombuffer(raw[: len(raw) // 4 * 4], dtype="<f4")
