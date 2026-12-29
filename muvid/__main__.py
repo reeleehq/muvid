@@ -263,13 +263,13 @@ def karaoke_make(
     output: str = "",
     look: str = "",
     background: str = "",
-    aligner: str = "anchored",
+    aligner: str = "sung",
     title: str = "",
     workdir: str = "",
 ) -> None:
     """Make a karaoke video of AUDIO: the lyrics wiped word by word as they are sung.
 
-    Aligns --lyrics to the audio (anchored passes of the default aligner) unless
+    Times the words sung in the audio (--lyrics tells it which words) unless
     --timed-text gives the timing; --vocals aligns on a vocal stem while AUDIO
     (the accompaniment) plays. Writes the mp4, its .ass, the timing, the look
     and a bundle manifest side by side (default: AUDIO's folder). --look is a

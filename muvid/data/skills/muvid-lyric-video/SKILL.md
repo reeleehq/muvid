@@ -238,14 +238,24 @@ muvid karaoke make instrumental.wav --vocals vocals.wav --lyrics lyrics.md \
   words are aligned on; the positional audio is what plays. Without `--vocals`
   the lyrics are aligned on the audio itself, which fails on an instrumental.
   Stems come from a separator outside muvid (`arioso.separate`, `denote`).
-- **The default aligner is `anchored`**: it runs the installed aligner in
-  passes, keeping the lines a pass measured well and re-aligning the rest after
-  them, which rescues the tail a single pass loses on a sung song. Any
-  `--aligner` name works; `anchored:<name>` wraps a specific one. A line it
-  cannot place (an ad-lib, a changed word) is given up on after 20 s of search
-  and filled between its neighbours with unmeasured words, so the lines after it
-  are still placed. Read `timing_measured` in the reply before trusting the sync,
-  and look for lines whose words are all `measured: false` to correct by hand.
+- **The default aligner is `sung`** (`muvid.lyricvid.sung`): it follows what is
+  sung. The voice is cut at its pauses and transcribed piece by piece
+  (faster-whisper `large-v3-turbo`, local), the heard words are matched against the
+  written lyrics as two sequences, and the result is forced onto the voice letter by
+  letter. A written word wins over a heard one unless the sound clearly fits the
+  heard one better; a line sung once more is put in; a written word nobody heard
+  stays, with `measured: false`. So the words in the timing can differ from
+  `--lyrics`: compare them before you publish. `--lyrics` may be left out: the heard
+  words are then the lyrics, to correct by hand. The letter model is English
+  (`sung.LETTER_MODELS`); in another language the words take the transcription's
+  times. Install: `pip install 'muvid[lyricvid-sung]'`; the two models (about 1.7 GB)
+  download on first use.
+- **`--aligner anchored`** is the earlier one: any registered aligner in passes, each
+  re-aligning the lines after the last one it placed well (`anchored:<name>` names the
+  inner one). It never changes the written words, and spreads a line it cannot place
+  between its neighbours.
+- Read `timing_measured` in the reply before trusting the sync, and look for words
+  with `measured: false` to check by ear.
 - **`--background`** is an image or a video the words are burned over (looped or
   cut to the song, scaled to cover the frame); the words then get an outline and a
   translucent band behind them. Over MCP it is a link
