@@ -13,6 +13,7 @@ import re
 import shutil
 import sys
 import wave
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -448,6 +449,97 @@ def test_a_change_over_a_line_break_stays_on_its_lines():
         gain=lambda *_: 99.0,
     )
     assert [x.text for x in got] == ["walk with me tomorrow", "beneath stars"]
+
+
+def _fits(said):
+    """A sound that fits the words heard, and no others."""
+    known = {h.text for h in said}
+    return lambda words, *_: 20.0 * sum(w.lower() in known for w in words)
+
+
+def test_a_phrase_sung_before_a_line_is_not_glued_to_it():
+    said = _said("row slowly home since river ice was thin")
+    said = [
+        *said[:3],
+        *(replace(h, start=h.start + 4, end=h.end + 4) for h in said[3:]),
+    ]
+    got = reconcile([("*", "Thus river ice was thin")], said, gain=_fits(said))
+    assert [x.text for x in got] == ["Row slowly home", "since river ice was thin"]
+
+
+def test_a_phrase_sung_after_a_line_is_not_glued_to_it():
+    said = _said("river ice was thick row slowly home")
+    said = [
+        *said[:4],
+        *(replace(h, start=h.start + 4, end=h.end + 4) for h in said[4:]),
+    ]
+    got = reconcile([("*", "River ice was thin")], said, gain=_fits(said))
+    assert [x.text for x in got] == ["River ice was thick", "Row slowly home"]
+
+
+@needs_ffmpeg
+def test_a_line_holds_together_when_its_first_word_was_not_heard(voice, tmp_path):
+    """The word goes by its line, not to a sound like it seconds before."""
+    lyrics = tmp_path / "l.md"
+    lyrics.write_text("Paper boats drift along\nrow them slowly\n")
+    heard = [*SUNG[:4], *SUNG[7:]]  # "row" is not heard
+    tt = align_sung(
+        voice, lyrics=lyrics, hear=_hears(*heard), letters=lambda _: _letter_model()
+    )
+    row, them = _checks(tt)[4:6]
+    assert them.start - row.start < sung.REACH_S + sung.LEAD_S
+
+
+def test_a_long_gap_in_a_line_moves_only_a_word_or_two_heard_far_from_the_rest():
+    def at(*spans):
+        return [x and Heard("la", *x) for x in spans]
+
+    rest = [(9, 9.5), (9.5, 10), (10, 10.5)]
+    assert sung._windows([0] * 4, at((1, 2), *rest))[0] == (8.0, 9.5)
+    # with unheard words in it, it may well be a rest; and of two equal sides, or two
+    # phrases, neither is the odd one out
+    assert sung._windows([0] * 5, at((1, 2), None, *rest))[0] == (0.5, 2.5)
+    assert sung._windows([0] * 2, at((1, 2), (9, 9.5)))[0] == (0.5, 2.5)
+    phrase = [(1, 2), (2, 2.5), (2.5, 3)]
+    assert sung._windows([0] * 7, at(*phrase, *rest, (10.5, 11)))[0] == (0.5, 2.5)
+
+
+def test_words_heard_out_of_order_leave_no_impossible_window():
+    heard = [Heard("row", 5, 5.5), None, Heard("them", 1, 1.5)]
+    assert all(x is None or x[0] < x[1] for x in sung._windows([0] * 3, heard))
+
+
+@needs_ffmpeg
+def test_a_word_heard_on_over_a_silence_stays_before_it(voice):
+    """ "along" is sung before the silence and heard until "row", after it."""
+    heard = [*SUNG[:5], ("along", 4.0, 8.2), ("row", 8.2, 8.5), *SUNG[7:]]
+    tt = align_sung(voice, hear=_hears(*heard), letters=lambda _: None)
+    along = [w for w in _checks(tt) if w.text == "along"][-1]
+    assert along.start == pytest.approx(4.0, abs=0.1)
+    assert not any(line.startswith("along") for line in _texts(tt))
+
+
+def test_the_lines_own_changed_words_are_not_split_off():
+    said = _said("quiver rice cause tin")
+    said = [*said[:3], replace(said[3], start=said[3].start + 4, end=said[3].end + 4)]
+    got = reconcile([("*", "River ice was thin")], said, gain=_fits(said))
+    assert len(got) == 1
+
+
+def test_each_phrase_sung_before_a_line_is_a_line():
+    said = _said("row slowly home drift along now since river ice was thin")
+    said = [
+        replace(h, start=h.start + 4 * (n // 3), end=h.end + 4 * (n // 3))
+        if n < 6
+        else replace(h, start=h.start + 8, end=h.end + 8)
+        for n, h in enumerate(said)
+    ]
+    got = reconcile([("*", "Thus river ice was thin")], said, gain=_fits(said))
+    assert [x.text for x in got] == [
+        "Row slowly home",
+        "Drift along now",
+        "since river ice was thin",
+    ]
 
 
 def test_a_changed_word_keeps_what_is_around_it():

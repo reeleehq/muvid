@@ -36,7 +36,7 @@ import re
 import unicodedata
 import warnings
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from difflib import SequenceMatcher
 from functools import lru_cache
 from pathlib import Path
@@ -108,6 +108,16 @@ OUTSIDE_COST = 3.0
 #: A word the transcription is sure of (:data:`SWAP_CONFIDENCE`) is placed near where it was
 #: heard: a frame of a letter further than this (seconds) from it costs this much (nats).
 NEAR_S, FAR_COST = 0.5, 5.0
+#: One it is less sure of is this near where it was heard. One or two it did not hear at the
+#: end of a line are this near, for each word on the way, the rest of it: left free, such a
+#: word goes to any sound like it, and lights up seconds before or after its line.
+UNSURE_NEAR_S, REACH_S = 0.7, 1.0
+#: A gap this long between two words of a line is more often a word heard in the wrong place
+#: than a rest: a shorter side of one or two words then counts as not heard. A word heard this long has
+#: one in it, so the word before it may be as late as its end.
+LINE_GAP_S = 2.0
+#: A word heard over a pause begins with the end of the word before, at most this much of it.
+TAIL_S = 0.5
 #: A letter model answers a little after the sound begins: a word that does not follow a
 #: pause starts this much before its first letter.
 LEAD_S = 0.1
@@ -912,12 +922,40 @@ def _lines_with(
         text = written or " ".join(w.text for w in words)
         return SungLine(words, text, label, changed=True)
 
+    def rests(run: list[int]) -> list[int]:
+        """Where a run of heard words has a rest too long to be inside a line."""
+        gaps = [heard[b].start - heard[a].end for a, b in zip(run, run[1:])]
+        return [k + 1 for k, gap in enumerate(gaps) if gap >= LINE_GAP_S]
+
+    def new_lines(run: list[int], label: str) -> list[SungLine]:
+        """A run of heard words as lines of their own, one for each phrase in it."""
+        cuts = [0]
+        for k in rests(run):
+            if min(k - cuts[-1], len(run) - k) >= ADDED_WORDS:
+                cuts.append(k)
+        return [new_line(run[a:b], label) for a, b in zip(cuts, [*cuts[1:], len(run)])]
+
     mine: list[list[int]] = [[] for _ in lines]
     for i, (k, *_) in enumerate(tokens):
         mine[k].append(i)
-    out = [new_line(added[-1], lines[0][0] if lines else "*")] if -1 in added else []
+    out = new_lines(added[-1], lines[0][0] if lines else "*") if -1 in added else []
     for (label, text), own in zip(lines, mine):
-        line, pieces, cursor, after = SungLine(label=label), [], 0, None
+        line, pieces, cursor, after = SungLine(label=label), [], 0, []
+        # a phrase sung before the line, or after it, in a change to its first or last words:
+        # what stays must be enough for the written words it takes the place of
+        if own and (run := swapped.get(own[0])):
+            lost = next((n for n, i in enumerate(own) if i not in gone), len(own))
+            cuts = (k for k in rests(run) if ADDED_WORDS <= k <= len(run) - lost)
+            if cut := max(cuts, default=0):
+                out += new_lines(run[:cut], label)
+                swapped[own[0]] = run[cut:]
+        last = max((i for i in own if i in swapped), default=None)
+        if last is not None and all(i in gone for i in own if i >= last):
+            run = swapped[last]
+            lost = sum(i >= last for i in own)
+            cuts = (k for k in rests(run) if lost <= k <= len(run) - ADDED_WORDS)
+            if (cut := min(cuts, default=0)) and own[-1] not in added:
+                swapped[last], added[own[-1]] = run[:cut], run[cut:]
         for i in own:
             _, a, b, _ = tokens[i]
             if i not in gone or i in swapped or i == own[0] or i - 1 not in gone:
@@ -936,7 +974,7 @@ def _lines_with(
             if i not in added:
                 continue
             if i == own[-1]:
-                after = new_line(added[i], label)
+                after = new_lines(added[i], label)
                 continue
             words = from_heard(added[i])
             line.words += words
@@ -945,7 +983,7 @@ def _lines_with(
         line.text = " ".join("".join([*pieces, text[cursor:]]).split())
         if line.changed:
             line.text = _tidy(line.text, text)
-        out += [x for x in (line, after) if x is not None and x.words]
+        out += [x for x in (line, *after) if x.words]
     return out
 
 
@@ -1030,6 +1068,97 @@ def _sound_gain(model: LetterModel, log_probs, heard: Sequence[Heard]) -> Gain:
         return new - fit([*first, *ours, *last], a, b)
 
     return gain
+
+
+def _off_the_pause(heard: Sequence[Heard], voiced) -> tuple[Heard, ...]:
+    """The transcription often stretches a word over a silence. Mostly it goes back to the
+    end of the word before: the word starts after its last pause. With more voice before the
+    pause than after it (and over :data:`TAIL_S`), it may as well be sung there and heard on
+    into the next word, so it keeps its span, and the sound decides.
+
+    >>> voiced = [True] * 100 + [False] * 100 + [True] * 100  # quiet from 1 s to 2 s
+    >>> _off_the_pause([Heard('no', .8, 3)], voiced)[0].start
+    2.0
+    >>> _off_the_pause([Heard('oh', 0, 2.2)], voiced)[0].start
+    0
+    """
+    out = []
+    for h in heard:
+        a, b = (round(t / _LEVEL_FRAME_S) for t in (h.start, h.end))
+        quiet, before, start = 0, 0, h.start
+        for t in range(a, min(b, len(voiced))):
+            if not voiced[t]:
+                quiet += 1
+                continue
+            if quiet * _LEVEL_FRAME_S >= PAUSE_S and (b - t) * _LEVEL_FRAME_S >= DIP_S:
+                after = sum(voiced[t:b])
+                if before * _LEVEL_FRAME_S > TAIL_S and before > after:
+                    break
+                start = t * _LEVEL_FRAME_S
+                before = 0
+            quiet = 0
+            before += 1
+        out.append(replace(h, start=start))
+    return tuple(out)
+
+
+def _windows(
+    line_of: Sequence[int], heard: Sequence[Heard | None]
+) -> list[tuple[float, float] | None]:
+    """Where each word may be, in seconds: near where it was heard, or else near the words
+    of its line that were (None: anywhere).
+
+    >>> said = [None, Heard('row', 9, 9.5), Heard('on', 9.5, 10), None]
+    >>> _windows([0, 0, 0, 1], said)
+    [(8.0, 9.5), (8.5, 10.0), (9.0, 10.5), None]
+    >>> _windows([0, 0, 0, 0], [said[1], None, None, None])[1:]  # it skipped a stretch
+    [None, None, None]
+    >>> _windows([0, 0, 0], [Heard('oh', 1, 2), Heard('row', 9, 9.5), Heard('on', 9.5, 10)])
+    [(8.0, 9.5), (8.5, 10.0), (9.0, 10.5)]
+    """
+    out: list[tuple[float, float] | None] = [None] * len(heard)
+    lines: dict[int, list[int]] = {}
+    for i, k in enumerate(line_of):
+        lines.setdefault(k, []).append(i)
+    for own in lines.values():
+        sure = [
+            i for i in own if heard[i] and heard[i].confidence >= SWAP_CONFIDENCE
+        ] or [i for i in own if heard[i]]
+        for i in own:
+            h = heard[i]
+            if h is not None:
+                near = NEAR_S if h.confidence >= SWAP_CONFIDENCE else UNSURE_NEAR_S
+                out[i] = (h.start - near, h.end + near)
+                then = heard[i + 1] if i + 1 in own else None
+                if then and then.end - then.start >= LINE_GAP_S:
+                    out[i] = (out[i][0], then.end)  # the rest may be before this one
+            elif sure:
+                before = max((j for j in sure if j < i), default=None)
+                after = min((j for j in sure if j > i), default=None)
+                lo = None if before is None else heard[before].end
+                hi = None if after is None else heard[after].start
+                if None in (lo, hi):
+                    edge = after - own[0] if lo is None else own[-1] - before
+                    if edge > MAX_SKIPPED_WORDS:
+                        continue  # a stretch the transcription skipped: anywhere
+                out[i] = (
+                    hi - REACH_S * (after - i) if lo is None else lo - NEAR_S,
+                    lo + REACH_S * (i - before) if hi is None else hi + NEAR_S,
+                )
+        for n in range(1, len(sure)):
+            end, start = heard[sure[n - 1]].end, heard[sure[n]].start
+            if start - end < LINE_GAP_S or sure[n] - sure[n - 1] > 1:
+                continue  # no gap, or one with words in it that were not heard
+            if n < len(sure) - n and n <= MAX_SKIPPED_WORDS:
+                for i in own[: own.index(sure[n])]:
+                    away = own.index(sure[n]) - own.index(i)
+                    out[i] = (start - REACH_S * away, start + NEAR_S)
+            elif len(sure) - n < n and len(sure) - n <= MAX_SKIPPED_WORDS:
+                for i in own[own.index(sure[n - 1]) + 1 :]:
+                    away = own.index(i) - own.index(sure[n - 1])
+                    out[i] = (end - NEAR_S, end + REACH_S * away)
+    # heard out of order, two words leave no room between them
+    return [None if x is None or x[0] >= x[1] else x for x in out]
 
 
 def _on_the_clock(
@@ -1214,7 +1343,7 @@ def align_sung(
     spelt = written and {
         _plain(t) for _, text in written for t in _LYRIC_TOKEN_RE.findall(text)
     }
-    heard = _whole(hearing.words, spelt)
+    heard = _off_the_pause(_whole(hearing.words, spelt), voiced)
 
     tell("placing the words on the voice", 0.75)
     model = letters(hearing.language)
@@ -1249,6 +1378,11 @@ def align_sung(
         for (_, w), h in zip(words, said)
     ]
     heard_at = [None if h is None else (h.start, h.end) for h in said]
+    # another word, heard unsurely, does not say where this one is
+    hints = [
+        h if agrees or h is None or h.confidence >= SWAP_CONFIDENCE else None
+        for h, agrees in zip(said, same)
+    ]
     if model is None:
         times, sure = [None] * len(words), same
     else:
@@ -1260,13 +1394,8 @@ def align_sung(
             space=model.space,
             letters=list(model.tokens.values()),
             near=[
-                None
-                if h is None or h.confidence < SWAP_CONFIDENCE
-                else (
-                    (h.start - NEAR_S) / model.frame_s,
-                    (h.end + NEAR_S) / model.frame_s,
-                )
-                for h in said
+                span and (span[0] / model.frame_s, span[1] / model.frame_s)
+                for span in _windows([k for k, _ in words], hints)
             ],
         )
         times = _on_the_clock(
